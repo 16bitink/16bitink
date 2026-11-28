@@ -293,6 +293,38 @@ The owner: "you don't relate yourself to the city at all when you play." Today S
 
 **What this changes.** Saffron Bay's fixed blocks (`saffronMap.ts` lots) become growth rules and the Council's landmark list; the terrain, beaches, routine and years stay. Guides, bots and the balance for all ten years are redone on generated cities (bots are checked on several seeds). Old Saffron Bay saves restart; the other cities keep their hand-made maps.
 
+**Why each building is here: the chain of needs (the owner, November 28).** "We need it to behave like a real city." Nothing appears at random. Each building opens because a need you can see reached its size, and tapping it says why ("Opened because 240 lorry drivers pass every morning"). Businesses open where their customers pass, on the busiest street near the need. The Council builds what real planning standards require, at the standard's distances (a mosque within 350 m of homes, a neighbourhood shop for 1,000–2,000 residents). The port's own timetable is the clock that keeps the years' story: the works in year 1, opening at the end of year 1, the free zone in year 4. Everything else follows the people the port brings, so a slow player's city is simply smaller. Numbers are real residents; the game's drawn households stand for them at the city's scale (Saffron Bay reaches about 60–80 thousand in year 10, Ruwais or Jebel Ali size). Research and sources: [inkroad-growth-research.md](inkroad-growth-research.md). Numbers marked *est.* are our estimates.
+
+| # | Appears | Who builds it | When (trigger) | Real basis | Year |
+|---|---|---|---|---|---|
+| 1 | Contractors' camp beside the port works; worker buses and works lorries on the highway | Contractors (start) | Game start | Jebel Ali contractors' village 1977; Duqm camps | 1 |
+| 2 | **Karak chai van** parked on the lorries' track at the site gate | An owner-driver | About 150–300 workers a day *est.* | Gulf roadside cafeterias | 1 |
+| 3 | **Petrol station with a cafeteria and a kiosk** on the port road | Fuel company | Your port road is built and about 300 vehicles a day pass *est.*; highway stations are "as required" | Abu Dhabi standards; ADNOC/ENOC stations | 1 |
+| 4 | Water and power, a first-aid post, a prayer room at the camp | Council | Camp over 500 beds *est.* | Jubail, Duqm | 1 |
+| 5 | Cafeterias, a grocery, laundry and a phone shop by the camp | Small owners | 1,000+ camp residents (neighbourhood shop: 1,000–2,000) | Abu Dhabi standards | 1 |
+| 6 | Small mosque | Council | 1,000+ residents, within 350 m | Abu Dhabi mosque rules | 1 |
+| 7 | Staff housing for the port's permanent staff | Port company | A year before the port opens | Ruwais 1980, a year before the plant | 1 |
+| 8 | **The port opens**: container yard, customs, warehouses, trucking yards, workshops | Port, Council | End of year 1 (timetable) | Jebel Ali 1979 | 1→2 |
+| 9 | Supermarket and restaurants | Shop owners | About 3,000 residents *est.* | Abu Dhabi standards | 2 |
+| 10 | **Wholesale souk of cheap imports**; shoppers from other cities come by the highway | Traders | The port open and goods flowing | Deira souks, re-export trade | 2 |
+| 11 | Families arrive: family villas, nursery, small clinic | Developers; Council for the clinic | Stable jobs; clinic from 4,000, nursery for 5,000–10,000 | Abu Dhabi standards | 3 |
+| 12 | Primary school | Council | About 400–600 children *est.* | School sizes in Abu Dhabi standards; Ruwais' 8 schools | 3 |
+| 13 | Free zone firms, offices, a business hotel | Port authority, developers | About 20 firms (Jebel Ali's free zone opened with 19); a hotel two years after the port | JAFZA 1985; Jebel Ali Hotel 1981 | 4 |
+| 14 | Beach hotel; tourists | Developer | A beach reachable by street, and visitors on the highway | Jebel Ali Beach Hotel | 5–7 |
+| 15 | Secondary school, health centre | Council | About 10,000 residents | Abu Dhabi standards | 5–6 |
+| 16 | Mall | Developer | 15,000+ residents plus visitors | Abu Dhabi standards (15,000–80,000) | 8 |
+| 17 | Hospital | Ministry | 40,000+ residents | Abu Dhabi standards | 9 |
+| 18 | The shopping festival | Council | Many shops and hotels | Dubai Shopping Festival 1996 | 10 |
+
+The years' story stays (the market in year 2, offices in year 4, the mall in year 8, the Fair in year 10), now as the result of the chain. The Council picks the site of what it builds, a year ahead; businesses pick their own site beside your streets when their need is met.
+
+**Freight from the port (the owner, November 28).** "Once the port is ready there will be cargo and truck drivers; we need proper mechanics: they should carry cargo to the highway and outside of the city." From year 2 the port is the city's biggest traffic source after the commute:
+- **Ships call on a timetable** (a ship at the berth, shown on the map). Each call unloads boxes into the container yard. The yard's stack is drawn and grows.
+- **Container lorries carry the boxes away.** Most go out of the city by the highway gate; some go to the city's warehouses and the souk (cheap goods for the shops). Empty boxes and exports come back the other way. They are articulated lorries (a tractor and a 40-foot trailer, about 16.5 m) that move like real ones: the trailer follows its hitch and cuts the corner, so tight junctions and small roundabouts catch them (a truck apron on a roundabout is the real fix).
+- **The port gate** is a real queue: lorries are checked in one by one. A long queue backs onto your road, as at real ports. Booked slots and night shifts (truck hours) spread it out.
+- **What the player sees and manages:** boxes moved a day against boxes landed. When lorries are stuck the yard fills, ships wait at anchor, and the port complains: its grants depend on boxes moved. A truck route, a truck ban on home streets, a wider port road, a truck stop by the highway (petrol and karak again) and later a freight bypass are the answers.
+- Truck drivers are people too: they rest, eat and refuel, so the truck stop and the workshops (tyres, mechanics) are part of the chain.
+
 **Selecting and changing a road (the owner, November 28).** A tap selects a road **from junction to junction** (or to a dead end), never the whole length you once drew. Drawing a bigger road **over part of an existing one** (an avenue along three blocks of a street) rebuilds just that part: you pay for that stretch and only it is under works. The ends of the new part become joins where the road changes width.
 
 ## Daily Jam (after launch, designed for now)
