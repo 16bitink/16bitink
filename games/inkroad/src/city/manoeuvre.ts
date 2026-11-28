@@ -54,11 +54,16 @@ export function crossClear(c: City, e: Standing): boolean {
   // lets it out, or, the longer it has waited, into a smaller gap the cars coming can still brake firmly for.
   const waited = e.edge ? Math.max(0, c.clock - e.edge.goAt) : 0;
   if (e.edge?.from) c.traffic.waiting(e.uid, e.edge.from, e.edge.lane.a, !!e.edge.cross, waited, e.edge.back ?? 0);
-  if (e.edge && own && !c.traffic.laneClear(own, e.edge.lane.a, e.edge.back ?? 0, OWN_AHEAD, CROSS_GAP, e.uid, waited)) return false;
+  // A car standing in its lane holds it already (its stand-in): the cars behind are queued for it, never a reason to wait.
+  const holds = (e.blockUid ?? -1) >= 0;
+  if (e.edge && own && !holds && !c.traffic.laneClear(own, e.edge.lane.a, e.edge.back ?? 0, OWN_AHEAD, CROSS_GAP, e.uid, waited)) return false;
   const at = e.edge?.cross;
   if (!at || !e.edge) return true;
   const a = e.edge.lane.a;
-  return c.traffic.gapAcross(at, a, MOVE_GAP, e.uid) <= 0 && (!e.edge.both || c.traffic.gapAcross(at, a + Math.PI, MOVE_GAP, e.uid) <= 0);
+  const go = c.traffic.gapAcross(at, a, MOVE_GAP, e.uid) <= 0 && (!e.edge.both || c.traffic.gapAcross(at, a + Math.PI, MOVE_GAP, e.uid) <= 0);
+  // Standing in its lane to turn round with no gap both ways for long (a jam all round): it drives on instead (src/city/laneStands.ts).
+  if (!go && e.edge.both && standsInLane(e) && waited > TURN_PATIENCE) e.turnStuck = true;
+  return go;
 }
 
 /** The far lanes are held while the body is in them. */
@@ -387,22 +392,15 @@ export function readyAtEdge(c: City, e: Standing, req: SpawnRequest, tryMerge: T
   const pose = c.traffic.entryPose(req);
   if (!pose) return false;
   const plan = joinable(c, e, req, pose);
-  if (!plan) {
-    if (e.spot.kind !== 'double' && (e.blockUid ?? -1) < 0) return false;
-    // On its lane line already (a car stopped on the road): it simply drives off from where it stands.
-    const here = e.stood ?? spaceOf(c, e, pose)?.pose ?? pose;
-    // Standing there in the lane until it can drive off: a body the traffic stops for.
-    c.traffic.sweeps.put(e.uid, standStill(here), 0, e.kind, true);
-    e.edge = { goAt: c.clock, lane: { x: here.x, y: here.y, a: here.a }, hold: STEP, at: { x: here.x, y: here.y, a: here.a } };
-    tell(c, 'out', e, pose, STEP, STEP, { a: standStill(here), b: standStill(here) });
-    e.spot.ver += 1;
-    c.day.parkingDirty = true;
-    return true;
-  }
+  if (!plan) return standsInLane(e) ? driveOffHere(c, e, pose) : false;
   // No way out fits now (a car in the way, a body standing in the lane): wait and look again, a while at most.
   // A turn round never goes through anything: it waits as long as it takes.
   // A way through a body is never taken: it waits as long as it takes, looking less often the longer it waits.
   const unfit = !(plan.plan.toEdge.fits && plan.plan.join.fits);
+  // A car standing in its lane whose S back to the line meets a body: it drives off along its lane from where it stands (the traffic ahead is followed, never driven through).
+  if (unfit && standsInLane(e) && !plan.turn && (e.blocked ?? 0) >= BLOCKED_TRIES) return driveOffHere(c, e, pose);
+  // One that must turn round on the road and cannot (a jam all round it): it drives on the way it faces instead (src/city/laneStands.ts).
+  if (unfit && standsInLane(e) && plan.turn && (e.blocked ?? 0) >= BLOCKED_TRIES) e.turnStuck = true;
   if (unfit && ((e.blocked ?? 0) < BLOCKED_TRIES || plan.turn || hitsBody(plan.plan.toEdge) || hitsBody(plan.plan.join))) {
     e.blocked = (e.blocked ?? 0) + 1;
     e.readyAt = c.clock + Math.min(BLOCKED_MOST, BLOCKED_RETRY * Math.max(1, e.blocked - BLOCKED_TRIES));
@@ -412,6 +410,8 @@ export function readyAtEdge(c: City, e: Standing, req: SpawnRequest, tryMerge: T
   const sw = c.traffic.sweeps;
   if (sw.hit(plan.plan.toEdge, 0, e.kind, e.uid, true) >= 0 || sw.hit(plan.plan.join, plan.plan.toEdge.seconds, e.kind, e.uid) >= 0) {
     e.swept = (e.swept ?? 0) + 1;
+    // Standing in its lane already, and its S back to the line keeps meeting moves under way: it drives off along its lane (the traffic keeps out of moves' bodies).
+    if (standsInLane(e) && e.swept > SWEPT_IN_LANE) { e.swept = undefined; return driveOffHere(c, e, pose); }
     e.readyAt = c.clock + Math.min(BLOCKED_MOST / 2, BLOCKED_RETRY * e.swept);
     return false;
   }
@@ -447,6 +447,27 @@ export function readyAtEdge(c: City, e: Standing, req: SpawnRequest, tryMerge: T
   c.day.parkingDirty = true;
   tell(c, 'out', e, lane, seconds, move, { a: plan.plan.toEdge, b: plan.plan.join });
   return plan.plan.toEdge.seconds <= STEP / 2;
+}
+
+/** Seconds a car standing in its lane waits for a gap both ways to turn round before it drives on instead. */
+const TURN_PATIENCE = 20;
+/** Looks (1 + 2 + 3 + 4 + 5 s apart) a car standing in its lane gives its S back to the line before it simply drives off along the lane. */
+const SWEPT_IN_LANE = 5;
+
+/** A car stopped on the road, or kept standing at it: it is in its lane already. */
+const standsInLane = (e: Standing): boolean => e.spot.kind === 'double' || (e.blockUid ?? -1) >= 0;
+
+/** On its lane already (a car stopped on the road): it simply drives off from where it stands. */
+function driveOffHere(c: City, e: Standing, pose: LanePose): true {
+  const here = e.stood ?? spaceOf(c, e, pose)?.pose ?? pose;
+  // Standing there in the lane until it can drive off: a body the traffic stops for.
+  c.traffic.sweeps.put(e.uid, standStill(here), 0, e.kind, true);
+  e.edge = { goAt: c.clock, lane: { x: here.x, y: here.y, a: here.a }, hold: STEP, at: { x: here.x, y: here.y, a: here.a } };
+  e.blocked = undefined;
+  tell(c, 'out', e, pose, STEP, STEP, { a: standStill(here), b: standStill(here) });
+  e.spot.ver += 1;
+  c.day.parkingDirty = true;
+  return true;
 }
 
 /** A continuous departure can commit only while the full move and its approach to the lane are clear. */

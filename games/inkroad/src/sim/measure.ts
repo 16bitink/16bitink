@@ -6,7 +6,9 @@ import { LANE_T, TURN_T, type Track } from './track';
 import { lineLength, sliceLine } from './geom';
 import type { LinkRt, NodeRt, OutOpt } from './world';
 import type { Sim } from './sim';
-import type { Id, JunctionStats, Movement, Pt, RoadStats } from './types';
+import { LaneMeasure } from './laneMeasure';
+import type { Id, JunctionStats, LaneStats, Movement, Pt, RoadStats } from './types';
+import { backwardLink, forwardLink } from './roadGeom';
 
 interface Window { readonly cars: Float64Array; readonly wait: Float64Array; at: number }
 interface Count { cars: number; wait: number; held: number; lastCars: number; lastWait: number; lastHeld: number }
@@ -33,6 +35,7 @@ export class Measure {
   private live = true;
   private elapsed = 0;
   private waiting = new Map<Id, { n: number; wait: number }>();
+  private readonly lanes = new LaneMeasure();
   private readonly sim: () => Sim;
 
   constructor(sim: () => Sim) { this.sim = sim; }
@@ -62,6 +65,7 @@ export class Measure {
     const m = this.road(l.road.id);
     m.entered++;
     m.cars++;
+    this.lanes.entered(l);
     if (!o) { c.linkWait[i] = 0; return; }
     const fly = o.from.road.flyover;
     if (fly) this.add(fly.node, fly.fromRoad, fly.toRoad, c.linkWait[i]!);
@@ -141,7 +145,8 @@ export class Measure {
   /** Once every half second: speeds and queues per road, smoothed link times, who is waiting where. */
   private scan(dt: number): void {
     const { cars: c, world: w } = this.sim();
-    const sum = new Float64Array(w.links.length), n = new Float64Array(w.links.length), queue = new Float64Array(w.links.length);
+    const sum = new Float64Array(w.links.length), n = new Float64Array(w.links.length);
+    this.lanes.begin(w.links);
     this.waiting = new Map();
     for (let i = 0; i < c.count; i++) {
       const t = c.track[i];
@@ -151,7 +156,7 @@ export class Measure {
       if (t.kind === LANE_T) {
         sum[l]! += c.v[i]!;
         n[l]!++;
-        if (c.v[i]! < 6) queue[l]!++;
+        this.lanes.sample(c, i, w.links[l]!);
       }
       if (c.linkWait[i]! > PAUSE_WAIT && t.kind === LANE_T && c.destLink[i] !== l) {
         const node = w.links[l]!.statNode;
@@ -162,7 +167,8 @@ export class Measure {
       }
     }
     for (const l of w.links) this.linkTime(l, sum[l.i]!, n[l.i]!, dt);
-    this.roadNumbers(sum, n, queue, dt);
+    this.lanes.settle(w.links, this.sim().speed, dt);
+    this.roadNumbers(dt);
   }
 
   private linkTime(l: LinkRt, sum: number, n: number, dt: number): void {
@@ -171,21 +177,16 @@ export class Measure {
     l.time += (target - l.time) * (1 - Math.exp(-ROUTE.alpha * dt));
   }
 
-  private roadNumbers(sum: Float64Array, n: Float64Array, queue: Float64Array, dt: number): void {
+  /** A road's speed, queue and flow come out of its lanes, so the road panel, tolls and approval read what the lanes show. */
+  private roadNumbers(dt: number): void {
     const w = this.sim().world;
-    const k = 1 - Math.exp(-dt / 3), kf = 1 - Math.exp(-dt / RECENT);
+    const kf = 1 - Math.exp(-dt / RECENT);
     for (const r of w.net.roads) {
       const m = this.road(r.id);
-      let s = 0, cnt = 0, q = 0, free = 1;
-      for (const id of r.links) {
-        const l = w.linkById.get(id)!;
-        s += sum[l.i]!;
-        cnt += n[l.i]!;
-        q += queue[l.i]!;
-        free = l.link.freeSpeed * this.sim().speed;
-      }
-      m.ratio += ((cnt > 0 ? Math.min(1, s / cnt / free) : 1) - m.ratio) * k;
-      m.queue += (q - m.queue) * k;
+      const own = r.links.flatMap((id) => w.linkById.get(id) ?? []);
+      const lanes = this.lanes.road(own);
+      m.ratio = lanes.ratio;
+      m.queue = lanes.queue;
       m.flow += ((m.entered / dt) * 60 - m.flow) * kf;
       m.entered = 0;
       m.sumRatio += m.ratio;
@@ -196,6 +197,7 @@ export class Measure {
 
   startDay(): void {
     this.live = true;
+    this.lanes.startDay();
     this.elapsed = 0;
     for (const k of this.moves.values()) k.cars = k.wait = k.held = 0;
     this.windows.clear();
@@ -208,6 +210,7 @@ export class Measure {
     const c = this.sim().cars;
     for (let i = 0; i < c.count; i++) if (c.alive[i] && c.state[i]! < 2 && !c.arrived[i] && c.linkWait[i]! > PAUSE_WAIT) this.hold(i);
     this.live = false;
+    this.lanes.endDay();
     for (const k of this.moves.values()) { k.lastCars = k.cars; k.lastWait = k.wait; k.lastHeld = k.held; }
     for (const r of this.roads.values()) {
       r.lastCars = r.cars;
@@ -273,6 +276,14 @@ export class Measure {
     if (w) for (let i = 0; i < WINDOW; i++) { n += w.cars[i]!; sum += w.wait[i]!; }
     const mean = sum / Math.max(QUIET, n);
     return { wait: mean, cars, grade: gradeOf(mean) };
+  }
+
+  /** Every lane of a road, both directions: forward (with the road's line) first. */
+  laneStats(id: Id): readonly LaneStats[] {
+    const w = this.sim().world;
+    const l = (link: Id) => w.linkById.get(link);
+    const f = l(forwardLink(id)), b = l(backwardLink(id));
+    return [...(f ? this.lanes.stats(f, true) : []), ...(b ? this.lanes.stats(b, false) : [])];
   }
 
   roadStats(id: Id): RoadStats {

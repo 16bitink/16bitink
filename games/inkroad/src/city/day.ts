@@ -82,6 +82,8 @@ export interface Standing {
   swept?: number;
   /** Times it looked for a way out that fits and found none (src/city/manoeuvre.ts readyAtEdge). */
   blocked?: number;
+  /** Standing in its lane, it must turn round to go its way and has found no turn that fits for a while: it drives on instead. */
+  turnStuck?: boolean;
   /** Where its move in left it standing (the body's middle), drawn there exactly and left from there (src/city/movePlan.ts). */
   stood?: { readonly x: number; readonly y: number; readonly a: number };
   /** Clock until which it is still turning in: it may not leave before. */

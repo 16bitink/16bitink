@@ -36,6 +36,11 @@ export interface Vote { readonly running: boolean; readonly kept: boolean | null
 export interface Opening { readonly bars: Readonly<Record<Bar, number>>; readonly approval: number }
 
 /** The whole city while it runs. Collections are immutable values that get replaced; the object itself is owned by city.ts. */
+/** A job whose works end in something: the road goes, the square opens, the junction's box is open again. */
+export type Job =
+  | { readonly kind: 'remove' | 'square'; readonly road: number; readonly ends: number }
+  | { readonly kind: 'junction'; readonly node: number; readonly ends: number };
+
 export interface City {
   readonly def: CityDef;
   readonly seed: number;
@@ -56,6 +61,8 @@ export interface City {
   parks: readonly CarPark[];
   lines: readonly TransitLine[];
   projects: readonly Project[];
+  /** Road works that end in a change (a road taken away, a square made, a junction reopened), on the city's clock. */
+  jobs?: readonly Job[];
   money: number;
   approval: number;
   bars: Readonly<Record<Bar, number>>;

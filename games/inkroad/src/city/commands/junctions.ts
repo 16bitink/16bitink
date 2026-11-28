@@ -2,14 +2,15 @@ import { ringOuter } from '../../sim/netCore';
 import { sidewalkWidth } from '../../sim/roadGeom';
 import { junctionMeetsBox } from '../validateRoadRoom';
 import { CONTROL_COST } from '../../sim/constants';
-import { planFlyover, roundaboutFits, setControl, setSplit } from '../../sim/network';
+import { planFlyover, roundaboutFits, setControl, setJunctionWorks, setSplit } from '../../sim/network';
+import { cutsOff, dig, later } from '../crews';
 import { refuse } from '../../sim/netGround';
-import type { Control } from '../../sim/types';
+import type { Control, Road } from '../../sim/types';
 import { commitNetwork } from '../network';
 import type { City } from '../state';
 import { has, junctionById, roadById, openControls, openTools } from '../state';
-import { FLYOVER, SMART_SHARE } from '../tune';
-import { blockedFootprint, homesBeside, landFor, middle, needTool, nightRate, no, noAt, precast, priced, worksEnd, type Handler } from './shared';
+import { FLYOVER, SMART_SHARE, WORKS } from '../tune';
+import { blockedFootprint, homesBeside, landFor, middle, needTool, jobMonths, nightRate, no, noAt, priced, worksEnd, type Handler } from './shared';
 
 const MIN_GREEN = 0.1;
 const names: Readonly<Record<Control, string>> = { yield: 'a plain crossing', roundabout: 'a roundabout', signal: 'signals', smart: 'smart signals' };
@@ -18,6 +19,20 @@ const arms = (c: City, node: number): number => {
   const j = junctionById(c, node);
   return j ? j.arms.filter((id) => !c.net.roads.find((r) => r.id === id)?.flyover).length : 0;
 };
+
+type Shut = 'night' | 'closed' | 'slow';
+
+/** The ground roads that meet at a junction: what its works dig up. */
+const armRoads = (c: City, node: number): readonly Road[] => (junctionById(c, node)?.arms ?? []).map((id) => roadById(c, id)).filter((r): r is Road => r !== undefined && !r.flyover);
+
+/** How a junction's works go: by night the arms stay open by day; else the arms close, unless that would cut a block or a gate off. */
+function shutting(c: City, node: number): Shut {
+  if (c.policies.nightWorks) return 'night';
+  return cutsOff(c, armRoads(c, node).map((r) => r.id)) ? 'slow' : 'closed';
+}
+
+const BUSY = 'Men with shovels are here already';
+const busy = (c: City, node: number): boolean => (junctionById(c, node)?.works ?? 0) > 0 || armRoads(c, node).some((r) => r.works > 0);
 
 export const control: Handler<'control'> = {
   quote(c, cmd) {
@@ -38,11 +53,23 @@ export const control: Handler<'control'> = {
     }
     const upgrade = j.control === 'signal' && cmd.control === 'smart' ? CONTROL_COST.signal / 2 : 0;
     const list = CONTROL_COST[cmd.control] * (cmd.control === 'smart' ? SMART_SHARE : 1);
-    return priced(c, Math.max(0, list - upgrade));
+    if (busy(c, cmd.node)) return no(BUSY);
+    const how = shutting(c, cmd.node);
+    const note = how === 'slow' ? 'The only way in and out: it stays open, slowly' : undefined;
+    return priced(c, Math.max(0, list - upgrade), { works: jobMonths(c, WORKS.job), ...(how === 'slow' ? {} : { closes: how === 'closed' }), ...(note ? { note } : {}) });
   },
   run(c, cmd) {
     const j = junctionById(c, cmd.node)!;
-    commitNetwork(c, setControl(c.net, cmd.node, cmd.control));
+    const months = jobMonths(c, WORKS.job);
+    const how = shutting(c, cmd.node);
+    // The box is closed by closing the roads that meet in it; where that cuts someone off, cars crawl through instead.
+    let net = how === 'slow' ? c.net : dig(c, c.net, armRoads(c, cmd.node).map((r) => r.id), months);
+    net = setControl(net, cmd.node, cmd.control);
+    if (how !== 'night') {
+      net = setJunctionWorks(net, cmd.node, months);
+      later(c, { kind: 'junction', node: cmd.node, ends: worksEnd(c, months) });
+    }
+    commitNetwork(c, net);
     return { x: j.x, y: j.y };
   },
 };
@@ -72,7 +99,8 @@ export const flyover: Handler<'flyover'> = {
     const building = (FLYOVER.base + plan.length * FLYOVER.perCell) * (cmd.level === -1 ? FLYOVER.under : 1) * (has(c, 'precast') ? 0.85 : 1) * nightRate(c);
     const noisy = cmd.level === 1 ? homesBeside(c, plan.line, 2) : 0;
     const warn = noisy > 0 ? `A deck beside ${noisy} block${noisy > 1 ? 's' : ''} of homes: noise` : undefined;
-    const works = has(c, 'precast') ? precast(FLYOVER.works) : FLYOVER.works;
+    // The ground road stays open: the deck is built beside it, so the works close nothing.
+    const works = jobMonths(c, WORKS.big);
     return priced(c, building, { land: landFor(c, plan.cells) * 0.5, works, line: plan.line, level: cmd.level, ...(warn ? { warn } : {}) });
   },
   run(c, cmd, q) {

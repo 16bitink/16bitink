@@ -38,6 +38,7 @@ describe('format', () => {
     expect(worksText({ works: 3, closes: true, opens: 6 })).toBe('3 months of road works, road closed, open in September');
     expect(worksText({ works: 1, closes: false, opens: 10 })).toBe('1 month of road works by night, road open, done in January');
     expect(worksText({ works: 6 })).toBe('6 months of road works');
+    expect(worksText({ works: 5 / 30, closes: true, opens: 0 })).toBe('5 days of road works, road closed');
     // Begun in May (paydays behind: 2): the rest of May and three more. At May's review all of spring's are behind.
     expect(opensMonth({ phase: 'day', season: 0, month: 2 }, 4)).toBe('September');
     expect(opensMonth({ phase: 'review', season: 0, month: 2 }, 3)).toBe('September');

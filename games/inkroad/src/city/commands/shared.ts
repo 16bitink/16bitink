@@ -4,10 +4,10 @@ import type { Rect } from '../geometry';
 import { CELL, MONTHS, MONTHS_PER_SEASON, STEP } from '../../sim/constants';
 import type { Refusal } from '../../sim/netGround';
 import type { Cell, Command, Pt, Quote, Road, ToolId } from '../../sim/types';
-import { cityTime, MONTH_SECONDS, monthAt, PAYDAYS, paydaysDone } from '../clock';
+import { cityTime, DAYS_PER_MONTH, MONTH_SECONDS, monthAt, PAYDAYS, paydaysDone } from '../clock';
 import { cellsToBlock } from '../geometry';
 import type { City } from '../state';
-import { openTools } from '../state';
+import { has, openTools } from '../state';
 import { INFLATION } from '../tune';
 
 export interface Handler<K extends Command['t']> {
@@ -72,7 +72,9 @@ export const worksEnd = (c: City, months: number): number => cityTime(c) + month
 /** A road's works fields for `months` begun now: closed (unless by night) until the clock gets there. */
 export const roadDig = (c: City, months: number): Pick<Road, 'works' | 'worksEnd' | 'nightWorks'> =>
   (months > 0 ? { works: months, worksEnd: worksEnd(c, months), nightWorks: c.policies.nightWorks } : { works: 0, nightWorks: c.policies.nightWorks });
-/** The night crews' tech: half as long, in whole seasons as it always was. */
+/** A job of `days` in months of the clock (what works are stored in): night crews halve it, rounded up to a day. */
+export const jobMonths = (c: City, days: number): number => (has(c, 'precast') ? Math.ceil(days / 2) : days) / DAYS_PER_MONTH;
+/** The night crews' tech for transit lines: half as long, in whole seasons as it always was. */
 export const precast = (months: number): number => MONTHS_PER_SEASON * Math.ceil(months / (2 * MONTHS_PER_SEASON));
 /** Months of works on a road, and whether they close it (night works leave it open by day). */
 export const roadWorks = (c: City, works: number): Pick<Extra, 'works' | 'closes'> => ({ works, closes: !c.policies.nightWorks });

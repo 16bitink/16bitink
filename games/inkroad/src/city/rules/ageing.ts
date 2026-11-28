@@ -2,7 +2,7 @@ import { CELL, ROADS } from '../../sim/constants';
 import { setRoad } from '../../sim/network';
 import type { Network } from '../../sim/trafficTypes';
 import type { Road, SpecialView } from '../../sim/types';
-import { no, nightRate, priced, roadDig, roadWorks, type Handler } from '../commands/shared';
+import { jobMonths, no, nightRate, priced, roadDig, roadWorks, type Handler } from '../commands/shared';
 import { clamp, midOf, polyLength } from '../geometry';
 import { commitNetwork } from '../network';
 import { mixSeed } from '../rng';
@@ -136,12 +136,12 @@ export const repair: Handler<'repair'> = {
     const r = workable(c, cmd.road);
     if (typeof r === 'string') return no(r);
     if (condition(r) >= wearOf(c).repair.from) return no('It is still good. The seagulls checked');
-    return priced(c, repairPrice(c, r), { ...roadWorks(c, WORKS.repair), line: r.line });
+    return priced(c, repairPrice(c, r), { ...roadWorks(c, jobMonths(c, WORKS.job)), line: r.line });
   },
   run(c, cmd) {
     const r = roadById(c, cmd.road)!;
     const p = wearOf(c).repair;
-    const net = setRoad(c.net, r.id, roadDig(c, WORKS.repair));
+    const net = setRoad(c.net, r.id, roadDig(c, jobMonths(c, WORKS.job)));
     commitNetwork(c, patchRoad(net, r.id, { condition: Math.min(p.top, condition(r) + p.gain) }));
     return midOf(r);
   },
@@ -156,11 +156,11 @@ export const replaceRoad: Handler<'replace'> = {
     const full = newPrice(c, r) * AGE.replaceShare * nightRate(c);
     const match = r.bridge ? bridgeMatch(c) : 0;
     const warn = match > 0 ? { warn: `The Council pays ${Math.round(full * match)} of ${Math.round(full)}` } : {};
-    return priced(c, full * (1 - match), { ...roadWorks(c, WORKS.replace), line: r.line, ...warn });
+    return priced(c, full * (1 - match), { ...roadWorks(c, jobMonths(c, WORKS.big)), line: r.line, ...warn });
   },
   run(c, cmd) {
     const r = roadById(c, cmd.road)!;
-    const net = setRoad(c.net, r.id, { ...roadDig(c, WORKS.replace), truckBan: false });
+    const net = setRoad(c.net, r.id, { ...roadDig(c, jobMonths(c, WORKS.big)), truckBan: false });
     commitNetwork(c, patchRoad(net, r.id, { condition: 1 }));
     return midOf(r);
   },

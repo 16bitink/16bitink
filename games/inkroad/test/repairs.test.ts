@@ -86,20 +86,20 @@ describe('complaints follow use', () => {
 });
 
 describe('repairs by hand', () => {
-  it('quote, a month of works with the road closed, as new after; the books call it Repairs', () => {
+  it('quote, five days of works with the road closed, as new after; the books call it Repairs', () => {
     const v = cityAtYear(3);
     const c = inner(v);
     const [road, fine] = streets(c);
     setCondition(c, road!.id, 0.4);
     expect(v.quote({ t: 'repair', road: fine!.id })).toMatchObject({ ok: false, why: expect.stringMatching(/still good/) });
     const q = v.quote({ t: 'repair', road: road!.id });
-    expect(q).toMatchObject({ ok: true, works: 1, closes: true });
+    expect(q).toMatchObject({ ok: true, works: 5 / 30, closes: true });
     expect(q.cost).toBeGreaterThan(0);
     const before = v.ledger.costs.repairs;
     ok(v, { t: 'repair', road: road!.id });
     const r = c.net.roads.find((x) => x.id === road!.id)!;
     expect(r.condition).toBe(1);
-    expect(r.works).toBe(1);
+    expect(r.works).toBeCloseTo(5 / 30, 5);
     expect(closedForWorks(r)).toBe(true);
     expect(v.ledger.costs.repairs - before).toBe(q.cost);
     expect(v.ledger.costs.building).toBe(0);

@@ -1,7 +1,9 @@
 import type { Command, Road, RoadType } from '../../sim/types';
 import { esc } from '../dom';
-import { num, opensMonth, pct } from '../format';
-import { kv, meter, priceTag, quoted, toggleRow, type PanelCtx } from './shared';
+import { DAYS_PER_MONTH, MONTH_SECONDS } from '../../city/clock';
+import { num, opensMonth, pct, worksLength } from '../format';
+import { kv, priceTag, quoted, toggleRow, type PanelCtx } from './shared';
+import { speedRows } from './roadSpeed';
 import { ageingBlock, freewayBlock, speedTollRow } from './special';
 
 const ORDER: readonly RoadType[] = ['street', 'avenue', 'boulevard', 'highway'];
@@ -39,8 +41,8 @@ export function roadPanel(c: PanelCtx, id: number): string {
   const st = c.city.roadStats(id);
   const tr = c.city.trace(id);
   const title = r.flyover ? (r.level < 0 ? 'Underpass' : 'Flyover') : `${NAMES[r.type]}${r.bridge ? ' bridge' : ''}`;
-  return `<h2>${title}</h2>${r.works > 0 ? `<p class="warn small">${worksLine(r, opensMonth(c.city, r.works, r.worksEnd))}</p>` : ''}
-    ${kv('Cars a minute', num(st.flow))}${kv('Speed', pct(st.speedRatio))}${meter(st.speedRatio, st.speedRatio < BUSY_RATIO)}
+  return `<h2>${title}</h2>${r.works > 0 ? `<p class="warn small">${worksLine(r, doneBy(c, r))}</p>` : ''}
+    ${kv('Cars a minute', num(st.flow))}${speedRows(c, r)}
     ${ageingBlock(c, r)}${freewayBlock(c, r)}
     ${st.queue > 0 ? kv('Queue', `${num(st.queue)} cars`) : ''}
     <h3>Drivers come from</h3><p class="small">${place(tr.from)}</p><h3>Drivers go to</h3><p class="small">${place(tr.to)}</p>
@@ -60,6 +62,12 @@ export function roadSwitch(r: Road, which: string): Command | null {
     case 'truckBan': return { t: 'truckBan', road: r.id, on: !r.truckBan };
     default: return null;
   }
+}
+
+/** When works are done: days left for a short job, else the month. */
+function doneBy(c: PanelCtx, r: { readonly works: number; readonly worksEnd?: number }): string {
+  const left = r.worksEnd !== undefined ? (r.worksEnd - c.city.time) / MONTH_SECONDS : r.works;
+  return left < 1 && r.worksEnd !== undefined ? `${worksLength(Math.max(1 / DAYS_PER_MONTH, left))}` : opensMonth(c.city, r.works, r.worksEnd);
 }
 
 /** Dug by day, the road is closed to cars; by night it stays open. */

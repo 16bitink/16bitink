@@ -99,12 +99,12 @@ export const FLOAT_KEEP = 0.25;
 export const FLOAT_MONTHS = 15;
 export const AUCTION = { base: 25, perYear: 12, perApproval: 0.5 } as const;
 export const CONTROL_LAND = 0;
-export const FLYOVER = { base: 80, perCell: 9, under: 1.45, works: 6 } as const;
+export const FLYOVER = { base: 80, perCell: 9, under: 1.45 } as const;
 /**
- * Months of works, each a fixed stretch of the clock from the start (MONTH_SECONDS): widening or mending a road
- * closes it for one month (the owner, November 27), replacing it (Cross Rivers) for six.
+ * Road works in days (a month is 30, see DAYS_PER_MONTH): every road or junction job takes `job`, the big
+ * structures (a flyover, replacing a road) take `big`. Night crews halve either. Burst pipes are a `job` too.
  */
-export const WORKS = { upgrade: 1, repair: 1, replace: 6 } as const;
+export const WORKS = { job: 5, big: 30 } as const;
 export const BRIDGE_PER_CELL = 22;
 /** The share of a new bridge the Council pays, where it does (matching grants). */
 export const BRIDGE_MATCH: Readonly<Record<string, number>> = { saffron: 0.6 };

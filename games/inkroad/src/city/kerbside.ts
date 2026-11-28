@@ -53,7 +53,7 @@ export function nearestGate(c: City, at: { readonly x: number; readonly y: numbe
 }
 
 /** A trip nobody makes for themselves (a taxi to or from its base): it is not judged, paid or remembered. */
-const emptyTour = (from: Place, to: Place, like: Tour): Tour => ({
+export const emptyTour = (from: Place, to: Place, like: Tour): Tour => ({
   id: -1, from, to, purpose: 'through', leave: 0, until: null, stay: 0, owns: false, value: like.value, seed: like.seed, deadhead: true,
 });
 
@@ -98,7 +98,8 @@ export function taxiArrive(c: City, leg: Leg, a: Arrival): void {
     return;
   }
   if (leg.out) stayThere(c, leg, null, accessOf(c, leg.target));
-  if (e && !leg.tour.deadhead) sendAway(c, e, leg.tour, hold);
+  // A taxi with nobody to take drives off too, deadheading or not: to the nearest gate (never standing in the lane for good).
+  if (e) sendAway(c, e, leg.tour, hold);
 }
 
 /** A taxi brings its rider in through a gate, or drives from a gate to a local pickup first. */
@@ -205,15 +206,22 @@ export function stopOnRoad(c: City, e: Standing | null, pose: { readonly x: numb
     if (o === e || o.s === undefined || o.lat === undefined || o.side !== side || Math.abs(o.lat - lat) > SAME_LANE) continue;
     if (Math.abs(o.s - at) < (room + sizeOf(o.kind).len) / 2) at = o.s - side * (room + sizeOf(o.kind).len) / 2;
   }
-  // No room for the S before a junction's corner: it stands where it stopped (the S would end on the junction).
+  // Never in a junction's mouth: a car that stopped just past one (a gate's spawn lane, a corner) rolls on clear of it.
   const len = polyLength(road.line);
-  const room2 = at >= ROAD_END && at <= len - ROAD_END;
-  e.s = room2 ? at : sAlong(road, pose);
+  const clear = ROAD_END + sizeOf(e.kind).len / 2;
+  at = clearOfMouthBehind(at, side, len, clear);
+  // No room for the S before the junction's corner ahead: it stands where it stopped (the S would end on the junction).
+  const room2 = side > 0 ? at <= len - ROAD_END : at >= ROAD_END;
+  e.s = room2 ? at : clearOfMouthBehind(sAlong(road, pose), side, len, clear);
   e.side = side;
   e.lat = room2 ? lat : here;
   e.shoulder = shoulder;
   e.spot.ver += 1;
 }
+
+/** Px along the road clear of the junction mouth behind a car going `side` (the mouth ahead is left to the caller). */
+const clearOfMouthBehind = (at: number, side: number, len: number, clear: number): number =>
+  side > 0 ? Math.max(at, Math.min(clear, len / 2)) : Math.min(at, Math.max(len - clear, len / 2));
 
 /** Is the kerb on `side` free of standing cars along `len` px ahead of s (and a little behind)? */
 function kerbFree(c: City, road: Road, side: number, s: number, len: number): boolean {

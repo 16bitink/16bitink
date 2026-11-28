@@ -11,7 +11,7 @@ import { meanOccupancy } from './parking';
 import { warnPurse } from './purse';
 import { monthRules, nightRules, reportRules } from './rules';
 import { cityTime } from './clock';
-
+import { finishJobs } from './crews';
 import type { City, DayReport, Measures } from './state';
 import { emit, has, yearDef } from './state';
 import { BAILOUT_TO, DEBT_LIMIT, FLYOVER, INTEREST, PARKS, RIBBON, STAFF_PER_INSPECTOR, STAFF_PER_RANK, TRANSIT } from './tune';
@@ -71,9 +71,11 @@ function endTimedWorks(c: City): { readonly net: Network; readonly opened: boole
   // Within a step of the end counts: the day's last step stops a hair before the season's end.
   const now = cityTime(c) + STEP;
   const over = (end: number | undefined): boolean => end !== undefined && end <= now;
-  let net = c.net;
-  let opened = false;
-  for (const r of c.net.roads) if (r.works > 0 && over(r.worksEnd)) { net = openRoad(c, net, r); opened = true; }
+  // Jobs first: a road that is to go leaves with its works, it does not open for a moment.
+  const jobs = finishJobs(c, c.net, now);
+  let net = jobs.net;
+  let opened = jobs.changed;
+  for (const r of net.roads) if (r.works > 0 && over(r.worksEnd)) { net = openRoad(c, net, r); opened = true; }
   const due = c.projects.filter((p) => over(p.ends));
   c.projects = due.length > 0 ? c.projects.filter((p) => !over(p.ends)) : c.projects;
   for (const p of due) { const built = openFlyover(c, net, p); if (built) { net = built; opened = true; } }

@@ -12,7 +12,7 @@ export const TECHS: readonly TechDef[] = [
   { id: 'schoolbus', name: 'School buses', text: 'Six in ten pupils stop coming by car.', icon: 'school_buses' },
   { id: 'scancars', name: 'Scan cars', text: 'Every inspector counts double.', icon: 'scan_car' },
   { id: 'quiet', name: 'Quiet asphalt', text: 'Roads hum 40 in 100 less.', icon: 'quiet_asphalt' },
-  { id: 'precast', name: 'Night crews', text: 'Works take half as long, and flyovers cost 15 in 100 less.', icon: 'night_works' },
+  { id: 'precast', name: 'Night crews', text: 'Road works take half as long, and flyovers cost 15 in 100 less.', icon: 'night_works' },
   { id: 'electric', name: 'Electric buses', text: 'Buses and trams cost a third less to run.', icon: 'electric_buses' },
   { id: 'tap', name: 'Ride app', text: 'Faster boarding and a fifth more from fares.', icon: 'park_and_ride_app' },
   { id: 'bigbus', name: 'Express buses', text: 'Every bus and tram carries half as many again.', icon: 'express_bus' },

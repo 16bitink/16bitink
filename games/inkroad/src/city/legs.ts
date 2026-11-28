@@ -25,6 +25,7 @@ import { atDoorLane, doorBack, doorGone, doorReady, type Look } from './door';
 import { standPose, type TryMerge } from './movePlan';
 import { kindOf, legKind } from './vehicleKinds';
 import { hasRoom } from './slots';
+import { awayIfStuck } from './laneStands';
 import { callTaxi, dropOff, isDropOff, pullOver, riderLost, sendAway, sendStraysAway, stopOnRoad, taxiArrive } from './kerbside';
 
 const TINTS = 8;
@@ -83,7 +84,9 @@ function enter(c: City, leg: Leg, from: Access, to: Access): boolean {
   if (uid < 0 && door && leg.door?.join && (c.traffic.sweeps.hit(leg.door.join, 0, look.kind, leg.door.uid) >= 0 || !c.traffic.sweeps.coming(leg.door.join, look.kind))) return false;
   // A car that stood in its lane takes its stand-in's place (put back if it cannot set off yet).
   const stood = out?.blockUid !== undefined && out.blockUid >= 0 ? c.traffic.poseOf(out.blockUid) : null;
-  if (stood && out) c.traffic.remove(out.blockUid!);
+  // Its stand-in steps aside for the spawn, and goes back where it stood if the car cannot set off yet.
+  const lifted = !!stood && !!out && c.traffic.lift(out.blockUid!);
+  if (stood && out && !lifted) c.traffic.remove(out.blockUid!);
   const garage = door ? leg.door : undefined;
   const merge = (garage?.join ?? out?.edge?.join)?.end;
   const entry = {
@@ -95,7 +98,8 @@ function enter(c: City, leg: Leg, from: Access, to: Access): boolean {
     if (!next || !atDoorLane(next, garage.lane)) return false;
   }
   if (uid < 0) uid = c.traffic.spawn(entry);
-  if (out && stood) out.blockUid = uid < 0 && 'road' in req.from ? c.traffic.block({ ...req.from, ...(out.side ? { dir: out.side } : {}) }, STAND_BACK, 4, out.kind) : undefined;
+  if (out && lifted) { const back = c.traffic.settle(out.blockUid!, uid < 0); out.blockUid = back >= 0 ? back : undefined; }
+  else if (out && stood) out.blockUid = uid < 0 && 'road' in req.from ? c.traffic.block({ ...req.from, ...(out.side ? { dir: out.side } : {}) }, STAND_BACK, 4, out.kind) : undefined;
   if (uid < 0) return false;
   leg.uid = uid;
   leg.moved = (leg.moved ?? 0) + movedSeconds(out, garage);
@@ -158,6 +162,8 @@ export function retryWaiting(c: City, all: boolean): void {
       if (all && doorBack(c, leg, lookOf(c, leg))) { lose(c, leg); giveUpLeaving(c, leg); continue; }
       if (!leg.door && !all) { still.push(leg); continue; }
     }
+    // Standing in its lane with no turn round that fits: it drives on the way it faces, out through a gate.
+    if (ok && awayIfStuck(c, leg)) continue;
     if (ok && enter(c, leg, leg.from!, leg.to!)) continue;
     still.push(leg);
   }

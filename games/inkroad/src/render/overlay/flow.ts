@@ -1,6 +1,9 @@
 import type Phaser from 'phaser';
 import { GROUND_KINDS } from '../../art/manifest';
-import type { CityView } from '../../sim/types';
+import type { CityView, LaneStats } from '../../sim/types';
+import { LOS } from '../../sim/laneMeasure';
+import { laneOffset } from '../../sim/roadGeom';
+import { LANE } from '../../sim/constants';
 import { boxesMeet, clamp, offsetLine, ribbon, subLine, type Box } from '../geom';
 import type { RoadScene, RoadShape } from '../ground/roadShape';
 import { TILT } from '../projection';
@@ -15,6 +18,22 @@ const WEAR_ALPHA = 0.85;
 /** How faint an unused road is on the repairs map. */
 const WEAR_QUIET = 0.25;
 const BLOCK = { parking: 0x3f9fb0, money: 0xc99a2e } as const;
+
+/** Green at free flow, amber when busy, red when jammed: the same cut-offs the sim uses (LOS in src/sim/laneMeasure.ts). */
+export function congestionColour(ratio: number): number {
+  const t = ratio >= LOS.free ? ((1 - ratio) / (1 - LOS.free)) * 0.35
+    : ratio >= LOS.jammed ? 0.4 + ((LOS.free - ratio) / (LOS.free - LOS.jammed)) * 0.25
+      : 0.75 + ((LOS.jammed - ratio) / LOS.jammed) * 0.25;
+  return heat(clamp(t, 0, 1));
+}
+
+/** At far zoom a direction is one strip: its worst lane's colour, all its lanes' flow. */
+function directionOf(lanes: readonly LaneStats[], dir: 1 | -1): LaneStats | null {
+  const own = lanes.filter((l) => l.dir === dir);
+  if (own.length === 0) return null;
+  const worst = own.reduce((a, b) => (b.speedRatio < a.speedRatio ? b : a));
+  return { ...worst, flow: own.reduce((p, l) => p + l.flow, 0) };
+}
 
 export class FlowLayer {
   private readonly roads: Phaser.GameObjects.Graphics;
@@ -46,9 +65,9 @@ export class FlowLayer {
     const alpha = far > 0.3 ? FAR_ALPHA : 0.62;
     for (const r of scene.roads) {
       if (r.waits || !boxesMeet(r.box, view)) continue;
-      const s = city.roadStats(r.road.id);
-      const colour = heat(clamp(1 - s.speedRatio, 0, 1) * 1.15);
-      for (const side of r.road.oneWay ? [0] : [-1, 1]) this.strip(g, r, side, colour, alpha, s.flow);
+      const lanes = city.laneStats(r.road.id);
+      if (far > 0.5) for (const dir of [1, -1] as const) this.strip(g, r, directionOf(lanes, dir), alpha, 'far');
+      else for (const s of lanes) this.strip(g, r, s, alpha, 'lane');
     }
   }
 
@@ -68,14 +87,15 @@ export class FlowLayer {
     }
   }
 
-  /** One direction's colour, between its junctions. */
-  private strip(g: Phaser.GameObjects.Graphics, r: RoadShape, side: number, colour: number, alpha: number, flow: number): void {
+  /** One lane's own strip along its own lane centre (far: the direction's strip, on its side), between its junctions. */
+  private strip(g: Phaser.GameObjects.Graphics, r: RoadShape, s: LaneStats | null, alpha: number, mode: 'lane' | 'far'): void {
+    if (!s) return;
     const line = subLine(r.road.line, r.cut[0] - r.lead, r.cut[1] - r.lead);
     if (line.length < 2) return;
-    const room = side === 0 ? r.half * 0.8 : r.half * 0.42;
-    const half = Math.max(2.2, Math.min(room, 2 + Math.sqrt(Math.max(0, flow)) * 0.9));
-    const mid = side === 0 ? line : offsetLine(line, side * (r.half / 2 + r.median / 4));
-    g.fillStyle(colour, alpha).fillPoints(ribbon(mid, half) as Phaser.Math.Vector2[], true, true);
+    const room = mode === 'far' ? (r.road.oneWay ? r.half * 0.8 : r.half * 0.42) : LANE * 0.46;
+    const half = mode === 'far' ? Math.max(2.2, Math.min(room, 2 + Math.sqrt(Math.max(0, s.flow)) * 0.9)) : Math.max(3.5, Math.min(room, 3.5 + Math.sqrt(Math.max(0, s.flow)) * 0.6));
+    const off = mode === 'far' ? s.dir * (r.road.oneWay ? 0 : r.half / 2 + r.median / 4) : s.dir * laneOffset(r.road, s.lane);
+    g.fillStyle(congestionColour(s.speedRatio), alpha).fillPoints(ribbon(off === 0 ? line : offsetLine(line, off), half) as Phaser.Math.Vector2[], true, true);
   }
 
   private drawBlocks(city: CityView, overlay: Overlay): void {

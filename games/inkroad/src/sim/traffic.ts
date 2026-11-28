@@ -1,4 +1,5 @@
 import type { VehicleKind } from './types';
+import type { Track } from './track';
 
 /** The Traffic contract: cars on a network, one step at a time. */
 import { gapAcross, holdAcross, laneClear } from './crossing';
@@ -215,6 +216,40 @@ function redirect(sim: Sim, uid: number, want: Access): boolean {
   return false;
 }
 
+/** Stand-ins lifted off their lanes: where each stood, so it can go back exactly there. */
+interface Lifted { readonly t: Track; readonly s: number; readonly link: number; readonly kind: number; readonly state: number; readonly until: number; readonly tint: number }
+const lifted = new WeakMap<Sim, Map<number, Lifted>>();
+
+function lift(sim: Sim, uid: number): boolean {
+  const c = sim.cars;
+  const i = c.slotOf.get(uid);
+  const t = i === undefined ? null : c.track[i];
+  if (i === undefined || !t) return false;
+  const m = lifted.get(sim) ?? new Map<number, Lifted>();
+  lifted.set(sim, m);
+  m.set(uid, { t, s: c.s[i]!, link: c.link[i]!, kind: c.kind[i]!, state: c.state[i]!, until: c.until[i]!, tint: c.tint[i]! });
+  c.drop(i);
+  return true;
+}
+
+/** Back on its lane just where it stood (the body is still there, and a put-back elsewhere may find no room): its new uid, or -1. */
+function settle(sim: Sim, uid: number, back: boolean): number {
+  const at = lifted.get(sim)?.get(uid);
+  lifted.get(sim)?.delete(uid);
+  if (!back || !at) return -1;
+  const c = sim.cars;
+  const i = c.take(at.kind);
+  if (i < 0) return -1;
+  c.state[i] = at.state;
+  c.until[i] = at.until;
+  c.born[i] = sim.time;
+  c.tint[i] = at.tint;
+  c.insert(i, at.t, at.s);
+  c.link[i] = at.link;
+  pose(sim, i);
+  return c.uid[i]!;
+}
+
 function block(sim: Sim, at: Access, seconds: number, state: 2 | 3 | 4, kind: VehicleKind = 'car'): number {
   if (!exists(sim, at)) return -1;
   const c = sim.cars;
@@ -294,6 +329,8 @@ export function createTraffic(net: Network, seed: number, preserveCars = false, 
     spawn: (r) => spawn(sim, r),
     redirect: (uid, to) => redirect(sim, uid, to),
     remove: (uid) => { const i = sim.cars.slotOf.get(uid); if (i !== undefined) sim.cars.drop(i); },
+    lift: (uid) => lift(sim, uid),
+    settle: (uid, back) => settle(sim, uid, back),
     stop: (uid) => { const i = sim.cars.slotOf.get(uid); if (i !== undefined) stopHere(sim, i); },
     park: (uid, seconds) => parkIn(sim, uid, seconds),
     poseOf: (uid) => poseOf(sim, uid),
@@ -320,6 +357,7 @@ export function createTraffic(net: Network, seed: number, preserveCars = false, 
     drainHonks: () => { const h = sim.honks.slice(0, HONK_KEEP); sim.honks = []; return h; },
     movements: (node) => sim.measure.movements(node),
     roadStats: (road) => sim.measure.roadStats(road),
+    laneStats: (road) => sim.measure.laneStats(road),
     junctionStats: (node) => sim.measure.junction(node),
     carsOn: (road) => carsOn(sim, road),
     routeOf: (uid) => {

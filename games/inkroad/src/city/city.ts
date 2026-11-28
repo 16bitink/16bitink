@@ -3,10 +3,10 @@ import { createNetwork } from '../sim/network';
 import { courtesyOf } from '../sim/courtesy';
 import { createTraffic } from '../sim/traffic';
 import type {
-  Bar, CityDef, CityEvent, CityView, Command, FuelView, Id, JunctionStats, Lot, Movement, Quote, RoadStats, YearGoal,
+  Bar, CityDef, CityEvent, CityView, Command, FuelView, Id, JunctionStats, LaneStats, Lot, Movement, Quote, RoadStats, YearGoal,
 } from '../sim/types';
 import { reportDay } from './approval';
-import { dayKindAt, hourAt, lengthOf, localClock, periodAt } from './clock';
+import { cityTime, dayKindAt, hourAt, lengthOf, localClock, periodAt } from './clock';
 import { fuelView } from './hops';
 import { carSlotOf, driverView, householdView, residentsOf } from './views';
 import { apply, quote } from './commands';
@@ -50,7 +50,7 @@ function newCity(def: CityDef, seed: number): City {
   const net0 = createNetwork(def.map, def.roads.filter((r) => (r.opensYear ?? 1) === 1), def.gates);
   const c: City = {
     def, seed, dice: createDice(mixSeed(seed, 1)), net: net0, traffic: createTraffic(net0, seed, true, courtesyOf(def.id)), year: 1, season: 0, month: 0, phase: 'yearStart', clock: 0, carry: 0,
-    nextId: 1, lots: baseLots(def, seed), parks: [], lines: [], projects: [], money: def.startMoney, approval: START_APPROVAL,
+    nextId: 1, lots: baseLots(def, seed), parks: [], lines: [], projects: [], jobs: [], money: def.startMoney, approval: START_APPROVAL,
     bars: START_BARS, opening: { bars: START_BARS, approval: START_APPROVAL }, lastBars: { ...START_BARS, approval: START_APPROVAL }, yearApprovals: [], yearHabits: [], letters: [], plates: [],
     prices: START_PRICES, priceBase: START_PRICES, policies: { inspectors: 0, permits: false, truckHours: false, nightWorks: false, taxis: 0 },
     ledger: emptyLedger(), books: [], purse: { parking: 0, fines: 0, tolls: 0, fares: 0, zone: 0 },
@@ -117,6 +117,8 @@ class CityGame implements CityView {
   get carParks() { return this.c.parks; }
   get lines() { return this.c.lines; }
   get projects() { return this.c.projects; }
+  /** The city's own clock (see cityTime): what road works' ends are measured on. */
+  get time() { return cityTime(this.c); }
   get cars() { return this.c.traffic.cars; }
   get money() { return this.c.money; }
   get approval() { return this.c.approval; }
@@ -181,6 +183,8 @@ class CityGame implements CityView {
     const live = this.c.traffic.roadStats(road);
     return this.c.phase === 'day' ? live : this.c.measures.roads.get(road) ?? live;
   }
+
+  laneStats(road: Id): readonly LaneStats[] { return this.c.traffic.laneStats(road); }
 
   junctionStats(node: Id): JunctionStats {
     const live = this.c.traffic.junctionStats(node);

@@ -391,6 +391,11 @@ export type CityEvent =
 /** Per-road and per-junction numbers the map views colour by. Over the last ~30 s (live) or the last day. */
 /** `cars`: cars that drove onto the road this season so far (at night, the whole last season): how much it is used. */
 export interface RoadStats { readonly flow: number; readonly speedRatio: number; readonly queue: number; readonly cars?: number }
+/**
+ * One lane of one direction (`dir` 1 = with the road's line, -1 = against it; `lane` 0 = leftmost in that direction).
+ * `speedRatio` is honest: 1 free, under 0.4 jammed, and never under 0.45 on a lane with too few cars or no real queue.
+ */
+export interface LaneStats { readonly dir: 1 | -1; readonly lane: number; readonly flow: number; readonly speedRatio: number; readonly queue: number; readonly cars: number }
 export interface JunctionStats { readonly wait: number; readonly cars: number; readonly grade: 'A' | 'B' | 'C' | 'D' | 'E' | 'F' }
 
 /**
@@ -451,6 +456,8 @@ export interface CityView {
   readonly openPolicies: readonly (keyof Policies)[];
   /** Works under way that are not in the road network yet (a flyover's pillars, a metro's holes). */
   readonly projects: readonly Project[];
+  /** The city's own clock (road works end on it). */
+  readonly time: number;
   /** Every beach the Council has plans for, in the city's order. Replaced when anything in it changes. */
   readonly beaches: readonly BeachView[];
   /** A beach being decided (phase yearStart), and afterwards, that year, what came of it. */
@@ -482,6 +489,8 @@ export interface CityView {
   drainEvents(): CityEvent[];
   movements(node: Id): readonly Movement[];
   roadStats(road: Id): RoadStats;
+  /** Each lane of the road, both directions (forward first), for the flow overlay and the road panel. */
+  laneStats(road: Id): readonly LaneStats[];
   junctionStats(node: Id): JunctionStats;
   /** Where the drivers now on this road come from and go: lot or gate names with shares. */
   trace(road: Id): { readonly from: readonly { name: string; share: number }[]; readonly to: readonly { name: string; share: number }[] };

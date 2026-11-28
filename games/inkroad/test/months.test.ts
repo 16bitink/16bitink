@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { PAID_CITIES } from '../content/paid';
 import { beginner } from '../src/city/bots/beginner';
 import { createCity } from '../src/city/city';
-import { MONTH_SECONDS, PAYDAYS } from '../src/city/clock';
+import { DAYS_PER_MONTH, MONTH_SECONDS, PAYDAYS } from '../src/city/clock';
+
+const FIVE_DAYS = (5 / DAYS_PER_MONTH) * MONTH_SECONDS;
 import { SAFFRON } from '../src/city/defs/saffron';
 import { sumLedgers } from '../src/city/money';
 import { SAVE_VERSION } from '../src/city/save';
@@ -89,23 +91,23 @@ describe('months', () => {
     expect(v.lastBars.approval).toBe(dawn);
   });
 
-  it('works last a fixed month of clock from their start, across a payday', () => {
+  it('works last a fixed stretch of clock from their start, across a payday', () => {
     const v = cityAtYear(3);
     const c = inner(v);
-    v.advance(70);
+    while (c.clock < PAYDAYS[0] - 4) v.advance(1);
     const r = c.net.roads.find((x) => x.type === 'street' && v.quote({ t: 'upgrade', road: x.id, type: 'avenue' }).ok)!;
-    // April is under way: a month from now is in May, after April's payday (at the workday's midnight).
-    expect(v.quote({ t: 'upgrade', road: r.id, type: 'avenue' })).toMatchObject({ works: 1, opens: 2 });
+    // Five days (about 10 s) begun 4 s before March's payday are still on after it, and over 10 s after they began.
+    expect(v.quote({ t: 'upgrade', road: r.id, type: 'avenue' })).toMatchObject({ works: 5 / 30, opens: 1 });
     const begun = c.clock;
     ok(v, { t: 'upgrade', road: r.id, type: 'avenue' });
     const works = (): number => c.net.roads.find((x) => x.id === r.id)!.works;
-    expect(works()).toBe(1);
-    while (c.clock < begun + MONTH_SECONDS - 2) v.advance(1);
-    expect(c.clock).toBeGreaterThan(PAYDAYS[1]);
-    expect(works()).toBe(1);
+    expect(works()).toBeGreaterThan(0);
+    while (c.clock < begun + FIVE_DAYS - 2) v.advance(1);
+    expect(c.clock).toBeGreaterThan(PAYDAYS[0]);
+    expect(works()).toBeGreaterThan(0);
     v.advance(3);
     expect(works()).toBe(0);
-    expect(v.month).toBe(2);
+    expect(v.month).toBe(1);
   });
 });
 

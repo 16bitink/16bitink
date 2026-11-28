@@ -2,7 +2,7 @@ import { standPose } from './movePlan';
 import { bodyAt, type Body } from '../sim/vehicleSize';
 import { MONTHS_PER_SEASON, STEP } from '../sim/constants';
 import { setRoad } from '../sim/network';
-import { isPeak, NIGHT_END, PAYDAYS, periodAt, SEASON_END, WEEKEND_AT } from './clock';
+import { DAYS_PER_MONTH, isPeak, NIGHT_END, PAYDAYS, periodAt, SEASON_END, WEEKEND_AT } from './clock';
 import type { Day, Leg, Tour } from './day';
 import { emptyDay } from './day';
 import { planDay, planWeekend } from './demand';
@@ -13,6 +13,7 @@ import { createDice } from './rng';
 import { tickRules } from './rules';
 import { wirePrice } from './rules/speedTolls';
 import { happen, pipeRoad, todayPlan } from './happenings';
+import { driveOnStanders } from './laneStands';
 import { arrive, closeWorkday, gaveUp, leaveAll, retryWaiting, startTour } from './legs';
 import { commitNetwork } from './network';
 import { buildSpots, publishParks, sampleSpots } from './parking';
@@ -22,10 +23,13 @@ import { settleMonth, tickWorks } from './settle';
 import type { City } from './state';
 import { emit, has } from './state';
 import { pointOf } from './places';
-import { COST, PREWARM } from './tune';
+import { COST, PREWARM, WORKS } from './tune';
+import { worksEnd } from './commands/shared';
 import { answerPrices } from './payers';
 import { syncServices } from './transit';
 
+/** A burst pipe digs for a road job's days. */
+const PIPE_MONTHS = WORKS.job / DAYS_PER_MONTH;
 const RETRY_EVERY = 0.5;
 const WATCH_EVERY = 1;
 const HONKS_PER_STEP = 2;
@@ -104,8 +108,8 @@ export function startDay(c: City): void {
   if (!continuing) parkAllAtHome(c);
   c.traffic.startDay(continuing);
   const pipe = pipeRoad(c);
-  // A burst pipe digs for the rest of the season: it is done at the season's last payday.
-  if (pipe !== null) commitNetwork(c, setRoad(c.net, pipe, { works: MONTHS_PER_SEASON - c.month }));
+  // A burst pipe is a road job like the others: a few days, then open (the crews are the city's own, so no night works).
+  if (pipe !== null) commitNetwork(c, setRoad(c.net, pipe, { works: PIPE_MONTHS, worksEnd: worksEnd(c, PIPE_MONTHS), nightWorks: false }));
   if (!continuing) syncServices(c);
   const today = todayPlan(c);
   c.weather = { speed: today.speed, crashes: 0 };
@@ -215,6 +219,7 @@ export function stepDay(c: City): boolean {
   depart(c);
   leaveAll(c);
   retryWaiting(c, every(c, RETRY_EVERY));
+  driveOnStanders(c);
   holdCrossings(c);
   c.traffic.setParked((x0, y0, x1, y1) => parkedIn(c, x0, y0, x1, y1));
   c.traffic.step();

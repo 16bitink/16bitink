@@ -1,4 +1,4 @@
-import { monthAt, paydaysDone } from '../city/clock';
+import { DAYS_PER_MONTH, monthAt, paydaysDone } from '../city/clock';
 import { MONTHS, MONTHS_PER_SEASON, SEASONS, YEARS_PER_CITY } from '../sim/constants';
 import type { Phase } from '../sim/types';
 
@@ -81,9 +81,16 @@ export const plain = (s: string): string => s.replace(/[–—]/g, '-');
 /** "3 months" */
 export const monthsText = (n: number): string => `${n} ${n === 1 ? 'month' : 'months'}`;
 
+/** Works of `months` of the clock as a player counts them: under a month in days ("5 days"), else months. */
+export function worksLength(months: number): string {
+  if (months >= 1) return monthsText(Math.round(months));
+  const days = Math.max(1, Math.round(months * DAYS_PER_MONTH));
+  return `${days} ${days === 1 ? 'day' : 'days'}`;
+}
+
 /** '3 months of road works, road closed, open in September': works on a road close it, unless they are done by night. */
 export function worksText(q: { readonly works: number; readonly closes?: boolean; readonly opens?: number }): string {
-  const n = `${monthsText(q.works)} of road works`;
-  const opens = q.opens !== undefined ? `, ${q.closes === true ? 'open' : 'done'} in ${monthName(q.opens)}` : '';
+  const n = `${worksLength(q.works)} of road works`;
+  const opens = q.opens !== undefined && q.works >= 1 ? `, ${q.closes === true ? 'open' : 'done'} in ${monthName(q.opens)}` : '';
   return q.closes === true ? `${n}, road closed${opens}` : q.closes === false ? `${n} by night, road open${opens}` : `${n}${opens}`;
 }

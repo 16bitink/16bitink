@@ -100,6 +100,8 @@ export function paydaysDone(phase: Phase, season: number, month: number): number
 
 /** A month of works on the season clock: three make a season, whenever in a month they start. */
 export const MONTH_SECONDS = SEASON_END / MONTHS_PER_SEASON;
+/** Road jobs are counted in days: a month is thirty of them (about 2 s of clock each). */
+export const DAYS_PER_MONTH = 30;
 const SEASONS_PER_YEAR = 4;
 
 /**

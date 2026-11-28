@@ -51,11 +51,11 @@ describe('roads', () => {
     expect(why(v, { t: 'kerb', road: roadThrough(v, 22, 12).id, on: true })).toMatch(/toolbox/);
   });
 
-  it('widens with a month of works, and the works end inside the day', () => {
+  it('widens with five days of works, and the works end inside the day', () => {
     const v = cityAtYear(3);
     const r = roadThrough(v, 12, 18);
     ok(v, { t: 'upgrade', road: r.id, type: 'avenue' });
-    expect(v.roads.find((x) => x.id === r.id)!.works).toBe(1);
+    expect(v.roads.find((x) => x.id === r.id)!.works).toBeCloseTo(5 / 30, 5);
     expect(why(v, { t: 'upgrade', road: r.id, type: 'avenue' })).toMatch(/already/);
     runDay(v);
     expect(v.roads.find((x) => x.id === r.id)!.works).toBe(0);
@@ -96,7 +96,11 @@ describe('roads', () => {
     const lane = roadThrough(v, 20, 24);
     ok(v, { t: 'oneWay', road: lane.id, dir: 1 });
     expect(v.roads.find((x) => x.id === lane.id)!.oneWay).toBe(true);
+    // The road is dug up for five days: no second job until the crews are done.
+    expect(why(v, { t: 'oneWay', road: lane.id, dir: 0 })).toMatch(/shovels/);
+    v.advance(15);
     ok(v, { t: 'oneWay', road: lane.id, dir: 0 });
+    v.advance(15);
     ok(v, { t: 'truckBan', road: lane.id, on: true });
   });
 });
@@ -120,17 +124,20 @@ describe('junctions', () => {
     const node = at(v, 22, 18);
     ok(v, { t: 'control', node, control: 'roundabout' });
     expect(why(v, { t: 'control', node, control: 'roundabout' })).toMatch(/already/);
+    expect(why(v, { t: 'control', node, control: 'signal' })).toMatch(/shovels/);
+    v.advance(15);
     ok(v, { t: 'control', node, control: 'signal' });
     const n = v.junctions.find((j) => j.id === node)!.split.length;
     ok(v, { t: 'split', node, split: n === 2 ? [0.7, 0.3] : Array.from({ length: n }, () => 1 / n) });
     expect(why(v, { t: 'split', node, split: [1] })).toMatch(/green/);
     expect(why(v, { t: 'control', node, control: 'smart' })).toMatch(/technology/);
     inner(v).techs = ['smart'];
+    v.advance(15);
     ok(v, { t: 'control', node, control: 'smart' });
     expect(why(newCity(), { t: 'control', node: at(newCity(), 22, 18), control: 'signal' })).toMatch(/toolbox/);
   });
 
-  it('a flyover takes six months, then opens', () => {
+  it('a flyover takes a month, then opens', () => {
     const v = cityAtYear(6);
     const node = at(v, 22, 18);
     const arms = v.junctions.find((j) => j.id === node)!.arms;
@@ -141,7 +148,7 @@ describe('junctions', () => {
     expect(v.projects).toHaveLength(1);
     expect(why(v, cmd)).toMatch(/Already/);
     expect(v.roads.some((r) => r.flyover)).toBe(false);
-    for (let i = 0; i < 2; i++) { inner(v).day.plan = []; runDay(v); v.apply({ t: 'next' }); }
+    inner(v).day.plan = []; runDay(v); v.apply({ t: 'next' });
     expect(v.projects).toHaveLength(0);
     expect(v.roads.some((r) => r.flyover)).toBe(true);
   });
@@ -311,6 +318,9 @@ describe('Old Harbour', () => {
     const v = harbour();
     const square = v.roads.find((r) => v.quote({ t: 'square', road: r.id }).ok)!;
     ok(v, { t: 'square', road: square.id });
+    // The street is dug up first; the square opens when the five days are over.
+    expect(v.lots.some((l) => l.kind === 'square')).toBe(false);
+    v.advance(15);
     expect(v.lots.some((l) => l.kind === 'square')).toBe(true);
     const back = createCity(PAID_CITIES[0]!, 3, JSON.parse(JSON.stringify(v.save())));
     expect(back.lots.some((l) => l.kind === 'square')).toBe(true);

@@ -7,6 +7,7 @@ import type { CityView } from '../src/sim/types';
 import type { Bot } from '../src/city/bots/tools';
 import type { CarStore } from '../src/sim/store';
 import { LANE_T } from '../src/sim/track';
+import type { City } from '../src/city/state';
 
 /** The same moments in a day the bots act at (src/city/bots/play.ts). */
 const NOON = 45, EVENING = 100, TICK = 5;
@@ -39,6 +40,20 @@ export function standersInYear(city: CityView, bot: Bot, limit = 60): Standers {
   return { longest, over, mostOver, who: [...who] };
 }
 
+/** What the standing car is (STANDERS_WHO=1): its place, its kind, its leg's mode and whether it is a taxi going nowhere. */
+function whoIs(city: CityView, uid: number): string {
+  if (!process.env.STANDERS_WHO) return '';
+  const c = (city as unknown as { c: City }).c;
+  for (const spot of c.day.spots.values()) for (const e of spot.cars) {
+    if (e.uid !== uid && e.blockUid !== uid) continue;
+    const stay = c.day.stays.find((x) => x.parked === e);
+    const waiting = c.day.waiting.find((l) => l.leaving === e);
+    const leg = stay?.leg ?? waiting;
+    return ` | ${spot.kind}:${spot.id} ${e.kind} ${leg ? `${leg.mode}${leg.tour.deadhead ? ' deadhead' : ''} ${leg.tour.purpose} stay-until ${stay?.until.toFixed(0)} waiting ${!!waiting}` : 'no leg'} edge ${!!e.edge}`;
+  }
+  return ' | no standing';
+}
+
 function sample(city: CityView, since: Map<number, number>, limit: number): { over: number; longest: number; who: string[] } {
   const s = city.cars as unknown as CarStore;
   const now = new Set<number>();
@@ -50,6 +65,6 @@ function sample(city: CityView, since: Map<number, number>, limit: number): { ov
   for (const u of [...since.keys()]) if (!now.has(u)) since.delete(u);
   const ages = [...since.values()].map((t) => city.clock - t);
   const who: string[] = [];
-  for (const [u, t] of since) if (city.clock - t > limit) { const i = s.slotOf.get(u)!; who.push(`${u} st${s.state[i]} ${s.track[i]?.key} s${s.s[i]!.toFixed(0)} until${s.until[i]!.toFixed(0)} tag${s.tag[i]}`); }
+  for (const [u, t] of since) if (city.clock - t > limit) { const i = s.slotOf.get(u)!; who.push(`${u} st${s.state[i]} ${s.track[i]?.key} s${s.s[i]!.toFixed(0)} until${s.until[i]!.toFixed(0)} tag${s.tag[i]}${whoIs(city, u)}`); }
   return { over: ages.filter((a) => a > limit).length, longest: Math.max(0, ...ages), who };
 }

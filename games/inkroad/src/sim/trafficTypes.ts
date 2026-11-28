@@ -9,7 +9,7 @@ import type { Played } from './vehicle/played';
 import type { CarState } from './vehicle/bicycle';
 import type { Body } from './vehicleSize';
 import type {
-  CarsView, Cell, CellRect, Control, Id, Junction, JunctionStats, Level, Link, Movement, Pt, Road, RoadDef, RoadStats, RoadType, Terrain, VehicleKind,
+  CarsView, Cell, CellRect, Control, Id, Junction, JunctionStats, LaneStats, Level, Link, Movement, Pt, Road, RoadDef, RoadStats, RoadType, Terrain, VehicleKind,
 } from './types';
 
 // ---------------------------------------------------------------- network
@@ -114,6 +114,10 @@ export interface Traffic {
   redirect(uid: number, to: Access): boolean;
   /** Take an arrived car off the road (it parked, or left by a gate). */
   remove(uid: number): void;
+  /** Take a stand-in off its lane for a moment (a pull-out that may not get away), keeping where it stood. False: none. */
+  lift(uid: number): boolean;
+  /** A lifted stand-in goes back exactly where it stood (`back`): its new uid, or -1 (gone). */
+  settle(uid: number, back: boolean): number;
   /** An arrived car turns into its space: it holds its lane where it stopped (state 4) for `seconds`, then is gone. False: no such car. */
   park(uid: number, seconds: number): boolean;
   /** Leave the same vehicle visibly stopped at its last drawn pose. */
@@ -157,6 +161,7 @@ export interface Traffic {
   drainHonks(): Pt[];
   movements(node: Id): readonly Movement[];
   roadStats(road: Id): RoadStats;
+  laneStats(road: Id): readonly LaneStats[];
   junctionStats(node: Id): JunctionStats;
   /** uids now on the road, for `trace`. */
   carsOn(road: Id): readonly number[];

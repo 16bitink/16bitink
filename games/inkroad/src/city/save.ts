@@ -43,7 +43,7 @@ export interface CitySave {
   readonly year: number; readonly season: City['season']; readonly month: City['month']; readonly phase: City['phase'];
   readonly net: Pick<Network, 'version' | 'roads' | 'links' | 'junctions' | 'nextId'>;
   readonly nextId: number; readonly lots: readonly LotSave[]; readonly extraLots: readonly Lot[];
-  readonly parks: City['parks']; readonly lines: City['lines']; readonly projects: City['projects'];
+  readonly parks: City['parks']; readonly lines: City['lines']; readonly projects: City['projects']; readonly jobs?: City['jobs'];
   readonly money: number; readonly approval: number; readonly bars: City['bars']; readonly lastBars: City['lastBars'];
   readonly yearApprovals: readonly number[]; readonly yearHabits: City['yearHabits']; readonly letters: readonly Letter[]; readonly plates: readonly number[];
   readonly prices: Prices; readonly priceBase: Prices; readonly policies: Policies;
@@ -63,7 +63,7 @@ export function saveCity(c: City): CitySave {
     v: SAVE_VERSION, city: c.def.id, seed: c.seed, dice: c.dice.state(), year: c.year, season: c.season, month: c.month, phase: c.phase,
     net: { version, roads, links, junctions, ...(nextId !== undefined ? { nextId } : {}) },
     nextId: c.nextId, lots: c.lots.slice(0, c.def.lots.length).map((l) => saveLot(c.def, l)), extraLots: c.lots.slice(c.def.lots.length),
-    parks: c.parks, lines: c.lines, projects: c.projects,
+    parks: c.parks, lines: c.lines, projects: c.projects, jobs: c.jobs ?? [],
     // A day saved half way starts again at dawn, so what drivers paid is taken back, and approval goes back to the dawn's.
     money: inDay ? c.money - c.day.moneyMade : c.money, ledger: inDay ? unearned(c.ledger) : c.ledger,
     approval: inDay ? c.opening.approval : c.approval, bars: inDay ? c.opening.bars : c.bars, lastBars: c.lastBars, yearApprovals: c.yearApprovals, yearHabits: c.yearHabits, letters: c.letters, plates: c.plates,
@@ -127,7 +127,7 @@ export function restoreFields(def: CityDef, s: CitySave, baseLots: readonly Lot[
   const measures: Measures = { junctions: new Map(s.measures.junctions), roads: new Map(s.measures.roads), movements: new Map(s.measures.movements) };
   return {
     def, seed: s.seed, dice: createDice(s.dice), net: restoreNetwork(def, s), year: s.year, season: s.season, month: s.month, phase: s.phase, clock: 0, carry: 0, nextId: s.nextId,
-    lots: [...baseLots.map((l, i) => restoreLot(def, l, s.lots[i])), ...s.extraLots], parks: s.parks, lines: s.lines, projects: s.projects,
+    lots: [...baseLots.map((l, i) => restoreLot(def, l, s.lots[i])), ...s.extraLots], parks: s.parks, lines: s.lines, projects: s.projects, jobs: s.jobs ?? [],
     money: s.money, approval: s.approval, bars: s.bars, opening: { bars: s.bars, approval: s.approval }, lastBars: s.lastBars, yearApprovals: s.yearApprovals, yearHabits: s.yearHabits, letters: s.letters, plates: s.plates,
     prices: s.prices, priceBase: s.priceBase, policies: s.policies, ledger: booksOf(s.ledger), books: s.books.map(booksOf), purse: s.purse,
     techs: s.techs, techChoices: s.techChoices, commissions: s.commissions, floated: s.floated, bailouts: s.bailouts, expect: s.expect, ownership: s.ownership,

@@ -10,9 +10,10 @@ import { earn } from '../money';
 import { blockedBy } from '../net';
 import { commitNetwork } from '../network';
 import type { City } from '../state';
-import { has, roadById } from '../state';
+import { roadById } from '../state';
+import { dig, later, newPieces, reach } from '../crews';
 import { BRIDGE_MATCH, BRIDGE_PER_CELL, BUS_LANE_PER_CELL, KERB_COST, ONE_WAY_COST, REFUND, REMOVE_COST, SQUARE_PER_CELL, TOLL_GATE, TRUCK_BAN_COST, WIDEN, WORKS } from '../tune';
-import { blockedFootprint, middle, homesBeside, isGround, landFor, needTool, nightRate, no, noAt, priced, roadDig, roadWorks, type Handler } from './shared';
+import { blockedFootprint, jobMonths, middle, homesBeside, isGround, landFor, needTool, nightRate, no, noAt, priced, roadDig, roadWorks, worksEnd, type Handler } from './shared';
 
 const NOISY_CELLS = 1.6;
 export const cellsOf = (r: Road): number => polyLength(r.line) / CELL;
@@ -23,6 +24,9 @@ const noiseWarn = (c: City, type: RoadType, line: Road['line']): string | undefi
   const n = homesBeside(c, line, NOISY_CELLS);
   return n > 0 ? `Runs past ${n} block${n > 1 ? 's' : ''} of homes: noise` : undefined;
 };
+/** A road job's length: a few days of works, closing the road (not by night). */
+const jobWorks = (c: City): ReturnType<typeof roadWorks> => roadWorks(c, jobMonths(c, WORKS.job));
+const BUSY = 'Men with shovels are here already';
 const optional = (warn: string | undefined) => (warn ? { warn } : {});
 
 /** The network after a try, or null if the traffic layer refuses it. */
@@ -41,12 +45,13 @@ export const road: Handler<'road'> = {
     const bridge = plan.cellsOnWater * BRIDGE_PER_CELL * (1 + RANK[cmd.type] * 0.5);
     const paid = Math.round(bridge * (BRIDGE_MATCH[c.def.id] ?? 0));
     const council = paid > 0 ? `The Council pays ${paid} of the bridge` : undefined;
-    return priced(c, plan.length * ROADS[cmd.type].cost + bridge - paid, { land: landFor(c, plan.cells.slice(1)), line: plan.line, level: plan.level, ...optional(noiseWarn(c, cmd.type, plan.line) ?? council) });
+    return priced(c, plan.length * ROADS[cmd.type].cost + bridge - paid, { land: landFor(c, plan.cells.slice(1)), ...jobWorks(c), line: plan.line, level: plan.level, ...optional(noiseWarn(c, cmd.type, plan.line) ?? council) });
   },
   run(c, cmd) {
     const plan = planRoad(c.net, cmd.cells, cmd.type, { oneWay: cmd.oneWay ?? false, blocked: blockedBy(c) });
     const net = tryNet(() => addRoad(c.net, plan));
-    if (net) commitNetwork(c, net);
+    // The new road is dug before it opens: the pieces it made are under works.
+    if (net) commitNetwork(c, dig(c, net, newPieces(c.net, net).map((r) => r.id), jobMonths(c, WORKS.job)));
     return middle(plan.line);
   },
 };
@@ -59,7 +64,7 @@ export const upgrade: Handler<'upgrade'> = {
     if (closed) return no(closed);
     if (r.fixed) return no('The highway ministry owns this one');
     if (r.type === cmd.type) return no('It is one already');
-    if (r.works > 0) return no('Men with shovels are here already');
+    if (r.works > 0) return no(BUSY);
     const widening = RANK[cmd.type] > RANK[r.type];
     if (widening && (!c.def.rules.widen || r.cells.some((x) => c.net.terrain[x.gy]?.[x.gx] === 'h'))) return no('These old walls will not move');
     if (widening) {
@@ -79,12 +84,12 @@ export const upgrade: Handler<'upgrade'> = {
     const per = Math.max(2, ROADS[cmd.type].cost - ROADS[r.type].cost * WIDEN.keep);
     const land = widening ? landFor(c, r.cells) * WIDEN.land * (RANK[cmd.type] - RANK[r.type]) : 0;
     const water = r.bridge ? wetCells(c, r) * BRIDGE_PER_CELL * 0.5 * (RANK[cmd.type] - RANK[r.type]) : 0;
-    return priced(c, (cellsOf(r) * per + Math.max(0, water)) * nightRate(c), { land, ...roadWorks(c, has(c, 'precast') ? 0 : WORKS.upgrade), line: r.line, ...optional(noiseWarn(c, cmd.type, r.line)) });
+    return priced(c, (cellsOf(r) * per + Math.max(0, water)) * nightRate(c), { land, ...jobWorks(c), line: r.line, ...optional(noiseWarn(c, cmd.type, r.line)) });
   },
   run(c, cmd) {
     const r = roadById(c, cmd.road)!;
     // A wider road is a new road: its surface is new too.
-    commitNetwork(c, setRoad(c.net, r.id, { type: cmd.type, ...roadDig(c, has(c, 'precast') ? 0 : WORKS.upgrade), condition: 1 }));
+    commitNetwork(c, setRoad(c.net, r.id, { type: cmd.type, ...roadDig(c, jobMonths(c, WORKS.job)), condition: 1 }));
     return midOf(r);
   },
 };
@@ -100,11 +105,13 @@ export const oneWay: Handler<'oneWay'> = {
     const r = roadById(c, cmd.road);
     if (!r || !isGround(r) || r.fixed) return no('This one stays two-way');
     if ((cmd.dir === 0) === !r.oneWay && (cmd.dir === 0 || (r.dir ?? 1) === cmd.dir)) return no('It is that way already');
-    return priced(c, ONE_WAY_COST, { line: r.line });
+    if (r.works > 0) return no(BUSY);
+    return priced(c, ONE_WAY_COST, { ...jobWorks(c), line: r.line });
   },
   run(c, cmd) {
     const r = roadById(c, cmd.road)!;
-    commitNetwork(c, setRoad(c.net, r.id, cmd.dir === 0 ? { oneWay: false, dir: 1 } : { oneWay: true, dir: cmd.dir }));
+    const way = cmd.dir === 0 ? { oneWay: false, dir: 1 } as const : { oneWay: true, dir: cmd.dir } as const;
+    commitNetwork(c, setRoad(c.net, r.id, { ...way, ...roadDig(c, jobMonths(c, WORKS.job)) }));
     return midOf(r);
   },
 };
@@ -116,16 +123,22 @@ export const remove: Handler<'remove'> = {
     if (r.fixed) return no('The highway ministry owns this one');
     const cut = r.flyover ? undefined : strands(c, r);
     if (cut) return noAt({ why: `${cut.name} would be cut off`, at: rectOf(cut) });
-    return priced(c, cellsOf(r) * REMOVE_COST, { line: r.line });
+    if (r.works > 0) return no(BUSY);
+    return priced(c, cellsOf(r) * REMOVE_COST, { ...jobWorks(c), line: r.line });
   },
   run(c, cmd) {
     const r = roadById(c, cmd.road)!;
-    const back = Math.round(cellsOf(r) * ROADS[r.type].cost * REFUND);
-    earn(c, 'grant', back);
-    commitNetwork(c, removeRoad(c.net, r.id));
+    startJob(c, r, 'remove');
     return midOf(r);
   },
 };
+
+/** A road dug up now and gone (or a square) when the works end. */
+function startJob(c: City, r: Road, kind: 'remove' | 'square'): void {
+  const months = jobMonths(c, WORKS.job);
+  commitNetwork(c, dig(c, c.net, [r.id], months));
+  later(c, { kind, road: r.id, ends: worksEnd(c, months) });
+}
 
 /** The block that would lose its way out, or its way to the rest of the city. */
 function strands(c: City, r: Road): Lot | undefined {
@@ -138,26 +151,12 @@ function strands(c: City, r: Road): Lot | undefined {
 const stillThere = (net: Network, l: { gx: number; gy: number; w: number; h: number }): boolean =>
   net.roads.some((r) => isGround(r) && r.type !== 'highway' && r.line.some((p) => Math.abs(p.x / CELL - (l.gx + l.w / 2)) <= l.w / 2 + 2 && Math.abs(p.y / CELL - (l.gy + l.h / 2)) <= l.h / 2 + 2));
 
-/** Roads joined to the first fixed road. */
-function reach(net: Network): ReadonlySet<number> {
-  const start = net.roads.find((r) => r.fixed) ?? net.roads[0];
-  const seen = new Set<number>();
-  const stack = start ? [start] : [];
-  while (stack.length > 0) {
-    const r = stack.pop()!;
-    if (seen.has(r.id)) continue;
-    seen.add(r.id);
-    for (const q of net.roads) if (!seen.has(q.id) && [q.a, q.b].some((n) => n === r.a || n === r.b)) stack.push(q);
-  }
-  return seen;
-}
-
 type SwitchKey = 'kerb' | 'toll' | 'busLane' | 'truckBan';
 interface SwitchCommand<K> { readonly t: K; readonly road: number; readonly on: boolean }
 interface SwitchHandler<K> { readonly quote: (c: City, cmd: SwitchCommand<K>) => Quote; readonly run: (c: City, cmd: SwitchCommand<K>) => Pt }
 
 /** A switch on a road: kerb bays, toll, bus lane, lorry ban. */
-function roadSwitch<K extends SwitchKey>(key: K, check: (c: City, r: Road) => string | null, cost: (r: Road) => number): SwitchHandler<K> {
+function roadSwitch<K extends SwitchKey>(key: K, check: (c: City, r: Road) => string | null, cost: (r: Road) => number, digs = false): SwitchHandler<K> {
   return {
     quote(c, cmd) {
       const r = roadById(c, cmd.road);
@@ -165,11 +164,12 @@ function roadSwitch<K extends SwitchKey>(key: K, check: (c: City, r: Road) => st
       const why = check(c, r);
       if (why) return no(why);
       if (r[key] === cmd.on) return no(cmd.on ? 'It is here already' : 'There is none here');
-      return priced(c, cmd.on ? cost(r) : REMOVE_COST, { line: r.line });
+      if (digs && r.works > 0) return no(BUSY);
+      return priced(c, cmd.on ? cost(r) : REMOVE_COST, { ...(digs ? jobWorks(c) : {}), line: r.line });
     },
     run(c, cmd) {
       const r = roadById(c, cmd.road)!;
-      commitNetwork(c, setRoad(c.net, r.id, { [key]: cmd.on }));
+      commitNetwork(c, setRoad(c.net, r.id, { [key]: cmd.on, ...(digs ? roadDig(c, jobMonths(c, WORKS.job)) : {}) }));
       return midOf(r);
     },
   };
@@ -179,7 +179,7 @@ export const kerb = roadSwitch('kerb',
   (c, r) => needTool(c, 'kerb') ?? (r.type === 'highway' ? 'Nobody parks on a highway. Nobody alive' : r.bridge ? 'No bays on a bridge' : null), () => KERB_COST);
 export const toll = roadSwitch('toll', (c, r) => needTool(c, 'toll') ?? (r.fixed ? 'The highway ministry owns this one' : null), () => TOLL_GATE);
 export const busLane = roadSwitch('busLane',
-  (c, r) => needTool(c, 'buslane') ?? (r.type === 'street' ? 'A street has one lane each way: widen it first' : null), (r) => cellsOf(r) * BUS_LANE_PER_CELL);
+  (c, r) => needTool(c, 'buslane') ?? (r.type === 'street' ? 'A street has one lane each way: widen it first' : null), (r) => cellsOf(r) * BUS_LANE_PER_CELL, true);
 export const truckBan = roadSwitch('truckBan', (_, r) => (r.fixed ? 'Lorries must get in somewhere' : null), () => TRUCK_BAN_COST);
 
 export const square: Handler<'square'> = {
@@ -190,18 +190,12 @@ export const square: Handler<'square'> = {
     if (!r || !isGround(r) || r.fixed || r.type !== 'street') return no('Only a small street can become a square');
     const cut = strands(c, r);
     if (cut) return noAt({ why: `${cut.name} would be cut off`, at: rectOf(cut) });
-    return priced(c, cellsOf(r) * SQUARE_PER_CELL, { line: r.line });
+    if (r.works > 0) return no(BUSY);
+    return priced(c, cellsOf(r) * SQUARE_PER_CELL, { ...jobWorks(c), line: r.line });
   },
   run(c, cmd) {
     const r = roadById(c, cmd.road)!;
-    const xs = r.cells.map((x) => x.gx);
-    const ys = r.cells.map((x) => x.gy);
-    const at = { gx: Math.min(...xs), gy: Math.min(...ys) };
-    commitNetwork(c, removeRoad(c.net, r.id));
-    c.lots = [...c.lots, {
-      id: c.lots.length, name: 'The New Square', kind: 'square', ...at, w: Math.max(1, Math.max(...xs) - at.gx), h: Math.max(1, Math.max(...ys) - at.gy),
-      level: 1, opensYear: c.year, maxLevel: 1, access: null, district: 'Squares', variant: 0,
-    }];
+    startJob(c, r, 'square');
     return midOf(r);
   },
 };
