@@ -430,6 +430,8 @@ export interface CityView {
   readonly lines: readonly TransitLine[];
   readonly cars: CarsView;
   readonly money: number;
+  /** Notes of the Council's capital grant not yet spent on works (part of `money`). Optional for test fakes. */
+  readonly capital?: number;
   readonly approval: number;
   readonly bars: Readonly<Record<Bar, number>>;
   /** Approval and bars at the previous review, for the arrows. */

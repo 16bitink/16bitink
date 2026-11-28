@@ -22,13 +22,31 @@ export function seasonBooks(city: { readonly books: readonly Ledger[]; readonly 
   return city.books.reduce((s, l) => ({ income: add(s.income, l.income), costs: add(s.costs, l.costs) }), city.ledger);
 }
 
-export function ledgerHtml(l: Ledger, title = 'The books'): string {
-  const inc = Object.values(l.income).reduce((a, b) => a + b, 0);
-  const out = Object.values(l.costs).reduce((a, b) => a + b, 0);
-  const net = inc - out;
-  return section(title, `<div class="ledger">${lines(l.income, INCOME, 1)}<span class="t">Coming in</span><span class="t r coin">${num(inc)}</span>
-    ${lines(l.costs, COSTS, -1)}<span class="t">Going out</span><span class="t r coin">${num(-out)}</span>
-    <span class="t">This season</span><span class="t r ${net >= 0 ? 'up' : 'down'}">${signed(net)}</span></div>`);
+/** Running money (the city's day-to-day: it should be in the black) against works (capital, paid from the Council's grant). */
+const WORKS_IN: ReadonlySet<string> = new Set(['capital', 'grant', 'float']);
+const WORKS_OUT: ReadonlySet<string> = new Set(['building', 'land', 'repairs']);
+const pick = <T extends Readonly<Record<string, number>>>(rec: T, keys: ReadonlySet<string>, inside: boolean): Record<string, number> =>
+  Object.fromEntries(Object.entries(rec).filter(([k]) => keys.has(k) === inside));
+const sum = (rec: Readonly<Record<string, number>>): number => Object.values(rec).reduce((a, b) => a + b, 0);
+const total = (label: string, v: number): string => `<span class="t">${label}</span><span class="t r ${v >= 0 ? 'up' : 'down'}">${signed(v)}</span>`;
+
+/** Running: what drivers and the Council's monthly budget bring, against wages, signals, car parks and buses. */
+function runningHtml(l: Ledger): string {
+  const inc = pick(l.income, WORKS_IN, false), out = pick(l.costs, WORKS_OUT, false);
+  return `<div class="ledger">${lines(inc, INCOME, 1)}${lines(out, COSTS, -1)}${total('Running', sum(inc) - sum(out))}</div>`;
+}
+
+/** Works: what was built and mended, and the grants that paid for it; nothing when nothing was built or granted. */
+function worksHtml(l: Ledger, capitalLeft: number | undefined): string {
+  const inc = pick(l.income, WORKS_IN, true), out = pick(l.costs, WORKS_OUT, true);
+  if (Math.round(sum(inc)) === 0 && Math.round(sum(out)) === 0) return '';
+  const left = capitalLeft !== undefined ? `<p class="small dim">Capital grant left this year: <span class="coin">${num(capitalLeft)}</span></p>` : '';
+  return `<div class="ledger">${lines(inc, INCOME, 1)}${lines(out, COSTS, -1)}${total('Works', sum(inc) - sum(out))}</div>${left}`;
+}
+
+export function ledgerHtml(l: Ledger, title = 'The books', capitalLeft?: number): string {
+  const works = worksHtml(l, capitalLeft);
+  return section(title, `${runningHtml(l)}${works ? `<h4 class="small dim" style="margin:10px 0 2px">Works</h4>${works}` : ''}`);
 }
 
 const complaintList = (env: UiEnv): string => {

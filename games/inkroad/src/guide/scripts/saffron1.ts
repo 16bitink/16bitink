@@ -70,7 +70,7 @@ function wonWait(v: GuideView, m: Memo, id: number): string {
 }
 
 const NIGHT_ONE: readonly Step[] = [
-  { id: 'books', stage: 1, ok: 'Next', who: 'pim', why: 'Every night we count: money in, money out.', say: 'Green number at the bottom: you earned this season.', target: () => look('[data-pane=books]') },
+  { id: 'books', stage: 1, ok: 'Next', who: 'pim', why: 'Every night we count the money.', say: 'Keep Running green. The grant pays for Works.', target: () => look('[data-pane=books]') },
   {
     id: 'todo', stage: 1, ok: 'Next', why: 'Complaints are your to-do list.', say: 'Loudest first. Each is a real place on your map.',
     target: (v) => (v.phone ? { t: 'ui', sel: ['[data-pane=complaints]', '[data-act=tab][data-tab=complaints]'], tap: false } : look('[data-pane=complaints]')),

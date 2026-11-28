@@ -17,7 +17,7 @@ export function reviewCard(env: UiEnv, tab = 0, hint = false): string {
   const last = city.season === LAST_SEASON;
   const books = `The books, ${monthName(city.month - 2)} to ${monthName(city.month)}`;
   const panes: Pane[] = [
-    { id: 'books', label: 'Books', col: 0, html: ledgerHtml(seasonBooks(city), books) },
+    { id: 'books', label: 'Books', col: 0, html: ledgerHtml(seasonBooks(city), books, city.capital) },
     { id: 'approval', label: 'Approval', col: 0, html: scoreHtml(env) },
     { id: 'complaints', label: 'Complaints', col: 1, html: complaintsHtml(env) },
   ];

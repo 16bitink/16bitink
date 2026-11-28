@@ -123,6 +123,7 @@ class CityGame implements CityView {
   get time() { return cityTime(this.c); }
   get cars() { return this.c.traffic.cars; }
   get money() { return this.c.money; }
+  get capital() { return this.c.capital; }
   get approval() { return this.c.approval; }
   get bars() { return this.c.bars; }
   get lastBars() { return this.c.lastBars; }
