@@ -12,10 +12,14 @@ const MAX_PUFFS = 14;
 const PUFF_FROM = 0.55;
 const BEAM = { w: 64, h: 40 } as const;
 const NONE: readonly Blinker[] = [];
+/** Headlamps: one each side of the nose, this far in from the body's side (px). */
+const HEAD_SIDES = [-1, 1] as const;
+const HEAD_INSET = 1.1;
 
 export class Lights {
   private readonly wash: Phaser.GameObjects.Rectangle;
   private readonly beams: Phaser.GameObjects.Image[] = [];
+  private readonly lamps: Phaser.GameObjects.Image[] = [];
   private readonly tails: Phaser.GameObjects.Image[] = [];
   private readonly blinks: Phaser.GameObjects.Image[] = [];
   private readonly puffs: Phaser.GameObjects.Image[] = [];
@@ -38,11 +42,11 @@ export class Lights {
     this.wash.setVisible(colour !== 0xffffff).setFillStyle(colour);
     const night = nightOf(city.hour);
     const c = city.cars;
-    let beams = 0, tails = 0, blinks = 0, puffs = 0;
+    let beams = 0, lamps = 0, tails = 0, blinks = 0, puffs = 0;
     if (close > 0.05) {
       for (let i = 0; i < cars.size; i++) {
         if (!cars.pose(i, this.pose)) continue;
-        if (night > 0.15) this.beam(beams++, night * close);
+        if (night > 0.15) for (const side of HEAD_SIDES) { this.beam(beams++, side, night * close); this.lamp(lamps++, side, night * close); }
         if (this.pose.slowing) this.tail(tails++, close);
         if (c.blinker[i] !== 0 && this.clock % 0.8 < 0.4) this.blink(blinks++, c.blinker[i]!, close);
         if (c.anger[i]! > PUFF_FROM && c.uid[i]! % 2 === 0 && puffs < MAX_PUFFS) this.puff(puffs++, i, c, close);
@@ -55,6 +59,7 @@ export class Lights {
       }
     }
     rest(this.beams, beams);
+    rest(this.lamps, lamps);
     rest(this.tails, tails);
     rest(this.blinks, blinks);
     rest(this.puffs, puffs);
@@ -64,19 +69,34 @@ export class Lights {
   private get(pool: Phaser.GameObjects.Image[], i: number, key: string, add: boolean): Phaser.GameObjects.Image {
     let img = pool[i];
     if (!img) {
-      img = this.scene.add.image(0, 0, key).setDepth(this.depth + (pool === this.beams ? 0 : pool === this.tails ? 1 : pool === this.blinks ? 2 : 3));
+      img = this.scene.add.image(0, 0, key).setDepth(this.depth + (pool === this.beams ? 0 : pool === this.tails || pool === this.lamps ? 1 : pool === this.blinks ? 2 : 3));
       if (add) img.setBlendMode(Phaser.BlendModes.ADD);
       pool.push(img);
     }
     return img.setVisible(true);
   }
 
-  private beam(i: number, alpha: number): void {
+  /** One headlamp's cone, from its own front corner: a car has two (left and right). */
+  private beam(i: number, side: number, alpha: number): void {
     const p = this.pose;
-    const f = p.len / 2 - 1;
+    const at = this.front(side, 1);
     this.get(this.beams, i, 'fx-beam', true).setOrigin(0, 0.5)
-      .setPosition(p.x + Math.cos(p.a) * f, projectY(p.y + Math.sin(p.a) * f, Math.max(0, p.z)))
-      .setRotation(projectAngle(p.a)).setScale(0.36, 0.26).setAlpha(alpha * 0.34);
+      .setPosition(at.x, at.y)
+      .setRotation(projectAngle(p.a)).setScale(0.3, 0.15 * (p.wid / 7)).setAlpha(alpha * 0.26);
+  }
+
+  /** The lamp itself: a small warm dot at the front corner. */
+  private lamp(i: number, side: number, alpha: number): void {
+    const at = this.front(side, 0.6);
+    this.get(this.lamps, i, 'fx-dot', false).setPosition(at.x, at.y).setScale(0.12).setTint(0xfff1c8).setAlpha(Math.min(1, alpha * 1.4));
+  }
+
+  /** A point on the car's nose, `side` -1 or 1 towards a front corner, projected; `back` px in from the bumper. */
+  private front(side: number, back: number): { x: number; y: number } {
+    const p = this.pose;
+    const f = p.len / 2 - back;
+    const s = (p.wid / 2 - HEAD_INSET) * side;
+    return { x: p.x + Math.cos(p.a) * f - Math.sin(p.a) * s, y: projectY(p.y + Math.sin(p.a) * f + Math.cos(p.a) * s, Math.max(0, p.z) + 1) };
   }
 
   private tail(i: number, alpha: number): void {
