@@ -295,6 +295,7 @@ export type Command =
   | { readonly t: 'removePark'; readonly park: Id }
   | { readonly t: 'control'; readonly node: Id; readonly control: Control }
   | { readonly t: 'split'; readonly node: Id; readonly split: readonly number[] }
+  | { readonly t: 'retime'; readonly node: Id }
   | { readonly t: 'flyover'; readonly node: Id; readonly fromRoad: Id; readonly toRoad: Id; readonly level: 1 | -1 }
   | { readonly t: 'kerb'; readonly road: Id; readonly on: boolean }
   | { readonly t: 'carPark'; readonly kind: CarParkKind; readonly at: Cell }

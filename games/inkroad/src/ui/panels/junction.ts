@@ -6,7 +6,7 @@ import { num, pct, worksLength } from '../format';
 import { controlRun } from '../../city/junctionCosts';
 import { pickControl, type Pick } from '../../guide/advisor/junctionPick';
 import { CALM_WAIT, CONTROL_ICONS, CONTROL_NAMES, CONTROL_ORDER, CONTROL_WORDS, EFFECT_WORDS, effectOf, inflow, type Inflow } from './controls';
-import { kv, quoted, rebalance, type PanelCtx } from './shared';
+import { kv, quoted, type PanelCtx } from './shared';
 
 const COMPASS = ['East', 'South', 'West', 'North'] as const;
 export const TOP_MOVEMENTS = 3;
@@ -39,7 +39,8 @@ function choice(c: PanelCtx, j: Junction, id: Control, f: Inflow, pick: boolean)
   const eff = effectOf(j.control, id, f);
   const works = q.works > 0 ? `<em class="works">${worksLength(q.works)} of works</em>` : '';
   const right = cur ? '<em class="now">Here now</em>' : q.cost > 0 ? `<span class="coin">${num(q.cost)}</span>` : '<em>free</em>';
-  const told = cur || f.cars < FEW ? '' : `<span class="eff ${eff}">${q.ok ? EFFECT_WORDS[eff] : esc(q.why ?? 'Not yet')}</span>`;
+  // A refusal (too dear, no room) never wears the effect's arrow: it is not good news.
+  const told = cur || f.cars < FEW ? '' : q.ok ? `<span class="eff ${eff}">${EFFECT_WORDS[eff]}</span>` : `<span class="eff no">${esc(q.why ?? 'Not yet')}</span>`;
   return `<button class="btn choice${cur ? ' on' : ''}${pick ? ' pick' : ''}" data-act="control" data-v="${id}" ${cur || !q.ok ? 'disabled' : ''}>
     ${CONTROL_ICONS[id]}<span class="ctext"><span class="cname"><b>${CONTROL_NAMES[id]}</b><span class="cprice">${right}</span></span><span>${CONTROL_WORDS[id]}</span>${running(c, id, cur, q.land)}${told}${works}</span>${pick ? '<span class="ribbon">Dewy: this one!</span>' : ''}</button>`;
 }
@@ -64,11 +65,17 @@ export function phaseNames(c: PanelCtx, j: Junction): string[] {
   }
 }
 
-function sliders(c: PanelCtx, j: Junction): string {
+/** The green split as words, and one paid study that times it to the traffic (no sliders: the owner found them confusing). */
+function timing(c: PanelCtx, j: Junction): string {
   if (j.control !== 'signal' && j.control !== 'smart') return '';
   const names = phaseNames(c, j);
-  const rows = j.split.map((s, i) => `<div class="split"><span>${esc(names[i] ?? `Green ${i + 1}`)}</span><b data-k="split-${i}">${pct(s)}</b><input type="range" min="10" max="90" value="${Math.round(s * 100)}" data-act="split" data-i="${i}"></div>`);
-  return `<h3>Green time</h3>${rows.join('')}`;
+  const now = j.split.map((s, i) => `${esc(names[i] ?? `Green ${i + 1}`)} ${pct(s)}`).join(', ');
+  if (j.control === 'smart') return `<h3>Green time</h3><p class="small">${now}. Smart signals time themselves to the queues.</p>`;
+  const q = quoted(c.city, { t: 'retime', node: j.id });
+  const act = q.ok
+    ? `<button class="btn" data-act="retime">Optimise timing <span class="coin">${num(q.cost)}</span></button><p class="small dim">An engineer counts the traffic and sets the green to match it.</p>`
+    : `<p class="small dim">${esc(q.why ?? '')}</p>`;
+  return `<h3>Green time</h3><p class="small">${now}</p>${act}`;
 }
 
 export const HINT_SHARE = 0.4;
@@ -119,14 +126,5 @@ export function junctionPanel(c: PanelCtx, id: number): string {
   const why = best ? `<p class="small advice"><b>Dewy:</b> ${esc(best.why)}</p>` : '';
   return `<h2>${j.gate ? esc(j.gate) : 'Junction'} <span class="grade ${s.grade}">${s.grade}</span></h2>
     <p class="status g${s.grade}"><b>${GRADE_WORDS[s.grade]}.</b> ${Math.round(s.wait)} s of waiting for each car.</p>
-    ${flyoverHint(c, j, canFly)}${why}<div class="choices">${choices(c, j, f, best)}</div>${sliders(c, j)}${movements(c, j)}`;
-}
-
-/** Applies a green split slider move; returns the new shares. */
-export function moveSplit(c: PanelCtx, id: number, i: number, percent: number): number[] | null {
-  const j = c.city.junctions.find((x) => x.id === id);
-  if (!j) return null;
-  const split = rebalance(j.split, i, percent / 100);
-  c.acts.apply({ t: 'split', node: id, split });
-  return split;
+    ${flyoverHint(c, j, canFly)}${why}<div class="choices">${choices(c, j, f, best)}</div>${timing(c, j)}${movements(c, j)}`;
 }

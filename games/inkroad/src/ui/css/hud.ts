@@ -86,6 +86,8 @@ export const HUD_CSS = `
 .ikr .eff.same::before{border:0;width:9px;height:3px;border-radius:2px;background:var(--ink2)}
 .ikr .eff.worse{color:var(--ochre)}
 .ikr .eff.worse::before{border-top:8px solid var(--ochre);border-bottom:0}
+.ikr .eff.no{color:var(--ochre);font-weight:700}
+.ikr .eff.no::before{display:none}
 .ikr .choice.pick{outline:3px solid var(--gold);outline-offset:1px;background:linear-gradient(#fff8e2,#f6e2ac);animation:ikr-glow 1s ease-in-out infinite alternate}
 .ikr .choice.pick.btn{padding-top:15px;margin-top:8px}
 .ikr .choice .ribbon{top:-13px;right:8px;transform:rotate(-2deg);font-weight:800;padding:2px 7px}

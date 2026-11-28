@@ -10,6 +10,7 @@ import { has, junctionById, roadById, openControls, openTools } from '../state';
 import { FLYOVER, SMART_SHARE, WORKS } from '../tune';
 import { controlRun } from '../junctionCosts';
 import { ringRoom } from './ringRoom';
+import { misfit, RETIME_COST, RETIME_FITS, timedSplit } from '../retime';
 import { blockedFootprint, homesBeside, landAt, landFor, middle, needTool, jobMonths, nightRate, no, noAt, priced, worksEnd, type Handler } from './shared';
 
 const MIN_GREEN = 0.1;
@@ -90,6 +91,23 @@ export const split: Handler<'split'> = {
   run(c, cmd) {
     const j = junctionById(c, cmd.node)!;
     commitNetwork(c, setSplit(c.net, cmd.node, cmd.split));
+    return { x: j.x, y: j.y };
+  },
+};
+
+/** An engineer counts the traffic and times the signals to it (Webster's method, city/retime.ts): a paid study. */
+export const retime: Handler<'retime'> = {
+  quote(c, cmd) {
+    const j = junctionById(c, cmd.node);
+    if (!j || j.control !== 'signal') return no(j?.control === 'smart' ? 'Smart signals time themselves' : 'Only signals have a timing');
+    const want = timedSplit(c, cmd.node);
+    if (!want || want.length !== j.split.length) return no('Not enough traffic seen here yet to time it');
+    if (misfit(j.split, want) < RETIME_FITS) return no('The timing already fits the traffic');
+    return priced(c, RETIME_COST);
+  },
+  run(c, cmd) {
+    const j = junctionById(c, cmd.node)!;
+    commitNetwork(c, setSplit(c.net, cmd.node, timedSplit(c, cmd.node)!));
     return { x: j.x, y: j.y };
   },
 };

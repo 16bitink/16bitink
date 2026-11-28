@@ -87,8 +87,8 @@ const YEAR_4: readonly Step[] = [
   },
   { id: 'sig-again', stage: 0, pause: true, why: 'Now share out the green time.', say: 'Tap the junction again.', skipIf: noNode, target: (v, m) => atJunction(v.city, node(m)), until: (v, m) => selected(v, node(m)) },
   {
-    id: 'sig-split', stage: 0, pause: true, ok: 'Next', why: 'The busy road needs the longer green.', say: 'Drag its slider a little to the right.', skipIf: noNode,
-    enter: (v, m) => { m.split = junctionOf(v.city, node(m))?.split[0] ?? 0; }, target: () => ui('.sel input[data-act=split]'), until: (v, m) => Math.abs((junctionOf(v.city, node(m))?.split[0] ?? 0) - (m.split ?? 0)) > 0.04,
+    id: 'sig-split', stage: 0, pause: true, ok: 'Next', why: 'The busy road needs the longer green.', say: 'Tap Optimise timing: an engineer sets it to the traffic.', skipIf: (v, m) => noNode(v, m) || !v.city.quote({ t: 'retime', node: node(m) }).ok,
+    enter: (v, m) => { m.split = junctionOf(v.city, node(m))?.split[0] ?? 0; }, target: () => ui('.sel [data-act=retime]'), until: (v, m) => Math.abs((junctionOf(v.city, node(m))?.split[0] ?? 0) - (m.split ?? 0)) > 0.04,
   },
   {
     id: 'sig-run', stage: 0, why: 'Let it run.', say: 'Watch the queues.', skipIf: noNode, until: (v, m) => clockOf(v) > 112 || isCalm(v.city.junctionStats(node(m)).grade),

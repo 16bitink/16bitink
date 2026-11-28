@@ -2,7 +2,7 @@ import type { Selection, WorldPort } from '../app/worldPort';
 import { Dirty, Router } from './dom';
 import { beachPanel } from './panels/beach';
 import { carParkPanel, carPanel, linePanel, lotPanel, MAX_VEHICLES } from './panels/misc';
-import { junctionPanel, moveSplit } from './panels/junction';
+import { junctionPanel } from './panels/junction';
 import { roadPanel, roadSwitch } from './panels/road';
 import { pct } from './format';
 import type { PanelCtx } from './panels/shared';
@@ -31,13 +31,7 @@ export class SelectionPanel {
       control: (v) => this.node((id) => {
         if (this.ctx.acts.apply({ t: 'control', node: id, control: v as 'yield' }).ok) this.world()?.select(null); // stand back and watch it
       }, false),
-      split: (v, input) => this.node((id) => {
-        const s = moveSplit(this.ctx, id, Number(input.dataset.i), Number(v));
-        s?.forEach((x, i) => {
-          const b = this.el.querySelector(`[data-k="split-${i}"]`);
-          if (b) b.textContent = pct(x);
-        });
-      }, false),
+      retime: () => this.node((id) => this.ctx.acts.apply({ t: 'retime', node: id }), true),
       flyover: (v) => this.node((id) => {
         const [fromRoad, toRoad] = v.split(':').map(Number);
         this.world()?.startFlyover(id, v && fromRoad !== undefined && toRoad !== undefined ? { fromRoad, toRoad } : null);
