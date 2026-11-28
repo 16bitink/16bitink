@@ -98,7 +98,7 @@ export const ISLES_YEARS: readonly YearDef[] = [
     year: 8, name: 'The Big Dig', grant: 115,
     intro: [
       { who: 'juma', text: 'A metro under the sea. The fish have filed a complaint. It is in bubbles.' },
-      { who: 'pim', text: 'The Council pays 60 of every 100 coins. I am already faint about the other 40.' },
+      { who: 'pim', text: 'The Council pays 60 in every 100. I am already faint about the other 40.' },
     ],
     tools: ['metro'], parks: ['multi', 'ride'],
     coach: [{ text: 'Draw the metro where the two crossings are fullest. It takes three seasons.', tool: 'metro', until: 'toolPicked:metro' }],

@@ -78,7 +78,7 @@ function doubled(city: CityView): Problem[] {
 
 function prices(city: CityView): Problem[] {
   return city.carParks.filter((p) => p.occupancy > 0 && p.occupancy < EMPTY && city.prices.park > city.priceLimits.park.min && p.access).slice(0, 1).map((p) => ({
-    id: `e${p.id}`, kind: 'empty', bar: 'cost', score: 24, place: `Car park by ${nearestLot(city, mid(p))?.name ?? 'the road'}: mostly empty`, cause: `Only ${pc(p.occupancy)} full. At ${city.prices.park} coins people stay away.`, at: mid(p), r: p.w * 24, ref: p.id,
+    id: `e${p.id}`, kind: 'empty', bar: 'cost', score: 24, place: `Car park by ${nearestLot(city, mid(p))?.name ?? 'the road'}: mostly empty`, cause: `Only ${pc(p.occupancy)} full. At ${city.prices.park} an hour people stay away.`, at: mid(p), r: p.w * 24, ref: p.id,
   }));
 }
 
@@ -120,7 +120,7 @@ function purse(city: CityView): Problem[] {
   const f = city.forecast.nextMonth;
   // Half a year of it would empty the purse.
   if (f >= 0 || city.money + f * 6 > 0) return [];
-  return [{ id: 'money', kind: 'money', bar: 'money', score: 60, place: 'The purse is running out', cause: `We lose ${Math.round(-f)} coins a month, and hold ${Math.round(city.money)}.`, at: null, r: 0, ref: -1 }];
+  return [{ id: 'money', kind: 'money', bar: 'money', score: 60, place: 'The purse is running out', cause: `We lose ${Math.round(-f)} a month, and hold ${Math.round(city.money)}.`, at: null, r: 0, ref: -1 }];
 }
 
 /** The worn road that hurts most: busy first (a worn road nobody drives can wait), then, in Cross Rivers, a ruin. */

@@ -69,16 +69,16 @@ export const COMPLAINTS: Readonly<Record<string, readonly string[]>> = {
     '{place} is full. I know because I read every bumper twice.',
   ],
   pay: [
-    '{n} coins for one trip to {place}. Does the car get a massage?',
-    'I paid {n} coins to visit {place}. I only wanted an onion.',
+    '{n} for one trip to {place}. Does the car get a massage?',
+    'I paid {n} to visit {place}. I only wanted an onion.',
   ],
   home: [
     'I pay to sleep in {place}. Well, my car does.',
     'Charging people outside their own door in {place}? My door is upset.',
   ],
   fine: [
-    'Fined {n} coins at {place}. I was only there for a small emotion.',
-    'Cash machine! I said it! At {place}! {n} coins!',
+    'Fined {n} at {place}. I was only there for a small emotion.',
+    'Cash machine! I said it! At {place}! {n} a go!',
     'The meerkat at {place} smiled while writing my ticket.',
   ],
   noise: [

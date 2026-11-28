@@ -27,6 +27,6 @@ export function lookAhead(city: CityView): Ahead {
   const plan = city.masterPlan[0];
   if (plan) lines.push(`Next: ${planText(plan)}.`);
   const save = savingFor(city);
-  if (save) lines.push(city.money >= save.coins ? `You can already pay for ${save.name}: about ${save.coins} coins.` : `Save up for ${save.name}: about ${save.coins} coins. You have ${Math.round(city.money)}.`);
+  if (save) lines.push(city.money >= save.coins ? `You can already pay for ${save.name}: about ${save.coins}.` : `Save up for ${save.name}: about ${save.coins}. You have ${Math.round(city.money)}.`);
   return { title: 'All calm. Enjoy it while it lasts.', lines };
 }

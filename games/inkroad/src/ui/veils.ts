@@ -26,7 +26,7 @@ export class LoadingSheet {
 }
 const FADE_MS = 500;
 
-const LINES = ['Night falls', 'The lamps come on', 'The streets go quiet', 'Time to count the coins'] as const;
+const LINES = ['Night falls', 'The lamps come on', 'The streets go quiet', 'Time to count the money'] as const;
 
 /** Night over the city: two seconds of dark blue between the day and the review. */
 export class Dusk {

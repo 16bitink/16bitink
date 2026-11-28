@@ -17,7 +17,7 @@ export function injectStyles(doc: Document): void {
   const el = doc.createElement('style');
   el.id = STYLE_ID;
   const tex = (k: string): string => `url("${picUrl(k)}")`;
-  const vars = `.ikr{--tex-paper:${tex('mat-paper')};--tex-leather:${tex('mat-leather')};--tex-tape:${tex('mat-tape')};--tex-plate:${tex('mat-plate')}}`;
+  const vars = `.ikr{--tex-paper:${tex('mat-paper')};--tex-leather:${tex('mat-leather')};--tex-tape:${tex('mat-tape')};--tex-plate:${tex('mat-plate')};--ic-note:${tex('tool-note')}}`;
   el.textContent = vars + BASE_CSS + HUD_CSS + CARDS_CSS + CARDS_CSS_2 + SCREENS_CSS + SLIM_CSS + BEACH_CSS + PHONE_CSS + LIVE_CSS + GUIDE_CSS;
   doc.head.appendChild(el);
 }

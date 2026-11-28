@@ -195,6 +195,16 @@ def pictures():
     save(cover(rgb("cover"), (40, 0, 760, 720), (1024, 1024), 86), "pictures", "cover_square", 86)
 
 
+def money():
+    """Paper money (owner, 2026-11-28: notes look more serious than coins): the inline note, prices, the Money overlay, the Cost bar."""
+    m = grid_items(load("money"), 2, 2)
+    note = m[(0, 0)]
+    h = 48
+    save(note.resize((round(note.width * h / note.height), h), Image.LANCZOS), "tools", "note")
+    for key, n in (((0, 1), "group_prices"), ((1, 0), "ov_money"), ((1, 1), "bar_cost")):
+        save(fit_square(m[key], 96), "tools", n)
+
+
 if __name__ == "__main__":
     import sys
     for f in (sys.argv[1:] or ["portraits", "icons", "materials", "pictures"]):

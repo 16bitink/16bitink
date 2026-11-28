@@ -53,8 +53,8 @@ export const BASE_CSS = `
 @keyframes ikr-slam{0%{transform:rotate(-14deg) scale(2.6);opacity:0}60%{opacity:1}100%{transform:rotate(-5deg) scale(1);opacity:.9}}
 
 .ikr .coin{font-weight:800;font-variant-numeric:tabular-nums}
-.ikr .coin::before{content:'';display:inline-block;width:.78em;height:.78em;margin-right:.3em;vertical-align:-.06em;border-radius:50%;
-  background:radial-gradient(circle at 35% 30%,#f6d980,var(--gold) 70%);border:1.5px solid var(--ink);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.35)}
+/* Money is paper (the owner: notes look more serious than coins): a painted banknote before every amount. */
+.ikr .coin::before{content:'';display:inline-block;width:1.35em;height:.88em;margin-right:.28em;vertical-align:-.12em;background:var(--ic-note) center/contain no-repeat}
 .ikr .num{font-variant-numeric:tabular-nums}
 .ikr .up{color:var(--teal)}
 .ikr .down{color:var(--ochre)}

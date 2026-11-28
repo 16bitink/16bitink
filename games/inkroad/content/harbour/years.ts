@@ -36,7 +36,7 @@ export const HARBOUR_YEARS: readonly YearDef[] = [
     year: 3, name: 'The Ding Line', grant: 80,
     intro: [
       { who: 'juma', text: 'A tram fits where a bus gets stuck. It also says ding. I have waited years to say ding.' },
-      { who: 'sulo', text: 'The Council pays 60 of every 100 coins, and all of the bell.' },
+      { who: 'sulo', text: 'The Council pays 60 in every 100 of it, and all of the bell.' },
     ],
     tools: ['tram'],
     coach: [{ text: 'Draw a tram from one side, through the walls, to the other.', tool: 'tram', until: 'toolPicked:tram' }],
@@ -49,7 +49,7 @@ export const HARBOUR_YEARS: readonly YearDef[] = [
     year: 4, name: 'Under the Cobbles', grant: 90,
     intro: [
       { who: 'miko', text: 'There is no room above the ground. There is a great deal of room below it.' },
-      { who: 'pim', text: 'Digging under eight hundred years costs eight hundred feelings. And coins.' },
+      { who: 'pim', text: 'Digging under eight hundred years costs eight hundred feelings. And money.' },
     ],
     tools: ['bus'], parks: ['under'], policies: ['truckHours'],
     coach: [{ text: 'An underground car park near the market takes cars off the lanes.', tool: 'parking', until: 'toolPicked:parking' }],

@@ -5,7 +5,8 @@ import type { GuideView, Memo, RoadPlanHint, Target } from './types';
 
 /** Pieces scripts share: targets, checks, and numbers as words. */
 export const secs = (n: number): string => `${Math.max(1, Math.round(n))} s`;
-export const coins = (n: number): string => `${Math.round(n)} ${Math.round(n) === 1 ? 'coin' : 'coins'}`;
+/** An amount in the guide's words: just the number (money is paper notes with no name; the panels show the note). */
+export const coins = (n: number): string => `${Math.round(n)}`;
 
 export const atJunction = (city: CityView, id: Id, tap = true): Target | null => {
   const j = junctionOf(city, id);

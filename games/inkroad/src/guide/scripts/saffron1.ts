@@ -152,7 +152,7 @@ const WINTER: readonly Step[] = [
     id: 'goal', stage: 6, pause: true, ok: 'Next', who: 'sulo', why: 'This is your goal for the year.', say: (v) => `${v.city.goal.text}. Tap it to see where.`, reveals: ['goal'], target: () => look('.goalchip'),
   },
   {
-    id: 'plan', stage: 6, pause: true, ok: 'Next', who: 'miko', why: 'Next year the market doubles.', say: 'Think about parking. Save some coins.',
+    id: 'plan', stage: 6, pause: true, ok: 'Next', who: 'miko', why: 'Next year the market doubles.', say: 'Think about parking. Save some money.',
     marks: (v) => { const l = v.city.lots.find((x) => x.kind === 'market' && x.opensYear === v.city.year + 1); return l ? [{ ring: mid(l), r: l.w * 24 }] : []; },
     look: (v) => { const l = v.city.lots.find((x) => x.kind === 'market' && x.opensYear === v.city.year + 1); return l ? [mid(l)] : null; },
   },
