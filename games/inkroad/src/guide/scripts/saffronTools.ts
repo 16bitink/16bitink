@@ -1,4 +1,4 @@
-import { inflow, effectOf } from '../../ui/panels/controls';
+import { pickControl } from '../advisor/junctionPick';
 import { toolLesson } from '../lessons';
 import { atJunction, clockOf, look, secs, selected, ui, waitAt } from '../parts';
 import { byPain, doubleParked, fullLots, isCalm, junctionName, junctionOf, mid, ptOf, roadMid } from '../places';
@@ -65,9 +65,11 @@ const YEAR_3: readonly Step[] = [
   },
 ];
 
-/** A junction that green time would help, and that we can pay for. */
-const signalIdea = remember((c) => byPain(c).find((s) => s.wait >= MIN_WAIT && s.j.control !== 'signal' && s.j.control !== 'smart'
-  && ['much', 'better'].includes(effectOf(s.j.control, 'signal', inflow(c.movements(s.j.id)))) && c.quote({ t: 'control', node: s.j.id, control: 'signal' }).ok) ?? null, 4000);
+const SIGNALS: readonly string[] = ['signal', 'smart'];
+/** A junction whose flows ask for signals (junctionPick.ts: one road much busier, too busy, or no room), and that we can pay for. */
+const signalIdea = remember((c) => byPain(c).find((s) => s.wait >= MIN_WAIT && !SIGNALS.includes(s.j.control)
+  && SIGNALS.includes(pickControl(c, s.j.id)?.control ?? '') && c.quote({ t: 'control', node: s.j.id, control: 'signal' }).ok) ?? null, 4000);
+const SIGNAL_WHY = 'One road is much busier than the rest.';
 const node = (m: Memo): number => m.node ?? -1;
 const hasSignal = (v: GuideView, m: Memo): boolean => ['signal', 'smart'].includes(junctionOf(v.city, node(m))?.control ?? '');
 const noNode = (_v: GuideView, m: Memo): boolean => m.node === undefined;
@@ -80,7 +82,7 @@ const YEAR_4: readonly Step[] = [
     target: (v, m) => atJunction(v.city, node(m)), look: (v, m) => { const j = junctionOf(v.city, node(m)); return j ? [j] : null; }, until: (v, m) => selected(v, node(m)) || hasSignal(v, m),
   },
   {
-    id: 'sig-build', stage: 0, pause: true, why: 'One road is much busier than the rest.', say: 'Tap Signals.', skipIf: noNode, target: () => ui('.sel [data-act=control][data-v=signal]'),
+    id: 'sig-build', stage: 0, pause: true, why: (v, m) => pickControl(v.city, node(m))?.why ?? SIGNAL_WHY, say: 'Tap Signals.', skipIf: noNode, target: () => ui('.sel [data-act=control][data-v=signal]'),
     until: hasSignal, back: { when: (v, m) => !selected(v, node(m)) && !hasSignal(v, m), to: 'sig-tap' },
   },
   { id: 'sig-again', stage: 0, pause: true, why: 'Now share out the green time.', say: 'Tap the junction again.', skipIf: noNode, target: (v, m) => atJunction(v.city, node(m)), until: (v, m) => selected(v, node(m)) },

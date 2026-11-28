@@ -206,6 +206,21 @@ Base building prices (works level 1, US DOT tables and Dubai RTA contracts, 2023
 | Flyover or underpass for one movement | High. Underpass: dearer, quiet | The one turn that breaks the junction | Moves the jam to the next junction |
 | Interchange | Very high, lots of land | Highway meets highway | City streets around it |
 
+### Roundabout or signals (the owner, November 28)
+
+"In my experience I pass roundabouts much faster than the signals on the smaller roads." Real build prices stay (a roundabout 800K is dearer than signals 500K), and the rest of a real engineer's sum joins them: what each costs to run, the room it takes, and its crashes. The advisor picks by the junction's measured flows and says why in one line.
+
+| | Roundabout | Signals | Smart signals |
+|---|---|---|---|
+| Build (base prices) | 800K, plus the land its ring takes beyond the crossroads | 500K | 750K list (smart share), 60K over old signals |
+| Run, a month (base wages) | 125: signs, markings, the planted island (estimate) | 500: power about 3,000 a year, upkeep, a retiming every few years, a new controller every 10 years | 850: adaptive detection and software, about 10,000 a year |
+| Room | Needs it: refused where a building, the water, rock, a park, a beach or old walls stand in the ring | Fits the crossroads as it is | Same |
+| Crashes (bad-weather bumps) | Single-lane ring 0.49 of signals', two-lane 0.71 | 1 | 1 |
+| Wins when | Traffic comes evenly from all sides, within a ring's capacity (about 0.6 cars a second) | One road much busier (over 52% of the cars), a very busy avenue, boulevard or motorway, no room for a ring | As signals, and no red for an empty road |
+| Loses when | One stream never lets the others in | Lost time every cycle, even on empty roads | Same ceiling as signals |
+
+Over ten years a roundabout's dearer build is mostly paid back by its running costs (signals about 60K a decade at base wages, a ring 15K) and its crashes, as the FHWA guide finds: a roundabout lasts about 25 years, a signal about 10. Sources and how it is built: `docs/inkroad-build.md` "Roundabout or signals".
+
 **Parking.** Kerb bays (cheap, slows the lane), surface lot (land), multi-storey, underground, robot garage (tech), park-and-ride, resident permits, event prices, inspectors → scan cars.
 
 **Public transport.** Bus route (tap the stops; choose how often), bus lane, express bus, tram, metro (Council matching, big works), water bus, taxi ranks, on-demand bus.

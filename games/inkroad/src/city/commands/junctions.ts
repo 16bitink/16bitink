@@ -1,5 +1,3 @@
-import { ringOuter } from '../../sim/netCore';
-import { sidewalkWidth } from '../../sim/roadGeom';
 import { junctionMeetsBox } from '../validateRoadRoom';
 import { CONTROL_COST } from '../../sim/constants';
 import { planFlyover, roundaboutFits, setControl, setJunctionWorks, setSplit } from '../../sim/network';
@@ -10,7 +8,9 @@ import { commitNetwork } from '../network';
 import type { City } from '../state';
 import { has, junctionById, roadById, openControls, openTools } from '../state';
 import { FLYOVER, SMART_SHARE, WORKS } from '../tune';
-import { blockedFootprint, homesBeside, landFor, middle, needTool, jobMonths, nightRate, no, noAt, priced, worksEnd, type Handler } from './shared';
+import { controlRun } from '../junctionCosts';
+import { ringRoom } from './ringRoom';
+import { blockedFootprint, homesBeside, landAt, landFor, middle, needTool, jobMonths, nightRate, no, noAt, priced, worksEnd, type Handler } from './shared';
 
 const MIN_GREEN = 0.1;
 const names: Readonly<Record<Control, string>> = { yield: 'a plain crossing', roundabout: 'a roundabout', signal: 'signals', smart: 'smart signals' };
@@ -43,13 +43,16 @@ export const control: Handler<'control'> = {
     if (j.control === cmd.control) return no(`It is ${names[cmd.control]} already`);
     if (!openControls(c).includes(cmd.control)) return no(cmd.control === 'smart' ? 'Needs the smart signals technology' : 'Not in this year\'s toolbox yet');
     if (cmd.control === 'roundabout' && c.net.terrain[j.cell.gy]?.[j.cell.gx] === 'h') return noAt(refuse('No room for a circle between old walls', j.cell));
+    let land = 0;
     if (cmd.control === 'roundabout') {
       const fits = roundaboutFits(c.net, cmd.node);
       if (!fits.ok) return noAt(refuse(fits.why ?? 'No room for a circle', j.cell));
-      const roads = j.arms.map((id) => roadById(c, id)!).filter((r) => !r.flyover);
-      const reach = ringOuter(roads) + Math.max(...roads.map(sidewalkWidth));
-      const near = blockedFootprint(c, (b) => junctionMeetsBox(b, j.x, j.y, reach));
+      const room = ringRoom(c, j);
+      const near = blockedFootprint(c, (b) => junctionMeetsBox(b, j.x, j.y, room.reach));
       if (near) return near;
+      if (room.blocked) return noAt(room.blocked);
+      // The ring is wider than the crossroads: the corners are bought at the city's land price.
+      land = room.cells * landAt(c, j.cell);
     }
     // Smart signals over old ones: only the boxes and sensors are new.
     const upgrade = j.control === 'signal' && cmd.control === 'smart' ? CONTROL_COST.signal : 0;
@@ -57,7 +60,9 @@ export const control: Handler<'control'> = {
     if (busy(c, cmd.node)) return no(BUSY);
     const how = shutting(c, cmd.node);
     const note = how === 'slow' ? 'The only way in and out: it stays open, slowly' : undefined;
-    return priced(c, Math.max(0, list - upgrade), { works: jobMonths(c, WORKS.job), ...(how === 'slow' ? {} : { closes: how === 'closed' }), ...(note ? { note } : {}) });
+    const q = priced(c, Math.max(0, list - upgrade), { land, works: jobMonths(c, WORKS.job), ...(how === 'slow' ? {} : { closes: how === 'closed' }), ...(note ? { note } : {}) });
+    const monthly = controlRun(c, cmd.control);
+    return monthly > 0 ? { ...q, monthly } : q;
   },
   run(c, cmd) {
     const j = junctionById(c, cmd.node)!;

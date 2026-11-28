@@ -240,8 +240,8 @@ export interface Policies {
 export interface Ledger {
   /** `budget`: the Council's monthly running budget; `capital`: its yearly grant for works. */
   readonly income: Readonly<Record<'parking' | 'fines' | 'tolls' | 'fares' | 'zone' | 'grant' | 'auction' | 'float' | 'budget' | 'capital', number>>;
-  /** `parks`: car parks' running costs; `repairs`: mending roads (roads themselves cost nothing a month). */
-  readonly costs: Readonly<Record<'building' | 'land' | 'repairs' | 'parks' | 'transit' | 'staff' | 'interest', number>>;
+  /** `parks`: car parks' running costs; `repairs`: mending roads (roads themselves cost nothing a month); `signals`: power and upkeep of signals; `rings`: a roundabout's signs and planting. */
+  readonly costs: Readonly<Record<'building' | 'land' | 'repairs' | 'parks' | 'transit' | 'staff' | 'interest' | 'signals' | 'rings', number>>;
 }
 
 export interface Complaint {
@@ -353,6 +353,8 @@ export interface Quote {
   readonly note?: string;
   /** With a refusal: what is in the way, for the view to flash. */
   readonly at?: CellRect;
+  /** What it costs a month to run once built (a signal's power and upkeep), in notes. */
+  readonly monthly?: number;
 }
 
 /** Things that happened, drained by the view once a frame for sound and effects. */

@@ -446,3 +446,36 @@ Lab after (year reached; end = year 10's end): Saffron nobody Y4/Y4/Y4, beginner
 - **Price pace: one step a month per price.** `City.priceBase` is now refreshed at every payday (`run.ts`, after `settleMonth`) as well as at the review; `priceLimits` allow base plus or minus one step, so a price that moved this month cannot move on until the next payday (stepping back to the base is allowed). The refusal text is `PACE_WHY` ("One step a month: next change after the payday"); the Office reads it to say which prices wait.
 - **Guide and advisor.** Scripts that pointed at review controls are now day steps (stage 0) that look at `[data-act=office]` until the Office is open, then at the control. The advisor's "night" answers are `{ t: 'office', sel }`: it opens the Office and points at the control.
 - **Bots** still set prices at the review (their move lists check `phase === 'review'`); nothing changed for them. Monthly paydays only refresh the base, so their outcomes did not move.
+
+## Roundabout or signals (November 28)
+
+The owner: keep real build costs, and make the choice right the way an engineer makes it. Delay and capacity were already in the sim (the junction table above: a street roundabout carries about a third more than street signals). Added: running costs, room, crashes, and the advisor's rule.
+
+**Figures** (US dollars a year, one intersection; a note is about a dollar; estimates marked):
+
+| What | Figure | Source |
+|---|---|---|
+| Signal power | about 3,000 | FHWA Roundabouts: An Informational Guide (FHWA-RD-00-067), 3.7.3.2 |
+| Signal controller and detector upkeep | 400 to 1,200 | ITS JPO cost database (itskrs.its.dot.gov); NCDOT memo about 1,000 with loops, reviews and power |
+| Retiming | 2,500 to 3,100 every 3 to 5 years | ITS JPO cost database |
+| New controller | about 13,500, every 10 years | ITS JPO cost database; FHWA-RD-00-067 2.1.7: a signal lasts about 10 years, a roundabout about 25 |
+| Signals in the game | 6,000 a year: **500 a month** | the sum, rounded |
+| Adaptive (smart) signals | about 10,000 a year O&M (ITS JPO, 2026 estimate for AI adaptive control); install 8,000 to 65,000 | ITS JPO; FHWA ASCT overview |
+| Smart signals in the game | **850 a month** | |
+| Roundabout upkeep | no power or timing; landscaping, signs and markings a little dearer than at signals (FHWA 3.7.3.2); lighting similar | FHWA-RD-00-067 2.1.7, 3.7.3.2 |
+| Roundabout in the game | **125 a month** (1,500 a year, an estimate) | |
+| Inscribed circle diameter | mini 13 to 25 m, urban compact 25 to 30 m, urban single-lane 30 to 40 m, urban double-lane 45 to 55 m | FHWA-RD-00-067 Exhibit 6-19 |
+| | compact 28 to 36 m | UK DMRB CD 116 |
+| Crashes after conversion | single-lane rings -51% all, -73% injury; two-lane -29% all, -31% injury (11 US sites) | FHWA-RD-00-067 Exhibit 2-1 |
+| | -35 to -47% all crashes, -72 to -80% injury crashes; Persaud 2001 (24 sites): -38% all, -76% injury, about -90% fatal and incapacitating | IIHS roundabouts topic page |
+
+**Running costs** (`src/city/junctionCosts.ts`): `CONTROL_RUN` notes a month at base wages, scaled by the city's `wages` (`wagesOf`). Paid every payday on their own lines of the books, **Signals** and **Roundabouts** (`Ledger.costs.signals`, `.rings`; old saves read 0 for both). The quote carries `monthly`; the junction panel shows "Then 500 a month to run" under each control, "Runs at" under the one standing, and the land part of a ring's price. In Saffron Bay a few junctions cost a few hundred a month against a 60K budget: small, as in life, but every month, and they show on the books.
+
+**Room** (`src/city/commands/ringRoom.ts`): the sim's own ring (`ringOuter` plus the widest pavement; the sim's geometry is unchanged) is sampled every 4 px; what lies off the crossroads' arms (asphalt and pavement) is new land, bought at the city's land price at the junction (`landAt`). The sim's street ring is 22 m across (25 m with its pavement), an avenue's two-lane ring 36 m: smaller than a real single-lane ring, so the land is small (Saffron year 1: 13K of a 813K quote, about a third of a cell). Any sampled point on water, rock, old walls ('h'), a park or a beach refuses the ring and names it ("No room for a circle: the water is in the way"), flashing the cell; buildings and car parks were already refused (`blockedFootprint`), as were circles inside the old quarter and junctions too close together (`roundaboutFits`).
+
+**Crashes** (`src/city/crashes.ts`): the game had no junction crashes (only breakdowns, swans and potholes counted). Now, on a day of bad weather (`c.weather.speed` under 1: rain, fog, snow, sandstorm), each junction of three arms or more rolls once a second: `0.004 x (1 - speed) / 0.3 x busy x share`, busy = its arms' mean flow over 12 (at most 2, as the pothole roll), share = 0.49 for a single-lane ring, 0.71 for a two-lane ring, 1 otherwise (Exhibit 2-1, all crashes: the game's crash is a bent bumper). At most 2 a day (`c.weather.crashes`). A crash counts in `stats.crashes` (Streets, `STREETS.crash` 4 points each), leaves a `crash` sore (a resident's "Bent bumper near ..."), and shows an incident marker. Saffron Bay's first bad weather is year 3's sandstorm. Not tuned: the balance pass decides the rate.
+
+**The rule** (`src/guide/advisor/junctionPick.ts`, pure): from the junction's measured movements (`inflow`): one side over 52% of the cars → signals ("Most cars come from the west: signals give that road a long green, where a roundabout would keep the side roads waiting for a gap."); an arm that is a boulevard or motorway, or an avenue with the junction at 0.5 cars a second or more (most of a ring's 0.62) → signals; a roundabout refused for room → signals; otherwise → a roundabout ("Traffic comes evenly from all sides: a roundabout lets them take turns without stopping."). Signals mean smart ones when open. If the toolbox lacks the pick, the other is offered with its own why. The advisor offers only this control (with its why under the button), then the flyover, the detour, widening and transit as before; the junction panel shows the same line ("Dewy: ...") once the junction waits 4 s or more, and in Saffron year 1 its ribbon follows the rule. The year-4 signals lesson starts only at a junction the rule gives to signals, and says the rule's why. In Saffron years 4 to 8 the rule gives even crossroads (top side 0.33 to 0.45) to roundabouts and the 0.80 to 0.85 ones to signals.
+
+Tests: `test/junction-costs.test.ts` (running cost charged monthly, a ring's land, a ring refused where water stands in it, crash share, the rule for even, dominant, no-room and big-avenue flows, the advisor's one control with its why); `test/repairs.test.ts` and `test/city-flow.test.ts` count the new lines; `test/guide.test.ts` year 1 green.
+

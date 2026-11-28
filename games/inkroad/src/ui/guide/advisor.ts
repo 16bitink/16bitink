@@ -94,7 +94,7 @@ export class Advisor {
   }
 
   private problem(p: Problem, i: number): string {
-    const ans = (this.answers[i] ?? []).map((a, k) => `<button class="btn" data-act="advdo" data-v="${i}:${k}"><span>${esc(a.label)}</span>${a.price !== null ? `<span class="coin">${num(a.price)}</span>` : '<em>Office</em>'}</button>`).join('');
+    const ans = (this.answers[i] ?? []).map((a, k) => `<button class="btn" data-act="advdo" data-v="${i}:${k}"><span>${esc(a.label)}</span>${a.price !== null ? `<span class="coin">${num(a.price)}</span>` : '<em>Office</em>'}</button>${a.why ? `<p class="small why">${esc(a.why)}</p>` : ''}`).join('');
     const icon = p.bar === 'money' ? 'ov-money' : `bar-${p.bar}`;
     return `<div class="prob${p.score >= RED_SCORE ? ' red' : ''}"><div class="ph">${pic(icon)}<div><b>${esc(p.place)}</b><p>${esc(p.cause)}</p></div>${p.at ? `<button class="btn sm" data-act="advshow" data-v="${i}">Show me</button>` : ''}</div>
       <div class="ans">${ans}</div></div>`;

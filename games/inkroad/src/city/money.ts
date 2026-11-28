@@ -42,7 +42,7 @@ export const total = (o: Readonly<Record<string, number>>): number => Object.val
 
 /** Income less running costs, building left out: what the desk calls the balance. */
 export const operating = (l: Ledger): number =>
-  l.income.parking + l.income.fines + l.income.tolls + l.income.fares + l.income.zone - l.costs.parks - l.costs.transit - l.costs.staff - l.costs.interest;
+  l.income.parking + l.income.fines + l.income.tolls + l.income.fares + l.income.zone - l.costs.parks - l.costs.transit - l.costs.staff - l.costs.interest - l.costs.signals - l.costs.rings;
 
 /** Books added line by line. */
 export function sumLedgers(list: readonly Ledger[]): Ledger {

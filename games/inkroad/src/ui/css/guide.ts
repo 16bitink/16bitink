@@ -64,6 +64,7 @@ export const GUIDE_CSS = `
 .ikr .adv .ans{display:flex;flex-direction:column;gap:6px}
 .ikr .adv .ans .btn{display:flex;justify-content:space-between;gap:10px;align-items:center;text-align:left;padding:4px 12px;min-height:44px;box-shadow:0 2px 0 var(--ink)}
 .ikr .adv .ans .btn em{font-style:normal;font-weight:600;font-size:14px;color:var(--ink2)}
+.ikr .adv .ans .why{font:500 14px/1.25 var(--sans);color:var(--ink2);margin:-2px 2px 2px}
 .ikr .adv li{font:500 16px/1.3 var(--sans);margin-left:18px}
 .ikr .adv ul{margin:0;padding:0}
 

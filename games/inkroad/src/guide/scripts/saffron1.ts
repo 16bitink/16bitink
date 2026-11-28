@@ -39,7 +39,7 @@ const SPRING: readonly Step[] = [
     target: (v) => wide(v, false), until: built, back: { when: (v) => !selected(v, main(v)), to: 'tap' },
   },
   {
-    id: 'build', stage: 0, pause: true, why: 'A roundabout gives everyone a turn.', say: (v) => `Tap Roundabout. It costs ${coins(price(v))}.`,
+    id: 'build', stage: 0, pause: true, why: 'Cars come from every side alike: a roundabout lets them take turns without stopping.', say: (v) => `Tap Roundabout. It costs ${coins(price(v))}.`,
     target: () => ui('.sel [data-act=control][data-v=roundabout]'), until: built, back: { when: (v) => !selected(v, main(v)) && !built(v), to: 'tap' },
   },
   {

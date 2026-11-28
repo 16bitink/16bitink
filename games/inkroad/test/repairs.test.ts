@@ -27,13 +27,14 @@ function setCondition(c: City, id: Id, condition: number): void {
 const condOf = (c: City, id: Id): number => c.net.roads.find((r) => r.id === id)!.condition ?? 1;
 
 describe('no road upkeep', () => {
-  it('a city that builds nothing pays no road costs: only car parks have a running cost', () => {
+  it('a city that builds nothing pays no road costs: only car parks, signals and roundabouts have a running cost', () => {
     const v = cityAtYear(3);
     const c = inner(v);
     expect(c.parks).toHaveLength(0);
     expect(parksCost(c)).toBe(0);
     runDay(v);
-    const costs = v.books.reduce((n, l) => n + Object.values(l.costs).reduce((a, b) => a + b, 0), 0);
+    // Junctions the city was built with still pay their power and planting (junctionCosts.ts).
+    const costs = v.books.reduce((n, l) => n + Object.values(l.costs).reduce((a, b) => a + b, 0) - l.costs.signals - l.costs.rings, 0);
     expect(costs).toBe(0);
     expect(v.forecast.nextMonth).toBeGreaterThan(0);
   });

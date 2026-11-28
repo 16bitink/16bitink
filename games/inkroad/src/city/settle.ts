@@ -19,6 +19,7 @@ import { feelZone } from './zone';
 import { capacity, isRunning, runsOnRoad, syncServices } from './transit';
 import { worstSpots, writeComplaints } from './voices';
 import { monthlyBudget, wagesOf, worksOf } from './economy';
+import { ringsCost, signalsCost } from './junctionCosts';
 
 /** Keep the day's measurements: the traffic clears its own at dawn. */
 export function takeMeasures(c: City): Measures {
@@ -46,6 +47,8 @@ function payBills(c: City): void {
     spend(c, 'transit', monthPart(transitCost(c), m));
     spend(c, 'staff', monthPart(staffCost(c), m));
     spend(c, 'interest', monthPart(interestCost(c), m));
+    spend(c, 'signals', signalsCost(c));
+    spend(c, 'rings', ringsCost(c));
     earn(c, 'budget', monthlyBudget(c));
   }
 }
@@ -233,6 +236,6 @@ export const yearMeanApproval = (c: City): number =>
 export function forecast(c: City): number {
   const i = lastMonths(c).income;
   const takings = i.parking + i.fines + i.tolls + i.fares + i.zone;
-  return Math.round((takings - parksCost(c) - transitCost(c) - staffCost(c) - interestCost(c)) / MONTHS_PER_SEASON + monthlyBudget(c));
+  return Math.round((takings - parksCost(c) - transitCost(c) - staffCost(c) - interestCost(c)) / MONTHS_PER_SEASON + monthlyBudget(c) - signalsCost(c) - ringsCost(c));
 }
 

@@ -113,7 +113,7 @@ export interface City {
 
 export const emptyLedger = (): Ledger => ({
   income: { parking: 0, fines: 0, tolls: 0, fares: 0, zone: 0, grant: 0, auction: 0, float: 0, budget: 0, capital: 0 },
-  costs: { building: 0, land: 0, repairs: 0, parks: 0, transit: 0, staff: 0, interest: 0 },
+  costs: { building: 0, land: 0, repairs: 0, parks: 0, transit: 0, staff: 0, interest: 0, signals: 0, rings: 0 },
 });
 
 export const emptyMeasures = (): Measures => ({ junctions: new Map(), roads: new Map(), movements: new Map() });

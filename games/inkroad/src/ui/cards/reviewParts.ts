@@ -9,7 +9,7 @@ const INCOME: Readonly<Record<keyof Ledger['income'], string>> = {
   parking: 'Parking fees', fines: 'Fines', tolls: 'Tolls', fares: 'Fares', zone: 'Zone charge', grant: 'Matching grant', auction: 'Plate auction', float: 'Company float', capital: 'Capital grant', budget: 'Council budget',
 };
 const COSTS: Readonly<Record<keyof Ledger['costs'], string>> = {
-  building: 'Building', land: 'Land', repairs: 'Repairs', parks: 'Car parks', transit: 'Buses and trains', staff: 'Inspectors', interest: 'Interest',
+  building: 'Building', land: 'Land', repairs: 'Repairs', parks: 'Car parks', transit: 'Buses and trains', staff: 'Inspectors', interest: 'Interest', signals: 'Signals', rings: 'Roundabouts',
 };
 const lines = (rec: Readonly<Record<string, number>>, names: Readonly<Record<string, string>>, sign: 1 | -1): string =>
   Object.entries(names).filter(([k]) => Math.round(rec[k] ?? 0) !== 0)

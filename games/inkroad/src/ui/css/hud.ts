@@ -76,6 +76,8 @@ export const HUD_CSS = `
 .ikr .cname{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-size:var(--fs)}
 .ikr .cname b{font-weight:800}
 .ikr .ctext em{font-style:normal;font-weight:700;color:var(--ink2);font-size:var(--fs-s)}
+.ikr .ctext em.run{font-weight:600}
+.ikr .sel .advice{font:500 var(--fs-s)/1.25 var(--sans);background:#fff8e2;border:2px solid var(--gold);border-radius:8px;padding:6px 9px}
 .ikr .eff{font-weight:800;display:flex;gap:5px;align-items:center}
 .ikr .eff::before{content:'';width:0;height:0;border:5px solid transparent}
 .ikr .eff.much,.ikr .eff.better{color:#2f6b3a}

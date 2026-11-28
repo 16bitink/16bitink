@@ -15,7 +15,8 @@ export type AnswerAct =
   /** A control in the Office: the advisor opens it and points at `sel`. */
   | { readonly t: 'office'; readonly sel: string };
 
-export interface Answer { readonly label: string; readonly price: number | null; readonly act: AnswerAct }
+/** `why`: one line in plain words, when the choice teaches a rule (roundabout or signals). */
+export interface Answer { readonly label: string; readonly price: number | null; readonly act: AnswerAct; readonly why?: string }
 
 export type ProblemKind = 'junction' | 'parking' | 'double' | 'empty' | 'crowded' | 'cutOff' | 'money' | 'approval' | 'cost' | 'streets' | 'worn' | 'beach' | 'fuel' | 'goal';
 export interface Problem {

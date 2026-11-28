@@ -3,7 +3,9 @@ import type { Network } from '../../sim/trafficTypes';
 import type { Control, Junction, Movement } from '../../sim/types';
 import { esc } from '../dom';
 import { num, pct, worksLength } from '../format';
-import { advised, CONTROL_ICONS, CONTROL_NAMES, CONTROL_ORDER, CONTROL_WORDS, EFFECT_WORDS, effectOf, inflow, type Inflow } from './controls';
+import { controlRun } from '../../city/junctionCosts';
+import { pickControl, type Pick } from '../../guide/advisor/junctionPick';
+import { CALM_WAIT, CONTROL_ICONS, CONTROL_NAMES, CONTROL_ORDER, CONTROL_WORDS, EFFECT_WORDS, effectOf, inflow, type Inflow } from './controls';
 import { kv, quoted, rebalance, type PanelCtx } from './shared';
 
 const COMPASS = ['East', 'South', 'West', 'North'] as const;
@@ -12,11 +14,23 @@ const FEW = 4; // cars seen before anyone can judge
 
 const PICK_YEAR = 1; // of the first city: Dewy points at one
 
-function choices(c: PanelCtx, j: Junction): string {
+/** What the flows here ask for (junctionPick.ts), once the junction has a problem; null when calm or right already. */
+function advice(c: PanelCtx, j: Junction, f: Inflow): Pick | null {
+  return f.wait >= CALM_WAIT ? pickControl(c.city, j.id) : null;
+}
+
+function choices(c: PanelCtx, j: Junction, f: Inflow, best: Pick | null): string {
   const open = CONTROL_ORDER.filter((id) => id === j.control || c.city.controls.includes(id));
-  const f = inflow(c.city.movements(j.id));
-  const pick = c.city.def.number === 1 && c.city.year === PICK_YEAR ? advised(j.control, open, f) : null;
+  const pick = c.city.def.number === 1 && c.city.year === PICK_YEAR ? best?.control ?? null : null;
   return open.map((id) => choice(c, j, id, f, pick === id)).join('');
+}
+
+/** What it costs a month to run, and the land it buys: the other half of the price. */
+function running(c: PanelCtx, id: Control, cur: boolean, land: number): string {
+  const run = controlRun(c.city, id);
+  const month = run > 0 ? `${cur ? 'Runs at' : 'Then'} ${num(run)} a month to run` : '';
+  const ground = !cur && land > 0 ? `${month ? '. ' : ''}${num(land)} of it buys land` : '';
+  return month || ground ? `<em class="run">${month}${ground}</em>` : '';
 }
 
 function choice(c: PanelCtx, j: Junction, id: Control, f: Inflow, pick: boolean): string {
@@ -27,7 +41,7 @@ function choice(c: PanelCtx, j: Junction, id: Control, f: Inflow, pick: boolean)
   const right = cur ? '<em class="now">Here now</em>' : q.cost > 0 ? `<span class="coin">${num(q.cost)}</span>` : '<em>free</em>';
   const told = cur || f.cars < FEW ? '' : `<span class="eff ${eff}">${q.ok ? EFFECT_WORDS[eff] : esc(q.why ?? 'Not yet')}</span>`;
   return `<button class="btn choice${cur ? ' on' : ''}${pick ? ' pick' : ''}" data-act="control" data-v="${id}" ${cur || !q.ok ? 'disabled' : ''}>
-    ${CONTROL_ICONS[id]}<span class="ctext"><span class="cname"><b>${CONTROL_NAMES[id]}</b><span class="cprice">${right}</span></span><span>${CONTROL_WORDS[id]}</span>${told}${works}</span>${pick ? '<span class="ribbon">Dewy: this one!</span>' : ''}</button>`;
+    ${CONTROL_ICONS[id]}<span class="ctext"><span class="cname"><b>${CONTROL_NAMES[id]}</b><span class="cprice">${right}</span></span><span>${CONTROL_WORDS[id]}</span>${running(c, id, cur, q.land)}${told}${works}</span>${pick ? '<span class="ribbon">Dewy: this one!</span>' : ''}</button>`;
 }
 
 /** The compass side of a road as it leaves a junction. */
@@ -100,9 +114,12 @@ export function junctionPanel(c: PanelCtx, id: number): string {
   if (!j) return '<h2>Junction</h2><p class="dim">Gone.</p>';
   const s = c.city.junctionStats(id);
   const canFly = c.city.tools.includes('flyover') || c.city.tools.includes('underpass');
+  const f = inflow(c.city.movements(j.id));
+  const best = advice(c, j, f);
+  const why = best ? `<p class="small advice"><b>Dewy:</b> ${esc(best.why)}</p>` : '';
   return `<h2>${j.gate ? esc(j.gate) : 'Junction'} <span class="grade ${s.grade}">${s.grade}</span></h2>
     <p class="status g${s.grade}"><b>${GRADE_WORDS[s.grade]}.</b> ${Math.round(s.wait)} s of waiting for each car.</p>
-    ${flyoverHint(c, j, canFly)}<div class="choices">${choices(c, j)}</div>${sliders(c, j)}${movements(c, j)}`;
+    ${flyoverHint(c, j, canFly)}${why}<div class="choices">${choices(c, j, f, best)}</div>${sliders(c, j)}${movements(c, j)}`;
 }
 
 /** Applies a green split slider move; returns the new shares. */

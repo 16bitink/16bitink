@@ -8,9 +8,9 @@ export const CONTROL_ORDER: readonly Control[] = ['yield', 'roundabout', 'signal
 export const CONTROL_NAMES: Readonly<Record<Control, string>> = { yield: 'Give way', roundabout: 'Roundabout', signal: 'Signals', smart: 'Smart signals' };
 export const CONTROL_WORDS: Readonly<Record<Control, string>> = {
   yield: 'Good on quiet corners.',
-  roundabout: 'Good when all sides are similar.',
-  signal: 'Good when one side is heavy.',
-  smart: 'Signals that watch the queues. Good nearly everywhere.',
+  roundabout: 'Best when all sides are alike. Fewer crashes, cheap to run, needs room.',
+  signal: 'Best when one road is much busier, or very busy. Costs a little every month.',
+  smart: 'Signals that watch the queues: no red for an empty road.',
 };
 
 export type Effect = 'much' | 'better' | 'same' | 'worse';
@@ -23,7 +23,7 @@ const SIDE_FLOOR = 0.06;
 const HEAVY = 0.52;
 const EVEN = 0.42;
 const BUSY_WAIT = 7; // seconds: the junction has a problem
-const CALM_WAIT = 4;
+export const CALM_WAIT = 4;
 
 /** How cars come in. Pure. */
 export function inflow(moves: readonly Movement[]): Inflow {

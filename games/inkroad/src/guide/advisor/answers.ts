@@ -1,8 +1,8 @@
 import type { CityView, Control, RoadType } from '../../sim/types';
-import { effectOf, inflow } from '../../ui/panels/controls';
 import { findDetour } from '../detour';
 import { mid, roadMid, roadOf, worstMove } from '../places';
 import { kerbRoad, lineIdea, parkSite } from '../sites';
+import { pickControl } from './junctionPick';
 import type { Answer, Problem } from './types';
 
 /** What may be done about a problem, with prices: only what is open and can be paid. Pure. */
@@ -13,14 +13,15 @@ const NEXT_TYPE: Readonly<Partial<Record<RoadType, RoadType>>> = { street: 'aven
 function forJunction(city: CityView, node: number): Answer[] {
   const j = city.junctions.find((x) => x.id === node);
   if (!j) return [];
-  const f = inflow(city.movements(node));
-  const out: Answer[] = [];
-  for (const control of city.controls) {
-    const eff = control === j.control ? 'same' : effectOf(j.control, control, f);
-    const q = city.quote({ t: 'control', node, control });
-    if (q.ok && (eff === 'much' || eff === 'better')) out.push({ label: CONTROL_WORDS[control], price: q.cost, act: { t: 'control', node, control } });
-  }
-  return [...out, ...lift(city, node), ...roundAbout(city, node), ...widen(city, node), ...byBus(city)];
+  return [...pickAnswer(city, node), ...lift(city, node), ...roundAbout(city, node), ...widen(city, node), ...byBus(city)];
+}
+
+/** The one control the flows ask for (junctionPick.ts), with its why, if it can be built and paid. */
+function pickAnswer(city: CityView, node: number): Answer[] {
+  const pick = pickControl(city, node);
+  if (!pick) return [];
+  const q = city.quote({ t: 'control', node, control: pick.control });
+  return q.ok ? [{ label: CONTROL_WORDS[pick.control], price: q.cost, act: { t: 'control', node, control: pick.control }, why: pick.why }] : [];
 }
 
 function lift(city: CityView, node: number): Answer[] {

@@ -11,6 +11,7 @@ import { buildFleet, parkAllAtHome } from './households';
 import { parkingView } from './stand';
 import { createDice } from './rng';
 import { tickRules } from './rules';
+import { tickCrashes } from './crashes';
 import { wirePrice } from './rules/speedTolls';
 import { happen, pipeRoad, todayPlan } from './happenings';
 import { driveOnStanders } from './laneStands';
@@ -227,7 +228,7 @@ export function stepDay(c: City): boolean {
   for (const a of c.traffic.drainArrivals()) arrive(c, a);
   for (const a of c.traffic.drainGaveUp()) gaveUp(c, a);
   for (const at of c.traffic.drainHonks().slice(0, HONKS_PER_STEP)) emit(c, { t: 'honk', at });
-  if (every(c, WATCH_EVERY)) { tickWorks(c); sendStrandedHome(c); sampleSpots(c); publishParks(c); watch(c); if (tickRules(c)) applyConditions(c); }
+  if (every(c, WATCH_EVERY)) { tickWorks(c); sendStrandedHome(c); sampleSpots(c); publishParks(c); watch(c); tickCrashes(c); if (tickRules(c)) applyConditions(c); }
   if (c.day.parkingDirty && (c.day.parkingNow || every(c, PARKING_EVERY))) { c.day.parkingDirty = false; c.day.parkingNow = false; c.parking = parkingView(c); }
   // The months that end inside the day; the last one ends with it.
   for (let m = 0; m < MONTHS_PER_SEASON - 1; m++) if (crossed(c, PAYDAYS[m]!)) { settleMonth(c, m); c.priceBase = c.prices; } // a new month: each price may take its one step again
