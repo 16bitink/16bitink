@@ -16,6 +16,8 @@ import { LANE_T, POSE_ZERO, poseAt, type Track } from './track';
 import { laneS, type LinkRt } from './world';
 import { closedForWorks } from './roadGeom';
 import { runsWith, startLinks } from './routes';
+import { LONG_GATE_ROAD } from './nodeBuild';
+import { lineLength } from './geom';
 import type { Sim } from './sim';
 import type { Access } from './trafficTypes';
 
@@ -92,6 +94,8 @@ export function firstLink(sim: Sim, from: Access, to: Access, value: number, kin
   for (const { l, part } of startLinks(sim.world, from)) {
     let cost = 1e6;
     if ('road' in to && 'road' in from && l.road.id === to.road && runsWith(l, to.dir) && laneS(l, to.s) >= laneS(l, from.s) + 2) cost = 0;
+    // A road that runs straight to the gate it is going to: no junction to choose a way at, just the road.
+    else if ('gate' in to && l.link.to === to.gate) cost = l.time * (1 - part);
     else for (const o of l.opts) cost = Math.min(cost, l.time * (1 - part) + o.delay + sim.routes.costFrom(key, value, o.to));
     if (cost < bestCost) { best = l; bestCost = cost; }
   }
@@ -139,6 +143,9 @@ export function place(sim: Sim, i: number, l: LinkRt, from: Access, still = fals
     const key = sim.routes.keyFor(c.destRoad[i]!, c.destNode[i]!, c.value[i]!, c.kind[i]!, c.destDir[i]);
     const turn = sim.routes.choose(key, c.value[i]!, l, c.uid[i]!);
     if (turn) lanes.sort((a, b) => laneDistance(a, turn.lo, turn.hi) - laneDistance(b, turn.lo, turn.hi));
+    // On a long gate highway whose lanes drop before it narrows (nodeBuild.ts dropsLanes), a lane that ends is never entered.
+    const onward = turn && lineLength(l.road.line) >= LONG_GATE_ROAD ? lanes.filter((t) => turn.conn[t.lane]) : lanes;
+    if (onward.length > 0 && onward.length < lanes.length) lanes.splice(0, lanes.length, ...onward);
   }
   for (const t of lanes) {
     const s = gate ? c.half[i]! : laneS(l, from.s);

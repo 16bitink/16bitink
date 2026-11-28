@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createCity } from '../src/city/city';
-import { SAFFRON as WIDE_SAFFRON } from '../src/city/defs/saffron';
+import { SAFFRON_SURVEY as WIDE_SAFFRON } from '../src/city/defs/saffronSurvey';
 import { LEGACY_SAFFRON_LAYOUT } from '../src/city/defs/saffronMap';
 import { blocksMeet, vertexInBlock } from '../src/city/geometry';
 import { settlePlots, squeezeIn } from '../src/city/plots';

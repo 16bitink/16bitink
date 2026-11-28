@@ -277,3 +277,27 @@ export const LEGACY_SAFFRON_LAYOUT = {
   controls: [{ cell: [22, 8], control: 'roundabout' }] as const,
   wideRoadGrid: false,
 };
+
+// ---------------------------------------------------------------- the desert start (the owner, November 28)
+
+/**
+ * Saffron Bay grows on the player's streets: the game starts with the new port under construction on the coast west
+ * of the creek (where the survey put Anchor Port) and the ministry's highway from the capital coming in from the west
+ * edge. The highway's end and the port's west gate are about 26 cells apart across open sand, on a diagonal: the first
+ * street is a short job that still asks how to run it (a diagonal and a straight, or two straights), and the year's
+ * capital pays for it.
+ */
+export const CAPITAL_GATE: GateDef = { id: 'capital', name: 'Capital Highway', cell: [0, 20], weight: 1 };
+export const CAPITAL_HIGHWAY: RoadDef = { cells: [[0, 20], [16, 20]], type: 'highway', fixed: true };
+export const PORT_WORKS: LotDef = { name: 'Saffron Port', kind: 'port', gx: 39, gy: 4, w: 6, h: 3, opensYear: 1, level: 1, maxLevel: 3, district: 'Port', look: 'portworks' };
+/** The other ways out of town open later, each a stub of the ministry's highway from its map edge. */
+export const LATER_GATES: readonly GateDef[] = [
+  { id: 'south', name: 'South Road', cell: [31, 64], weight: 1.1, opensYear: 2 },
+  { id: 'north', name: 'Airfield Road', cell: [0, 6], weight: 1.2, opensYear: 4 },
+  { id: 'east', name: 'Far Shore Road', cell: [71, 28], weight: 0.8, opensYear: 7 },
+];
+export const LATER_HIGHWAYS: readonly RoadDef[] = [
+  { cells: [[31, 62], [31, 64]], type: 'highway', fixed: true, opensYear: 2 },
+  { cells: [[0, 6], [2, 6]], type: 'highway', fixed: true, opensYear: 4 },
+  { cells: [[69, 28], [71, 28]], type: 'highway', fixed: true, opensYear: 7 },
+];

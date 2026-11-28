@@ -1,0 +1,65 @@
+/**
+ * The car motion rules on sand (docs/inkroad-build.md "Car motion rules", "Saffron Bay grows on your streets"): the
+ * works' buses and lorries crossing the desert to the port move like real vehicles, step by step as drawn: no sideways
+ * slip, no turning in place, no curve tighter than a car turns, no faster than sand allows (about 22 km/h at the
+ * game's pace), and no two of them overlap. Then the same with the port road built, so they turn in at its gate.
+ */
+import { describe, expect, it } from 'vitest';
+import { createCity } from '../src/city/city';
+import { SAFFRON } from '../src/city/defs/saffron';
+import { SAND_SPEED } from '../src/city/desert/sandLine';
+import { R_MIN } from '../src/sim/kinematics';
+import { bodiesOverlap, bodyAt } from '../src/sim/vehicleSize';
+import type { CityView, SandCarView } from '../src/sim/types';
+
+const SLIP = 0.1;
+const STILL = 0.05;
+const RADIUS = 0.9 * R_MIN;
+const SPEED_SLACK = 1.02;
+const STEP = 0.1;
+
+interface Breaches { slip: number; pivot: number; tight: number; fast: number; overlap: number; seen: number; moves: number }
+
+const turn = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
+
+/** One step's checks for every sand vehicle, against the step before. */
+function look(list: readonly SandCarView[], out: Breaches): void {
+  for (const v of list) {
+    out.seen += 1;
+    const d = Math.hypot(v.x - v.x0, v.y - v.y0), da = Math.abs(turn(v.a - v.a0));
+    if (d < STILL) { if (da > 0.01) out.pivot += 1; continue; }
+    out.moves += 1;
+    if (Math.abs(turn(Math.atan2(v.y - v.y0, v.x - v.x0) - (v.a + v.a0) / 2)) > SLIP) out.slip += 1;
+    if (da > 1e-3 && d / da < RADIUS) out.tight += 1;
+    if (d / STEP > SAND_SPEED * SPEED_SLACK) out.fast += 1;
+  }
+  for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+    const p = list[i]!, q = list[j]!;
+    if (bodiesOverlap(bodyAt(p.kind, p.x, p.y, p.a), bodyAt(q.kind, q.x, q.y, q.a))) out.overlap += 1;
+  }
+}
+
+/** A whole workday, looked at every step. */
+function day(city: CityView): Breaches {
+  const out: Breaches = { slip: 0, pivot: 0, tight: 0, fast: 0, overlap: 0, seen: 0, moves: 0 };
+  while (city.phase !== 'day') city.apply({ t: 'next' });
+  while (city.phase === 'day' && city.dayKind === 'work') { city.advance(STEP); look(city.sandCars ?? [], out); }
+  return out;
+}
+
+describe('every vehicle on the sand moves like a real one', () => {
+  it('the first workday: the works cross the desert from the highway to the port', () => {
+    const b = day(createCity(SAFFRON, 1));
+    expect(b.moves).toBeGreaterThan(2000);
+    expect({ slip: b.slip, pivot: b.pivot, tight: b.tight, fast: b.fast, overlap: b.overlap }).toEqual({ slip: 0, pivot: 0, tight: 0, fast: 0, overlap: 0 });
+  });
+
+  it('with the port road built they turn in at the gate, and those still out drive home over the sand', () => {
+    const city = createCity(SAFFRON, 2);
+    city.apply({ t: 'next' });
+    city.apply({ t: 'road', cells: [{ gx: 16, gy: 20 }, { gx: 30, gy: 6 }, { gx: 38, gy: 6 }], type: 'street', over: true });
+    while (city.phase === 'day') city.advance(20);
+    const b = day(city);
+    expect({ slip: b.slip, pivot: b.pivot, tight: b.tight, fast: b.fast, overlap: b.overlap }).toEqual({ slip: 0, pivot: 0, tight: 0, fast: 0, overlap: 0 });
+  });
+});

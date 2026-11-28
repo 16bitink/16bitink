@@ -29,6 +29,9 @@ import { worksEnd } from './commands/shared';
 import { answerPrices } from './payers';
 import { syncServices } from './transit';
 import { feltPrices } from './economy';
+import { sandArrive, sandGaveUp, stepSand } from './desert/sandDrive';
+import { departWorks, planWorks } from './desert/worksTraffic';
+import { fadeTracks } from './desert/tracks';
 
 /** A burst pipe digs for a road job's days. */
 const PIPE_MONTHS = WORKS.job / DAYS_PER_MONTH;
@@ -118,6 +121,7 @@ export function startDay(c: City): void {
   c.day.agenda = [...today.agenda];
   c.day.plan = firstMorning(c, () => answerPrices(c, planDay(c, today.crowds, today.schoolRate)));
   c.parking = parkingView(c);
+  if (c.def.growth) { fadeTracks(c); planWorks(c); }
   conditions(c);
   if (!continuing) preWarm(c);
 }
@@ -224,9 +228,11 @@ export function stepDay(c: City): boolean {
   driveOnStanders(c);
   holdCrossings(c);
   c.traffic.setParked((x0, y0, x1, y1) => parkedIn(c, x0, y0, x1, y1));
+  departWorks(c);
   c.traffic.step();
-  for (const a of c.traffic.drainArrivals()) arrive(c, a);
-  for (const a of c.traffic.drainGaveUp()) gaveUp(c, a);
+  for (const a of c.traffic.drainArrivals()) if (!sandArrive(c, a)) arrive(c, a);
+  for (const a of c.traffic.drainGaveUp()) if (!sandGaveUp(c, a)) gaveUp(c, a);
+  stepSand(c);
   for (const at of c.traffic.drainHonks().slice(0, HONKS_PER_STEP)) emit(c, { t: 'honk', at });
   if (every(c, WATCH_EVERY)) { tickWorks(c); sendStrandedHome(c); sampleSpots(c); publishParks(c); watch(c); tickCrashes(c); if (tickRules(c)) applyConditions(c); }
   if (c.day.parkingDirty && (c.day.parkingNow || every(c, PARKING_EVERY))) { c.day.parkingDirty = false; c.day.parkingNow = false; c.parking = parkingView(c); }

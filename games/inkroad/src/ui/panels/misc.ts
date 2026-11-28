@@ -29,7 +29,7 @@ export function lotPanel(c: PanelCtx, id: number): string {
   const m = c.city.lotMood(id);
   return `<h2>${esc(l.name)}</h2><p class="small dim">${LOT_NAMES[l.kind]}, ${esc(l.district)}${l.level === 0 ? ', opens in year ' + shownYear(c.city, l.opensYear) : ''}</p>
     ${kv('Trips happy', pct(1 - m.trips))}${meter(1 - m.trips, m.trips > 0.5)}${kv('Parking happy', pct(1 - m.parking))}${meter(1 - m.parking, m.parking > 0.5)}
-    ${l.access ? '' : '<p class="warn small">No road reaches the door.</p>'}`;
+    ${l.why ? `<p class="small why">${esc(l.why)}.</p>` : ''}${l.access ? '' : `<p class="warn small">${l.sand ? 'No street yet: it is reached over the sand.' : 'No road reaches the door.'}</p>`}`;
 }
 
 export function linePanel(c: PanelCtx, id: number): string {

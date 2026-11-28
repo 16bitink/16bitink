@@ -76,7 +76,9 @@ export class UprightAtlas {
 
   /** Every kind the city has, at every level and variant; the same picture is packed once. */
   private buildings(def: CityDef, add: (name: string, pic: Picture, depth: number, shadow: boolean) => void): void {
-    const kinds = new Set<string>([...def.lots.map((l) => l.kind), 'park-multi', 'park-under', ...(def.lots.some((l) => l.garden) ? [GARDEN_KIND] : [])]);
+    // A city that grows on the player's streets may build any kind, and its own pictures (the works, the camp, the van).
+    const grown = def.growth ? [...Object.keys(FOOTPRINTS), ...def.growth.needs.flatMap((s) => [s.kind, ...(s.look ? [s.look] : [])]), ...def.lots.flatMap((l) => (l.look ? [l.look] : []))] : [];
+    const kinds = new Set<string>([...def.lots.map((l) => l.kind), ...grown, 'park-multi', 'park-under', ...(def.lots.some((l) => l.garden) ? [GARDEN_KIND] : [])]);
     const done = new Set<string>();
     for (const kind of kinds) {
       if (GROUND_KINDS.includes(kind)) continue;

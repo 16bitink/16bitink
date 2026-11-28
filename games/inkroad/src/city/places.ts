@@ -31,6 +31,9 @@ export function tripAccess(c: City, b: Lot | CarPark): Access | null {
   return cache.get(key)!;
 }
 
+/** Cells from a lot's front edge to its street's line, at most (a boulevard's lot stands two cells back). */
+const FACE_REACH = 2.6;
+
 export function pointOf(c: City, p: Place): Pt {
   if ('gate' in p) {
     const j = junctionById(c, p.gate);
@@ -67,6 +70,8 @@ export function nearName(c: City, at: Pt): string {
 
 /** A lot's driveway. In a city of front streets a lot is served only by the road along its south edge (beach plots by any). */
 export function lotAccess(c: City, l: Lot): Lot['access'] {
+  // A block of a city that grows on the player's streets faces its own street, on any side.
+  if (l.face) return l.sand ? null : blockAccess(c.net, l, FACE_REACH, true, false, l.face);
   const reach = reachOf(l);
   return blockAccess(c.net, l, reach ?? wideFrontageReach(c), c.def.frontStreets === true && reach === undefined);
 }

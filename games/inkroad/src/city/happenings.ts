@@ -2,6 +2,7 @@ import { polyLength } from './geometry';
 import { accessPoint, gateNodes } from './places';
 import type { Crowd } from './demand';
 import type { Place } from './day';
+import type { Lot } from '../sim/types';
 import { RULE_EVENTS } from './rules/texts';
 import type { City } from './state';
 import { emit, has, yearDef } from './state';
@@ -52,8 +53,14 @@ export function todayPlan(c: City): TodayPlan {
   return { crowds, schoolRate, speed, agenda };
 }
 
+/** A lot by name, or by kind ('kind:home': the biggest open one, for a city that grows on the player's streets). */
+function lotNamed(c: City, name: string | undefined): Lot | undefined {
+  if (name?.startsWith('kind:')) return c.lots.filter((l) => l.level > 0 && l.kind === name.slice(5)).sort((a, b) => b.w * b.h - a.w * a.h || a.id - b.id)[0];
+  return c.lots.find((l) => l.name === name && l.level > 0);
+}
+
 function placeNamed(c: City, name: string | undefined): Place | null {
-  const lot = c.lots.find((l) => l.name === name && l.level > 0);
+  const lot = lotNamed(c, name);
   if (lot) return { lot: lot.id };
   const gate = c.def.gates.find((g) => g.name === name);
   const node = gate ? gateNodes(c).get(gate.id) : undefined;
@@ -69,7 +76,7 @@ const busiest = (c: City, bridge: boolean) => {
 export function happen(c: City, kind: string, place: string | undefined): void {
   const h = HAPPENINGS[kind];
   if (!h) return;
-  const lot = c.lots.find((l) => l.name === place);
+  const lot = lotNamed(c, place) ?? c.lots.find((l) => l.name === place);
   const road = busiest(c, place === 'bridge');
   const at = lot ? { x: (lot.gx + lot.w / 2) * 40, y: (lot.gy + lot.h / 2) * 40 } : road ? accessPoint(c, { road: road.id, s: polyLength(road.line) / 2 }) : { x: 0, y: 0 };
   if ((kind === 'breakdown' || kind === 'swans' || kind === 'goats') && road) {

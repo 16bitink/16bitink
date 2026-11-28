@@ -1,6 +1,6 @@
 import type { CityView, Command } from '../src/sim/types';
 import { createCity } from '../src/city/city';
-import { SAFFRON } from '../src/city/defs/saffron';
+import { SAFFRON_SURVEY as SAFFRON } from '../src/city/defs/saffronSurvey';
 import type { City } from '../src/city/state';
 import { SEASON_END } from '../src/city/clock';
 import { settleSeason } from '../src/city/settle';

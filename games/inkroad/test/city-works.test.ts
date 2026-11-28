@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cityTime, DAYS_PER_MONTH, MONTH_SECONDS, PAYDAYS } from '../src/city/clock';
 import { createCity } from '../src/city/city';
-import { SAFFRON } from '../src/city/defs/saffron';
+import { SAFFRON_SURVEY as SAFFRON } from '../src/city/defs/saffronSurvey';
 import { tripAccess } from '../src/city/places';
 import { setRoad } from '../src/sim/network';
 import { closedForWorks } from '../src/sim/roadGeom';

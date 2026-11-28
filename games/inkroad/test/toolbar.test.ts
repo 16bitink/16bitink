@@ -9,7 +9,7 @@ describe('toolbar groups', () => {
     expect(g[0]!.tools).toEqual(['street', 'remove']);
   });
   it('shows every tool there is', () => {
-    const all = ['street', 'avenue', 'boulevard', 'highway', 'remove', 'junction', 'flyover', 'underpass', 'kerb', 'parking', 'toll', 'bus', 'buslane', 'tram', 'metro', 'boat', 'oneway', 'square', 'zone'] as ToolId[];
+    const all = ['street', 'avenue', 'boulevard', 'highway', 'remove', 'junction', 'flyover', 'underpass', 'kerb', 'parking', 'toll', 'bus', 'buslane', 'tram', 'metro', 'boat', 'oneway', 'square', 'zone', 'reserve'] as ToolId[];
     expect(visibleGroups(all).flatMap((g) => g.tools)).toHaveLength(MAX_TOOLS);
   });
 });

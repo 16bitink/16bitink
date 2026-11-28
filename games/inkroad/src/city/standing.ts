@@ -15,6 +15,9 @@ export const DROPPED = 99;
 /** The year as the player reads it: every city starts at year 1. */
 export const shownYear = (_def: CityDef, year: number): number => year;
 
+/** Parked on the sand, not built: it moves out of a new street's way. */
+export const movable = (l: Lot): boolean => l.look === 'karak';
+
 export const isDue = (l: Lot, year: number): boolean => l.level === 0 && l.opensYear >= year && l.opensYear - year <= PLAN_YEARS;
 /** Open blocks and the plots drawn on the map hold their ground; plots further ahead hold nothing. */
 export const holdsGround = (l: Lot, year: number): boolean => l.kind !== 'beach' && (l.level > 0 || isDue(l, year));
@@ -28,7 +31,8 @@ export const parkRefusal = (p: Block): Refusal => ({ why: 'A car park stands her
 
 /** What stands on a vertex, or null. */
 export function standingAt(c: City): (cell: Cell) => Refusal | null {
-  const lots = c.lots.filter((l) => holdsGround(l, c.year));
+  // A van parked on the sand drives off for a street (src/city/desert/grow.ts movesAside): it never refuses one.
+  const lots = c.lots.filter((l) => holdsGround(l, c.year) && !movable(l));
   return (cell) => {
     const lot = lots.find((l) => vertexInBlock(l, cell));
     if (lot) return lotRefusal(c.def, lot);

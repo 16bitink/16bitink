@@ -5,11 +5,11 @@ import { pic } from './pics';
 export const TOOL_NAMES: Readonly<Record<ToolId, string>> = {
   street: 'Street', avenue: 'Avenue', boulevard: 'Boulevard', highway: 'Highway', remove: 'Remove', junction: 'Junction', flyover: 'Flyover',
   underpass: 'Underpass', kerb: 'Kerb bays', parking: 'Car park', toll: 'Toll gate', bus: 'Bus line', buslane: 'Bus lane', tram: 'Tram',
-  metro: 'Metro', boat: 'Water bus', oneway: 'One way', square: 'Square', zone: 'Zone charge',
+  metro: 'Metro', boat: 'Water bus', oneway: 'One way', square: 'Square', zone: 'Zone charge', reserve: 'Reserve land',
 };
 
 export const TOOL_GROUPS: readonly { readonly name: string; readonly tools: readonly ToolId[] }[] = [
-  { name: 'Roads', tools: ['street', 'avenue', 'boulevard', 'highway', 'oneway', 'square', 'remove'] },
+  { name: 'Roads', tools: ['street', 'avenue', 'boulevard', 'highway', 'oneway', 'square', 'remove', 'reserve'] },
   { name: 'Junctions', tools: ['junction', 'flyover', 'underpass'] },
   { name: 'Parking', tools: ['kerb', 'parking'] },
   { name: 'Prices', tools: ['toll', 'zone'] },
@@ -19,10 +19,10 @@ export const TOOL_GROUPS: readonly { readonly name: string; readonly tools: read
 export const TOOL_SHORT: Readonly<Record<ToolId, string>> = {
   street: 'Street', avenue: 'Avenue', boulevard: 'Boulevard', highway: 'Highway', remove: 'Remove', junction: 'Junction', flyover: 'Flyover',
   underpass: 'Underpass', kerb: 'Kerb', parking: 'Car park', toll: 'Toll', bus: 'Bus', buslane: 'Bus lane', tram: 'Tram', metro: 'Metro', boat: 'Ferry',
-  oneway: 'One way', square: 'Square', zone: 'Zone',
+  oneway: 'One way', square: 'Square', zone: 'Zone', reserve: 'Reserve',
 };
 
-export const MAX_TOOLS = 19;
+export const MAX_TOOLS = 20;
 const MAX_COLS = 3;
 const ONE_ROW = 5;
 /** Up to this many tools the bar stays open; more and it folds into group buttons. */

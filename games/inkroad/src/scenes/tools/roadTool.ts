@@ -6,6 +6,7 @@ import type { Cell, Command, Pt, Quote, Road, RoadType } from '../../sim/types';
 import { pickJunction, pickRoad } from './pick';
 import { cellKey, cellPt, elbow, extend, roadCells, sameCell, snapCell } from './snap';
 import type { Tool, ToolCtx } from './tool';
+import { freeOf, trackStreet } from '../../city/desert/trackLine';
 
 /**
  * Draw a road. Mouse: click a start, click each bend, click the last point again (or Enter) to finish; the
@@ -66,7 +67,21 @@ export class RoadTool implements Tool {
     this.propose(false);
   }
 
+  /** Starting on a desert track: its line, straightened, is the ghost (Build or carry on from its end). */
+  private onTrack(at: Cell): boolean {
+    const line = trackStreet(this.ctx.city.tracks, at, roadCells(this.ctx.city.roads), freeOf(this.ctx.city.lots));
+    if (!line) return false;
+    this.upgrade = null;
+    this.bases = [[line[0]!], line];
+    this.path = line;
+    this.following = false;
+    this.propose(false);
+    this.ctx.hint('The track, as a street');
+    return true;
+  }
+
   private begin(at: Cell): void {
+    if (this.onTrack(at)) return;
     this.upgrade = null;
     this.bases = [[at]];
     this.path = [at];
@@ -119,6 +134,7 @@ export class RoadTool implements Tool {
   dragStart(p: Pt): boolean {
     if (this.ctx.touch) return false; // a finger pans; it taps to place points
     this.clickOnRelease = this.bases.length > 0 && this.following;
+    if (!this.clickOnRelease && !this.bases.length && this.onTrack(this.snap(p))) return true;
     if (!this.clickOnRelease) {
       const at = this.snap(p);
       const end = this.base()[this.base().length - 1];

@@ -3,7 +3,7 @@ import { DAY, WEEKEND } from '../src/sim/constants';
 import { createCity } from '../src/city/city';
 import { LEGACY_SAFFRON_LAYOUT, saffronCell } from '../src/city/defs/saffronMap';
 import { setControl, setRoad } from '../src/sim/network';
-import { SAFFRON } from '../src/city/defs/saffron';
+import { SAFFRON_SURVEY as SAFFRON } from '../src/city/defs/saffronSurvey';
 import { cityAtYear, inner, newCity, ok, runDay, runYear, SEED } from './city-helpers';
 
 /** A whole year of traffic, twice: longer than the suite's 30 s under load. */

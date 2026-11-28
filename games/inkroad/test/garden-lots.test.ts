@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createCity } from '../src/city/city';
-import { SAFFRON } from '../src/city/defs/saffron';
+import { SAFFRON_SURVEY as SAFFRON } from '../src/city/defs/saffronSurvey';
 import { builtArea } from '../src/city/geometry';
 import { householdsIn } from '../src/city/households';
 import { population } from '../src/city/growth';

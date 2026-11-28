@@ -4,7 +4,7 @@ import { ISLES } from '../content/isles';
 import { RIVERS } from '../content/rivers';
 import type { CityDef, CityView, Command, ToolId, YearDef } from '../src/sim/types';
 import { createCity } from '../src/city/city';
-import { SAFFRON } from '../src/city/defs/saffron';
+import { SAFFRON_SURVEY as SAFFRON } from '../src/city/defs/saffronSurvey';
 import { worstSpots, writeComplaints } from '../src/city/voices';
 import { auction, LICENCE, licencePain } from '../src/city/rules/licences';
 import { bridgeMatch, meanCondition } from '../src/city/rules/ageing';

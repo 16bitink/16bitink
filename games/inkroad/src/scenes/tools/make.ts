@@ -2,6 +2,7 @@ import type { ToolId } from '../../sim/types';
 import { ROAD_TOOLS, type ToolOptions } from '../port';
 import { FlyoverTool } from './flyoverTool';
 import { RoadTool } from './roadTool';
+import { ReserveTool } from './reserveTool';
 import { isRoadAct, JunctionTool, LineTool, ParkTool, RemoveTool, RoadActTool } from './tapTools';
 import type { Tool, ToolCtx } from './tool';
 
@@ -12,6 +13,7 @@ export function makeTool(id: ToolId, o: ToolOptions, ctx: ToolCtx): Tool | null 
   if (isRoadAct(id)) return new RoadActTool(ctx, id);
   switch (id) {
     case 'remove': return new RemoveTool(ctx);
+    case 'reserve': return new ReserveTool(ctx);
     case 'junction': return new JunctionTool(ctx);
     case 'flyover': return new FlyoverTool(ctx, 1);
     case 'underpass': return new FlyoverTool(ctx, -1);

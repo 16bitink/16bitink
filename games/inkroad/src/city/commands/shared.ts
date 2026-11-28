@@ -1,5 +1,5 @@
 import { lotRect } from '../geometry';
-import { holdsGround } from '../standing';
+import { holdsGround, movable } from '../standing';
 import type { Rect } from '../geometry';
 import { CELL, MONTHS, MONTHS_PER_SEASON, STEP } from '../../sim/constants';
 import type { Refusal } from '../../sim/netGround';
@@ -83,7 +83,7 @@ export const isGround = (r: Road): boolean => r.level === 0 && !r.flyover;
 
 /** Check each full parcel against the road or junction's footprint. */
 export function blockedFootprint(c: City, meets: (r: Rect) => boolean): Quote | null {
-  const lot = c.lots.find((l) => holdsGround(l, c.year) && meets(lotRect(l)));
+  const lot = c.lots.find((l) => holdsGround(l, c.year) && !movable(l) && meets(lotRect(l)));
   if (lot) return noAt({ why: `No room: ${lot.name} stands too close`, at: lot });
   const park = c.parks.find((p) => meets(lotRect(p)));
   return park ? noAt({ why: 'No room beside the car park', at: park }) : null;

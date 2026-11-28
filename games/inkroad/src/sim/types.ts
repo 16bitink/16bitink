@@ -174,6 +174,33 @@ export interface Lot {
   readonly variant: number;
   /** A deep plot: the buildings stand in the north half, the south half is their own front garden down to the gate. Homes count only the built half. */
   readonly garden?: boolean;
+  /** A city that grows on the player's streets (CityDef.growth): the edge whose street it faces, where its driveway is. */
+  readonly face?: Face;
+  /** Why it opened, in the player's words ("Opened because 240 lorry drivers pass every morning"). */
+  readonly why?: string;
+  /** A picture other than its kind's (the port works, the contractors' camp, the karak van). */
+  readonly look?: string;
+  /** Who built it: a business, the Council, the port. */
+  readonly builder?: string;
+  /** The chain-of-needs step that opened it (src/city/desert/grow.ts). */
+  readonly need?: string;
+  /** It stands on the sand with no street (the camp, the karak van): reached over the sand, no driveway. */
+  readonly sand?: boolean;
+}
+
+/** A lot's front: north, south, east or west. */
+export type Face = 'n' | 's' | 'e' | 'w';
+
+/** A cell of worn sand: how worn (passes, decaying) and which way the wheels ran (radians). */
+export interface TrackCell { readonly gx: number; readonly gy: number; readonly wear: number; readonly a: number; /** Where in the cell the wheels ran, on average (plan px). */ readonly x?: number; readonly y?: number }
+
+/** A vehicle driving over the sand, off the road network (src/city/desert/sandDrive.ts): drawn by its own layer. */
+export interface SandCarView {
+  readonly uid: number; readonly kind: VehicleKind; readonly tint: number;
+  /** The body's middle and heading now, and at the step before (the view plays between them). */
+  readonly x: number; readonly y: number; readonly a: number;
+  readonly x0: number; readonly y0: number; readonly a0: number;
+  readonly speed: number;
 }
 
 export type CarParkKind = 'lot' | 'multi' | 'under' | 'ride';
@@ -277,7 +304,9 @@ export interface YearGoal { readonly text: string; readonly value: number; reado
 
 export type ToolId =
   | 'street' | 'avenue' | 'boulevard' | 'highway' | 'remove' | 'junction' | 'flyover' | 'underpass'
-  | 'kerb' | 'parking' | 'toll' | 'bus' | 'buslane' | 'tram' | 'metro' | 'boat' | 'oneway' | 'square' | 'zone';
+  | 'kerb' | 'parking' | 'toll' | 'bus' | 'buslane' | 'tram' | 'metro' | 'boat' | 'oneway' | 'square' | 'zone'
+  /** Paint and clear road reserve: land nothing is built on (a city that grows on the player's streets). */
+  | 'reserve';
 
 export type Phase =
   | 'yearStart'   // the year card is up; nothing runs
@@ -320,6 +349,7 @@ export type Command =
   | { readonly t: 'replace'; readonly road: Id } // Cross Rivers: six months, as new; bridges are matched
   | { readonly t: 'boulevard'; readonly road: Id } // Cross Rivers: this piece of freeway becomes a boulevard with a park
   | { readonly t: 'beach'; readonly id: string; readonly advice: 'sell' | 'public' | 'out' } // yearStart: the Director's word on a beach
+  | { readonly t: 'reserve'; readonly cells: readonly Cell[]; readonly on: boolean } // paint (on) or clear road reserve: free
   | { readonly t: 'next' }; // close the current card: start the year / next season / next year
 
 /** A flyover being built: months of works. `line` is where it will run. */
@@ -487,6 +517,12 @@ export interface CityView {
   /** What only this city has (undefined in the first two). */
   readonly special?: SpecialView;
   readonly replacedWhy?: { readonly text: string; readonly spots: readonly { readonly at: Pt; readonly text: string }[] };
+  /** Worn sand: tyre tracks where vehicles drove off the road, visible ones only. Replaced when it changes. */
+  readonly tracks?: readonly TrackCell[];
+  /** Road reserve the player painted ("gx,gy" vertex keys). Replaced when it changes. */
+  readonly reserve?: ReadonlySet<string>;
+  /** Vehicles driving over the sand now (live, replaced each step). */
+  readonly sandCars?: readonly SandCarView[];
 
   quote(cmd: Command): Quote;
   apply(cmd: Command): Quote;
@@ -685,6 +721,8 @@ export interface LotDef {
   readonly district: string;
   /** See Lot.garden: h is 4, buildings in the north 2 rows, a front garden in the south 2. */
   readonly garden?: boolean;
+  /** See Lot.look: a picture other than its kind's (the port under construction). */
+  readonly look?: string;
 }
 
 export interface RoadDef {
@@ -830,8 +868,67 @@ export interface CityDef {
   /** City-wide rules. */
   /** Real money, one note about a US dollar: absent, Saffron Bay's table. */
   readonly money?: CityMoney;
+  /** The city grows on the player's streets (Saffron Bay, November 28): no fixed blocks, a chain of needs instead. */
+  readonly growth?: GrowthDef;
   /** `landPrice`: unused since the money tables (CityMoney.land). */
   readonly rules: { readonly carOwnership: number; readonly landPrice?: number; readonly widen: boolean; readonly zoneCells?: readonly (readonly [number, number, number, number])[] } & SpecialRules;
+}
+
+/** A vehicle sort the works send, and when: hours of the day (0..24). */
+export interface WorksShift { readonly kind: VehicleKind; readonly count: number; readonly arrive: Hours; readonly leave: Hours }
+/** A site under construction: who comes to it each workday by the highway, and how long the lorries stay. */
+export interface WorksRoutine {
+  /** Worker buses: an early shift in, home in the evening. Seats a bus. */
+  readonly buses: WorksShift; readonly seats: number;
+  /** Lorries a working hour, between these hours; each stays a while (hours). */
+  readonly lorries: { readonly perHour: number; readonly hours: Hours; readonly stay: Hours };
+}
+/** What a need is counted in (src/city/desert/census.ts). */
+export type NeedMeasure = 'start' | 'workers' | 'camp' | 'residents' | 'children' | 'firms' | 'vehicles' | 'timetable' | 'beach' | 'visitors';
+/** Who builds a step, which decides where: businesses by their customers, the Council at the standard's site, a year ahead. */
+export type Builder = 'contractors' | 'owner' | 'business' | 'council' | 'port' | 'developer' | 'ministry';
+/** One step of the chain of needs: what appears, who builds it, what makes it appear, and its real basis. */
+export interface NeedStep {
+  readonly id: string;
+  readonly name: string;
+  readonly kind: LotKind;
+  readonly w: number; readonly h: number;
+  readonly level?: 1 | 2 | 3 | 4; readonly maxLevel?: 1 | 2 | 3 | 4;
+  readonly look?: string;
+  readonly builder: Builder;
+  /** The builder in words, for the lot panel. */
+  readonly who: string;
+  readonly measure: NeedMeasure;
+  /** The count that opens it (real people or vehicles a day). */
+  readonly at: number;
+  /** Not before this year (the port's timetable steps open exactly then). */
+  readonly year: number;
+  /** "Opened because {n} lorry drivers pass every morning": {n} is the count. */
+  readonly why: string;
+  readonly basis: string;
+  /** Where it goes: by the works' gate on the track, by the camp, on the port road, by the homes it serves, by the port. */
+  readonly near: 'gate' | 'camp' | 'road' | 'homes' | 'port' | 'beach';
+  /** Needs a street link to the port first (the petrol station on your port road). */
+  readonly linked?: boolean;
+  /** Another step's lot it takes over (the van becomes the petrol station). */
+  readonly replaces?: string;
+  /** May stand on the sand with no street (the van on the lorries' track, the camp by the works). */
+  readonly sand?: boolean;
+  /** The district name its lot carries. */
+  readonly district: string;
+}
+/** Homes, shops and offices that rise beside the streets: cells by year (the years' targets, kept from the fixed map). */
+export interface GrowthTargets { readonly homes: number; readonly shops: number; readonly offices: number }
+export interface GrowthDef {
+  /** The gate the works' traffic and the builders come in by (the highway from the capital). */
+  readonly gate: string;
+  /** The fixed lot under construction at the start (by name) and its routine; it opens in `opens` (a year number). */
+  readonly works: { readonly lot: string; readonly opens: number; readonly routine: WorksRoutine; /** Workers who live at the camp, by season of the first year. */ readonly camp: readonly number[] };
+  readonly needs: readonly NeedStep[];
+  /** By year (index 0 = year 1). */
+  readonly targets: readonly GrowthTargets[];
+  /** Real residents one drawn person stands for (Saffron Bay reaches 60 to 80 thousand in year 10). */
+  readonly scale: number;
 }
 
 /** What drivers pay, per stream: parking, fines, tolls, fares, the zone charge. */

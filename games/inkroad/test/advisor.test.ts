@@ -10,7 +10,7 @@ import { lineIdea, parkSite } from '../src/guide/sites';
 import { along } from '../src/ui/guide/layer';
 import { bestPlace, overlap } from '../src/ui/guide/dom';
 import { PAID_CITIES } from '../content/paid';
-import { SAFFRON } from '../src/city/defs/saffron';
+import { SAFFRON_SURVEY as SAFFRON } from '../src/city/defs/saffronSurvey';
 import type { CityDef, CityView } from '../src/sim/types';
 import { cityAtYear } from './city-helpers';
 import { saffron } from './guide-helpers';

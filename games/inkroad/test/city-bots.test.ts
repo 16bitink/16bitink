@@ -7,7 +7,7 @@ import { FAMILIES, movesTonight } from '../src/city/bots/moves';
 import { planner } from '../src/city/bots/planner';
 import { play, type YearRow } from '../src/city/bots/play';
 import { stepsOf } from '../src/city/bots/playbook';
-import { SAFFRON } from '../src/city/defs/saffron';
+import { SAFFRON_SURVEY as SAFFRON } from '../src/city/defs/saffronSurvey';
 import { cityAtYear as replayTo } from '../src/city/replay';
 import { cityAtYear, runDay } from './city-helpers';
 

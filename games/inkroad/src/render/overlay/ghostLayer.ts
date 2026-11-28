@@ -116,6 +116,20 @@ export class GhostLayer {
     if (last && q) this.say(q, last);
   }
 
+  /** Road reserve being painted (on) or cleared: a square round each vertex. */
+  cells(cells: readonly Cell[], on: boolean, q: Quote | null): void {
+    const half = CELL / 2 - 2;
+    const colour = on ? this.colour(q?.ok ?? true) : NO_HEX;
+    for (const c of cells) {
+      const x = c.gx * CELL, y = c.gy * CELL;
+      const r = [{ x: x - half, y: y - half }, { x: x + half, y: y - half }, { x: x + half, y: y + half }, { x: x - half, y: y + half }];
+      this.fillPlan(r, colour, on ? 0.35 : 0.2);
+      this.strokePlan(r, on ? PAPER_HEX : INK_HEX, 1.2, 0.8, true);
+    }
+    const last = cells[cells.length - 1];
+    if (last && q) this.say(q, { x: last.gx * CELL, y: last.gy * CELL });
+  }
+
   /** The vertex under the pointer, before anything is drawn. `radius` in plan px (bigger under a finger). */
   dot(at: Pt, onRoad: boolean, radius = DOT_RADIUS): void {
     const p = project(at);

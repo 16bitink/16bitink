@@ -170,8 +170,14 @@ const DROP_ROOM = 80;
  * every lane joined into the narrow road, as before.
  */
 export const dropsLanes = (n: NodeRt, l: LinkRt, o: OutOpt): boolean =>
-  n.kind === 'free' && !n.j.ramp && !o.uTurn && o.to.carLanes < l.carLanes && l.fromNode.kind !== 'gate'
+  n.kind === 'free' && !n.j.ramp && !o.uTurn && o.to.carLanes < l.carLanes && (l.fromNode.kind !== 'gate' || lineLength(l.road.line) >= LONG_GATE_ROAD)
   && lineLength(l.road.line) >= DROP_ROOM * (l.carLanes - o.to.carLanes);
+/**
+ * A gate's road this long is a highway into town (Saffron Bay's from the capital, 16 cells), not a stub: its lanes
+ * drop before it narrows, as at any merge, and drivers come in from the gate in the lanes that go on (place.ts).
+ * Shorter gate roads keep every lane joined, as on the fixed maps.
+ */
+export const LONG_GATE_ROAD = 12 * 40;
 
 /** The lanes of l a turn o is made from: free nodes connect only the lanes meant for it; others all, so nobody is ever stuck. */
 function lanesFor(n: NodeRt, l: LinkRt, o: OutOpt): number[] {

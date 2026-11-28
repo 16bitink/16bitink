@@ -10,7 +10,7 @@ import { layoutProblems } from './validateLayout';
 const KINDS: readonly LotKind[] = ['home', 'market', 'shops', 'office', 'school', 'hospital', 'mall', 'stadium', 'port', 'fair', 'park', 'square', 'landmark', 'nursery', 'fuel', 'food', 'fun'];
 const FIXED: Readonly<Partial<Record<LotKind, readonly [number, number]>>> = { market: [4, 3], school: [4, 3], hospital: [4, 3], mall: [6, 4], stadium: [6, 5], port: [6, 3], fair: [6, 5], landmark: [4, 3], nursery: [2, 2], fuel: [2, 2], food: [2, 2], fun: [3, 2] };
 const PLOTS: ReadonlySet<LotKind> = new Set<LotKind>(['home', 'shops', 'office']);
-const TOOLS: readonly ToolId[] = ['street', 'avenue', 'boulevard', 'highway', 'remove', 'junction', 'flyover', 'underpass', 'kerb', 'parking', 'toll', 'bus', 'buslane', 'tram', 'metro', 'boat', 'oneway', 'square', 'zone'];
+const TOOLS: readonly ToolId[] = ['street', 'avenue', 'boulevard', 'highway', 'remove', 'junction', 'flyover', 'underpass', 'kerb', 'parking', 'toll', 'bus', 'buslane', 'tram', 'metro', 'boat', 'oneway', 'square', 'zone', 'reserve'];
 const ROAD_TYPES = ['street', 'avenue', 'boulevard', 'highway'];
 const LETTERS = /^[.~#hpb]+$/;
 export const BOUNDS = { cols: 96, rows: 72, lots: 120, roads: 120, gates: 10, beaches: 4, plots: 4, years: 10, text: 400, money: 50_000_000 } as const;
@@ -75,12 +75,13 @@ function lotProblems(def: CityDef, l: LotDef): string[] {
 function layout(def: CityDef): string[] {
   const out = def.lots.flatMap((l) => lotProblems(def, l));
   def.lots.forEach((a, i) => def.lots.slice(i + 1).forEach((b) => { if (blocksMeet(a, b)) out.push(`${a.name} overlaps ${b.name}`); }));
-  const names = def.lots.map((l) => l.name);
+  const names = [...def.lots.map((l) => l.name), ...(def.growth?.needs.map((n) => n.name) ?? [])];
   out.push(...beachProblems(def));
   out.push(...layoutProblems(def));
   const gates = def.gates.map((g) => g.name);
   out.push(...names.filter((n, i) => names.indexOf(n) !== i).map((n) => `two lots are called ${n}`));
-  for (const y of def.years) for (const e of y.events) if (e.at && e.at !== 'bridge' && !names.includes(e.at) && !gates.includes(e.at)) out.push(`year ${y.year}: no place called ${e.at}`);
+  const byKind = (at: string): boolean => at.startsWith('kind:') && KINDS.includes(at.slice(5) as LotKind);
+  for (const y of def.years) for (const e of y.events) if (e.at && e.at !== 'bridge' && !byKind(e.at) && !names.includes(e.at) && !gates.includes(e.at)) out.push(`year ${y.year}: no place called ${e.at}`);
   return out;
 }
 

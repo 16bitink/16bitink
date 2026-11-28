@@ -8,7 +8,7 @@ import type { Place } from '../src/city/day';
 import { freeSeconds } from '../src/city/modes';
 import { LEAVE_PAD } from '../src/city/tune';
 import { createCity } from '../src/city/city';
-import { SAFFRON } from '../src/city/defs/saffron';
+import { SAFFRON_SURVEY as SAFFRON } from '../src/city/defs/saffronSurvey';
 import { fleetOf, type FleetCar } from '../src/city/households';
 import { buildSpots, roughSpot } from '../src/city/parking';
 import { setRecord } from '../src/city/rules/beach';

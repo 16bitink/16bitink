@@ -3,7 +3,7 @@ import { PAID_CITIES } from '../content/paid';
 import { beginner } from '../src/city/bots/beginner';
 import { playYear } from '../src/city/bots/play';
 import { createCity } from '../src/city/city';
-import { SAFFRON } from '../src/city/defs/saffron';
+import { SAFFRON_SURVEY as SAFFRON } from '../src/city/defs/saffronSurvey';
 import { saffronCell } from '../src/city/defs/saffronMap';
 import { cellsToBlock } from '../src/city/geometry';
 import { BEACH, leanOf, recordOf } from '../src/city/rules/beach';

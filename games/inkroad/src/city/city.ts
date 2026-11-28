@@ -27,13 +27,17 @@ import { NO_VOTE } from './zone';
 import { forecast, settleSeason } from './settle';
 import { plannedRoads } from './standing';
 import type { City, DayReport } from './state';
-import { emptyLedger, emptyMeasures, openControls, openParks, openPolicies, openTools, yearDef } from './state';
+import { emit, emptyLedger, emptyMeasures, openControls, openParks, openPolicies, openTools, yearDef } from './state';
 import { TECHS } from './techs';
 import { START_APPROVAL, START_EXPECT } from './tune';
 import { startPrices } from './economy';
 import { traceRoad } from './voices';
 import { beginYear, freshTraffic } from './years';
 import { migrateSaffronSave } from './saffronSave';
+import { trackView } from './desert/tracks';
+import { sandView } from './desert/sandDrive';
+
+const NO_RESERVE: ReadonlySet<string> = new Set();
 
 const START_BARS: Readonly<Record<Bar, number>> = { trips: 58, parking: 70, cost: 80, streets: 78 };
 const START_PAY = 0.2;
@@ -45,7 +49,7 @@ const FRESH_CARS = 3;
 const baseLots = (def: CityDef, seed: number): readonly Lot[] => def.lots.map((l, id) => ({
   id, name: l.name, kind: l.kind, gx: l.gx, gy: l.gy, w: l.w, h: l.h, level: l.opensYear === 1 ? l.level ?? 1 : 0,
   opensYear: l.opensYear, maxLevel: l.maxLevel ?? 4, access: null, district: l.district, variant: mixSeed(seed, id) % VARIANTS,
-  ...(l.garden ? { garden: true } : {}),
+  ...(l.garden ? { garden: true } : {}), ...(l.look ? { look: l.look } : {}),
 }));
 
 function newCity(def: CityDef, seed: number): City {
@@ -154,6 +158,9 @@ class CityGame implements CityView {
   get vote() { const v = this.c.vote; return openTools(this.c).includes('zone') ? { support: Math.round(v.support), seasons: v.seasons, running: v.running, kept: v.kept } : undefined; }
   get special() { return specialView(this.c); }
   get replacedWhy() { return this.c.replacedWhy; }
+  get tracks() { return trackView(this.c); }
+  get reserve() { return this.c.reserve ?? NO_RESERVE; }
+  get sandCars() { return sandView(this.c); }
 
   quote(cmd: Command): Quote { return quote(this.c, cmd); }
   apply(cmd: Command): Quote { return apply(this.c, cmd); }
@@ -218,5 +225,15 @@ export function peek(city: CityView): DayReport {
 /** A city to play. A bad or old save is refused (logged) and a new city starts. */
 export function createCity(def: CityDef, seed: number, save?: unknown): CityView {
   const loaded = save === undefined || save === null ? null : loadCity(def, save);
-  return new CityGame(loaded ?? newCity(def, seed));
+  const c = loaded ?? newCity(def, seed);
+  if (!loaded && rebuiltSave(def, save)) emit(c, { t: 'toast', who: 'sulo', text: REBUILT });
+  return new CityGame(c);
+}
+
+/** Saffron Bay saves from before it grew on the player's streets restart the city, with one line to say why. */
+export const REBUILT = 'Saffron Bay was rebuilt: a new start in the desert';
+function rebuiltSave(def: CityDef, save: unknown): boolean {
+  if (!def.growth || typeof save !== 'object' || save === null) return false;
+  const s = save as { readonly city?: unknown; readonly lots?: unknown };
+  return s.city === def.id && Array.isArray(s.lots) && s.lots.length !== def.lots.length;
 }

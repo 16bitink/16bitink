@@ -31,6 +31,7 @@ import { AUCTION } from './tune';
 import { NO_VOTE } from './zone';
 import { repairLines, syncServices } from './transit';
 import { capitalGrant, wagesOf } from './economy';
+import { growCity } from './desert/grow';
 
 const SEASONS = 4;
 const MIN_COUNCIL_PIECE = 3;
@@ -130,6 +131,7 @@ function beginDay(c: City): void {
   c.phase = 'day';
   emit(c, { t: 'phase', phase: 'day' });
   dawnRules(c);
+  growCity(c);
   startDay(c);
 }
 

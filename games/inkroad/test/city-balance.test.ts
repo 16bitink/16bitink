@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PAID_CITIES } from '../content/paid';
 import { reportDay, stretch } from '../src/city/approval';
 import { FREE_CITIES } from '../src/city/cities';
+import { SAFFRON_SURVEY } from '../src/city/defs/saffronSurvey';
 import { saffronCell } from '../src/city/defs/saffronMap';
 import { createCity } from '../src/city/city';
 import { planDay } from '../src/city/demand';
@@ -127,7 +128,8 @@ describe('red lanes', () => {
 
 describe("the Council's roads", () => {
   it('every one of them opens, and every gate can be reached', () => {
-    for (const def of [...FREE_CITIES, ...PAID_CITIES].filter((d) => ['saffron', 'harbour', 'isles'].includes(d.id))) {
+    // Saffron Bay grows on the player's streets: its Council roads are the survey's (the fixture keeps them).
+    for (const def of [SAFFRON_SURVEY, ...PAID_CITIES].filter((d) => ['saffron', 'harbour', 'isles'].includes(d.id))) {
       const v = createCity(def, 1);
       const c = inner(v);
       while (v.year < def.years.length) {

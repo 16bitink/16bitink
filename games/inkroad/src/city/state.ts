@@ -1,12 +1,15 @@
 import type { Network, Traffic } from '../sim/trafficTypes';
 import type {
   Bar, CarPark, CityDef, CityEvent, Commission, Complaint, Control, Id, JunctionStats, Ledger, Letter, Lot, Movement, Phase, Policies, Prices,
-  ParkingView, Project, Pt, RoadStats, TransitLine,
+  ParkingView, Project, Pt, RoadStats, SandCarView, TrackCell, TransitLine,
 } from '../sim/types';
 import type { Day } from './day';
 import type { Fleet } from './households';
 import type { Dice } from './rng';
 import type { RuleDay, RuleState } from './rules/state';
+import type { Wear } from './desert/tracks';
+import type { SandState } from './desert/sandTypes';
+import type { Census } from './desert/census';
 
 export interface Mood { readonly trips: number; readonly parking: number; readonly cool: number; readonly bad: number }
 
@@ -109,6 +112,18 @@ export interface City {
   fleet?: Fleet;
   /** What the view draws of the standing cars: replaced when it changes. */
   parking?: readonly ParkingView[];
+  /** A city that grows on the player's streets (src/city/desert): worn sand by vertex, saved. */
+  tracks?: Map<string, Wear>;
+  /** The visible tracks as the view reads them (cleared when any wear changes). */
+  tracksView?: readonly TrackCell[];
+  /** Road reserve the player painted, by vertex ("gx,gy"), saved. */
+  reserve?: ReadonlySet<string>;
+  /** Vehicles driving over the sand, the works' timetable today (never saved: a save starts at dawn). */
+  sand?: SandState;
+  /** What the view draws of them this step. */
+  sandView?: readonly SandCarView[];
+  /** The last day's counts the chain of needs reads (workers, residents, vehicles), saved. */
+  census?: Census;
 }
 
 export const emptyLedger = (): Ledger => ({

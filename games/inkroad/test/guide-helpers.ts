@@ -1,6 +1,6 @@
 import type { Ghost, Selection } from '../src/app/worldPort';
 import { createCity } from '../src/city/city';
-import { SAFFRON } from '../src/city/defs/saffron';
+import { SAFFRON_SURVEY as SAFFRON } from '../src/city/defs/saffronSurvey';
 import { answersFor } from '../src/guide/advisor/answers';
 import { topProblems } from '../src/guide/advisor/problems';
 import { junctionOf } from '../src/guide/places';

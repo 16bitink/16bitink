@@ -3,7 +3,7 @@ import { CELL } from './constants';
 import { dist, lineLength, project, resample, sameCell } from './geom';
 import { armHeading, groundArms, ringOuter } from './netCore';
 import { closedForWorks, halfWidth } from './roadGeom';
-import type { Cell, CellRect, Id, Junction, Pt, Road, RoadType } from './types';
+import type { Cell, CellRect, Face, Id, Junction, Pt, Road, RoadType } from './types';
 import type { Network } from './trafficTypes';
 
 export type { CellRect };
@@ -23,11 +23,20 @@ function rectDistance(r: CellRect, p: Pt): number {
   return Math.hypot(dx, dy);
 }
 
-/** In front of a block: south of its south edge, within its frontage (every gate is in the south wall). */
-const inFront = (r: CellRect, p: Pt): boolean => p.y > (r.gy + r.h) * CELL && p.x >= r.gx * CELL && p.x <= (r.gx + r.w) * CELL;
+/** In front of a block: beyond its front edge (south unless it faces another way), within its frontage. */
+function inFront(r: CellRect, p: Pt, face: Face = 's'): boolean {
+  const x0 = r.gx * CELL, x1 = (r.gx + r.w) * CELL, y0 = r.gy * CELL, y1 = (r.gy + r.h) * CELL;
+  if (face === 's') return p.y > y1 && p.x >= x0 && p.x <= x1;
+  if (face === 'n') return p.y < y0 && p.x >= x0 && p.x <= x1;
+  if (face === 'e') return p.x > x1 && p.y >= y0 && p.y <= y1;
+  return p.x < x0 && p.y >= y0 && p.y <= y1;
+}
 
-/** A block's driveway: the best road point within `reach`; with `front`, only on the road along its south edge; with `open`, not on a road under works. */
-export function nearestAccess(net: Network, rect: CellRect, reach = REACH, front = false, open = false): { road: Id; s: number } | null {
+/**
+ * A block's driveway: the best road point within `reach`; with `front`, only on the road along its front edge (south,
+ * or `face`); with `open`, not on a road under works.
+ */
+export function nearestAccess(net: Network, rect: CellRect, reach = REACH, front = false, open = false, face?: Face): { road: Id; s: number } | null {
   const centre = { x: (rect.gx + rect.w / 2) * CELL, y: (rect.gy + rect.h / 2) * CELL };
   let best: { road: Id; s: number } | null = null;
   let bestScore = Infinity;
@@ -39,7 +48,7 @@ export function nearestAccess(net: Network, rect: CellRect, reach = REACH, front
     pts.forEach((p, i) => {
       const s = (len * i) / (pts.length - 1);
       const d = rectDistance(rect, p);
-      if (d > reach * CELL || s < clear || s > len - clear || (front && !inFront(rect, p))) return;
+      if (d > reach * CELL || s < clear || s > len - clear || (front && !inFront(rect, p, face))) return;
       const score = d + TYPE_COST[r.type] + dist(p, centre) * CENTRE_PULL;
       if (score < bestScore) { bestScore = score; best = { road: r.id, s }; }
     });

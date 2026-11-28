@@ -119,6 +119,8 @@ export const FOOTPRINTS: Readonly<Record<string, readonly [number, number]>> = {
   mall: [6, 4], stadium: [6, 5], port: [6, 3], fair: [6, 5], 'park-multi': [2, 2], 'park-under': [2, 2],
   /** A garden lot's front garden: one walled piece south of each plot column, its front wall on the lot's south edge. */
   garden: [2, 2],
+  /** Saffron Bay's desert start: the port under construction, the contractors' camp, the karak van (Lot.look). */
+  portworks: [6, 3], camp: [4, 2], karak: [2, 2],
 };
 /** Kinds that repeat their picture over the lot. */
 export const PLOT_KINDS: readonly string[] = ['home', 'shops', 'office', 'food'];

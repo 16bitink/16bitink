@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PAID_CITIES } from '../content/paid';
-import { SAFFRON } from '../src/city/defs/saffron';
+import { SAFFRON_SURVEY as SAFFRON } from '../src/city/defs/saffronSurvey';
 import { cellGraph, findDetour } from '../src/guide/detour';
 import { mainJunction } from '../src/guide/places';
 import { GUIDE_KEY, parseProgress } from '../src/guide/progress';

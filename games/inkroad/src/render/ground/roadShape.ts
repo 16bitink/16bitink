@@ -237,7 +237,10 @@ function drawnLine(road: Road, ja: JunctionShape | undefined, jb: JunctionShape 
   return far.a.length + far.b.length === 0 ? road.line : [...far.a, ...road.line, ...far.b];
 }
 
-const waits = (p: JunctionShape | undefined, q: JunctionShape | undefined): boolean => (p?.kind === 'gate' && q?.kind === 'end') || (p?.kind === 'end' && q?.kind === 'gate');
+/** A stub from a gate to nowhere waits for its city (drawn as planned); a long one is a real road (Saffron Bay's highway in from the capital). */
+const STUB_CELLS = 4;
+const waitsFor = (p: JunctionShape | undefined, q: JunctionShape | undefined): boolean => (p?.kind === 'gate' && q?.kind === 'end') || (p?.kind === 'end' && q?.kind === 'gate');
+const waits = (p: JunctionShape | undefined, q: JunctionShape | undefined, road?: Road): boolean => waitsFor(p, q) && (!road || road.cells.length <= STUB_CELLS);
 
 /** Where a wide road's ribbon gives way to its taper. */
 const trim = (s: JunctionShape | undefined, road: Road): number => (s && s.kind === 'bend' && narrows(s.arms) ? setback(s, road) : 0);
@@ -271,9 +274,9 @@ function roadShape(road: Road, links: ReadonlyMap<Id, Link>, joins: ReadonlyMap<
   const flags = [road.oneWay, road.busLane, road.kerb, road.toll, road.truckBan, road.bridge, road.nightWorks].map((f) => (f ? 1 : 0)).join('');
   return {
     road, links: own, half: halfWidth(road), median: road.oneWay || road.flyover ? 0 : MEDIAN[road.type],
-    line, len, lead: ja?.kind === 'gate' ? APRON * CELL : 0, path: road.flyover ? groundPath(road) : linePath(subLine(line, trim(ja, road), len - trim(jb, road))), inner: subLine(line, cut[0], cut[1]), cut, wet: wetParts(road, rows), waits: waits(ja, jb),
+    line, len, lead: ja?.kind === 'gate' ? APRON * CELL : 0, path: road.flyover ? groundPath(road) : linePath(subLine(line, trim(ja, road), len - trim(jb, road))), inner: subLine(line, cut[0], cut[1]), cut, wet: wetParts(road, rows), waits: waits(ja, jb, road),
     box: boxOf(line, halfWidth(road) + KERB_W + 6),
-    sig: `${road.id}:${road.type}:${road.level}:${road.dir ?? 1}:${flags}:${road.works}:${bucket(road.condition)}:${waits(ja, jb) ? 1 : 0}:${ends}:${cut.map((v) => v.toFixed(0)).join(',')}`,
+    sig: `${road.id}:${road.type}:${road.level}:${road.dir ?? 1}:${flags}:${road.works}:${bucket(road.condition)}:${waits(ja, jb, road) ? 1 : 0}:${ends}:${cut.map((v) => v.toFixed(0)).join(',')}`,
   };
 }
 

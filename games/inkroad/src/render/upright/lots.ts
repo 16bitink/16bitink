@@ -15,8 +15,15 @@ const PLOT = 2; // cells
 export interface PlotSpot { readonly x: number; readonly y: number; readonly size: number; readonly kind: string; readonly variant: number }
 
 /** Where a lot's buildings stand (the middle of each footprint's south edge). */
-export function plotSpots(l: Pick<Lot, 'id' | 'kind' | 'gx' | 'gy' | 'w' | 'h' | 'variant' | 'garden'>): PlotSpot[] {
+export function plotSpots(l: Pick<Lot, 'id' | 'kind' | 'gx' | 'gy' | 'w' | 'h' | 'variant' | 'garden' | 'look'>): PlotSpot[] {
   if (GROUND_KINDS.includes(l.kind)) return [];
+  // A lot with its own picture (the port works, the camp, the karak van) is one picture, whatever its kind.
+  if (l.look) {
+    const r = lotRect(l);
+    const [fw, fh] = FOOTPRINTS[l.look] ?? [2, 2];
+    const size = Math.min(1, r.w / (fw * CELL), r.h / (fh * CELL));
+    return [{ x: r.x + r.w / 2, y: r.y + r.h / 2 + (fh * CELL * size) / 2, size, kind: l.look, variant: 0 }];
+  }
   // A garden lot builds only its north two rows; the rest is front garden.
   const built = isGarden(l) && PLOT_KINDS.includes(l.kind) ? { ...l, h: PLOT } : l;
   const r = lotRect(built);
@@ -70,7 +77,7 @@ export class LotsView {
     for (const l of lots) {
       seen.add(l.id);
       const s = this.lots.get(l.id);
-      if (s && s.lot.level === l.level && s.lot.gx === l.gx && s.lot.gy === l.gy && s.lot.w === l.w && s.lot.h === l.h && s.lot.variant === l.variant && s.lot.garden === l.garden && s.lot.kind === l.kind) continue;
+      if (s && s.lot.level === l.level && s.lot.gx === l.gx && s.lot.gy === l.gy && s.lot.w === l.w && s.lot.h === l.h && s.lot.variant === l.variant && s.lot.garden === l.garden && s.lot.kind === l.kind && s.lot.look === l.look) continue;
       s?.things.forEach((t) => this.things.remove(t));
       const things = l.level === 0 ? [] : [...plotSpots(l), ...gardenSpots(l)].map((p) => this.things.add(this.things.atlas.building(p.kind, p.kind === GARDEN_KIND ? 1 : l.level, p.variant), p.x, p.y, { size: p.size }));
       this.lots.set(l.id, { lot: l, things });
@@ -104,7 +111,8 @@ export class LotsView {
   private pop(t: Thing, i: number): void {
     const { scaleX, scaleY } = t.img;
     t.img.setScale(scaleX * POP_FROM, scaleY * 0.1).setAlpha(0);
-    this.scene.tweens.add({ targets: t.img, scaleX, scaleY, alpha: this.things.fade, duration: POP_MS, delay: i * POP_STAGGER_MS, ease: 'Back.easeOut' });
+    // It ends at the fade standing then: a tool picked up or put down meanwhile is not undone by the pop.
+    this.scene.tweens.add({ targets: t.img, scaleX, scaleY, alpha: this.things.fade, duration: POP_MS, delay: i * POP_STAGGER_MS, ease: 'Back.easeOut', onComplete: () => t.img.setAlpha(this.things.fade) });
   }
 
   clear(): void {

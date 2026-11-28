@@ -1,7 +1,7 @@
 import type { YearDef } from '../../sim/types';
 
-/** Saffron Bay, year by year: one new idea each year. */
-export const SAFFRON_YEARS: readonly YearDef[] = [
+/** Saffron Bay, year by year: one new idea each year (as surveyed: fixed places; the tests' fixture). */
+export const SURVEY_YEARS: readonly YearDef[] = [
   {
     year: 1, name: 'The Roundabout', cannotLose: true,
     intro: [
@@ -140,3 +140,20 @@ export const SAFFRON_YEARS: readonly YearDef[] = [
     plan: [],
   },
 ];
+
+/**
+ * Stand-ins for what named a fixed place, until part 2 writes the desert year 1 (the city grows on the player's
+ * streets, so 22,18 and Cedar Court may not exist): the busiest junction, a home by kind. Year 1 also opens the
+ * road reserve brush.
+ */
+const STAND_INS: Readonly<Record<string, string>> = { 'wait@22,18': 'worstWait' };
+/** Events at a place the desert does not have yet: year 1's wedding at Cedar Court (a crowd of forty on the one new street). */
+const DROPPED_EVENTS: ReadonlySet<string> = new Set(['Cedar Court']);
+const standIn = (y: YearDef): YearDef => ({
+  ...y,
+  ...(y.year === 1 ? { tools: [...y.tools, 'reserve' as const], goal: { ...y.goal, kind: STAND_INS[y.goal.kind] ?? y.goal.kind, text: 'Mean wait at the busiest junction under 12 s' } } : {}),
+  events: y.events.filter((e) => !e.at || !DROPPED_EVENTS.has(e.at)),
+});
+
+/** Saffron Bay as played: the survey's years with their stand-ins. */
+export const SAFFRON_YEARS: readonly YearDef[] = SURVEY_YEARS.map(standIn);

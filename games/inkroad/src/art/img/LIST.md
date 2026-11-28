@@ -9,6 +9,7 @@ Oldtown sprites are `tree-oldtown-1..8` (1 birch, 2 oak, 3 fir, 4 gold beech, 5 
 Extra sets, same key scheme: `b-islands-*`, `b-hills-*`, `b-rivers-*` (also `park-multi1-0`, `park-under1-0`, `mall1-0`, `stadium1-0`, `port1-0`; no fair). Their landmark is `landmark1-0` (islands glass garden dome, hills aqueduct garden, rivers brick power-station museum). Trees `tree-<set>-1..8`, `tree-<set>-shrub-1..2`, `tree-<set>-rock-1..2`; textures `tex-<set>-sand` (base ground), `-grass`, `-water`, `-rock`, `-plaza`, `-asphalt`, plus `-deep` (islands, rivers), `-shallow` (hills), `-beach` (islands), `-path` (hills). Oldtown island with lawn and flowers: `flat-oldtown-island`, `flat-oldtown-island-small`. Common vehicles/props/flat car parks are shared by all sets.
 Routine sites per set: `b-<set>-fuel1-0`, `nursery1-0`, `food1-0`, `food1-1`, `food2-0` (2x2, 160 px) and `fun1-0` (3x2, 240 px: gulf water park, oldtown harbour sauna, islands night-market garden, hills tea garden, rivers ball park). Beach props: `prop-umbrella-1..3`, `prop-towel-1..2` (flat), `prop-lounger`, `prop-lifeguard`, `prop-beach-fence`, `prop-beach-kiosk`, `prop-surf-rack`, `prop-buoy`, `prop-fuel-sign` (blank bars, no text).
 Front gardens `b-<set>-garden1-0..3` (gulf, oldtown, rivers, hills; 2x2, 160 px): the south half of a garden lot, one under each plot column. Open north edge (the villa's own front wall and gate stand there), side walls, a front wall with a centred gate on the south edge, a straight path between the two gates. Cut by `build_gardens.py <set>` from `raw/<set>-gardens.png`, scaled so the ground is exactly 2 cells deep and meets the villa above. Islands has no garden lots (falls back to gulf).
+Desert-start pieces (gulf): `b-gulf-portworks1-0` (port under construction, 6x3), `b-gulf-camp1-0` (contractors' camp, 4x2), `b-gulf-fuel2-0` (highway petrol station, 4x2), `prop-karak-van` (tea van), flat 1x1-cell ground stamps `ground-track-1..3` (tyre ruts, ends fade, transparent elsewhere) and `ground-reserve` (chalk survey hatch, tiles), `prop-survey-peg` (stake with ribbon). Sheets `raw/gulf-desert-{works,fuel,ground}.png`, cut by `build_desert.py`.
 Missing on purpose: night `-lit` pictures; `tex-deck` (use `tex-concrete`); hospital has a leaf, not a cross.
 
 | file | px | footprint (cells) | south edge |
@@ -432,3 +433,13 @@ Missing on purpose: night `-lit` pictures; `tex-deck` (use `tex-concrete`); hosp
 | v-tram | 440x155 |  | bottom row (foot) |
 | v-truck | 232x114 |  | bottom row (foot) |
 | v-van | 136x67 |  | bottom row (foot) |
+| b-gulf-portworks1-0 | 480x225 | 6x3 | bottom row |
+| b-gulf-camp1-0 | 320x210 | 4x2 | bottom row |
+| b-gulf-fuel2-0 | 320x202 | 4x2 | bottom row |
+| prop-karak-van | 100x60 | sprite | foot at bottom centre |
+| b-gulf-karak1-0 | 50x30 | 2x2 | bottom row (the karak van as its lot's picture, prop-karak-van at half size) |
+| prop-survey-peg | 18x44 | sprite | foot at bottom centre |
+| ground-track-1 | 80x80 | flat 1x1 cell | n/a (plan) |
+| ground-track-2 | 80x80 | flat 1x1 cell | n/a (plan) |
+| ground-track-3 | 80x80 | flat 1x1 cell | n/a (plan) |
+| ground-reserve | 80x80 | flat 1x1 cell | n/a (plan, tiles) |

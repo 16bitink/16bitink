@@ -7,6 +7,7 @@ import * as junctions from './junctions';
 import * as lines from './lines';
 import * as parks from './parks';
 import * as roads from './roads';
+import { reserve } from './reserve';
 import { QUIET_RULES, quoteRules, RULE_HANDLERS } from '../rules';
 import { no, type Handler } from './shared';
 
@@ -16,12 +17,13 @@ const HANDLERS: { readonly [K in Command['t']]: Handler<K> } = {
   removePark: parks.removePark, carPark: parks.carPark,
   control: junctions.control, split: junctions.split, retime: junctions.retime, flyover: junctions.flyover,
   line: lines.line, lineVehicles: lines.lineVehicles, removeLine: lines.removeLine,
+  reserve,
   prices: desk.prices, policies: desk.policies, tech: desk.tech, commission: desk.commission, float: desk.floatCo, vote: desk.vote, next: desk.next,
   ...RULE_HANDLERS,
 };
 
 /** Desk commands make no dust on the map. */
-const QUIET = new Set<Command['t']>(['prices', 'policies', 'tech', 'commission', 'float', 'vote', 'next', 'split', 'retime', ...QUIET_RULES]);
+const QUIET = new Set<Command['t']>(['reserve', 'prices', 'policies', 'tech', 'commission', 'float', 'vote', 'next', 'split', 'retime', ...QUIET_RULES]);
 
 interface Any { quote(c: City, cmd: Command): Quote; run(c: City, cmd: Command, q: Quote): Pt }
 const handlerOf = (cmd: Command): Any | undefined => HANDLERS[cmd.t] as unknown as Any | undefined;

@@ -11,16 +11,19 @@ import { planner } from '../src/city/bots/planner';
 import { PAID_CITIES } from '../content/paid';
 import type { CityDef } from '../src/sim/types';
 import { describeLock, locksIn } from './deadlocks';
+import { withStreets } from './saffronStreets';
+import type { Bot } from '../src/city/bots/tools';
 
 const HARBOUR = PAID_CITIES.find((d) => d.id === 'harbour')!;
-const CASES: readonly (readonly [string, CityDef, number])[] = [['Saffron Bay', SAFFRON, 3], ['Old Harbour', HARBOUR, 2]];
+/** Saffron Bay grows on the player's streets: the planner plays it on scripted streets (test/saffronStreets.ts). */
+const CASES: readonly (readonly [string, CityDef, number, Bot])[] = [['Saffron Bay', SAFFRON, 3, withStreets(planner)], ['Old Harbour', HARBOUR, 2, planner]];
 const SEEDS = [1, 2, 3];
 
-for (const [name, def, years] of CASES) {
+for (const [name, def, years, bot] of CASES) {
   describe(`no junction locks up (${name}, planner, years 1 to ${years})`, () => {
     for (const seed of SEEDS) {
       it(`seed ${seed}: every junction lets somebody through within 60 s, no car stands 90 s`, () => {
-        const locks = locksIn(createCity(def, seed), planner, years);
+        const locks = locksIn(createCity(def, seed), bot, years);
         expect(locks.map(describeLock)).toEqual([]);
       }, 900_000);
     }

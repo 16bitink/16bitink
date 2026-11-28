@@ -1,0 +1,198 @@
+/**
+ * Saffron Bay grows on the player's streets (docs/inkroad-design.md, docs/inkroad-build.md "Saffron Bay grows on your
+ * streets"): the desert start, tracks in the sand, the track as a street, growth beside streets, the Council's sites,
+ * the road reserve, and saves.
+ */
+import { describe, expect, it } from 'vitest';
+import { createCity, REBUILT } from '../src/city/city';
+import { SAFFRON } from '../src/city/defs/saffron';
+import { SAFFRON_SURVEY } from '../src/city/defs/saffronSurvey';
+import { CAPITAL_GATE, PORT_WORKS } from '../src/city/defs/saffronMap';
+import { freeOf, trackNear, traceTrack, trackStreet } from '../src/city/desert/trackLine';
+import { lotRect, vertexInBlock } from '../src/city/geometry';
+import { roadMeetsBox } from '../src/city/validateRoadRoom';
+import type { Cell, CityView, Lot } from '../src/sim/types';
+import { buildStreets, SAFFRON_STREETS } from './saffronStreets';
+
+const PORT_ROAD: readonly Cell[] = [{ gx: 16, gy: 20 }, { gx: 30, gy: 6 }, { gx: 38, gy: 6 }];
+
+/** Whole days with nobody building (or with the scripted streets). */
+function seasons(city: CityView, n: number, streets = false): void {
+  for (let k = 0; k < n; k++) {
+    while (city.phase !== 'day') { if (streets) buildStreets(city); city.apply({ t: 'next' }); }
+    if (streets) buildStreets(city);
+    while (city.phase === 'day') city.advance(20);
+  }
+}
+
+const open = (city: CityView): readonly Lot[] => city.lots.filter((l) => l.level > 0);
+const fingerprint = (city: CityView): string => city.lots.map((l) => `${l.name}@${l.gx},${l.gy},${l.w}x${l.h},${l.face ?? ''}:${l.level}`).join(';');
+
+describe('the desert start', () => {
+  it('has only the port under construction and the highway from the capital', () => {
+    const city = createCity(SAFFRON, 1);
+    expect(city.lots.map((l) => [l.name, l.kind, l.look])).toEqual([[PORT_WORKS.name, 'port', 'portworks']]);
+    expect(city.roads).toHaveLength(1);
+    expect(city.roads[0]!).toMatchObject({ type: 'highway', fixed: true });
+    expect(city.junctions.filter((j) => j.gate).map((j) => j.gate)).toEqual([CAPITAL_GATE.id]);
+    expect(city.tools).toContain('reserve');
+  });
+});
+
+describe('driving on sand', () => {
+  it('the works come in by the highway and cross the sand to the port, and their wheels wear a track', () => {
+    const city = createCity(SAFFRON, 1);
+    city.apply({ t: 'next' });
+    let most = 0;
+    while (city.clock < 40) { city.advance(1); most = Math.max(most, city.sandCars?.length ?? 0); }
+    expect(most).toBeGreaterThan(3);
+    for (const v of city.sandCars ?? []) expect(['bus', 'truck']).toContain(v.kind);
+    expect(city.tracks!.length).toBeGreaterThan(10);
+    // The track runs from the highway's end towards the port, over open sand only.
+    const xs = city.tracks!.map((t) => t.gx);
+    expect(Math.min(...xs)).toBeLessThan(20);
+    expect(Math.max(...xs)).toBeGreaterThan(34);
+    for (const t of city.tracks!) expect(city.def.map[t.gy]![t.gx]).toBe('.');
+  });
+
+  it('a track fades when nobody drives it any more, and a street over it paves it', () => {
+    const city = createCity(SAFFRON, 1);
+    seasons(city, 1);
+    const before = city.tracks!.length;
+    expect(before).toBeGreaterThan(10);
+    while (city.phase !== 'day') city.apply({ t: 'next' });
+    expect(city.apply({ t: 'road', cells: PORT_ROAD, type: 'street', over: true }).ok).toBe(true);
+    const under = city.tracks!.filter((t) => city.roads.some((r) => r.cells.some((c) => c.gx === t.gx && c.gy === t.gy)));
+    expect(under).toEqual([]);
+  });
+});
+
+describe('a street on a track', () => {
+  it('starting a street on a visible track offers the track straightened: straight runs and one gentle bend', () => {
+    const city = createCity(SAFFRON, 1);
+    seasons(city, 2);
+    const mid = [...city.tracks!].sort((a, b) => (a.gx - 27) ** 2 + (a.gy - 13) ** 2 - ((b.gx - 27) ** 2 + (b.gy - 13) ** 2))[0]!;
+    const roads = new Set(city.roads.flatMap((r) => r.cells.map((c) => `${c.gx},${c.gy}`)));
+    const line = trackStreet(city.tracks, { gx: mid.gx, gy: mid.gy }, roads, freeOf(city.lots))!;
+    expect(line).not.toBeNull();
+    // It joins the highway's end and every step is straight or 45 degrees, with at most one change of direction.
+    expect([line[0], line[line.length - 1]]).toContainEqual({ gx: 16, gy: 20 });
+    const steps = line.slice(1).map((c, i) => `${c.gx - line[i]!.gx},${c.gy - line[i]!.gy}`);
+    expect(new Set(steps).size).toBeLessThanOrEqual(2);
+    expect(steps.every((s) => ['1,0', '-1,0', '0,1', '0,-1', '1,1', '1,-1', '-1,1', '-1,-1'].includes(s))).toBe(true);
+    // Close to the track it was drawn from all the way, and on to the port's gate.
+    const traced = traceTrack(city.tracks!, trackNear(city.tracks!, { gx: mid.gx, gy: mid.gy })!);
+    for (const t of traced) expect(Math.min(...line.map((c) => Math.hypot(c.gx - t.gx, c.gy - t.gy)))).toBeLessThan(5);
+    expect(city.quote({ t: 'road', cells: line, type: 'street', over: true }).ok).toBe(true);
+  });
+});
+
+describe('the city grows on your streets', () => {
+  it('blocks rise only beside streets, facing them with a driveway, never on reserve, beach or a road\'s room', () => {
+    const city = createCity(SAFFRON, 3);
+    city.apply({ t: 'next' });
+    const reserve: Cell[] = [];
+    for (let x = 22; x <= 30; x++) for (let y = 14; y <= 17; y++) reserve.push({ gx: x, gy: y });
+    expect(city.apply({ t: 'reserve', cells: reserve, on: true }).ok).toBe(true);
+    seasons(city, 6, true);
+    const grown = open(city).filter((l) => l.face && !l.sand);
+    expect(grown.filter((l) => l.kind === 'home').length).toBeGreaterThan(4);
+    for (const l of grown) {
+      for (let y = l.gy; y <= l.gy + l.h; y++) for (let x = l.gx; x <= l.gx + l.w; x++) {
+        expect('.h').toContain(city.def.map[y]![x]);
+        expect(city.reserve!.has(`${x},${y}`)).toBe(false);
+      }
+      for (const r of city.roads) {
+        expect(r.cells.some((c) => vertexInBlock(l, c))).toBe(false);
+        expect(roadMeetsBox(lotRect(l), r.line, r)).toBe(false);
+      }
+      expect(l.access).not.toBeNull();
+    }
+  });
+
+  it('the same streets and seed give the same city; other streets give another', () => {
+    const a = createCity(SAFFRON, 5), b = createCity(SAFFRON, 5);
+    seasons(a, 4, true);
+    seasons(b, 4, true);
+    expect(fingerprint(a)).toBe(fingerprint(b));
+    const other = createCity(SAFFRON, 5);
+    other.apply({ t: 'next' });
+    other.apply({ t: 'road', cells: [{ gx: 16, gy: 20 }, { gx: 24, gy: 20 }, { gx: 38, gy: 6 }], type: 'street', over: true });
+    seasons(other, 4);
+    expect(fingerprint(other)).not.toBe(fingerprint(a));
+  }, 90_000);
+
+  it('every block that opened says why', () => {
+    const city = createCity(SAFFRON, 2);
+    seasons(city, 6, true);
+    const grown = city.lots.filter((l) => l.id > 0 && l.level > 0);
+    expect(grown.length).toBeGreaterThan(5);
+    for (const l of grown) expect(l.why).toMatch(/^Opened because|^The port opened/);
+    expect(city.lots.find((l) => l.need === 'karak')?.why).toMatch(/workers pass the site gate every morning/);
+  });
+
+  it('the karak van comes first, then the petrol station takes its place once the port road is built', () => {
+    const city = createCity(SAFFRON, 4);
+    seasons(city, 2);
+    expect(open(city).some((l) => l.need === 'karak')).toBe(true);
+    while (city.phase !== 'day') city.apply({ t: 'next' });
+    expect(city.apply({ t: 'road', cells: PORT_ROAD, type: 'street', over: true }).ok).toBe(true);
+    seasons(city, 2);
+    const petrol = open(city).find((l) => l.need === 'petrol');
+    expect(petrol).toMatchObject({ kind: 'fuel', level: 2 });
+    expect(petrol!.access).not.toBeNull();
+    expect(open(city).some((l) => l.need === 'karak')).toBe(false);
+  });
+});
+
+describe('the Council\'s landmarks', () => {
+  it('are announced a year ahead on a drawn site, refuse a road by name, and open in their year', () => {
+    const city = createCity(SAFFRON, 6);
+    seasons(city, 2, true);
+    const market = city.lots.find((l) => l.need === 'souk')!;
+    expect(market).toMatchObject({ kind: 'market', level: 0, opensYear: 2, builder: 'council' });
+    const across = { t: 'road' as const, cells: [{ gx: market.gx + 2, gy: market.gy + 1 }, { gx: market.gx + 2, gy: market.gy + market.h + 3 }], type: 'street' as const, over: true };
+    expect(city.quote(across).why).toMatch(/Pepper Market opens here in year 2/);
+    seasons(city, 3, true);
+    expect(city.year).toBe(2);
+    expect(city.lots.find((l) => l.need === 'souk')).toMatchObject({ level: 1 });
+    expect(city.lots.find((l) => l.name === PORT_WORKS.name)?.look).toBeUndefined();
+  });
+});
+
+describe('road reserve', () => {
+  it('is free, paints only open sand, and a road built over it takes it', () => {
+    const city = createCity(SAFFRON, 1);
+    city.apply({ t: 'next' });
+    const q = city.apply({ t: 'reserve', cells: [{ gx: 20, gy: 15 }, { gx: 21, gy: 15 }, { gx: 12, gy: 20 }, { gx: 10, gy: 2 }], on: true });
+    expect(q).toMatchObject({ ok: true, cost: 0 });
+    expect([...city.reserve!].sort()).toEqual(['20,15', '21,15']);
+    expect(city.apply({ t: 'road', cells: [{ gx: 18, gy: 15 }, { gx: 24, gy: 15 }], type: 'street', over: true }).ok).toBe(true);
+    expect(city.reserve!.size).toBe(0);
+    expect(city.apply({ t: 'reserve', cells: [{ gx: 25, gy: 18 }], on: true }).ok).toBe(true);
+    expect(city.apply({ t: 'reserve', cells: [{ gx: 25, gy: 18 }], on: false }).ok).toBe(true);
+    expect(city.reserve!.size).toBe(0);
+  });
+});
+
+describe('saves', () => {
+  it('round-trip the tracks, the reserve and the blocks that grew', () => {
+    const city = createCity(SAFFRON, 7);
+    seasons(city, 3, true);
+    city.apply({ t: 'reserve', cells: [{ gx: 40, gy: 20 }, { gx: 41, gy: 20 }], on: true });
+    const json = JSON.stringify(city.save());
+    const back = createCity(SAFFRON, 7, JSON.parse(json));
+    expect(fingerprint(back)).toBe(fingerprint(city));
+    expect([...back.reserve!].sort()).toEqual([...city.reserve!].sort());
+    expect(back.tracks!.map((t) => `${t.gx},${t.gy}`).sort()).toEqual(city.tracks!.map((t) => `${t.gx},${t.gy}`).sort());
+    expect(JSON.stringify(back.save())).toBe(json);
+  });
+
+  it('a Saffron Bay save from the fixed map restarts the city with one line; other cities load as before', () => {
+    const old = createCity(SAFFRON_SURVEY, 1);
+    const city = createCity(SAFFRON, 1, JSON.parse(JSON.stringify(old.save())));
+    expect(city.lots).toHaveLength(1);
+    expect(city.drainEvents().some((e) => e.t === 'toast' && e.text === REBUILT)).toBe(true);
+    expect(SAFFRON_STREETS.length).toBeGreaterThan(2);
+  });
+});

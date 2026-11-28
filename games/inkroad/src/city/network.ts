@@ -6,6 +6,9 @@ import { refreshAccess } from './places';
 import { shapeNet } from './rules/ground';
 import type { City } from './state';
 import { repairLines, syncServices } from './transit';
+import { paveTracks } from './desert/tracks';
+import { movesAside } from './desert/grow';
+import { clearReserveUnder } from './commands/reserve';
 
 /** Take a new road network: driveways, lines, spaces and traffic follow it. */
 export function commitNetwork(c: City, next: Network): void {
@@ -19,6 +22,9 @@ export function commitNetwork(c: City, next: Network): void {
   reseatStanders(c);
   syncServices(c);
   buildSpots(c);
+  paveTracks(c);
+  clearReserveUnder(c);
+  movesAside(c);
 }
 
 /** Keep parked cars where they are while parking layouts are rebuilt. */

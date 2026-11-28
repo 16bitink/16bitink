@@ -5,7 +5,7 @@ import { createCity } from '../src/city/city';
 import { DAYS_PER_MONTH, MONTH_SECONDS, PAYDAYS } from '../src/city/clock';
 
 const FIVE_DAYS = (5 / DAYS_PER_MONTH) * MONTH_SECONDS;
-import { SAFFRON } from '../src/city/defs/saffron';
+import { SAFFRON_SURVEY as SAFFRON } from '../src/city/defs/saffronSurvey';
 import { sumLedgers } from '../src/city/money';
 import { SAVE_VERSION } from '../src/city/save';
 import { STEP } from '../src/sim/constants';

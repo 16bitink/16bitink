@@ -7,6 +7,9 @@ import { createDice } from './rng';
 import { readRules } from './rules/state';
 import type { ActiveCommission, City, DayReport, Measures, Mood } from './state';
 import { emptyLedger } from './state';
+import { readTracks, saveTracks } from './desert/tracks';
+import { readCensus, type Census } from './desert/census';
+import { readReserve } from './commands/reserve';
 
 /**
  * JSON-safe city snapshots. Traffic is initialized at dawn on load. A mid-day save keeps paydays already passed.
@@ -54,6 +57,10 @@ export interface CitySave {
   readonly moods: readonly (readonly [number, Mood])[]; readonly memory: readonly (readonly [string, number])[];
   readonly vote: City['vote']; readonly report: DayReport | null; readonly complaints: City['complaints']; readonly replacedWhy?: City['replacedWhy'];
   readonly rule?: City['rule'];
+  /** A city that grows on the player's streets: worn sand [gx, gy, wear, heading], road reserve, the last census. */
+  readonly tracks?: readonly (readonly number[])[];
+  readonly reserve?: readonly string[];
+  readonly census?: Census;
   readonly measures: { readonly junctions: readonly (readonly [number, JunctionStats])[]; readonly roads: readonly (readonly [number, RoadStats])[]; readonly movements: readonly (readonly [number, readonly Movement[]])[] };
 }
 
@@ -73,6 +80,7 @@ export function saveCity(c: City): CitySave {
     expect: c.expect, ownership: c.ownership, moods: [...c.moods], memory: [...c.memory], vote: c.vote, report: c.report, complaints: c.complaints,
     ...(c.replacedWhy ? { replacedWhy: c.replacedWhy } : {}),
     ...(c.rule ? { rule: c.rule } : {}),
+    ...(c.def.growth ? { tracks: saveTracks(c), reserve: [...(c.reserve ?? [])], ...(c.census ? { census: c.census } : {}) } : {}),
     measures: { junctions: [...c.measures.junctions], roads: [...c.measures.roads], movements: [...c.measures.movements] },
   };
 }
@@ -135,5 +143,12 @@ export function restoreFields(def: CityDef, s: CitySave, baseLots: readonly Lot[
     moods: new Map(s.moods), memory: new Map(s.memory), vote: s.vote, weather: { speed: 1, crashes: 0 }, day: emptyDay(), services: new Map(),
     measures, report: s.report, complaints: s.complaints, events: [], replacedWhy: s.replacedWhy,
     ...(s.rule ? { rule: readRules(s.rule) } : {}),
+    ...(def.growth ? growthFields(s) : {}),
   };
+}
+
+/** The desert's own: tracks, reserve and census, each checked (a bad one is dropped, the rest load). */
+function growthFields(s: CitySave): Pick<City, 'tracks' | 'reserve' | 'census'> {
+  const census = readCensus(s.census);
+  return { tracks: readTracks(s.tracks), reserve: readReserve(s.reserve), ...(census ? { census } : {}) };
 }
