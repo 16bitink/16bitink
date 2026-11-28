@@ -46,10 +46,10 @@ export function opensMonth(city: { readonly phase: Phase; readonly season: numbe
   return monthName(paydaysDone(city.phase, city.season, city.month - city.season * MONTHS_PER_SEASON) + left);
 }
 
-/** The year as it is shown: a city's years run on from the one before (Old Harbour starts in year 11). */
-export const shownYear = (city: { readonly def: { readonly number: number }; readonly year: number }, year = city.year): number => (city.def.number - 1) * YEARS_PER_CITY + year;
+/** The year as it is shown: every city starts at year 1 (the owner: a city may grow more years later). */
+export const shownYear = (city: { readonly def: { readonly number: number }; readonly year: number }, year = city.year): number => year;
 
-/** The level number of the site's stats: city 2 year 3 is 13. */
+/** The level number of the site's stats only (never shown to the player): city 2 year 3 is 13. */
 export const levelNumber = (city: number, year: number): number => (city - 1) * YEARS_PER_CITY + year;
 
 export type Trend = 'up' | 'down' | 'same';
@@ -57,16 +57,6 @@ export type Trend = 'up' | 'down' | 'same';
 export function trend(now: number, before: number, eps = 1): Trend {
   if (now - before >= eps) return 'up';
   return before - now >= eps ? 'down' : 'same';
-}
-
-const PLATE_BASE = '80417';
-export const PLATE_MIN_DIGITS = 1;
-export const PLATES_PER_DIGIT = 6;
-
-/** The director's number plate: five digits, one fewer for every 6 plates collected, down to one. */
-export function plateNumber(totalPlates: number): string {
-  const lost = Math.min(PLATE_BASE.length - PLATE_MIN_DIGITS, Math.floor(Math.max(0, totalPlates) / PLATES_PER_DIGIT));
-  return PLATE_BASE.slice(0, PLATE_BASE.length - lost);
 }
 
 /** Seconds as "1:05". */

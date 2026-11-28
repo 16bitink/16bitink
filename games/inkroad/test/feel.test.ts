@@ -114,8 +114,8 @@ describe('words', () => {
     expect(goalName('bar:streets')).toBe('Streets');
     expect(goalName('nothing')).toBe('');
   });
-  it('years run on from city to city', () => {
-    expect(shownYear({ def: { number: 2 }, year: 3 })).toBe(13);
+  it('every city starts at year 1', () => {
+    expect(shownYear({ def: { number: 2 }, year: 3 })).toBe(3);
     expect(shownYear({ def: { number: 1 }, year: 3 })).toBe(3);
   });
   it('the tool panel hugs its buttons', () => {

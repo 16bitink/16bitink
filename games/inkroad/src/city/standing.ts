@@ -1,4 +1,3 @@
-import { YEARS_PER_CITY } from '../sim/constants';
 import { expandCells } from '../sim/netPlan';
 import type { Refusal } from '../sim/netGround';
 import type { Cell, CityDef, CityView, Lot, PlannedRoad, RoadDef } from '../sim/types';
@@ -13,8 +12,8 @@ export const PLAN_YEARS = 2;
 /** The opening year of a plot that found no ground: it never opens. */
 export const DROPPED = 99;
 
-/** The year as the player reads it: a city's years run on from the one before. */
-export const shownYear = (def: CityDef, year: number): number => (def.number - 1) * YEARS_PER_CITY + year;
+/** The year as the player reads it: every city starts at year 1. */
+export const shownYear = (_def: CityDef, year: number): number => year;
 
 export const isDue = (l: Lot, year: number): boolean => l.level === 0 && l.opensYear >= year && l.opensYear - year <= PLAN_YEARS;
 /** Open blocks and the plots drawn on the map hold their ground; plots further ahead hold nothing. */

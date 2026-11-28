@@ -1,7 +1,6 @@
 import type { GameHost, OfferPlace } from '@16bitink/game-sdk';
 import { isPhone } from '@16bitink/game-sdk';
 import { SoundBoard } from '../audio/sound';
-import { YEARS_PER_CITY } from '../sim/constants';
 import type { CityDef } from '../sim/types';
 import { CITY_META, statusOf } from '../ui/cityMeta';
 import { musicUrl } from '../audio/music';
@@ -178,7 +177,7 @@ export class App {
     const last = this.save.last;
     showMenu(this.screen, this.screenRouter, {
       started: last !== null, sound: this.save.sound, note: this.note,
-      resume: last ? `${this.defs.get(last.city)?.name ?? 'City'}, year ${(last.city - 1) * YEARS_PER_CITY + last.year}` : null,
+      resume: last ? `${this.defs.get(last.city)?.name ?? 'City'}, year ${last.year}` : null,
     }, {
       cont: () => (last ? this.start(last.city, last.year, true) : this.start(1, 1)),
       desk: () => this.desk(),

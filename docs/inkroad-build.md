@@ -1,6 +1,6 @@
 # InkRoad: how it is built
 
-The build contract. Read [inkroad-design.md](inkroad-design.md) for the game; this page wins where they differ. Release: Sunday, November 29, 2026, with Saffron Bay (years 1–10, free) and Old Harbour (years 11–20, paid).
+The build contract. Read [inkroad-design.md](inkroad-design.md) for the game; this page wins where they differ. Release: Sunday, November 29, 2026, with Saffron Bay (free) and Old Harbour (paid), ten years each. Every city counts its own years from 1 (the owner, November 28: a city may get more years later); the site's level ids still run on (`levelNumber`, city 2 year 3 = 13) for stats only.
 
 Package `games/inkroad`, branch `feat/inkroad`, port 5181, Phaser 4 + TypeScript, pnpm through `corepack pnpm`. Copy conventions from `games/inkbrick` (host, dev page, lab, saves, audio). **Never commit, stash, checkout or restore; other agents work in the same tree.** Touch only your own folders; ask the coordinator for a contract change (`src/sim/types.ts`, `trafficTypes.ts`, `constants.ts`), except that adding optional fields is fine.
 

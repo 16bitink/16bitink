@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clockText, dateLine, levelNumber, minutes, monthName, num, opensMonth, pct, plain, plateNumber, seasonLine, signed, trend, worksText } from '../src/ui/format';
+import { clockText, dateLine, levelNumber, minutes, monthName, num, opensMonth, pct, plain, seasonLine, signed, trend, worksText } from '../src/ui/format';
 
 describe('format', () => {
   it('groups thousands and keeps the sign', () => {
@@ -48,13 +48,6 @@ describe('format', () => {
     expect(trend(60, 50)).toBe('up');
     expect(trend(50, 60)).toBe('down');
     expect(trend(50.4, 50)).toBe('same');
-  });
-  it('shortens the plate as plates are won', () => {
-    expect(plateNumber(0)).toHaveLength(5);
-    expect(plateNumber(6)).toHaveLength(4);
-    expect(plateNumber(30)).toHaveLength(1);
-    expect(plateNumber(999)).toHaveLength(1);
-    expect(plateNumber(-4)).toHaveLength(5);
   });
   it('formats minutes and strips dashes', () => {
     expect(minutes(65)).toBe('1:05');

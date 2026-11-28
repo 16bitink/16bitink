@@ -1,6 +1,6 @@
 import type { YearDef } from '../../src/sim/types';
 
-/** Old Harbour, years 11 to 20. The walls will not move, so people have to. */
+/** Old Harbour, years 1 to 10. The walls will not move, so people have to. */
 export const HARBOUR_YEARS: readonly YearDef[] = [
   {
     year: 1, name: 'The Old Cross', cannotLose: true, grant: 60,
@@ -18,7 +18,7 @@ export const HARBOUR_YEARS: readonly YearDef[] = [
     ],
     goal: { kind: 'wait@28,19', target: 12, text: 'Mean wait at the old cross under 12 s' },
     events: [{ season: 2, kind: 'fog' }],
-    plan: ['Year 12: gabled houses in the old quarter', 'Year 13: the north road goes all the way round'],
+    plan: ['Year 2: gabled houses in the old quarter', 'Year 3: the north road goes all the way round'],
   },
   {
     year: 2, name: 'Whose Space Is It', cannotLose: true, grant: 60,
@@ -30,7 +30,7 @@ export const HARBOUR_YEARS: readonly YearDef[] = [
     coach: [{ text: 'Mark paid bays inside the walls, then give residents permits at the review.', tool: 'kerb', until: 'review' }],
     goal: { kind: 'foundIn@Old Quarter', target: 75, text: '75 of 100 drivers find a space in the old quarter' },
     events: [{ season: 1, kind: 'herring', at: 'Herring Market' }],
-    plan: ['Year 13: the north road goes all the way round', 'Year 14: offices at the north gate, and the quay opens'],
+    plan: ['Year 3: the north road goes all the way round', 'Year 4: offices at the north gate, and the quay opens'],
   },
   {
     year: 3, name: 'The Ding Line', grant: 80,
@@ -43,7 +43,7 @@ export const HARBOUR_YEARS: readonly YearDef[] = [
     goal: { kind: 'bar:trips', target: 58, text: 'Trips at 58 or more' },
     events: [{ season: 0, kind: 'swans' }, { season: 3, kind: 'snow' }],
     commissions: ['tram-bell'],
-    plan: ['Year 14: offices at the north gate, and the quay opens', 'Year 15: a hospital in Ropewalk'],
+    plan: ['Year 4: offices at the north gate, and the quay opens', 'Year 5: a hospital in Ropewalk'],
   },
   {
     year: 4, name: 'Under the Cobbles', grant: 90,
@@ -56,7 +56,7 @@ export const HARBOUR_YEARS: readonly YearDef[] = [
     goal: { kind: 'double', target: 5, text: 'At most 5 double-parked cars a day' },
     events: [{ season: 2, kind: 'cruise', at: 'Old Weigh House' }],
     commissions: ['quiet-fines'],
-    plan: ['Year 15: a hospital in Ropewalk', 'Year 16: more offices at the north gate'],
+    plan: ['Year 5: a hospital in Ropewalk', 'Year 6: more offices at the north gate'],
   },
   {
     year: 5, name: 'The Trial', grant: 90,
@@ -69,7 +69,7 @@ export const HARBOUR_YEARS: readonly YearDef[] = [
     goal: { kind: 'support', target: 50, text: 'Half the city supports the charge' },
     events: [{ season: 1, kind: 'swans' }],
     commissions: ['tram-habit'],
-    plan: ['Year 16: more offices at the north gate', 'Year 17: flats on the sea side'],
+    plan: ['Year 6: more offices at the north gate', 'Year 7: flats on the sea side'],
   },
   {
     year: 6, name: 'The Square', grant: 100,
@@ -81,7 +81,7 @@ export const HARBOUR_YEARS: readonly YearDef[] = [
     coach: [{ text: 'Find a lane the cars can do without and make it a square.', tool: 'square', until: 'built' }],
     goal: { kind: 'bar:streets', target: 72, text: 'Streets at 72 or more' },
     events: [{ season: 2, kind: 'herring', at: 'Herring Market' }, { season: 3, kind: 'snow' }],
-    plan: ['Year 17: flats on the sea side', 'Year 18: big offices in Ropewalk'],
+    plan: ['Year 7: flats on the sea side', 'Year 8: big offices in Ropewalk'],
   },
   {
     year: 7, name: 'The Heron Boat', grant: 110,
@@ -93,7 +93,7 @@ export const HARBOUR_YEARS: readonly YearDef[] = [
     goal: { kind: 'riders', target: 1400, text: '1400 riders in a season' },
     events: [{ season: 0, kind: 'cruise', at: 'Old Weigh House' }, { season: 2, kind: 'cruise', at: 'Old Weigh House' }],
     commissions: ['green-share'],
-    plan: ['Year 18: big offices in Ropewalk', 'Year 19: the arena, and flats at the north gate'],
+    plan: ['Year 8: big offices in Ropewalk', 'Year 9: the arena, and flats at the north gate'],
   },
   {
     year: 8, name: 'Below the Wall', grant: 120,
@@ -106,7 +106,7 @@ export const HARBOUR_YEARS: readonly YearDef[] = [
     goal: { kind: 'worstWait', target: 14, text: 'No busy junction over 14 s' },
     events: [{ season: 1, kind: 'pipe' }, { season: 3, kind: 'fog' }],
     commissions: ['port-run'],
-    plan: ['Year 19: the arena, and flats at the north gate', 'Year 20: the city turns a thousand'],
+    plan: ['Year 9: the arena, and flats at the north gate', 'Year 10: the city turns a thousand'],
   },
   {
     year: 9, name: 'Leave It Outside', grant: 130,
@@ -118,7 +118,7 @@ export const HARBOUR_YEARS: readonly YearDef[] = [
     goal: { kind: 'share', target: 20, text: '20 of 100 trips by tram, bus or boat' },
     events: [{ season: 0, kind: 'football', at: 'Foghorn Arena' }, { season: 3, kind: 'football', at: 'Foghorn Arena' }],
     commissions: ['office-run'],
-    plan: ['Year 20: the city turns a thousand'],
+    plan: ['Year 10: the city turns a thousand'],
   },
   {
     year: 10, name: 'A Thousand Candles', grant: 150,

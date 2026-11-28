@@ -1,7 +1,7 @@
 import { APPROVAL_GOOD } from '../../sim/constants';
 import type { CityView } from '../../sim/types';
 import { esc } from '../dom';
-import { num, plateNumber, shownYear } from '../format';
+import { num, shownYear } from '../format';
 import { pic } from '../pics';
 import type { UiEnv } from '../types';
 import { panesHtml, type Pane } from './panes';
@@ -45,15 +45,14 @@ function floatHtml(env: UiEnv): string {
   }).join('')}</div>`);
 }
 
-/** Year end: the Council's verdict, plates stamped one by one, the plate auction, one technology, floating a company. */
+/** Year end: the Council's verdict (its three checks stamped one by one), the plate auction, one technology, floating a company. */
 export function yearEndCard(env: UiEnv, animate: boolean, tab = 0): string {
   const { city } = env;
   const count = city.plates[city.year - 1] ?? 0;
   const needTech = city.techChoices.length > 0 && !city.techChoices.some((t) => city.techs.includes(t.id));
-  const total = city.plates.reduce((a, b) => a + b, 0);
   const auction = Math.round(city.ledger.income.auction);
   const panes: Pane[] = [
-    { id: 'plates', label: 'Plates', col: 0, full: false, html: `${plateRow(city, animate)}${section('Your number plate', `<div class="row wrap"><span class="numplate">${plateNumber(total)}</span><span class="small dim">${total} of 30 plates. Shorter is prouder.</span></div>`)}
+    { id: 'plates', label: 'Verdict', col: 0, full: false, html: `${plateRow(city, animate)}
       ${auction > 0 ? section('Plate auction', `<p>The Council sold number plates for <span class="coin">${num(auction)}</span>.</p>`) : ''}${floatHtml(env)}` },
     { id: 'tech', label: 'Technology', col: 1, html: techsHtml(env) },
     { id: 'licences', label: 'Licences', col: 1, html: licencesHtml(env) },

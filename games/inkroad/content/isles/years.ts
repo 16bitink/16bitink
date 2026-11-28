@@ -1,6 +1,6 @@
 import type { YearDef } from '../../src/sim/types';
 
-/** Twin Isles, years 21 to 30. There is no more land, so everything else has a price. */
+/** Twin Isles, years 1 to 10. There is no more land, so everything else has a price. */
 export const ISLES_YEARS: readonly YearDef[] = [
   {
     year: 1, name: 'The Only Bridge', cannotLose: true, grant: 65,
@@ -15,7 +15,7 @@ export const ISLES_YEARS: readonly YearDef[] = [
     ],
     goal: { kind: 'wait@14,14', target: 11, text: 'Mean wait at the west crossing under 11 s' },
     events: [{ season: 2, kind: 'downpour' }],
-    plan: ['Year 22: the Silk Market on the east isle', 'Year 23: flats on both south shores, and Star Offices'],
+    plan: ['Year 2: the Silk Market on the east isle', 'Year 3: flats on both south shores, and Star Offices'],
   },
   {
     year: 2, name: 'Down Is the New Up', grant: 70,
@@ -28,7 +28,7 @@ export const ISLES_YEARS: readonly YearDef[] = [
     goal: { kind: 'found@market', target: 70, text: '70 of 100 drivers find a space at the markets' },
     events: [{ season: 1, kind: 'noodles', at: 'Lantern Market' }],
     commissions: ['isles-doors'],
-    plan: ['Year 23: flats on both south shores, and Star Offices', 'Year 24: the airfield causeway, a hospital, and car licences'],
+    plan: ['Year 3: flats on both south shores, and Star Offices', 'Year 4: the airfield causeway, a hospital, and car licences'],
   },
   {
     year: 3, name: 'Room for Forty', grant: 75,
@@ -40,7 +40,7 @@ export const ISLES_YEARS: readonly YearDef[] = [
     coach: [{ text: 'Run a bus from the west homes, over the bridge, to the offices.', tool: 'bus', until: 'toolPicked:bus' }],
     goal: { kind: 'riders', target: 240, text: '240 riders in a season' },
     events: [{ season: 0, kind: 'lanterns', at: 'Lantern Market' }, { season: 3, kind: 'downpour' }],
-    plan: ['Year 24: the airfield causeway, a hospital, and car licences', 'Year 25: the tunnel, and offices in the north east'],
+    plan: ['Year 4: the airfield causeway, a hospital, and car licences', 'Year 5: the tunnel, and offices in the north east'],
   },
   {
     year: 4, name: 'A Licence to Drive', grant: 80,
@@ -54,7 +54,7 @@ export const ISLES_YEARS: readonly YearDef[] = [
     goal: { kind: 'lost', target: 6, text: 'At most 6 of 100 trips lost' },
     events: [{ season: 2, kind: 'yachts', at: 'Silk Market' }],
     commissions: ['isles-ride'],
-    plan: ['Year 25: the tunnel, and offices in the north east', 'Year 26: a west side road and its flats'],
+    plan: ['Year 5: the tunnel, and offices in the north east', 'Year 6: a west side road and its flats'],
   },
   {
     year: 5, name: 'The Wet Short Cut', grant: 90,
@@ -67,7 +67,7 @@ export const ISLES_YEARS: readonly YearDef[] = [
     goal: { kind: 'worstWait', target: 14, text: 'No busy junction over 14 s' },
     events: [{ season: 1, kind: 'breakdown', at: 'bridge' }, { season: 3, kind: 'noodles', at: 'Lantern Market' }],
     commissions: ['office-run'],
-    plan: ['Year 26: a west side road and its flats', 'Year 27: the port, and an east side road'],
+    plan: ['Year 6: a west side road and its flats', 'Year 7: the port, and an east side road'],
   },
   {
     year: 6, name: 'Prices With Eyes', grant: 95,
@@ -80,7 +80,7 @@ export const ISLES_YEARS: readonly YearDef[] = [
     goal: { kind: 'speedKept', target: 75, text: 'Watched roads keep their speed 75 of 100 rush minutes' },
     events: [{ season: 0, kind: 'downpour' }, { season: 2, kind: 'lanterns', at: 'Lantern Market' }],
     commissions: ['isles-flow'],
-    plan: ['Year 27: the port, and an east side road', 'Year 28: flats and offices at the bridge end'],
+    plan: ['Year 7: the port, and an east side road', 'Year 8: flats and offices at the bridge end'],
   },
   {
     year: 7, name: 'Everyone Has a Shore', grant: 105,
@@ -92,7 +92,7 @@ export const ISLES_YEARS: readonly YearDef[] = [
     goal: { kind: 'share', target: 20, text: '20 of 100 trips by bus or boat' },
     events: [{ season: 1, kind: 'regatta', at: 'Pearl Port' }, { season: 3, kind: 'yachts', at: 'Pearl Port' }],
     commissions: ['isles-fewer'],
-    plan: ['Year 28: flats and offices at the bridge end', 'Year 29: the glass tower on the east shore'],
+    plan: ['Year 8: flats and offices at the bridge end', 'Year 9: the glass tower on the east shore'],
   },
   {
     year: 8, name: 'The Big Dig', grant: 115,
@@ -105,7 +105,7 @@ export const ISLES_YEARS: readonly YearDef[] = [
     goal: { kind: 'onTime', target: 60, text: '60 of 100 trips on time' },
     events: [{ season: 0, kind: 'noodles', at: 'Silk Market' }, { season: 2, kind: 'pipe' }],
     commissions: ['green-share'],
-    plan: ['Year 29: the glass tower on the east shore', 'Year 30: the islands hold their Boat Week'],
+    plan: ['Year 9: the glass tower on the east shore', 'Year 10: the islands hold their Boat Week'],
   },
   {
     year: 9, name: 'A Street for Feet', grant: 130,
@@ -118,7 +118,7 @@ export const ISLES_YEARS: readonly YearDef[] = [
     goal: { kind: 'bar:streets', target: 68, text: 'Streets at 68 or more' },
     events: [{ season: 1, kind: 'lanterns', at: 'Silk Market' }, { season: 3, kind: 'downpour' }],
     commissions: ['port-run'],
-    plan: ['Year 30: the islands hold their Boat Week'],
+    plan: ['Year 10: the islands hold their Boat Week'],
   },
   {
     year: 10, name: 'Two Isles, One City', grant: 150,

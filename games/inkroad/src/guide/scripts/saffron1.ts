@@ -162,7 +162,7 @@ const WINTER: readonly Step[] = [
 ];
 
 const YEAR_END: readonly Step[] = [
-  { id: 'plates', stage: 8, ok: 'Next', who: 'sulo', why: 'Three plates a year: survive, approval 60, the goal.', say: 'Collect them, and your own plate gets shorter.', target: () => look('.plates') },
+  { id: 'plates', stage: 8, ok: 'Next', who: 'sulo', why: 'The Council judges each year: you survived, approval 60, the year\'s goal.', say: 'Meet all three and the verdict is Splendid.', target: () => look('.plates') },
   {
     id: 'tech', stage: 8, why: 'One new technology. It works for good.', say: 'Pick one.', target: () => ({ t: 'ui', sel: ['.techs', '[data-act=tab][data-tab=tech]'], tap: false }),
     until: (v) => v.city.techChoices.some((t) => v.city.techs.includes(t.id)) || v.city.techChoices.length === 0,

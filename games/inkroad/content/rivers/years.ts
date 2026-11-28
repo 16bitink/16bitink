@@ -1,6 +1,6 @@
 import type { YearDef } from '../../src/sim/types';
 
-/** Cross Rivers, years 41 to 50. Everything is old, so every year something wears out and the freeway is the last idea. */
+/** Cross Rivers, years 1 to 10. Everything is old, so every year something wears out and the freeway is the last idea. */
 export const RIVERS_YEARS: readonly YearDef[] = [
   {
     year: 1, name: 'Built to Last Forty Years', cannotLose: true, grant: 80,
@@ -16,7 +16,7 @@ export const RIVERS_YEARS: readonly YearDef[] = [
     ],
     goal: { kind: 'worstWait', target: 14, text: 'No busy junction over 14 s' },
     events: [{ season: 3, kind: 'thaw' }],
-    plan: ['Year 42: the old bridges get their check', 'Year 43: the Council pays for bridges'],
+    plan: ['Year 2: the old bridges get their check', 'Year 3: the Council pays for bridges'],
   },
   {
     year: 2, name: 'The Bridge Check', grant: 90,
@@ -31,7 +31,7 @@ export const RIVERS_YEARS: readonly YearDef[] = [
     ],
     goal: { kind: 'condition', target: 56, text: 'Roads at 56 of 100 on average' },
     events: [{ season: 1, kind: 'parade', at: 'Bean Market' }, { season: 3, kind: 'thaw' }],
-    plan: ['Year 43: the Council pays for bridges', 'Year 44: the downtown car parks crack'],
+    plan: ['Year 3: the Council pays for bridges', 'Year 4: the downtown car parks crack'],
   },
   {
     year: 3, name: 'Sixty of a Hundred', grant: 100,
@@ -47,7 +47,7 @@ export const RIVERS_YEARS: readonly YearDef[] = [
     goal: { kind: 'condition', target: 60, text: 'Roads at 60 of 100 on average' },
     events: [{ season: 0, kind: 'thaw' }, { season: 2, kind: 'parade', at: 'Bean Market' }],
     commissions: ['rivers-mend'],
-    plan: ['Year 44: the downtown car parks crack', 'Year 45: the tram comes back'],
+    plan: ['Year 4: the downtown car parks crack', 'Year 5: the tram comes back'],
   },
   {
     year: 4, name: 'Craters Downtown', grant: 110,
@@ -60,7 +60,7 @@ export const RIVERS_YEARS: readonly YearDef[] = [
     goal: { kind: 'found@market', target: 60, text: '60 of 100 drivers find a space at the market' },
     events: [{ season: 1, kind: 'parade', at: 'Bean Market' }, { season: 3, kind: 'snow' }],
     commissions: ['quiet-fines'],
-    plan: ['Year 45: the tram comes back', 'Year 46: the freeway is allowed to go'],
+    plan: ['Year 5: the tram comes back', 'Year 6: the freeway is allowed to go'],
   },
   {
     year: 5, name: 'The Tram Comes Back', grant: 120,
@@ -73,7 +73,7 @@ export const RIVERS_YEARS: readonly YearDef[] = [
     goal: { kind: 'riders', target: 150, text: '150 riders in a season' },
     events: [{ season: 0, kind: 'fog' }, { season: 2, kind: 'parade', at: 'Bean Market' }],
     commissions: ['tram-bell'],
-    plan: ['Year 46: the freeway is allowed to go', 'Year 47: the stadium and a second bridge'],
+    plan: ['Year 6: the freeway is allowed to go', 'Year 7: the stadium and a second bridge'],
   },
   {
     year: 6, name: 'The Noisy Cut', grant: 130,
@@ -85,7 +85,7 @@ export const RIVERS_YEARS: readonly YearDef[] = [
     coach: [{ text: 'Pick one piece of the freeway and make it a boulevard. People grumble first and stroll later.', tool: 'boulevard', until: 'toolPicked:boulevard' }],
     goal: { kind: 'freeway', target: 1, text: 'One piece of freeway turned into a boulevard' },
     events: [{ season: 1, kind: 'rain' }, { season: 3, kind: 'homegame', at: 'Cornfield Stadium' }],
-    plan: ['Year 47: the stadium and a second bridge', 'Year 48: the dip, then the rise'],
+    plan: ['Year 7: the stadium and a second bridge', 'Year 8: the dip, then the rise'],
   },
   {
     year: 7, name: 'The Dip', grant: 140,
@@ -98,7 +98,7 @@ export const RIVERS_YEARS: readonly YearDef[] = [
     goal: { kind: 'lost', target: 12, text: 'At most 12 of 100 trips lost' },
     events: [{ season: 2, kind: 'breakdown', at: 'bridge' }, { season: 3, kind: 'homegame', at: 'Cornfield Stadium' }],
     commissions: ['office-run'],
-    plan: ['Year 48: the dip, then the rise', 'Year 49: the old mill becomes offices'],
+    plan: ['Year 8: the dip, then the rise', 'Year 9: the old mill becomes offices'],
   },
   {
     year: 8, name: 'High Water', grant: 150,
@@ -111,7 +111,7 @@ export const RIVERS_YEARS: readonly YearDef[] = [
     goal: { kind: 'worstWait', target: 14, text: 'No busy junction over 14 s' },
     events: [{ season: 1, kind: 'downpour' }, { season: 2, kind: 'pipe' }, { season: 3, kind: 'homegame', at: 'Cornfield Stadium' }],
     commissions: ['port-run'],
-    plan: ['Year 49: the old mill becomes offices', 'Year 50: the ten year review'],
+    plan: ['Year 9: the old mill becomes offices', 'Year 10: the ten year review'],
   },
   {
     year: 9, name: 'The Mill Gets a Desk', grant: 160,
@@ -124,7 +124,7 @@ export const RIVERS_YEARS: readonly YearDef[] = [
     goal: { kind: 'share', target: 10, text: '10 of 100 trips by bus or tram' },
     events: [{ season: 0, kind: 'rain' }, { season: 2, kind: 'parade', at: 'Bean Market' }],
     commissions: ['tram-habit'],
-    plan: ['Year 50: the ten year review'],
+    plan: ['Year 10: the ten year review'],
   },
   {
     year: 10, name: 'Where the Rivers Meet', grant: 180,

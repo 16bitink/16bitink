@@ -1,7 +1,7 @@
 import type { YearDef } from '../../src/sim/types';
 
 /**
- * Seven Hills, years 31 to 40. One idea a year, and each has a build, a price and a transit or policy answer.
+ * Seven Hills, years 1 to 10. One idea a year, and each has a build, a price and a transit or policy answer.
  *   1 Seven, Roughly      one crossing takes the whole city: a roundabout, a signal or a way round
  *   2 The Other Bridge    the second bridge; paid bays at the flat market
  *   3 A Van of One's Own  minibuses start: license them, buy them out or beat them
@@ -27,7 +27,7 @@ export const HILLS_YEARS: readonly YearDef[] = [
     ],
     goal: { kind: 'worstWait', target: 14, text: 'No busy junction over 14 s' },
     events: [{ season: 2, kind: 'drizzle' }],
-    plan: ['Year 32: the second bridge', 'Year 33: the first minibuses'],
+    plan: ['Year 2: the second bridge', 'Year 3: the first minibuses'],
   },
   {
     year: 2, name: 'The Other Bridge', grant: 90,
@@ -40,7 +40,7 @@ export const HILLS_YEARS: readonly YearDef[] = [
     goal: { kind: 'found@market', target: 70, text: '70 of 100 drivers find a space at the market' },
     events: [{ season: 1, kind: 'goats' }, { season: 3, kind: 'noodles', at: 'Cat Market' }],
     commissions: ['quiet-fines'],
-    plan: ['Year 33: the first minibuses', 'Year 34: ferries'],
+    plan: ['Year 3: the first minibuses', 'Year 4: ferries'],
   },
   {
     year: 3, name: 'A Van of One\'s Own', grant: 100,
@@ -53,7 +53,7 @@ export const HILLS_YEARS: readonly YearDef[] = [
     goal: { kind: 'riders', target: 130, text: '130 riders in a season' },
     events: [{ season: 2, kind: 'drizzle' }],
     commissions: ['bus-habit'],
-    plan: ['Year 34: ferries', 'Year 35: a bus lane and a hill market'],
+    plan: ['Year 4: ferries', 'Year 5: a bus lane and a hill market'],
   },
   {
     year: 4, name: 'The Wet Bridge', grant: 110,
@@ -66,7 +66,7 @@ export const HILLS_YEARS: readonly YearDef[] = [
     goal: { kind: 'share', target: 5, text: '5 of 100 trips by bus or boat' },
     events: [{ season: 1, kind: 'ferryfest', at: 'Cat Market' }, { season: 3, kind: 'downpour' }],
     commissions: ['two-bridges'],
-    plan: ['Year 35: a bus lane and a hill market', 'Year 36: school hill and underpasses'],
+    plan: ['Year 5: a bus lane and a hill market', 'Year 6: school hill and underpasses'],
   },
   {
     year: 5, name: 'The Red Corridor', grant: 120,
@@ -79,7 +79,7 @@ export const HILLS_YEARS: readonly YearDef[] = [
     goal: { kind: 'minis', target: 2, text: 'At most 2 private minibuses' },
     events: [{ season: 0, kind: 'goats' }, { season: 2, kind: 'festival', at: 'Hilltop Market' }],
     commissions: ['hills-peace'],
-    plan: ['Year 36: school hill and underpasses', 'Year 37: a toll for the view'],
+    plan: ['Year 6: school hill and underpasses', 'Year 7: a toll for the view'],
   },
   {
     year: 6, name: 'Up and Over', grant: 130,
@@ -92,7 +92,7 @@ export const HILLS_YEARS: readonly YearDef[] = [
     goal: { kind: 'worstWait', target: 16, text: 'No busy junction over 16 s' },
     events: [{ season: 1, kind: 'term' }, { season: 3, kind: 'drizzle' }],
     commissions: ['office-run'],
-    plan: ['Year 37: a toll for the view', 'Year 38: the metro, and the ferries in a storm'],
+    plan: ['Year 7: a toll for the view', 'Year 8: the metro, and the ferries in a storm'],
   },
   {
     year: 7, name: 'A Price for the View', grant: 140,
@@ -105,7 +105,7 @@ export const HILLS_YEARS: readonly YearDef[] = [
     goal: { kind: 'lost', target: 14, text: 'At most 14 of 100 trips lost' },
     events: [{ season: 1, kind: 'downpour' }, { season: 3, kind: 'cruise', at: 'Brass Port' }],
     commissions: ['isles-flow'],
-    plan: ['Year 38: the metro, and the ferries in a storm', 'Year 39: the stadium and the long stair'],
+    plan: ['Year 8: the metro, and the ferries in a storm', 'Year 9: the stadium and the long stair'],
   },
   {
     year: 8, name: 'Through the Hill', grant: 160,
@@ -118,7 +118,7 @@ export const HILLS_YEARS: readonly YearDef[] = [
     goal: { kind: 'share', target: 9, text: '9 of 100 trips by bus, boat or metro' },
     events: [{ season: 1, kind: 'downpour' }, { season: 3, kind: 'festival', at: 'Hilltop Market' }],
     commissions: ['green-share'],
-    plan: ['Year 39: the stadium and the long stair', 'Year 40: the ten-year review'],
+    plan: ['Year 9: the stadium and the long stair', 'Year 10: the ten-year review'],
   },
   {
     year: 9, name: 'The Long Stair', grant: 180,
@@ -131,7 +131,7 @@ export const HILLS_YEARS: readonly YearDef[] = [
     goal: { kind: 'bar:streets', target: 60, text: 'Streets at 60 or more' },
     events: [{ season: 0, kind: 'goats' }, { season: 2, kind: 'homegame', at: 'Moonball Stadium' }, { season: 3, kind: 'homegame', at: 'Moonball Stadium' }],
     commissions: ['port-run'],
-    plan: ['Year 40: the ten-year review'],
+    plan: ['Year 10: the ten-year review'],
   },
   {
     year: 10, name: 'Seven Hills, One Table', grant: 200,
