@@ -1,6 +1,6 @@
 # InkRoad: design
 
-**Status: approved by the owner November 25, 2026; in build. Release: Sunday, November 29, 2026.** How it is built: [inkroad-build.md](inkroad-build.md), which wins where the two differ.
+**Status: approved by the owner November 25, 2026; in build. Release: moved later on November 28, 2026, after Saffron Bay's redesign ("Saffron Bay grows on your streets").** How it is built: [inkroad-build.md](inkroad-build.md), which wins where the two differ.
 
 Game #10, working name **InkRoad** (it echoes the Silk Road). You run the road authority of a growing city. You build roads, flyovers and parking, set the prices, run the buses and the metro, and keep residents happy. If they stay unhappy, the Council replaces you.
 
@@ -261,7 +261,7 @@ The real basis of cities 2–5 needs its own fact check before any public text.
 
 | Year | Name | Opens | Teaches |
 |---|---|---|---|
-| 1 | The Roundabout | Villas, market, school | Draw a road, read the arrows, build a roundabout. You can't lose this year |
+| 1 | The Port Road | The port works, worker villas, then the market | Follow the desert tracks, draw your first street, reserve land; a roundabout when the market opens. You can't lose this year |
 | 2 | No Space at the Market | Kerb bays, car park | Parking prices and the 85% rule |
 | 3 | The Fine Print | Inspectors | Double parking, fines, and the cash-machine trap |
 | 4 | Office Hours | Office district | Signals; the first commission |
@@ -273,6 +273,27 @@ The real basis of cities 2–5 needs its own fact check before any public text.
 | 10 | The Grand Fair | Twice the visitors | Everything; the ten-year review and a time-lapse of your city |
 
 After year 10: **Stay in Office**, an endless mode on your own city.
+
+### Saffron Bay grows on your streets (the owner, November 28)
+
+The owner: "you don't relate yourself to the city at all when you play." Today Saffron Bay is a fixed map of blocks that open on fixed years, so the city is the designer's and not yours. Now **you start from almost empty desert and the city grows around the streets you build**, so every game's city is different.
+
+**The start.** Desert, the sea, the creek and the beaches. Two things only: **the new port, under construction**, on the coast, and **the highway from the capital**, coming in from the edge of the map (the ministry's road; you can't change it). Nothing joins them.
+
+**Tracks in the sand.** Every morning the worker buses and the construction lorries come in by the highway (from the other city) and drive to the port. Without a street they take the shortest way across the sand, slowly, and their wheels **wear a track**. A track becomes visible after a few passes and darker the more it is used. It is the city telling you where people want to go: the same holds all game for anyone who has no street (a new block not yet joined, a landmark's builders). Drawing a street **snaps to a track** if you start on one. Driving on sand is slow, and the late lorries are the port's complaint.
+
+**Year 1's first goal: the port road.** Join the highway to the port. Then the port's workers need homes, and the first villas appear along your street.
+
+**How the city grows.**
+- **Homes, shops and workplaces** appear only on free land beside your streets (within a block's depth of a street, never on beach, water, reserved land or a road's room). Which kind depends on the place: villas near the beach and quiet streets, shops at the busy junctions, warehouses and workshops near the port, apartments where trips are short. Blocks then grow in levels by the density rule above.
+- **Landmarks keep the ten-year story.** The market, the school, the office district, the mall, the far shore and the rest come in their years as now. **The Council picks each landmark's site a year ahead**, on free land beside your streets (well reached, near the homes it serves), and draws it on the map ("Carpet Market opens here in year 2"), so you can plan for it.
+- How much grows each season follows the year's targets (homes, jobs) as now, so the years still teach what they teach; *where* it grows is yours.
+
+**Reserving land.** A brush paints cells as **road reserve** (a pale hatch): nothing is built there, so you keep room to widen a street into an avenue later, or for a future road, junction or car park. Real road authorities do the same (a protected road reserve or right-of-way). It is free and you can clear it any time; land you hold back is land the city can't grow on, so it is its own limit.
+
+**What this changes.** Saffron Bay's fixed blocks (`saffronMap.ts` lots) become growth rules and the Council's landmark list; the terrain, beaches, routine and years stay. Guides, bots and the balance for all ten years are redone on generated cities (bots are checked on several seeds). Old Saffron Bay saves restart; the other cities keep their hand-made maps.
+
+**Selecting and changing a road (the owner, November 28).** A tap selects a road **from junction to junction** (or to a dead end), never the whole length you once drew. Drawing a bigger road **over part of an existing one** (an avenue along three blocks of a street) rebuilds just that part: you pay for that stretch and only it is under works. The ends of the new part become joins where the road changes width.
 
 ## Daily Jam (after launch, designed for now)
 
@@ -372,5 +393,5 @@ Models per role follow [agent-orchestration.md](agent-orchestration.md): Opus fo
 1. **Name:** InkRoad (it sounds like the Silk Road).
 2. **Shape:** five cities of ten years.
 3. **Launch size:** Saffron Bay and Old Harbour first; all five if time allows.
-4. **Date:** this Sunday, November 29.
+4. **Date:** this Sunday, November 29. Moved later on November 28: launch waits for Saffron Bay's redesign.
 5. **Graphics:** painted, but the owner isn't sure about the **angle**. Decided on real in-game screenshots; the ground tilt is one constant. No PixelLab (out of credits).
