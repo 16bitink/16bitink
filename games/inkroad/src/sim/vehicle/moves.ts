@@ -211,10 +211,23 @@ function departureRuns(runs: readonly Run[], p: VehicleParams): Run[] {
 }
 
 /** A car turning round on the road: from where it stands to one of the goals on the other lane. */
-export function playTurn(p: VehicleParams, from: MiddlePose, goals: readonly { readonly pose: MiddlePose; readonly cost: number }[], w: World): { played: Played; goal: number } | null {
-  const a = rearPose(p, from);
+export function playTurn(p: VehicleParams, from: MiddlePose, goals: readonly { readonly pose: MiddlePose; readonly cost: number }[], w: World, u0 = 0, a0 = 0, pause = 0): { played: Played; goal: number } | null {
+  // Still rolling (it was driving when it had to turn round): it brakes to a stand on its line first, then turns from there.
+  const halt = u0 >= ROLLING ? brakeAhead(p, from, u0, a0) : null;
+  const a = halt ? { ...halt.end, th: halt.end.th } : rearPose(p, from);
   const offers: Offer[] = goals.map((g) => ({ pose: { ...rearPose(p, g.pose), th: unwrapTo(a.th, g.pose.a) }, cost: g.cost }));
   const m = planManoeuvre([{ pose: a, cost: 0 }], offers, p, w, { turnaround: true });
   if (!m) return null;
-  return { played: playRuns(standing(a), [...m.runs], p, m.fits, wordOf(m)), goal: m.to };
+  const turn = playRuns(standing(a), [...m.runs], p, m.fits, wordOf(m));
+  // A rolling car stands out its wait for a gap where it has braked to.
+  return { played: halt ? joinPlayed(joinPlayed(halt, standFor(halt, pause)), turn) : turn, goal: m.to };
+}
+
+/** A rolling car braking straight on along its heading to a stand, at the planned braking (as a move's first leg). */
+function brakeAhead(p: VehicleParams, from: MiddlePose, u0: number, a0: number): Played {
+  const a = rearPose(p, from);
+  const stop = (u0 * u0) / (2 * p.planBrake * STOP_SHARE) + STOP_MARGIN;
+  const q = { x: a.x + Math.cos(a.th) * stop, y: a.y + Math.sin(a.th) * stop, th: a.th };
+  const run: Run = { dir: 1, pts: samplePolyline([a, q], Math.max(u0, p.manoeuvre), 1).map((t) => ({ ...t, th: a.th })) };
+  return playRuns({ ...standing(a), u: u0, a: a0 }, [run], p, true, '');
 }

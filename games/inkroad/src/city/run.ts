@@ -240,5 +240,6 @@ function holdCrossings(c: City): void {
   const due = c.day.crossings.filter((k) => k.from <= c.clock + 1e-6);
   if (due.length === 0) return;
   c.day.crossings = c.day.crossings.filter((k) => k.from > c.clock + 1e-6);
-  for (const k of due) c.traffic.holdAcross(k.at, k.a, k.seconds);
+  // A lane a car still passes on is held once it has gone (tried again next step, for what is left of the hold).
+  for (const k of due) if (c.traffic.holdAcross(k.at, k.a, k.seconds) > 0 && k.seconds > STEP) c.day.crossings.push({ ...k, from: c.clock + STEP, seconds: k.seconds - STEP });
 }

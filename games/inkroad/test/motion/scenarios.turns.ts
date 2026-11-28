@@ -56,7 +56,7 @@ const DRIVE_FAR: Scenario = {
   title: 'Into a home driveway across the oncoming lane',
   expect: 'From the far lane A waits for oncoming B, crosses with a 3 s gap into its driveway at a manoeuvre\'s pace; nothing overlaps, no fast swing',
   ...STREET,
-  lots: [{ name: 'Home', kind: 'home', cell: [6, 2], w: 2, h: 2 }],
+  lots: [{ name: 'Home', kind: 'home', cell: [6, 1], w: 2, h: 2 }],
   actors: [
     { kind: 'arrive', id: 'A', at: 0.5, from: 'W', home: 'E', lot: 'Home', spot: { lot: 'Home' }, stay: 25 },
     { kind: 'through', id: 'B', at: 2.5, from: 'E', to: 'W' },

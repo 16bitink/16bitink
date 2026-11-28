@@ -20,7 +20,7 @@ const RAMP_CELLS = 2.8;
 const MIN_RAMP_CELLS = 1.9;
 const SPARE_CELLS = 0.9;
 const STEP_PX = 5;
-const PEEL = 45; // px over which the ramp leaves the kerb lane
+const PEEL = 100; // px over which the ramp leaves the kerb lane (gentle: a diverge at road speed, never a jog)
 const CLEAR = LANE * 0.65;
 const LEFT_CUT = 62, STRAIGHT_CUT = 44, RIGHT_CUT = 42;
 

@@ -143,3 +143,24 @@ export function laneShift(from: Pose, len: number, side: number, vcap: number): 
   });
 }
 
+
+/**
+ * A gentle way between two lane ends that nearly line up (a ramp peeling off its road): a quintic in the first end's
+ * frame that leaves straight, arrives at the second end on its heading, curvature zero at both ends. Not a corner.
+ */
+export function blendTurn(from: Pose, to: Pose, vcap: number): Pt5[] | null {
+  const c = Math.cos(from.th), s = Math.sin(from.th);
+  const dx = to.x - from.x, dy = to.y - from.y;
+  const len = dx * c + dy * s, side = -dx * s + dy * c;
+  const m = Math.tan(Math.atan2(Math.sin(to.th - from.th), Math.cos(to.th - from.th)));
+  if (len < 1) return null;
+  const n = Math.max(2, Math.ceil(len / STEP));
+  return Array.from({ length: n + 1 }, (_, i) => {
+    const t = i / n, t2 = t * t, t3 = t2 * t;
+    const y = side * (10 * t3 - 15 * t3 * t + 6 * t3 * t2) + len * m * (-4 * t3 + 7 * t3 * t - 3 * t3 * t2);
+    const y1 = (side * (30 * t2 - 60 * t3 + 30 * t3 * t) + len * m * (-12 * t2 + 28 * t3 - 15 * t3 * t)) / len;
+    const y2 = (side * (60 * t - 180 * t2 + 120 * t3) + len * m * (-24 * t + 84 * t2 - 60 * t3)) / (len * len);
+    const u = t * len;
+    return { x: from.x + u * c - y * s, y: from.y + u * s + y * c, th: from.th + Math.atan(y1), k: y2 / Math.pow(1 + y1 * y1, 1.5), vcap };
+  });
+}

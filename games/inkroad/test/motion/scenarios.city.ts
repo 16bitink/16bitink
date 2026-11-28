@@ -76,7 +76,7 @@ export const NIGHT_HOME: Scenario = {
   title: 'Cars come home and park in their own spaces',
   expect: 'Household cars come home at night and park in their own spaces; no car is put in place without driving',
   ...STREET_EW,
-  lots: [{ name: 'Home1', kind: 'home', cell: [5, 2], w: 2, h: 2 }, { name: 'Home2', kind: 'home', cell: [8, 2], w: 2, h: 2 }],
+  lots: [{ name: 'Home1', kind: 'home', cell: [5, 1], w: 2, h: 2 }, { name: 'Home2', kind: 'home', cell: [8, 1], w: 2, h: 2 }],
   actors: [
     { kind: 'arrive', id: 'A', at: 0.5, from: 'W', home: 'E', lot: 'Home1', spot: { lot: 'Home1' }, stay: 45 },
     { kind: 'arrive', id: 'B', at: 9, from: 'W', home: 'E', lot: 'Home2', spot: { lot: 'Home2' }, stay: 45 },

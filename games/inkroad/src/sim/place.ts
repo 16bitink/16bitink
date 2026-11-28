@@ -51,8 +51,8 @@ function clearPastEnd(sim: Sim, t: Track, s: number, h: number): boolean {
 
 export function setDest(sim: Sim, i: number, to: Access): void {
   const c = sim.cars;
-  if ('gate' in to) { c.destNode[i] = to.gate; c.destRoad[i] = -1; c.destS[i] = 0; c.destDir[i] = 0; }
-  else { c.destRoad[i] = to.road; c.destNode[i] = -1; c.destS[i] = to.s; c.destDir[i] = to.dir ?? 0; }
+  if ('gate' in to) { c.destNode[i] = to.gate; c.destRoad[i] = -1; c.destS[i] = 0; c.destDir[i] = 0; c.destLead[i] = 0; c.destOff[i] = 0; }
+  else { c.destRoad[i] = to.road; c.destNode[i] = -1; c.destS[i] = to.s; c.destDir[i] = to.dir ?? 0; c.destLead[i] = to.lead ?? 0; c.destOff[i] = to.offRoad ? 1 : 0; }
 }
 
 /** Does the destination still exist? */

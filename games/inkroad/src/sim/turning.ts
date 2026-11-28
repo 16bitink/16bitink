@@ -10,7 +10,7 @@ import { GAP_S, GAME_PACE } from './kinematics';
 import { LANE_T, poseAt, type Track } from './track';
 import { halfWidth } from './roadGeom';
 import type { Sim } from './sim';
-import { POSE } from './store';
+import { FRAME_STRIDE, POSE, SUB } from './store';
 import type { World } from './vehicle/planner';
 import { playTurn, type MiddlePose } from './vehicle/moves';
 import { PLAY_DT, standingAt, type Played } from './vehicle/played';
@@ -85,7 +85,13 @@ function laneGoals(t: Track, s0: number): { s: number; pose: MiddlePose; cost: n
 }
 
 /** The drawn pose of car i now (its body's middle). */
-const drawnPose = (sim: Sim, i: number): MiddlePose => ({ x: sim.cars.x[i]!, y: sim.cars.y[i]!, a: sim.cars.heading[i]! });
+/** Where car i is drawn: its last drawn frame (float64; the store's float32 pose is up to 1e-5 px off, a jerk where a move joins). */
+function drawnPose(sim: Sim, i: number): MiddlePose {
+  const c = sim.cars, o = (i * (SUB + 1) + SUB) * FRAME_STRIDE;
+  const x = c.frames[o]!, y = c.frames[o + 1]!;
+  // (frames not yet written for this car: its store pose)
+  return Math.abs(x - c.x[i]!) < 1 && Math.abs(y - c.y[i]!) < 1 ? { x, y, a: c.frames[o + 2]! } : { x: c.x[i]!, y: c.y[i]!, a: c.heading[i]! };
+}
 
 /** Plans and starts a turn round for car i onto lane `to` from px `s0` on (after `wait` seconds standing). Null: no turn found. */
 export function startTurn(sim: Sim, i: number, to: Track, s0: number, wait: number): { s: number; played: Played } | null {
@@ -95,7 +101,11 @@ export function startTurn(sim: Sim, i: number, to: Track, s0: number, wait: numb
   if (goals.length === 0) return null;
   const xs = [from.x, ...goals.map((g) => g.pose.x)], ys = [from.y, ...goals.map((g) => g.pose.y)];
   const w = roadWorld(sim, Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys), i);
-  const m = playTurn(paramsOfKind(c.kind[i]!), from, goals, w);
+  // A car still rolling (redirected while it drove) brakes to a stand before it turns: never a jump to standing.
+  const rolling = c.speed[i]! >= 0.5;
+  const m = playTurn(paramsOfKind(c.kind[i]!), from, goals, w, c.speed[i]!, c.fa[i]!, wait);
+  // Its wait for a gap is in the played move then (it brakes, stands, turns): the move starts now.
+  if (rolling) wait = 0;
   // A turn that would sweep through a car (or off the road) is not made: the car waits and looks again.
   if (!m || !m.played.fits) return null;
   // Nor one that would touch another move under way (the one collision rule, src/sim/sweeps.ts).

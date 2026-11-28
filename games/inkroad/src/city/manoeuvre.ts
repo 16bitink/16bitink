@@ -21,6 +21,7 @@ import { GAME_PACE, GAP_S, R_MIN } from '../sim/kinematics';
 import { polyLength } from './geometry';
 import { joinPlayed, lastPose, withPrefix, firstPose, playedAt, type Played } from '../sim/vehicle/played';
 import { sizeOf } from '../sim/vehicleSize';
+import { paramsOf } from '../sim/vehicle/params';
 import { LANE } from '../sim/constants';
 import { delayed } from '../sim/sweeps';
 
@@ -167,8 +168,14 @@ function aimOffRoad(c: City, leg: Leg, spot: Spot): Access {
   const at = { road: road.id, s: sAlong(road, by) };
   if (!accessExists(c.net, at)) return spot.access;
   claim(c, spot, k, leg);
-  return at;
+  // A gate is turned into from a turn's radius before it plus the braking from the approach speed: never past it.
+  return l.aisle ? { ...at, offRoad: true, lead: GATE_LEAD } : at;
 }
+
+/** Px before a car park's gate a driver comes to its turn: R_MIN plus the stop from 15 px/s at the planned braking. */
+const GATE_LEAD = R_MIN + 15;
+/** Seconds before a crossing car sets off that the far lanes are held: a car at street speed still stops for it comfortably. */
+const HOLD_EARLY = 2.5;
 
 /** Where a driver heading for this place drives: the slot it is promised, or the place's access. */
 export function aimAt(c: City, leg: Leg, spot: Spot): Access {
@@ -223,7 +230,7 @@ function tell(c: City, dir: 'in' | 'out', e: Standing, lane: LanePose, seconds: 
 export function turnIn(c: City, uid: number, e: Standing | null, hold?: number, blockAt?: Access): void {
   if (!e) { c.traffic.remove(uid); return; }
   const drawn = c.traffic.framesOf(uid);
-  const lane = withMotion(c.traffic.poseOf(uid), drawn);
+  const lane = withMotion(c.traffic.poseOf(uid), drawn, paramsOf(e.kind).toMiddle);
   const gap = (at: Access, a: number): number => c.traffic.gapAcross(at, a, MOVE_GAP);
   let first = lane ? planIn(c, e, lane, uid, gap) : null;
   // The one collision rule: it waits in its lane until its body would touch no other move under way.
@@ -260,7 +267,9 @@ export function turnIn(c: City, uid: number, e: Standing | null, hold?: number, 
   const at = plan.cross;
   const wait = plan.wait;
   e.crossWait = wait;
-  if (at) c.day.crossings.push({ from: c.clock + wait, at, a: lane.a, seconds: Math.max(0, plan.lane - wait) });
+  // The far lanes are held a little before it goes: a car that came (or was born at a gate) since the gap was judged stops for it.
+  const early = Math.min(wait, HOLD_EARLY);
+  if (at) c.day.crossings.push({ from: c.clock + wait - early, at, a: lane.a, seconds: Math.max(0, plan.lane - wait) + early });
   if (blockAt) e.blockUid = uid;
   // A car stopped on the road comes to rest and stands there (its lane blocked `hold`); one crossing waits for its gap first.
   const stand = 0;
@@ -333,14 +342,18 @@ function clearDelay(c: City, m: Played, e: Standing): number {
   return SWEEP_MOST;
 }
 
-/** The drawn car's speed at the end of its last step, measured on the frames the view drew, and its acceleration. */
-function withMotion(lane: LanePose | null, f: Float64Array | null): LanePose | null {
+/** The drawn car's pose and speed at the end of its last step, measured on the frames the view drew, and its acceleration. */
+function withMotion(lane: LanePose | null, f: Float64Array | null, toMiddle: number): LanePose | null {
   if (!lane || !f || f.length < 9) return lane;
-  const n = f.length / 3, dt = 1 / 60;
-  const sp = (k: number): number => Math.hypot(f[k * 3]! - f[(k - 1) * 3]!, f[k * 3 + 1]! - f[(k - 1) * 3 + 1]!) / dt;
-  // Speed from the frames drawn; acceleration the drawn car's own (a finite difference of two frames is noise).
-  const v = sp(n - 1);
-  return { ...lane, v, acc: v > 0.5 ? lane.acc ?? 0 : 0 };
+  const n = f.length / 3, dt = 1 / 60, o = (n - 1) * 3, q = o - 3;
+  // The rear axle's speed along its heading (the move plays the rear axle; the middle runs faster on a bend).
+  const rx = (k: number): number => f[k]! - toMiddle * Math.cos(f[k + 2]!), ry = (k: number): number => f[k + 1]! - toMiddle * Math.sin(f[k + 2]!);
+  const mid = f[q + 2]! + Math.atan2(Math.sin(f[o + 2]! - f[q + 2]!), Math.cos(f[o + 2]! - f[q + 2]!)) / 2;
+  const mean = ((rx(o) - rx(q)) * Math.cos(mid) + (ry(o) - ry(q)) * Math.sin(mid)) / dt;
+  // The frames give the mean speed over the last 1/60 s; the speed at its end is half a frame's acceleration on.
+  const v = Math.max(0, mean + ((lane.acc ?? 0) * dt) / 2);
+  // The pose of the last drawn frame (float64): the store's float32 pose is up to 1e-5 px off, a jerk of 0.1x at the join.
+  return { ...lane, x: f[o]!, y: f[o + 1]!, a: f[o + 2]!, v, acc: v > 0.5 ? lane.acc ?? 0 : 0 };
 }
 
 /** A car already off the road (the traffic let it go) is shown stopping at `lane`, standing `hold`, then onto the shoulder. */

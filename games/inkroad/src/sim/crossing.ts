@@ -77,36 +77,39 @@ export function gapAcross(sim: Sim, at: Access, heading: number, gap: number): n
   return t;
 }
 
-/** No body within the stand-in's length of s on lane t (a car merely approaching does not count). */
-function roomAt(sim: Sim, t: Track, s: number, h: number): boolean {
+/** Lane t at s for a stand-in: free, held already (a stand-in stands there), or busy (a body there, or a car that can't stop for it). */
+function roomAt(sim: Sim, t: Track, s: number, h: number): 'free' | 'held' | 'busy' {
   const c = sim.cars;
   for (let q = t.head; q >= 0; q = c.behind[q]!) {
     const gap = Math.abs(c.s[q]! - s) - c.half[q]! - h;
-    if (gap < 1) return false;
+    if (gap < 1) return c.state[q] === 4 && Math.abs(c.s[q]! - s) < 1 ? 'held' : 'busy';
     // A car coming that could not stop for it any more (at the sim's hardest braking) is let through.
-    if (c.s[q]! < s && gap < (c.v[q]! * c.v[q]!) / (2 * IDM.brake) + 1) return false;
+    if (c.s[q]! < s && gap < (c.v[q]! * c.v[q]!) / (2 * IDM.brake) + 1) return 'busy';
   }
-  return true;
+  return 'free';
 }
 
-/** Holds the far lanes at `at` for `seconds` with hidden stand-ins (as a double-parked car's). Returns how many. */
+/**
+ * Holds the far lanes at `at` for `seconds` with hidden stand-ins (as a double-parked car's). Returns how many lanes
+ * are still not held (a car there, or one coming that can't stop any more): the caller tries those again shortly.
+ */
 export function holdAcross(sim: Sim, at: Access, heading: number, seconds: number): number {
   const c = sim.cars;
-  let n = 0;
+  let missed = 0;
   for (const { t, s } of farLanes(sim, at, heading)) {
     const i = c.take(kindIndex('car'));
     if (i < 0) break;
     // Physically free is enough: the drivers coming were checked for their gap, and brake for it now.
-    if (s < c.half[i]! || s > t.len - c.half[i]! || !roomAt(sim, t, s, c.half[i]!)) { c.drop(i); continue; }
+    const room = s < c.half[i]! || s > t.len - c.half[i]! ? 'held' : roomAt(sim, t, s, c.half[i]!);
+    if (room !== 'free') { c.drop(i); if (room === 'busy') missed++; continue; }
     c.state[i] = 4;
     c.until[i] = sim.time + seconds;
     c.born[i] = sim.time;
     c.insert(i, t, s);
     c.link[i] = t.link;
     pose(sim, i);
-    n++;
   }
-  return n;
+  return missed;
 }
 
 export type { LinkRt };

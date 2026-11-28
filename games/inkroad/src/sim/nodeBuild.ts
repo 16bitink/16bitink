@@ -1,7 +1,7 @@
 /** Ways through a junction: turns, lane rules, conflict tables, signal phases. */
 import { angleDiff, curve, dist } from './geom';
 import { capsOf, lowestCap } from './trackCaps';
-import { cornerTurn, laneShift } from './vehicle/turns';
+import { blendTurn, cornerTurn, laneShift } from './vehicle/turns';
 import { ROAD_R, ROAD_SHARE } from './vehicle/shift';
 import type { Pt } from './types';
 import { phaseArms } from './netCore';
@@ -70,6 +70,8 @@ function outLane(o: OutOpt, i: number): number {
 
 /** Heading change (rad) under which a way through is driven straight on (a quintic jog where the lanes don't line up). */
 const STRAIGHT_ON = 0.08;
+/** Heading change (rad) under which two lane ends are joined by a blend (a ramp's diverge), not a corner turn. */
+const BLEND = 0.3;
 /** Px between a road turn's points: its curvature is what the drawn car steers by. */
 const TURN_STEP = 1;
 
@@ -86,6 +88,8 @@ export function turnLine(a: Track, b: Track): { readonly pts: readonly Pt[]; rea
     if (along < 1) return null;
     return { pts: laneShift(p0, along, side, 0), trimIn: 0, trimOut: 0 };
   }
+  // Lanes that nearly line up (a ramp peeling off its road): a gentle blend, never a tight corner at road speed.
+  if (Math.abs(angleDiff(p0.th, p1.th)) < BLEND) { const b = blendTurn(p0, p1, 0); if (b) return { pts: b, trimIn: 0, trimOut: 0 }; }
   const c = cornerTurn(p0, p1, ROAD_R, 0, ROAD_SHARE);
   return c ? { pts: c.pts, trimIn: c.trimIn, trimOut: c.trimOut } : null;
 }

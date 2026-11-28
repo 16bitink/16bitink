@@ -67,7 +67,8 @@ export interface NetworkApi {
 
 /** A place on a road where cars enter and leave: a driveway, a car park, a kerb bay, or a map gate (gate node id). */
 /** A place on a road (`dir`: only the lanes running with the road's line, 1, or against it, -1), or a gate. */
-export type Access = { readonly road: Id; readonly s: number; readonly dir?: 1 | -1 } | { readonly gate: Id };
+/** `offRoad`: the place is off the road (a driveway, a lot, a gate): the driver slows for it from the turn before its road. `lead`: px before `s` (along the lane it comes by) where a driver stops to turn off there (a car-park gate needs room to swing in). */
+export type Access = { readonly road: Id; readonly s: number; readonly dir?: 1 | -1; readonly lead?: number; readonly offRoad?: boolean } | { readonly gate: Id };
 
 export interface SpawnRequest {
   readonly from: Access;
@@ -133,6 +134,7 @@ export interface Traffic {
   /** Every move played off the lanes, over time (src/sim/sweeps.ts): put one, drop one, and check a new one against them (`delay` s from now). */
   readonly sweeps: MoveSweeps;
   /** Holds those other-way lanes at `at` for `seconds` (the body is in them). Returns how many lanes. */
+  /** Holds the far lanes; returns how many could not be held yet (a car there or one that cannot stop). */
   holdAcross(at: Access, heading: number, seconds: number): number;
   /** Buses, trams and school buses: drive the stops in a loop, pausing `dwell` at each. Returns a handle. */
   addService(r: { readonly stops: readonly Access[]; readonly kind: VehicleKind; readonly dwell: number; readonly vehicles: number; readonly tag: number }): number;

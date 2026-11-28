@@ -29,7 +29,7 @@ export function plan(sim: Sim, i: number, l: LinkRt): void {
     return;
   }
   if (c.destRoad[i] === l.road.id && runsWith(l, c.destDir[i])) {
-    const at = laneS(l, c.destS[i]!);
+    const at = Math.max(0, laneS(l, c.destS[i]!) - c.destLead[i]!);
     const t = c.track[i]!;
     if (t.link !== l.i || c.s[i]! <= at + 2) {
       c.destLink[i] = l.i;

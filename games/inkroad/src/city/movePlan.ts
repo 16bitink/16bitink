@@ -114,6 +114,31 @@ function bandOf(road: Road | undefined, lane: LanePose, cross: boolean): Band {
   return { x: lane.x, y: lane.y, a: lane.a, half: LANE_HALF };
 }
 
+/** Half the length of the stand-in that holds a far lane (a car's). */
+const HOLD_HALF = 8;
+
+/**
+ * Where on the road the far lanes are held for a crossing move: far enough on that the oncoming cars, stopping behind
+ * the stand-in, stand clear of every frame of the body in the far half (not where the car waited: it crosses diagonally).
+ */
+function holdS(m: Played, road: Road, at: MiddlePose, side: 1 | -1, len: number, wid: number): number {
+  const n = project(road.line, at);
+  const h = pointAt(road.line, n.s).heading;
+  const hw = halfWidth(road), off = -side * hw / 2;
+  const far: Band = { x: n.x - Math.sin(h) * off, y: n.y + Math.cos(h) * off, a: h, half: hw / 2 - 0.3 };
+  // The oncoming cars come from further on along the car's own way.
+  const d = Math.cos(at.a - h) >= 0 ? 1 : -1;
+  let most = -Infinity;
+  for (let i = 0; i < m.n; i++) {
+    const o = i * 3, x = m.frames[o]!, y = m.frames[o + 1]!, a = m.frames[o + 2]!;
+    if (!inBand(far, x, y, a, len, wid)) continue;
+    const along = (x - n.x) * Math.cos(h) + (y - n.y) * Math.sin(h);
+    const ext = (Math.abs(Math.cos(a - h)) * len + Math.abs(Math.sin(a - h)) * wid) / 2;
+    most = Math.max(most, d * along + ext);
+  }
+  return most === -Infinity ? n.s : n.s + d * (most - HOLD_HALF);
+}
+
 /**
  * Does the played move put any of the body over the far half of a two-way road (the oncoming lanes, as seen from
  * `side`)? A nose swinging over the line while backing into a kerb space does: the driver waits for the oncoming
@@ -181,8 +206,10 @@ export function planIn(c: City, e: Standing, lane: LanePose, uid = -1, gap: (at:
   if (!space) return null;
   const road = moveRoad(c, e);
   const cross = e.spot.kind !== 'double' && isAcross(road, lane, space.pose);
-  const turn = turnsRound(lane, space.pose);
-  const ask = { spot: e.spot, from: lane, to: space.pose, self: e.uid, road: uid, poseOf: (o: Standing) => standPose(c, o), mouth: space.indoor ? mouthArea(c, e) : null, ...(road && !turn ? { reverseOn: { road: road.id, side: roadSide(road, lane) } } : {}) };
+  // A home bay (backed into from its own side) across the road is driven into nose first: never reversing across a lane.
+  const goal = cross && e.spot.kind === 'home' ? { ...space.pose, a: space.pose.a + Math.PI } : space.pose;
+  const turn = turnsRound(lane, goal);
+  const ask = { spot: e.spot, from: lane, to: goal, self: e.uid, road: uid, poseOf: (o: Standing) => standPose(c, o), mouth: space.indoor ? mouthArea(c, e) : null, ...(road && !turn ? { reverseOn: { road: road.id, side: roadSide(road, lane) } } : {}) };
   const w = groundFor(c, ask);
   const aisle = aisleOf(e);
   // A car park bay is reached by its aisle, on the aisle's ground only (falling back to the whole park where that does not fit).
@@ -191,7 +218,7 @@ export function planIn(c: City, e: Standing, lane: LanePose, uid = -1, gap: (at:
   // Across the road it stops in its lane and waits for its gap first (the wait is part of the move it plays).
   const at0 = road ? { road: road.id, s: project(road.line, lane).s } : null;
   // A multi-storey's or underground mouth is driven into nose first.
-  const play = (pause: number): Played => (aisle && wa ? aisleIn(p, lane, space.pose, aisle, wa, pause) : null) ?? playInto(p, lane, space.pose, w, !space.indoor, { turnaround: turn, backIn: backIn && !cross, forwardOnly: (cross && !turn) || e.spot.kind === 'double' || space.indoor, onRoad: e.spot.kind === 'double', pause }, lane.v ?? 0, lane.acc ?? 0, lane.delta ?? 0);
+  const play = (pause: number): Played => (aisle && wa ? aisleIn(p, lane, space.pose, aisle, wa, pause) : null) ?? playInto(p, lane, goal, w, !space.indoor, { turnaround: turn, backIn: backIn && !cross, forwardOnly: (cross && !turn) || e.spot.kind === 'double' || space.indoor, onRoad: e.spot.kind === 'double', pause }, lane.v ?? 0, lane.acc ?? 0, lane.delta ?? 0);
   // `after`: it stands that long first in any case (another move's body is in its way until then).
   let wait = Math.max(after, cross && at0 ? gap(at0, lane.a) : 0);
   let played = play(wait);
@@ -205,8 +232,8 @@ export function planIn(c: City, e: Standing, lane: LanePose, uid = -1, gap: (at:
   const band = bandOf(road, lane, cross);
   const laneS = secondsUntilOut(played, band, p.len, p.wid);
   logMove({ what: 'in', kind: e.spot.kind, seconds: played.seconds, lane: laneS, fits: played.fits, ms: performance.now() - t0, word: played.word, from: lane, to: space.pose });
-  const at = road ? { road: road.id, s: project(road.line, lane).s } : null;
-  return { played, indoor: space.indoor, lane: e.spot.kind === 'double' ? played.seconds : laneS, cross: (cross || over) && at ? at : null, wait };
+  const at = road && (cross || over) ? { road: road.id, s: holdS(played, road, lane, side, p.len, p.wid) } : null;
+  return { played, indoor: space.indoor, lane: e.spot.kind === 'double' ? played.seconds : laneS, cross: at, wait };
 }
 
 /**

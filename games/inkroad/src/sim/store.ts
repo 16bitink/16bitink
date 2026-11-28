@@ -34,6 +34,10 @@ export class CarStore implements CarsView {
   readonly blinker = new Int8Array(MAX_CARS);
   /** The destination's lanes: 0 either way, 1 with the road's line, -1 against it. */
   readonly destDir = new Int8Array(MAX_CARS);
+  /** Px before its destination's point a car stops (Access.lead). */
+  readonly destLead = new Float32Array(MAX_CARS);
+  /** 1: its place is off the road (Access.offRoad). */
+  readonly destOff = new Int8Array(MAX_CARS);
   readonly state = new Uint8Array(MAX_CARS);
   readonly uid = new Uint32Array(MAX_CARS);
   // driving
@@ -147,7 +151,7 @@ export class CarStore implements CarsView {
     this.playTo[i] = null;
     this.hist0[i] = this.hist1[i] = null;
     this.ahead[i] = this.behind[i] = this.service[i] = this.destLink[i] = this.destRoad[i] = this.destNode[i] = this.link[i] = -1;
-    this.courtesy[i] = this.granted[i] = this.arrived[i] = this.state[i] = this.tint[i] = this.destDir[i] = 0;
+    this.courtesy[i] = this.granted[i] = this.arrived[i] = this.state[i] = this.tint[i] = this.destDir[i] = this.destLead[i] = this.destOff[i] = 0;
     this.blinker[i] = 0;
     return i;
   }

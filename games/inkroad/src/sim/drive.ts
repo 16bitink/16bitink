@@ -7,12 +7,16 @@ import { capAhead } from './trackCaps';
 import { shiftLength } from './vehicle/shift';
 import { CHANGE, DRIVEWAY, IDM } from './tune';
 import type { Sim } from './sim';
+import { runsWith } from './routes';
+import { laneS } from './world';
 
 const FREE_EXP = 4;
 /** Px/s over which a car coming up to its place to park only eases off (slower, it may still pull up to it). */
 const PARK_ROLL = 8;
 /** Px/s over its wanted speed at which a driver brakes in earnest. */
 const OVER = 0.5;
+/** Px/s a car still rolls at when it reaches the turn into a gate (Access.lead): its move brakes a few px at most. */
+const GATE_ROLL = 6;
 /** Px of lane kept after a lane change ends. */
 const CHANGE_ROOM = 4;
 /** Share of the planned braking a car approaches a curve's cap with (the rest absorbs the foot's jerk). */
@@ -31,15 +35,28 @@ export function toDest(sim: Sim, i: number): number {
   return c.destLink[i]! >= 0 && c.track[i]!.link === c.destLink[i] ? c.destAt[i]! - c.s[i]! : Infinity;
 }
 
+/** On a turn into the link of a place off the road (Access.offRoad): px to its stop there (the turn's rest plus the stop's place on that lane); else Infinity. */
+function destPastTurn(sim: Sim, i: number): number {
+  const c = sim.cars;
+  const t = c.track[i]!, to = t.to;
+  if (t.kind === LANE_T || !to || to.link < 0 || c.destRoad[i]! < 0 || c.service[i]! >= 0 || !c.destOff[i]) return Infinity;
+  const l = sim.world.links[to.link]!;
+  if (l.road.id !== c.destRoad[i] || !runsWith(l, c.destDir[i])) return Infinity;
+  return t.len - c.s[i]! + Math.max(0, laneS(l, c.destS[i]!) - c.destLead[i]!);
+}
+
 function desired(sim: Sim, i: number): number {
   const c = sim.cars;
   const t = c.track[i]!;
   let v0 = t.vmax * c.vf[i]! * sim.speed;
   if (t.kind === LANE_T && c.state[i] === 1) v0 *= 0.8; // looking for a space
   v0 = Math.min(speedAhead(sim, i, v0), capAhead(t, c.s[i]!, IDM.brake * CURVE_PLAN));
-  const d = toDest(sim, i);
+  // Its place just past the junction: it slows for it on the turn already (the lane alone may be too short to).
+  const d = Math.min(toDest(sim, i), destPastTurn(sim, i));
   // Slow for the kerb swing by the time it starts (src/sim/drawn.ts lays it on the lane); a gate is driven out of at speed.
   if (d < Infinity && c.service[i]! < 0 && c.destNode[i]! < 0) v0 = Math.min(v0, Math.sqrt(DRIVEWAY.speed ** 2 + 2 * IDM.brake * CURVE_PLAN * Math.max(0, d - DRIVEWAY.length)));
+  // A gate turned into from a lead before it: down to walking pace by the turn, so its move never brakes past the gate.
+  if (d < Infinity && c.destLead[i]! > 0) v0 = Math.min(v0, Math.sqrt(GATE_ROLL ** 2 + 2 * IDM.brake * CURVE_PLAN * Math.max(0, d)));
   return Math.max(4, v0);
 }
 
@@ -65,7 +82,8 @@ export function think(sim: Sim, i: number): void {
   look(sim, i, open);
   const hw = IDM.headway * c.hw[i]! * (t.kind === LANE_T ? sim.world.links[t.link]!.headway : 0.9);
   let brake = 0;
-  if (LEAD.gap < Infinity) brake = interaction(v, v - LEAD.v, LEAD.gap, IDM.standGap, hw);
+  // Behind a car standing for good on a road with a lane beside, it stops back far enough to pull out round it.
+  if (LEAD.gap < Infinity) brake = interaction(v, v - LEAD.v, LEAD.gap, IDM.standGap + (t.kind === LANE_T && standsAhead(sim, i) ? PASS_ROOM : 0), hw);
   // A moving leader can't stop dead either: the room is the gap plus its own stop at the hardest braking.
   let room = LEAD.hard - 0.6 + (LEAD.hardV * LEAD.hardV) / (2 * IDM.hardBrake);
   if (line < Infinity) {
@@ -158,6 +176,16 @@ function crossing(sim: Sim, i: number, t: Track): boolean {
 /** Share of a lane change's length over which its body is still partly in the lane it leaves. */
 const STILL_IN = 0.7;
 
+/** The car ahead in its own lane stands there for good (broken down, double-parked, a stand-in): it is passed, not queued behind. */
+function standsAhead(sim: Sim, i: number): boolean {
+  const c = sim.cars;
+  const a = c.ahead[i]!;
+  return a >= 0 && c.state[a]! >= 3 && sim.world.links[c.track[i]!.link]!.carLanes >= 2;
+}
+
+/** Px more than the standing gap a driver stops behind a car it will pass on a lane beside: room for the S out from a stand. */
+const PASS_ROOM = STILL_IN * shiftLength(LANE, 0) + 3;
+
 /** The car ahead in its own lane leaves it room to get across before its body would reach it. */
 function clearsAhead(sim: Sim, i: number): boolean {
   const c = sim.cars;
@@ -187,7 +215,8 @@ export function considerLane(sim: Sim, i: number): void {
   const t = c.track[i]!;
   if (t.kind !== LANE_T || c.granted[i] || c.arrived[i] || c.until[i]! > sim.time || c.sliding(i) > 0) return;
   const l = sim.world.links[t.link]!;
-  if (l.lanes.length < 2 || c.v[i]! < CHANGE.minSpeed) return;
+  // Behind a car that stands for good (broken down, double-parked) a driver changes lane from a crawl or a stand.
+  if (l.lanes.length < 2 || (c.v[i]! < CHANGE.minSpeed && !standsAhead(sim, i))) return;
   const left = t.len - c.s[i]!;
   // Room for the whole move across at the drawn car's rates, before the lane ends (no slide into the junction).
   if (left < Math.max(CHANGE.length * 0.5, shiftLength(LANE, c.v[i]!) + CHANGE_ROOM) || c.s[i]! < 6) return;
