@@ -30,8 +30,9 @@ function playLine(m: CityMeta, d: DeskData): string {
   const fresh = c.reached <= 1 && !c.auto;
   const label = isFinished(c) ? 'Play again' : fresh ? 'Start' : 'Continue';
   const v = isFinished(c) ? `${m.no}:1:0` : `${m.no}:${c.reached}:1`;
-  const where = isFinished(c) ? 'All ten years done' : fresh ? 'Ten years ahead' : `Year ${c.reached} of ten`;
-  return `<div class="row" style="justify-content:space-between;align-items:center"><button class="btn go" data-act="city" data-v="${v}">${label}</button><span class="small dim">${where}</span></div>`;
+  // Just the year the city is in, a size up; finished cities carry the Done stamp instead (no years-left count).
+  const where = isFinished(c) ? '' : `<span style="font:700 22px/1 var(--serif)">Year ${c.reached}</span>`;
+  return `<div class="row" style="justify-content:space-between;align-items:center"><button class="btn go" data-act="city" data-v="${v}">${label}</button>${where}</div>`;
 }
 
 function card(base: CityMeta, d: DeskData): string {
