@@ -147,7 +147,19 @@ export function relocate(sim: Sim, next: World): void {
     c.forget(i);
     c.slideFrom(i, c.rx[i]!, c.ry[i]!, SLIDE);
   }
-  for (const { i } of all) if (c.alive[i]) replan(sim, i, old);
+  for (const { i } of all) if (c.alive[i]) { playToIn(sim, i, next); replan(sim, i, old); }
+}
+
+/**
+ * The lane a played move ends on is the new network's same lane, or none (round 11: a car reversing out of a dead end
+ * while the road was rebuilt was put on the old network's lane when its move ended, and stood there for good).
+ */
+function playToIn(sim: Sim, i: number, next: World): void {
+  const c = sim.cars;
+  const to = c.playTo[i];
+  if (!to) return;
+  const now = next.byKey.get(to.key);
+  c.playTo[i] = now && sameTrack(now, to) ? now : null;
 }
 
 function replan(sim: Sim, i: number, old: Network): void {

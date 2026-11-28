@@ -1,27 +1,28 @@
 /**
- * Guard (round 10, the rebalance: bots lost to junctions that never let anyone through): Saffron Bay years 1 to 3
- * with the planner, looked at every second. No junction goes over 60 s with nobody through it while cars wait at its
- * lines, and no car on the road stands over 90 s in one place (a ring locked full, a lorry on an exit, a row of
- * double-parked cars that never get out).
+ * Guard (round 10, the rebalance: bots lost to junctions that never let anyone through; round 11 all seeds): Saffron
+ * Bay years 1 to 3 and Old Harbour years 1 to 2 with the planner, seeds 1 to 3, looked at every second. No junction
+ * goes over 60 s with nobody through it while cars wait at its lines, and no car on the road stands over 90 s in one
+ * place (a ring locked full, a lorry on an exit, a row of double-parked cars that never get out).
  */
 import { describe, expect, it } from 'vitest';
 import { createCity } from '../src/city/city';
 import { SAFFRON } from '../src/city/defs/saffron';
 import { planner } from '../src/city/bots/planner';
+import { PAID_CITIES } from '../content/paid';
+import type { CityDef } from '../src/sim/types';
 import { describeLock, locksIn } from './deadlocks';
 
-/**
- * Seed 3, clean now. Seed 1's (17, 28) roundabout was locked by a driveway waiter on its exit, then by double-parked
- * rows at its mouths; seed 2 had a lorry standing on the (30, 10) roundabout's exit (a courteous stop on the exit).
- * Both still show locks (docs/inkroad-vehicle-model.md "Round 10"): add them here once they are clean.
- */
-const SEEDS = [3];
+const HARBOUR = PAID_CITIES.find((d) => d.id === 'harbour')!;
+const CASES: readonly (readonly [string, CityDef, number])[] = [['Saffron Bay', SAFFRON, 3], ['Old Harbour', HARBOUR, 2]];
+const SEEDS = [1, 2, 3];
 
-describe('no junction locks up (Saffron Bay, planner, years 1 to 3)', () => {
-  for (const seed of SEEDS) {
-    it(`seed ${seed}: every junction lets somebody through within 60 s, no car stands 90 s`, () => {
-      const locks = locksIn(createCity(SAFFRON, seed), planner, 3);
-      expect(locks.map(describeLock)).toEqual([]);
-    }, 600_000);
-  }
-});
+for (const [name, def, years] of CASES) {
+  describe(`no junction locks up (${name}, planner, years 1 to ${years})`, () => {
+    for (const seed of SEEDS) {
+      it(`seed ${seed}: every junction lets somebody through within 60 s, no car stands 90 s`, () => {
+        const locks = locksIn(createCity(def, seed), planner, years);
+        expect(locks.map(describeLock)).toEqual([]);
+      }, 900_000);
+    }
+  });
+}

@@ -126,7 +126,7 @@ const RESERVE_S = 3;
  * A car waiting at a dead end to turn round reserves the turn it will make (planned on the road alone): pull-outs and
  * moves keep out of it, and followers keep their gap to its whole sweep (src/sim/drawn.ts), so nothing creeps into it.
  */
-export function reserveTurn(sim: Sim, i: number, to: Track): void {
+export function reserveTurn(sim: Sim, i: number, to: Track, keep = true): void {
   const c = sim.cars;
   const from = drawnPose(sim, i);
   const goals = laneGoals(to, 1);
@@ -138,7 +138,8 @@ export function reserveTurn(sim: Sim, i: number, to: Track): void {
   }
   const z = sizeOf(kindName(c.kind[i]!));
   const stand = delayed(standingAt(paramsOfKind(c.kind[i]!), from), RESERVE_S);
-  sim.sweeps.put(-c.uid[i]!, stand, sim.time, z.len, z.wid, false, c.reserve[i] ?? undefined, false);
+  // Kept free while the car waits; given up after a long wait, so a car pulling out into it can go first (no circle of waits).
+  sim.sweeps.put(-c.uid[i]!, stand, sim.time, z.len, z.wid, false, keep ? c.reserve[i] ?? undefined : undefined, false);
 }
 
 /** Px past a junction's line the goals of a reverse out of a dead end are offered. */

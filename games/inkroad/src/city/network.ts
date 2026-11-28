@@ -1,6 +1,7 @@
 import type { Network } from '../sim/trafficTypes';
 import { standPose } from './movePlan';
 import { buildSpots } from './parking';
+import { reseatStanders } from './manoeuvre';
 import { refreshAccess } from './places';
 import { shapeNet } from './rules/ground';
 import type { City } from './state';
@@ -15,6 +16,7 @@ export function commitNetwork(c: City, next: Network): void {
   refreshAccess(c);
   repairLines(c);
   c.traffic.setNetwork(net);
+  reseatStanders(c);
   syncServices(c);
   buildSpots(c);
 }

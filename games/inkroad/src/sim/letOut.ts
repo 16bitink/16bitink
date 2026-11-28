@@ -7,6 +7,7 @@ import { laneS } from './world';
 import { COMFY_BRAKE, letsOut, stopping } from './courtesy';
 import { nextTrack } from './path';
 import type { Sim, Waiter } from './sim';
+import { IDM } from './tune';
 
 /** Px a courteous driver stops short of where the waiting car comes out. */
 const LET_GAP = 6;
@@ -73,5 +74,8 @@ export function letOutGap(sim: Sim, i: number, reach: number): number {
   return best;
 }
 
-/** A courteous driver this close to its stop, this slow, is standing for the waiting car. */
-const STAND_AT = 3, STAND_V = 1;
+/**
+ * A courteous driver this close to its stop, this slow, is standing for the waiting car (round 11: it comes to rest its
+ * standing gap short of the stop, so a closer mark was never reached and it stood there for good).
+ */
+const STAND_AT = IDM.standGap + 3, STAND_V = 1;

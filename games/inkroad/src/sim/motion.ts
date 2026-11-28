@@ -7,8 +7,8 @@ import { nextTrack } from './path';
 import { receipt, type Sim } from './sim';
 import { driveCar, placeDrawn, refAt } from './drawn';
 import { ENTRY_T, LANE_T, TURN_T, type Track } from './track';
-import { ANGER_FULL, HONK_AT, REROUTE_AFTER } from './tune';
-import { laneS, type LinkRt } from './world';
+import { ANGER_FULL, HONK_AT, IDM, REROUTE_AFTER } from './tune';
+import { laneS, type LinkRt, type OutOpt } from './world';
 import { runsWith } from './routes';
 import { reserveTurn, reverseOut, startTurn, turning } from './turning';
 
@@ -33,8 +33,9 @@ export function plan(sim: Sim, i: number, l: LinkRt): void {
     const t = c.track[i]!;
     if (t.link !== l.i || c.s[i]! <= at + 2) {
       c.destLink[i] = l.i;
-      // A long vehicle's front stops at the lane's end: its stop is never further on than its body lets it reach.
-      c.destAt[i] = Math.min(l.lanes[0]!.len - c.half[i]! - 1, Math.max(at, t.link === l.i ? c.s[i]! : 0));
+      // A long vehicle's front stops at the lane's end: its stop is never further on than its body lets it reach (it
+      // stands its line gap short of the line, so a stop past that is never reached and the car waits there for good).
+      c.destAt[i] = Math.min(l.lanes[0]!.len - c.half[i]! - IDM.lineGap - 1, Math.max(at, t.link === l.i ? c.s[i]! : 0));
       return;
     }
   }
@@ -160,8 +161,11 @@ function holdTurning(sim: Sim, i: number): boolean {
   return true;
 }
 
-/** Entering a dead end's three-point turn: plan it on the road and play it (src/sim/turning.ts); no clear way: it waits. */
-function turnOnto(sim: Sim, i: number, t: Track): void {
+/**
+ * Entering a dead end's three-point turn: plan it on the road and play it (src/sim/turning.ts); no clear way: it waits.
+ * `yieldWay`: it has waited long, so its turn is no longer kept free (a car pulling out into it may go first).
+ */
+function turnOnto(sim: Sim, i: number, t: Track, yieldWay = false): void {
   const c = sim.cars;
   const back = nextTrack(sim, i, t);
   if (!back) return;
@@ -171,7 +175,33 @@ function turnOnto(sim: Sim, i: number, t: Track): void {
   // Waiting: it reserves its turn, and remembers since when it waits (playAt is free while nothing plays).
   if (c.playGoal[i] !== WAIT_TURN) c.playAt[i] = sim.time;
   c.playGoal[i] = WAIT_TURN;
-  reserveTurn(sim, i, back);
+  reserveTurn(sim, i, back, !yieldWay);
+}
+
+/**
+ * A car that cannot turn round at a junction the road goes on from takes another way on instead, from the line (round
+ * 11: one reversed 500 px back along its street at walking pace, every car behind it held for 80 s). True: it does.
+ */
+function wayRound(sim: Sim, i: number, t: Track): boolean {
+  const c = sim.cars;
+  const lane = t.from!;
+  if (lane.kind !== LANE_T) return false;
+  const l = sim.world.links[lane.link]!;
+  const other = (q: OutOpt): boolean => { const k = q.conn[lane.lane]; return !!k && k !== t && k.turnRound === null; };
+  const o = sim.routes.choose(c.field[i]!, c.value[i]!, l, c.uid[i]!, other);
+  if (!o) return false;
+  c.revoke(i);
+  c.unlink(i);
+  c.insert(i, lane, lane.len - 0.5);
+  c.forget(i);
+  c.playGoal[i] = -1;
+  c.reserve[i] = null;
+  c.lag[i] = 0;
+  c.v[i] = 0;
+  c.opt[i] = o;
+  c.link[i] = l.i;
+  c.ticket[i] = 0;
+  return true;
 }
 
 /** playGoal of a car standing at a dead end's turn, waiting for room to turn round (a car in the way). */
@@ -180,6 +210,8 @@ const WAIT_TURN = -2;
 const STOOD = 0.05;
 /** Seconds between its looks, and seconds of waiting after which it backs out of the dead end instead. */
 const TURN_LOOK = 1, BACK_OUT_AFTER = 12;
+/** Px of street at most a driver backs along out of a dead end (round 11: one backed 530 px at walking pace). */
+const REVERSE_MOST = 150;
 
 /** Standing at the start of its turn until a turn that clears every body fits. True: still waiting. */
 function waitToTurn(sim: Sim, i: number, rolled: boolean): boolean {
@@ -190,8 +222,9 @@ function waitToTurn(sim: Sim, i: number, rolled: boolean): boolean {
   if (c.fu[i]! > STOOD) return true;
   if (!rolled && Math.round(sim.time / STEP) % Math.round(TURN_LOOK / STEP) !== 0) return true;
   const waited = sim.time - c.playAt[i]!;
-  if (waited > BACK_OUT_AFTER && t.from && reverseOut(sim, i, t.from)) return true;
-  turnOnto(sim, i, t);
+  const long = waited > BACK_OUT_AFTER;
+  if (long && t.from && (wayRound(sim, i, t) || (t.from.len <= REVERSE_MOST && reverseOut(sim, i, t.from)))) return true;
+  turnOnto(sim, i, t, long);
   return true;
 }
 
@@ -251,8 +284,23 @@ export function feel(sim: Sim, i: number): boolean {
   settleLane(sim, i);
   const lost = t.kind === LANE_T && !c.opt[i] && c.destLink[i] !== t.link && c.stuck[i]! > 3;
   // Never giving up in a junction box (it would stand on a turn others drive through): it waits to reach a lane.
-  if ((c.stuck[i]! >= GIVE_UP && t.kind === LANE_T) || lost) { giveUp(sim, i); return false; }
+  if ((c.stuck[i]! >= GIVE_UP && t.kind === LANE_T && !atMouth(sim, i)) || lost) { giveUp(sim, i); return false; }
   return true;
+}
+
+/** Px from a lane's ends within which a car in a city waits on (round 11: ones that gave up stood in a mouth for good). */
+const MOUTH = 36;
+
+/**
+ * First at a junction's line, or just come out of one, in a city: giving up there would leave the car standing in the
+ * junction's mouth (the turns into or out of it blocked).
+ */
+function atMouth(sim: Sim, i: number): boolean {
+  const c = sim.cars;
+  const t = c.track[i]!;
+  if (!sim.preserveCars) return false;
+  if (c.s[i]! - c.half[i]! < MOUTH) return true;
+  return c.ahead[i]! < 0 && t.len - c.s[i]! - c.half[i]! <= MOUTH && sim.world.links[t.link]!.node.kind !== 'gate';
 }
 
 // ---------------------------------------------------------------- drawing

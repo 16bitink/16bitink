@@ -25,10 +25,11 @@ function harbourAt(year: number): CityView {
  * Real widths and lanes: rebased down only; the rises are explained in docs/inkroad-vehicle-model.md "Real widths and real lanes".
  * Round 6 (one car state): lowered only (moving overlaps, too fast on a curve gone); docs/inkroad-vehicle-model.md "Round 6".
  * Round 7 (driver behaviour, new 72 x 65 Saffron map): lowered only; docs/inkroad-vehicle-model.md "Round 7".
+ * Round 11 (the last locks): Y6 overlaps lowered; docs/inkroad-vehicle-model.md "Round 11".
  */
 const CEILING: Readonly<Record<string, Readonly<Record<string, number>>>> = {
   'Saffron Bay year 3': { 'bodies overlap (manoeuvre)': 255, 'bodies overlap (moving)': 0, 'cuts across without a gap (manoeuvre)': 3, 'jerks (manoeuvre)': 5, 'pulls away too hard (manoeuvre)': 1, 'reverses across a lane (manoeuvre)': 1 },
-  'Saffron Bay year 6': { 'bodies overlap (manoeuvre)': 850, 'bodies overlap (moving)': 3289, 'cuts across without a gap (manoeuvre)': 0, 'jerks (manoeuvre)': 2, 'pulls away too hard (manoeuvre)': 2, 'reverses across a lane (manoeuvre)': 5 },
+  'Saffron Bay year 6': { 'bodies overlap (manoeuvre)': 640, 'bodies overlap (moving)': 3234, 'cuts across without a gap (manoeuvre)': 0, 'jerks (manoeuvre)': 2, 'pulls away too hard (manoeuvre)': 2, 'reverses across a lane (manoeuvre)': 5 },
   'Old Harbour year 4': { 'bodies overlap (manoeuvre)': 336, 'bodies overlap (moving)': 116, 'cuts across without a gap (manoeuvre)': 3, 'jerks (manoeuvre)': 4, 'pulls away too hard (manoeuvre)': 2, 'reverses across a lane (manoeuvre)': 5 },
 };
 

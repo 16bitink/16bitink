@@ -210,9 +210,13 @@ export function stopOnRoad(c: City, e: Standing | null, pose: { readonly x: numb
   // No room for the S before the junction's corner ahead: it stands where it stopped (the S would end on the junction).
   const room2 = side > 0 ? at <= len - ROAD_END : at >= ROAD_END;
   const latNow = room2 ? lat : here;
-  e.s = clearOfStanding(e, offJunction(c, road, room2 ? at : clearOfMouthBehind(sAlong(road, pose), side, len, clear), side, latNow, e.kind), side, latNow, room);
+  const s = clearOfStanding(e, offJunction(c, road, room2 ? at : clearOfMouthBehind(sAlong(road, pose), side, len, clear), side, latNow, e.kind), side, latNow, room);
+  // Pushed on past the cars standing there into the junction's mouth ahead (round 11: a row of taxis ended in the box):
+  // it comes to rest where it stopped instead, in its own place in the queue.
+  const ok = stopClear(c, road, s, side, latNow, e.kind, clear);
+  e.s = ok ? s : sAlong(road, pose);
   e.side = side;
-  e.lat = latNow;
+  e.lat = ok ? latNow : here;
   e.shoulder = shoulder;
   e.spot.ver += 1;
 }
@@ -238,6 +242,22 @@ function offJunction(c: City, road: Road, at: number, side: number, lat: number,
     if (!c.traffic.onTurnPath?.(bodyAt(kind, x, y, p.heading + (side < 0 ? Math.PI : 0)))) return s;
   }
   return at;
+}
+
+/** A real junction (three arms or more, or a ring) at the end of `road` a car going `side` drives towards. */
+function junctionAhead(c: City, road: Road, side: number): boolean {
+  const end = c.net.junctions.find((j) => j.id === (side > 0 ? road.b : road.a));
+  return !!end && (end.arms.length >= 3 || end.control === 'roundabout');
+}
+
+/** A stop at s is out of the junction's mouth ahead and off every junction track (a dead end's room is the street's own). */
+function stopClear(c: City, road: Road, s: number, side: number, lat: number, kind: Standing['kind'], clear: number): boolean {
+  const len = polyLength(road.line);
+  if (!junctionAhead(c, road, side)) return true;
+  if (side > 0 ? s > len - clear : s < clear) return false;
+  const p = pointAt(road.line, s);
+  const x = p.x - Math.sin(p.heading) * lat, y = p.y + Math.cos(p.heading) * lat;
+  return !c.traffic.onTurnPath?.(bodyAt(kind, x, y, p.heading + (side < 0 ? Math.PI : 0)));
 }
 
 /** Passes at most over the cars standing on a line (each pass moves past one). */

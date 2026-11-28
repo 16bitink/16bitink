@@ -47,7 +47,8 @@ function lookJunctions(w: Watch, city: CityView, c: CarStore, limit: number): vo
   for (let i = 0; i < c.count; i++) {
     const t = c.track[i];
     if (!c.alive[i] || !t) continue;
-    if (t.kind !== LANE_T && t.node >= 0 && c.v[i]! > STILL_V) w.through.set(t.node, now);
+    // A car playing a turn round on the junction's track stands in the sim (its drawn car turns): it is going through.
+    if (t.kind !== LANE_T && t.node >= 0 && (c.v[i]! > STILL_V || c.play[i])) w.through.set(t.node, now);
     const n = waitsAt(c, i);
     if (n >= 0) { waiting.set(n, [...(waiting.get(n) ?? []), i]); w.waiting.set(n, t); }
   }
