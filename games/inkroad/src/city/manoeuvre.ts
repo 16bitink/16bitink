@@ -20,7 +20,7 @@ import { halfWidth, laneOffset, lanesPerLink } from '../sim/roadGeom';
 import { GAME_PACE, GAP_S, R_MIN } from '../sim/kinematics';
 import { polyLength } from './geometry';
 import { joinPlayed, lastPose, withPrefix, firstPose, playedAt, type Played } from '../sim/vehicle/played';
-import { sizeOf } from '../sim/vehicleSize';
+import { bodyAt, sizeOf } from '../sim/vehicleSize';
 import { paramsOf } from '../sim/vehicle/params';
 import { LANE } from '../sim/constants';
 import { delayed } from '../sim/sweeps';
@@ -225,6 +225,7 @@ export function arrivalSlot(c: City, leg: Leg, spot: Spot, lane: LanePose | null
 
 function tell(c: City, dir: 'in' | 'out', e: Standing, lane: LanePose, seconds: number, move: number, play: MovePlay, wait = 0): void {
   emit(c, { t: 'park', dir, car: e.uid, key: e.spot.key, slot: e.slot, lane, seconds, move, ...(wait > 0 ? { wait } : {}), tint: e.tint, kind: viewKind(e.kind), play });
+  if (dir === 'in') movingIn.set(e, { day: c.day, until: c.clock + move });
   c.day.parkingNow = true;
 }
 
@@ -386,6 +387,8 @@ export const pullingOut = (leg: Leg): Standing | null => {
  */
 export function readyAtEdge(c: City, e: Standing, req: SpawnRequest, tryMerge: TryMerge): boolean {
   if (e.edge) return c.clock >= e.edge.goAt - STEP / 2 + 1e-9;
+  // Still on its way into the space: it pulls out only once that move has ended.
+  if (stillMovingIn(c, e)) return false;
   if (e.readyAt !== undefined && c.clock < e.readyAt - STEP / 2) return false;
   // A neighbour turning in or driving off: wait for it, never sweep over it.
   if (!clearToLeave(c, e)) return false;
@@ -435,7 +438,9 @@ export function readyAtEdge(c: City, e: Standing, req: SpawnRequest, tryMerge: T
   const back = Math.max(0, (end.x - start.x) * Math.cos(end.th) + (end.y - start.y) * Math.sin(end.th)) + OWN_BACK;
   // Its edge already in its lane (a space by the lane, a corner): it never waits there in the traffic's way, it goes
   // only with the lane clear now, in one piece, the lane held from the start.
-  const deep = inLane(endOf(plan.plan.toEdge), lane, e.kind);
+  const edgeAt = endOf(plan.plan.toEdge);
+  // Or its edge on a junction's way (a driveway by a ring's exit): it never waits there in the junction's way either.
+  const deep = inLane(edgeAt, lane, e.kind) || onJunctionWay(c, edgeAt, e.kind);
   const seconds = Math.max(STEP, plan.plan.lane + (deep ? plan.plan.toEdge.seconds : 0));
   const move = plan.plan.toEdge.seconds + Math.max(STEP, plan.plan.lane);
   e.edge = { goAt: c.clock + (deep ? 0 : plan.plan.toEdge.seconds), lane, hold: seconds, from: plan.from, back, at: endOf(plan.plan.toEdge), approach: plan.plan.toEdge, join: deep ? joinPlayed(plan.plan.toEdge, plan.plan.join) : plan.plan.join, ...(plan.plan.cross ? { cross: plan.plan.cross } : {}), ...(both ? { both } : {}) };
@@ -447,6 +452,24 @@ export function readyAtEdge(c: City, e: Standing, req: SpawnRequest, tryMerge: T
   c.day.parkingDirty = true;
   tell(c, 'out', e, lane, seconds, move, { a: plan.plan.toEdge, b: plan.plan.join });
   return plan.plan.toEdge.seconds <= STEP / 2;
+}
+
+/** When each car's played move into its space ends, and on which day's clock (`readyAt` is also its retries' clock). */
+const movingIn = new WeakMap<Standing, { readonly day: object; readonly until: number }>();
+
+/** Is the car still playing its move into the space (round 10: a car pulled out before its move in had ended)? */
+function stillMovingIn(c: City, e: Standing): boolean {
+  const m = movingIn.get(e);
+  return !!m && m.day === c.day && c.clock < m.until - STEP / 2;
+}
+
+/** Px of room a car waiting by a junction keeps round its body from the junction's ways (the drivers there keep their clearance too). */
+const JUNCTION_ROOM = 2;
+
+/** Would a body standing here be in the way of a junction's turns, ring, entries or exits? */
+function onJunctionWay(c: City, p: { readonly x: number; readonly y: number; readonly a: number }, kind: Standing['kind']): boolean {
+  const b = bodyAt(kind, p.x, p.y, p.a);
+  return !!c.traffic.onTurnPath?.({ ...b, len: b.len + 2 * JUNCTION_ROOM, wid: b.wid + 2 * JUNCTION_ROOM });
 }
 
 /** Seconds a car standing in its lane waits for a gap both ways to turn round before it drives on instead. */

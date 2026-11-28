@@ -39,7 +39,7 @@ function createSim(net: Network, seed: number, preserveCars: boolean): Sim {
   const box: { sim?: Sim } = {};
   const get = (): Sim => box.sim!;
   const sim: Sim = {
-    world: buildWorld(net), cars: new CarStore(), rng: createRng(seed), time: 0, tick: 0, tollNow: 0, speed: 1, trucksAllowed: true, courtesy: COURTESY_DEFAULT, seed, firmness: new Map(), waiters: new Map(), preserveCars,
+    world: buildWorld(net), cars: new CarStore(), rng: createRng(seed), time: 0, tick: 0, tollNow: 0, speed: 1, trucksAllowed: true, courtesy: COURTESY_DEFAULT, seed, firmness: new Map(), waiters: new Map(), claims: new WeakMap(), letWait: new Map(), lifted: new Map(), preserveCars,
     arrivals: [], gaveUp: [], honks: [], routes: new Routes(get), measure: new Measure(get), services: new Services(get), sweeps: new Sweeps(),
   };
   box.sim = sim;
@@ -216,26 +216,22 @@ function redirect(sim: Sim, uid: number, want: Access): boolean {
   return false;
 }
 
-/** Stand-ins lifted off their lanes: where each stood, so it can go back exactly there. */
-interface Lifted { readonly t: Track; readonly s: number; readonly link: number; readonly kind: number; readonly state: number; readonly until: number; readonly tint: number }
-const lifted = new WeakMap<Sim, Map<number, Lifted>>();
 
 function lift(sim: Sim, uid: number): boolean {
   const c = sim.cars;
   const i = c.slotOf.get(uid);
   const t = i === undefined ? null : c.track[i];
   if (i === undefined || !t) return false;
-  const m = lifted.get(sim) ?? new Map<number, Lifted>();
-  lifted.set(sim, m);
-  m.set(uid, { t, s: c.s[i]!, link: c.link[i]!, kind: c.kind[i]!, state: c.state[i]!, until: c.until[i]!, tint: c.tint[i]! });
+  // Remembered where it stood, so it can go back exactly there (sim.lifted).
+  sim.lifted.set(uid, { t, s: c.s[i]!, link: c.link[i]!, kind: c.kind[i]!, state: c.state[i]!, until: c.until[i]!, tint: c.tint[i]! });
   c.drop(i);
   return true;
 }
 
 /** Back on its lane just where it stood (the body is still there, and a put-back elsewhere may find no room): its new uid, or -1. */
 function settle(sim: Sim, uid: number, back: boolean): number {
-  const at = lifted.get(sim)?.get(uid);
-  lifted.get(sim)?.delete(uid);
+  const at = sim.lifted.get(uid);
+  sim.lifted.delete(uid);
   if (!back || !at) return -1;
   const c = sim.cars;
   const i = c.take(at.kind);
@@ -346,7 +342,8 @@ export function createTraffic(net: Network, seed: number, preserveCars = false, 
     holdAcross: (at, heading, seconds) => holdAcross(sim, at, heading, seconds),
     laneClear: (at, heading, back, ahead, seconds, waiter, waited) => laneClear(sim, at, heading, back, ahead, seconds, waiter, waited),
     setParked: (f) => { sim.parked = f; },
-    onTurnPath: (b) => onTurnPaths(sim.world.nodes.flatMap((n) => n.turns), b),
+    // Every junction track: turns, and a roundabout's ring, entries and exits (nobody stands on them).
+    onTurnPath: (b) => onTurnPaths(sim.world.nodes.flatMap((n) => (n.ring ? [...n.turns, ...n.ring.tracks] : n.turns)), b),
     addService: (r) => sim.services.add(r),
     removeService: (id) => sim.services.remove(id),
     serviceLap: (id) => sim.services.lap(id),

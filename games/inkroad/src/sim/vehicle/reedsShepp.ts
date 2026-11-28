@@ -183,7 +183,8 @@ const flipSteer = (c: Steer): Steer => (c === 'L' ? 'R' : c === 'R' ? 'L' : 'S')
 /** Adds a candidate unless the same word of about the same length is in, or it is too short (the reference's set_path). */
 function add(out: RsPath[], lengths: number[], ctypes: Steer[], step: number): void {
   const total = lengths.reduce((s, l) => s + Math.abs(l), 0);
-  if (total <= step) return;
+  // A word whose formula broke down (NaN from a rounding at its edge) is no path (round 10: it crashed a season).
+  if (!Number.isFinite(total) || total <= step) return;
   if (out.some((p) => p.ctypes.join('') === ctypes.join('') && p.total - total <= step)) return;
   out.push({ lengths, ctypes, total });
 }

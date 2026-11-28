@@ -3,12 +3,12 @@ import { ENTRY_T, LANE_T, poseAt, type Track } from './track';
 import { IDM, PATIENCE, RING, SIGNAL, YIELD } from './tune';
 import { ringExit, ringConflictEnd, ringJoinPace, ringWay } from './ringBuild';
 import type { NodeRt, OutOpt } from './world';
-import type { Sim } from './sim';
+import type { Claim, Sim } from './sim';
 import { MOTION_SWITCHES } from './switches';
 import { GAME_PACE, GAP_S } from './kinematics';
 import { POSE } from './store';
-import { WIDE_KIND } from './turnSweeps';
-import { REACT_FIRM, brakeAsked, impatience, letsOut, stopping } from './courtesy';
+import { WIDE_KIND, touchStart } from './turnSweeps';
+import { COMFY_BRAKE, REACT_EASY, REACT_FIRM, brakeAsked, impatience, letsOut, stopping } from './courtesy';
 import type { Conflict } from './track';
 
 /** Distance from the front bumper to the stop line. */
@@ -18,12 +18,13 @@ export const toLine = (sim: Sim, i: number): number => sim.cars.track[i]!.len - 
 export const askAt = (v: number): number => (v * v) / (2 * IDM.brake * 0.8) + v * 0.25 + 6;
 
 /** Is there room behind the last car of a lane, after everyone already promised some? */
-export function hasRoom(sim: Sim, i: number, lane: Track): boolean {
+export function hasRoom(sim: Sim, i: number, lane: Track, promised = true): boolean {
   const c = sim.cars;
-  if (lane.tail < 0 && lane.incoming <= 0) return true;
+  const incoming = promised ? lane.incoming : 0;
+  if (lane.tail < 0 && incoming <= 0) return true;
   const q = lane.tail;
   const free = q < 0 ? lane.len : c.s[q]! - c.half[q]! + c.v[q]! * 0.5;
-  return free >= lane.incoming + c.need(i);
+  return free >= incoming + c.need(i);
 }
 
 const exitOf = (sim: Sim, conn: Track, o: OutOpt): { lane: Track; exit: Track | null } => {
@@ -62,7 +63,11 @@ export function askWay(sim: Sim, i: number): boolean {
   if (d > askWhen(sim, i, conn)) return false;
   if (c.ticket[i] === 0) c.ticket[i] = sim.time;
   const { lane, exit } = exitOf(sim, conn, o);
-  if (!hasRoom(sim, i, lane)) return false;
+  if (!hasRoom(sim, i, lane)) {
+    // Room promised to cars it is letting by (not taken by bodies): its nose keeps the lanes it holds meanwhile.
+    if (conn.kind !== ENTRY_T && hasRoom(sim, i, lane, false)) keepClaims(sim, i, conn);
+    return false;
+  }
   // A turn-round folds back on itself: one car in it at a time.
   if (conn.turnRound && conn.occ.length > 0) return false;
   const n = sim.world.nodes[conn.node]!;
@@ -107,19 +112,138 @@ function turnClear(sim: Sim, i: number, conn: Track, n: NodeRt, d: number): bool
   // A forgotten driver (or one waiting to turn left across a steady stream) starts asking to be let out: each driver
   // coming decides once, with the city's share (letThrough).
   if (n.kind === 'yield' && (conn.giveWay || conn.left) && d < YIELD.stop && sim.time - c.ticket[i]! > YIELD.courtesy) c.courtesy[i] = 1;
+  if (n.kind === 'signal' && conn.left && d < YIELD.stop && Math.min(n.lightFor, sim.time - c.ticket[i]!) > (n.j.control === 'smart' ? SIGNAL.smartCourtesy : SIGNAL.courtesy)) c.courtesy[i] = 1;
+  if (claimedAgainst(sim, i, conn)) return false;
+  if (d < YIELD.stop) noseInto(sim, i, conn, n.kind === 'signal' ? SIGNAL_PATIENCE : 0);
+  if (!boxClear(sim, i, conn, d)) return false;
+  const gap = n.kind === 'signal' ? SIGNAL.leftGap : gapNow(sim.time - c.ticket[i]!, YIELD.gap);
+  for (const x of conn.conflicts) if (yieldsTo(sim, i, conn, x, n, d, gap)) return false;
+  if (conn.left && MOTION_SWITCHES.GAP_ACCEPT && !oncomingGap(sim, i, conn, n, d)) return false;
+  return true;
+}
+
+// ---------------------------------------------------------------- nosing in (round 10)
+
+/** Seconds more a left turner at a signal waits before it noses in front of the green (a green or two is the usual wait there). */
+const SIGNAL_PATIENCE = 12;
+
+/** Seconds a waiting driver's claim on a lane lasts unless it asks again (it asks every step while it waits). */
+const CLAIM_KEEP = 0.5;
+
+/** The claim on lane `from` while it runs (its claimer still waiting there), else null. */
+function liveClaim(sim: Sim, from: Track): Claim | null {
+  const k = sim.claims.get(from);
+  return k && k.until >= sim.time && sim.cars.alive[k.i] && sim.cars.uid[k.i] === k.uid ? k : null;
+}
+
+/** Does a lane's claim stop car i (it is not one let through first, and its turn crosses the claimer's)? */
+function claimedAgainst(sim: Sim, i: number, conn: Track): boolean {
+  const k = liveClaim(sim, conn.from!);
+  if (!k || k.i === i || k.exempt.includes(sim.cars.uid[i]!)) return false;
+  return conn.conflicts.some((x) => x.other === k.conn);
+}
+
+/** Is car q on lane `from` held for i's nose (i's claim, and q not one of those it lets by first)? */
+function heldFor(sim: Sim, from: Track, i: number, q: number): boolean {
+  const k = liveClaim(sim, from);
+  return !!k && k.i === i && !k.exempt.includes(sim.cars.uid[q]!);
+}
+
+/** Does i give way to the movement `other` (it has the right of way, or comes straight on at a left turner)? */
+const givesWayTo = (conn: Track, other: Track): boolean =>
+  other.prio > conn.prio || (conn.left && !other.left && other.prio === conn.prio && oncoming(conn, other));
+
+/**
+ * Nosing in (the owner, courtesy by city; round 10: a street giving way to a busy avenue let nobody out in 110 s). A
+ * driver at its line takes the lanes it must cross one by one: on each it lets by the cars too close to stop and holds
+ * the rest from the first that lets it out (and can stop at ease) or, once it has waited, can still brake firmly for its
+ * line. Held cars lose their right of way and stop at their line; it goes once the cars it let by are past (real drivers
+ * inch out lane by lane, waving the next car to a stop).
+ */
+function noseInto(sim: Sim, i: number, conn: Track, patience: number): void {
+  const c = sim.cars;
+  if (impatience(sim.time - c.ticket[i]! - patience) <= 0 && c.courtesy[i] !== 1) return;
+  for (const x of conn.conflicts) {
+    const from = x.other.from;
+    if (!from || from.kind !== LANE_T || !givesWayTo(conn, x.other)) continue;
+    const held = liveClaim(sim, from);
+    if (held && held.i !== i) continue;
+    const exempt = held ? held.exempt : letBy(sim, i, from, patience);
+    if (!exempt) continue;
+    sim.claims.set(from, { i, uid: c.uid[i]!, conn, until: sim.time + CLAIM_KEEP, exempt });
+    for (let q = from.head; q >= 0; q = c.behind[q]!) {
+      if (c.granted[q] && !exempt.includes(c.uid[q]!) && conflictsWith(c.opt[q]?.conn[from.lane], conn)) c.revoke(q);
+    }
+  }
+}
+
+/** Its claims run on while it waits for room promised to the cars it lets by. */
+function keepClaims(sim: Sim, i: number, conn: Track): void {
+  for (const x of conn.conflicts) {
+    const k = x.other.from ? liveClaim(sim, x.other.from) : null;
+    if (k && k.i === i) sim.claims.set(x.other.from!, { ...k, until: sim.time + CLAIM_KEEP });
+  }
+}
+
+const conflictsWith = (t: Track | null | undefined, conn: Track): boolean => !!t && t.conflicts.some((x) => x.other === conn);
+
+/** Px up a lane a nosing driver looks for the car it can hold. Further off, any car can stop. */
+const HOLD_LOOK = 320;
+
+/**
+ * The cars of lane `from` that i lets by before its nose holds the lane: those in front of the first car that lets it out
+ * or can brake for it (their uids). Null: none of them can be held yet.
+ */
+function letBy(sim: Sim, i: number, from: Track, patience: number): number[] | null {
+  const c = sim.cars;
+  const by: number[] = [];
+  for (let q = from.head; q >= 0; q = c.behind[q]!) {
+    const dq = toLine(sim, q);
+    if (dq > HOLD_LOOK || mayHold(sim, i, q, dq, patience)) return by;
+    by.push(c.uid[q]!);
+  }
+  return by;
+}
+
+/** May i's nose stop q, `dq` px short of its line: q lets it out (and can stop at ease), or can still brake firmly for it. */
+function mayHold(sim: Sim, i: number, q: number, dq: number, patience: number): boolean {
+  if (letThrough(sim, q, i) && dq >= stopping(sim.cars.v[q]!, COMFY_BRAKE, REACT_EASY)) return true;
+  return noseIn(sim, i, q, dq, patience);
+}
+
+/** Is the box clear for i? A car in it, or granted on its lane, blocks until it is past, unless it will be past before i gets there. */
+function boxClear(sim: Sim, i: number, conn: Track, d: number): boolean {
+  const c = sim.cars;
   for (const x of conn.conflicts) {
     const occ = x.other.occ;
     for (let k = 0; k < occ.length; k++) {
       const q = occ[k]!;
       if (!touches(sim, x, i, q)) continue;
-      if (c.track[q]!.kind === LANE_T || c.s[q]! - c.half[q]! < x.end) return false;
+      const onLane = c.track[q]!.kind === LANE_T;
+      if (!onLane && c.s[q]! - c.half[q]! >= x.end) continue;
+      if (!pastBefore(sim, i, conn, d, x, q, onLane)) return false;
     }
   }
-  if (n.kind === 'signal' && conn.left && d < YIELD.stop && Math.min(n.lightFor, sim.time - c.ticket[i]!) > (n.j.control === 'smart' ? SIGNAL.smartCourtesy : SIGNAL.courtesy)) c.courtesy[i] = 1;
-  const gap = n.kind === 'signal' ? SIGNAL.leftGap : gapNow(sim.time - c.ticket[i]!, YIELD.gap);
-  for (const x of conn.conflicts) if (yieldsTo(sim, i, conn, x, n, d, gap)) return false;
-  if (conn.left && MOTION_SWITCHES.GAP_ACCEPT && !oncomingGap(sim, i, conn, n, d)) return false;
   return true;
+}
+
+/** Seconds a granted car must be out of the way before the waiting car's body gets there. */
+const PAST_MARGIN = 0.8;
+/** Below this share of its turn's speed a granted car is not counted on to be through in time. */
+const FLOWING = 0.6;
+
+/**
+ * Will q, granted and driving on at its speed, be out of the way of i's turn before i (pulling away at its best) gets
+ * there? Then i may go now: a far lane's car is judged when i will reach that lane, not now (gap acceptance per lane).
+ */
+function pastBefore(sim: Sim, i: number, conn: Track, d: number, x: Conflict, q: number, onLane: boolean): boolean {
+  const c = sim.cars;
+  const other = x.other;
+  const vq = c.v[q]!;
+  if (vq < FLOWING * Math.min(other.vmax, c.vf[q]! * other.from!.vmax)) return false;
+  const left = onLane ? toLine(sim, q) + 2 * c.half[q]! + x.end : x.end - c.s[q]! + c.half[q]!;
+  const there = timeTo(Math.max(0, d) + touchStart(conn, other), c.v[i]!, conn.vmax);
+  return left / Math.min(vq, other.vmax) + PAST_MARGIN <= there;
 }
 
 /**
@@ -133,8 +257,8 @@ const letThrough = (sim: Sim, driver: number, waiter: number): boolean =>
  * Impatience (the owner, courtesy by city): a driver kept waiting goes in front of a car still far enough off to brake
  * for it, at a braking that grows firmer with the wait (never an emergency stop); that car then stops at its line.
  */
-function noseIn(sim: Sim, i: number, q: number, dq: number): boolean {
-  const waited = sim.time - sim.cars.ticket[i]!;
+function noseIn(sim: Sim, i: number, q: number, dq: number, patience = 0): boolean {
+  const waited = sim.time - sim.cars.ticket[i]! - patience;
   return impatience(waited) > 0 && dq >= stopping(sim.cars.v[q]!, brakeAsked(waited), REACT_FIRM);
 }
 
@@ -167,6 +291,8 @@ function oncomingGap(sim: Sim, i: number, conn: Track, n: NodeRt, d: number): bo
     if (n.kind === 'signal' && !greenFor(n, from, sim)) continue;
     for (let q = from.head; q >= 0; q = c.behind[q]!) {
       if (c.granted[q] || !touches(sim, x, i, q)) continue;
+      // Held at its line for i's nose: it waits for i, not i for it.
+      if (heldFor(sim, from, i, q)) continue;
       const o = c.opt[q];
       if (o && o.conn[from.lane] !== other) continue;
       const theirs = Math.max(0, toLine(sim, q)) / Math.max(14, c.v[q]!);
@@ -185,6 +311,8 @@ function yieldsTo(sim: Sim, i: number, conn: Track, x: Conflict, n: NodeRt, d: n
   const from = other.from!;
   const q = from.head;
   if (q >= 0 && !touches(sim, x, i, q)) return false;
+  // Its nose holds that lane: its cars stop at their line for it.
+  if (q >= 0 && heldFor(sim, from, i, q)) return false;
   if (q < 0 || (other.prio < conn.prio && !letThrough(sim, i, q)) || c.granted[q] || c.opt[q]?.conn[from.lane] !== other) return false;
   if (n.kind === 'signal' && !greenFor(n, from, sim)) return false;
   const dq = toLine(sim, q);

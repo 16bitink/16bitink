@@ -18,7 +18,7 @@ import { DRIVEWAY } from '../sim/tune';
 import { KERB_OUT } from './movePlan';
 import type { Road } from '../sim/types';
 import { polyLength } from './geometry';
-import { sizeOf } from '../sim/vehicleSize';
+import { bodyAt, sizeOf } from '../sim/vehicleSize';
 import { MOTION_SWITCHES } from '../sim/switches';
 import { legKind } from './vehicleKinds';
 import type { City } from './state';
@@ -200,23 +200,57 @@ export function stopOnRoad(c: City, e: Standing | null, pose: { readonly x: numb
   const d = Math.abs(lat - here);
   const run = d < SAME_LINE ? 0 : 2 * R_MIN * Math.sin(d >= 2 * R_MIN ? Math.PI / 2 : Math.acos(1 - d / (2 * R_MIN))) + S_ROOM;
   // From where it really is (not the stand-in's spacing), and never onto a car already standing on that line ahead.
-  let at = sAlong(road, pose) + side * run;
   const room = sizeOf(e.kind).len + S_ROOM;
-  for (const o of e.spot.cars) {
-    if (o === e || o.s === undefined || o.lat === undefined || o.side !== side || Math.abs(o.lat - lat) > SAME_LANE) continue;
-    if (Math.abs(o.s - at) < (room + sizeOf(o.kind).len) / 2) at = o.s - side * (room + sizeOf(o.kind).len) / 2;
-  }
   // Never in a junction's mouth: a car that stopped just past one (a gate's spawn lane, a corner) rolls on clear of it.
   const len = polyLength(road.line);
   const clear = ROAD_END + sizeOf(e.kind).len / 2;
-  at = clearOfMouthBehind(at, side, len, clear);
+  // Clear of the mouth first, then of the cars standing on that line (round 10: two double-parked cars set down on
+  // top of each other at a mouth could never drive off).
+  const at = clearOfStanding(e, clearOfMouthBehind(sAlong(road, pose) + side * run, side, len, clear), side, lat, room);
   // No room for the S before the junction's corner ahead: it stands where it stopped (the S would end on the junction).
   const room2 = side > 0 ? at <= len - ROAD_END : at >= ROAD_END;
-  e.s = room2 ? at : clearOfMouthBehind(sAlong(road, pose), side, len, clear);
+  const latNow = room2 ? lat : here;
+  e.s = clearOfStanding(e, offJunction(c, road, room2 ? at : clearOfMouthBehind(sAlong(road, pose), side, len, clear), side, latNow, e.kind), side, latNow, room);
   e.side = side;
-  e.lat = room2 ? lat : here;
+  e.lat = latNow;
   e.shoulder = shoulder;
   e.spot.ver += 1;
+}
+
+/** Px a stop is moved at a time, and most moves, to get it off a junction's way. */
+const OFF_STEP = 4, OFF_STEPS = 16;
+
+/**
+ * Nobody stands on a junction, a ring or an exit (round 10: a car double-parked on a roundabout's exit locked the
+ * ring): a stop whose body would be on any junction track's way moves along its road, towards the middle, until clear.
+ */
+function offJunction(c: City, road: Road, at: number, side: number, lat: number, kind: Standing['kind']): number {
+  const len = polyLength(road.line);
+  const toward = at < len / 2 ? 1 : -1;
+  // Only a real junction at that end (three arms or more, or a ring): a dead end's turning room is the street's own.
+  const end = c.net.junctions.find((j) => j.id === (toward > 0 ? road.a : road.b));
+  if (!end || (end.arms.length < 3 && end.control !== 'roundabout')) return at;
+  for (let k = 0; k <= OFF_STEPS; k++) {
+    const s = at + toward * k * OFF_STEP;
+    if (toward > 0 ? s > len / 2 : s < len / 2) break;
+    const p = pointAt(road.line, s);
+    const x = p.x - Math.sin(p.heading) * lat, y = p.y + Math.cos(p.heading) * lat;
+    if (!c.traffic.onTurnPath?.(bodyAt(kind, x, y, p.heading + (side < 0 ? Math.PI : 0)))) return s;
+  }
+  return at;
+}
+
+/** Passes at most over the cars standing on a line (each pass moves past one). */
+const CLEAR_PASSES = 8;
+
+/** Px along the road where car e stands clear of every car already stopped on its line: moved on ahead past each it would touch. */
+function clearOfStanding(e: Standing, at: number, side: number, lat: number, room: number): number {
+  for (let pass = 0; pass < CLEAR_PASSES; pass++) {
+    const o = e.spot.cars.find((x) => x !== e && x.s !== undefined && x.lat !== undefined && x.side === side && Math.abs(x.lat - lat) <= SAME_LANE && Math.abs(x.s - at) < (room + sizeOf(x.kind).len) / 2);
+    if (!o) return at;
+    at = o.s! + side * (room + sizeOf(o.kind).len) / 2;
+  }
+  return at;
 }
 
 /** Px along the road clear of the junction mouth behind a car going `side` (the mouth ahead is left to the caller). */

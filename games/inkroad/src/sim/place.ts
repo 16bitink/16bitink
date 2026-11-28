@@ -25,15 +25,32 @@ const DRIVER_GAP = 0.18;
 const MERGE_TIME = 0.75;
 
 /** Is there space at s for a car of half-length h moving at v? */
-export function spaceAt(sim: Sim, t: Track, s: number, h: number, v: number, mergeSpeed = 0): boolean {
+export function spaceAt(sim: Sim, t: Track, s: number, h: number, v: number, mergeSpeed = 0, own = false): boolean {
   const c = sim.cars;
   for (let q = t.head; q >= 0; q = c.behind[q]!) {
     const d = c.s[q]! - s;
     // A car ahead turning round sweeps behind its point (its lag): the gap is to the sweep.
     const gap = Math.abs(d) - c.half[q]! - h - (d >= 0 ? Math.max(0, c.lag[q]!) : 0);
+    // A car set down standing beside a car that stands for good (a row of double-parked cars), or where its own
+    // stand-in stood (the queue behind it stopped for that body), needs only not to touch it (round 10: rows that never got out).
+    if (v <= 0 && (own || c.state[q]! >= 2) && gap >= -0.5) continue;
     if (d >= 0 ? gap < IDM.standGap + mergeSpeed * mergeSpeed / (2 * IDM.brake) : gap < IDM.standGap + Math.max(0, c.v[q]! - v) * MERGE_TIME) return false;
   }
   return t.kind !== LANE_T || clearPastEnd(sim, t, s, h);
+}
+
+/** A car setting off where its lifted stand-in stood (any lane of the link: a double-parked car in an inner lane) starts in that lane. */
+function ownLaneFirst(sim: Sim, l: LinkRt, from: Access, h: number, lanes: Track[]): Track[] {
+  if ('gate' in from) return lanes;
+  const s = laneS(l, from.s);
+  const own = l.lanes.find((t) => inLiftedPlace(sim, t, s, h));
+  return own ? [own, ...lanes.filter((t) => t !== own)] : lanes;
+}
+
+/** Is (t, s) where a stand-in lifted this step stood (its car sets off from there)? */
+function inLiftedPlace(sim: Sim, t: Track, s: number, h: number): boolean {
+  for (const l of sim.lifted.values()) if (l.t === t && Math.abs(l.s - s) < h) return true;
+  return false;
 }
 
 /** No car just past the lane's end (on a turn out of it) has its back within reach of a car standing at s. */
@@ -115,7 +132,7 @@ const laneDistance = (track: Track, lo: number, hi: number): number => Math.max(
 export function place(sim: Sim, i: number, l: LinkRt, from: Access, still = false, driver = sim.cars.uid[i]!, mergeSpeed = 0): boolean {
   const c = sim.cars;
   const gate = 'gate' in from;
-  const lanes = entryLanes(sim, l, gate, c.bus[i] === 1);
+  const lanes = ownLaneFirst(sim, l, from, c.half[i]!, entryLanes(sim, l, gate, c.bus[i] === 1));
   // A driver arriving from outside town already knows which way they need at the first junction (a gate's lane is
   // too short to change lanes on: in the wrong lane it would stand at the line for ever).
   if (gate && lanes.length > 1) {
@@ -129,9 +146,11 @@ export function place(sim: Sim, i: number, l: LinkRt, from: Access, still = fals
     const q = t.tail;
     // A car entering at a gate behind a queue could have stopped for it: no faster than it can brake to its tail.
     const startV = gate && q >= 0 ? Math.min(v, Math.sqrt(c.v[q]! ** 2 + 2 * IDM.brake * 0.6 * Math.max(0, c.s[q]! - c.body[q]! - s - c.half[i]! - IDM.standGap))) : v;
-    if (!gate && t.incoming > 0 && s - c.half[i]! < t.incoming && (q < 0 || c.s[q]! > s)) continue;
+    // A car setting off from where its own stand-in stood takes that place as it is: the cars coming were held behind it.
+    const own = !gate && inLiftedPlace(sim, t, s, c.half[i]!);
+    if (!gate && !own && t.incoming > 0 && s - c.half[i]! < t.incoming && (q < 0 || c.s[q]! > s)) continue;
     // At a gate: room between the drawn bodies (longer than the sim's lengths).
-    if (gate ? q >= 0 && c.s[q]! - c.body[q]! - s - c.body[i]! < IDM.standGap + startV * 0.25 : !spaceAt(sim, t, s, c.half[i]!, v, mergeSpeed)) continue;
+    if (gate ? q >= 0 && c.s[q]! - c.body[q]! - s - c.body[i]! < IDM.standGap + startV * 0.25 : !spaceAt(sim, t, s, c.half[i]!, own ? 0 : v, mergeSpeed, own)) continue;
     // A short gate lane: the drawn body of whoever just turned out of it may still reach back over its end.
     if (!clearPastEnd(sim, t, s, c.body[i]!)) continue;
     c.insert(i, t, s);

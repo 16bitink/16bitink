@@ -59,6 +59,23 @@ function touch(p: Swept, q: Swept): readonly [number, number] | null {
   return endP < 0 ? null : [endP, endQ];
 }
 
+const STARTS = new WeakMap<Track, Map<Track, number>>();
+/**
+ * First s on turn p (its middle) at which the widest body driven along it touches the widest body along q (cached):
+ * where a car turning on p first gets in q's way (round 10: a waiting driver goes when the car on q is past by then).
+ */
+export function touchStart(p: Track, q: Track): number {
+  const byQ = STARTS.get(p) ?? STARTS.set(p, new Map()).get(p)!;
+  let s = byQ.get(q);
+  if (s === undefined) {
+    const a = sweep(p, WIDE), b = sweep(q, WIDE);
+    const k = a.bodies.findIndex((x) => b.bodies.some((y) => bodiesOverlap(x, y, -CLEAR)));
+    s = k < 0 ? Infinity : a.s[k]!;
+    byQ.set(q, s);
+  }
+  return s;
+}
+
 const WIDE_SWEEPS = new WeakMap<Track, readonly Body[]>();
 /** The widest body driven along a turn (cached per track). */
 export function wideSweep(t: Track): readonly Body[] {
