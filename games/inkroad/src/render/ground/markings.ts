@@ -6,7 +6,8 @@ import { dist, lineLength, offsetLine, pointAt, subLine } from '../geom';
 import { linePath } from '../pen';
 import { PAINT } from '../style';
 import type { Brush } from './roadPaint';
-import { laneMarks, setback, type Arm, type JunctionShape, type RoadShape } from './roadShape';
+import { laneMarks, narrows, setback, type Arm, type JunctionShape, type RoadShape } from './roadShape';
+import { MEDIAN } from '../../sim/roadGeom';
 
 /** White paint on the asphalt, a little worn: lane dashes, stop lines, crossings, arrows, medians. */
 const DASH = [9, 9];
@@ -113,7 +114,7 @@ const comesIn = (arm: Arm, node: number): boolean => !arm.road.oneWay || (arm.ro
 
 export function markJoin(b: Brush, j: JunctionShape): void {
   const { g } = b;
-  if (j.kind === 'bend') { bendLine(b, j); return; }
+  if (j.kind === 'bend') { if (narrows(j.arms)) laneDrop(b, j); else bendLine(b, j); return; }
   if (j.kind === 'plain') for (const arm of j.arms) markArm(g, j, arm);
   if (j.kind === 'ring') for (const arm of j.arms) markRingArm(g, j, arm);
   done(g);
@@ -253,4 +254,61 @@ function bendLine(b: Brush, j: JunctionShape): void {
   g.quadraticCurveTo(j.j.x, j.j.y, to.x, to.y);
   g.stroke();
   done(g);
+}
+
+/** Px from a width-change join's taper where the lane-ends arrows are painted on the lanes that end. */
+const MERGE_AT = [14, 46] as const;
+
+/**
+ * A width-change join (a road narrowing in line, src/render/ground/roadShape.ts taperPath): the centre line carried
+ * across the taper, and on each lane that ends, arrows bending into the lane that goes on (the sim's lane drop:
+ * drivers move out before the join).
+ */
+function laneDrop(b: Brush, j: JunctionShape): void {
+  const [p, q] = j.arms;
+  if (!p || !q) return;
+  const [wide, slim] = p.half >= q.half ? [p, q] : [q, p];
+  centreAcross(b, j, wide, slim);
+  if (wide.road.oneWay !== slim.road.oneWay || !comesIn(wide, j.j.id)) return;
+  const n = Math.round((wide.half - (wide.road.oneWay ? 0 : MEDIAN[wide.road.type] / 2)) / LANE);
+  const m = Math.round((slim.half - (slim.road.oneWay ? 0 : MEDIAN[slim.road.type] / 2)) / LANE);
+  const s = setback(j, wide.road);
+  for (const d of MERGE_AT) {
+    if (wide.len < s + d + 10) continue;
+    const at = pointAt(wide.out, s + d);
+    for (let i = m; i < n; i++) mergeArrow(b.g, lateral(at, laneSide(wide, i)), at.a + Math.PI, 8);
+  }
+}
+
+/** Lateral offset (seen from the junction looking out) of incoming lane i, 0 next to the centre. */
+const laneSide = (arm: Arm, i: number): number => (arm.road.oneWay ? -(arm.half - (Math.round(arm.half / LANE) - i - 0.5) * LANE) : -(MEDIAN[arm.road.type] / 2 + (i + 0.5) * LANE));
+
+/** The line between the two directions, carried straight across the taper (two-way roads that stay two-way). */
+function centreAcross(b: Brush, j: JunctionShape, wide: Arm, slim: Arm): void {
+  if (wide.road.oneWay || slim.road.oneWay) return;
+  const from = pointAt(wide.out, setback(j, wide.road));
+  const to = pointAt(slim.out, setback(j, slim.road));
+  if (dist(from, to) < 1) return;
+  paint(b.g, 0.9, slim.road.type === 'street' ? DASH : []);
+  b.g.beginPath();
+  b.g.moveTo(from.x, from.y);
+  b.g.lineTo(to.x, to.y);
+  b.g.stroke();
+  done(b.g);
+}
+
+/** A lane-ends arrow: a short stem, then a bend towards the centre line with its head. */
+function mergeArrow(c: G, p: Pt, a: number, size: number): void {
+  c.save();
+  c.translate(p.x, p.y);
+  c.rotate(a);
+  c.fillStyle = PAINT;
+  c.strokeStyle = PAINT;
+  c.globalAlpha = FAINT;
+  c.lineWidth = 1.4;
+  c.lineCap = 'round';
+  stroke(c, -size / 2, 0, 0, 0);
+  stroke(c, 0, 0, size * 0.18, -size * 0.2);
+  head(c, size * 0.18, -size * 0.2, size * 0.48, -size * 0.55);
+  c.restore();
 }

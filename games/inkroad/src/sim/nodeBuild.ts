@@ -1,5 +1,5 @@
 /** Ways through a junction: turns, lane rules, conflict tables, signal phases. */
-import { angleDiff, curve, dist } from './geom';
+import { angleDiff, curve, dist, lineLength } from './geom';
 import { kindOf, laneRange } from './laneUse';
 import { capsOf, lowestCap } from './trackCaps';
 import { blendTurn, cornerTurn, laneShift } from './vehicle/turns';
@@ -39,6 +39,8 @@ function makeOpts(n: NodeRt, l: LinkRt): OutOpt[] {
 /** Which lanes drivers use for each turn (the one rule in laneUse.ts, which the painted lane arrows read too). */
 function laneRules(l: LinkRt, opts: readonly OutOpt[], n: NodeRt): void {
   const lanes = l.carLanes;
+  // A lane drop: drivers move out of the lanes that end before the join (the kerb lanes), as at a real merge taper.
+  for (const o of opts) if (dropsLanes(n, l, o)) { o.lo = 0; o.hi = o.to.carLanes - 1; }
   if (lanes === 1 || opts.length === 1) return;
   const offered = new Set(opts.map((o) => kindOf(o.turn)));
   for (const o of opts) {
@@ -156,6 +158,20 @@ function connect(w: World, n: NodeRt, o: OutOpt, lane: number): Track {
   n.turns.push(t);
   return addTrack(w, t);
 }
+
+/** Px of the wider road a driver needs per lane it must move across before a lane drop. */
+const DROP_ROOM = 80;
+
+/**
+ * A lane drop (docs/inkroad-build.md "Selecting and rebuilding part of a road"): a plain join of two arms where this
+ * way runs from a wider road into a narrower one, the wider long enough to move out of the lanes that end. The ending
+ * lanes then lead nowhere, so drivers change lanes before the join as at a real merge taper. A wide road straight
+ * from a map gate (the ministry's highway into town, where cars come on in every lane) and a short wide stub keep
+ * every lane joined into the narrow road, as before.
+ */
+export const dropsLanes = (n: NodeRt, l: LinkRt, o: OutOpt): boolean =>
+  n.kind === 'free' && !n.j.ramp && !o.uTurn && o.to.carLanes < l.carLanes && l.fromNode.kind !== 'gate'
+  && lineLength(l.road.line) >= DROP_ROOM * (l.carLanes - o.to.carLanes);
 
 /** The lanes of l a turn o is made from: free nodes connect only the lanes meant for it; others all, so nobody is ever stuck. */
 function lanesFor(n: NodeRt, l: LinkRt, o: OutOpt): number[] {

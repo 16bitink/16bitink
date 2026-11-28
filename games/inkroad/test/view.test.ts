@@ -244,7 +244,7 @@ describe('camera', () => {
 
 describe('tools', () => {
   it('turns a tap on a road into the right command', () => {
-    expect(roadCommand('kerb', road()).cmd).toEqual({ t: 'kerb', road: 1, on: true });
+    expect(roadCommand('kerb', road()).cmd).toEqual({ t: 'kerb', road: 1, on: true, stretch: true }); // junction to junction
     expect(roadCommand('oneway', road()).cmd).toMatchObject({ dir: 1 });
     expect(roadCommand('oneway', road({ oneWay: true, dir: 1 })).cmd).toMatchObject({ dir: -1 });
     expect(roadCommand('oneway', road({ oneWay: true, dir: -1 })).cmd).toMatchObject({ dir: 0 });

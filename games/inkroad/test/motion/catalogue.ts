@@ -32,6 +32,7 @@ export const CATALOGUE: readonly Situation[] = [
   { id: 'drive.cross.right', built: true, expect: 'At a one-cell crossroads A turns right from the right lane into the right lane, on an arc no tighter than R_MIN, no slip' },
   { id: 'drive.cross.left', built: true, expect: 'A turns left across oncoming traffic: waits for a 3 s gap, holds the lane while crossing, ends in the right lane' },
   { id: 'drive.cross.straight', built: true, expect: 'A goes straight over a crossroads with cross traffic: no overlap, no cut-off' },
+  { id: 'drive.width.change', built: true, expect: 'Cars from both lanes of the avenue merge into the one lane of the street at each width-change join: no overlap, no stop at the join, no slip' },
   { id: 'drive.diagonal', built: true, expect: 'A drives a 45° street and turns from it onto a straight one and back: heading follows the road, R_MIN at the bends, kerbs never crossed' },
   { id: 'drive.t.all', built: true, expect: 'At a T junction every turn (right, left, straight on the bar) keeps to the right and R_MIN' },
   { id: 'drive.roundabout.exits', built: true, expect: 'Cars enter a roundabout and take every exit (first, second, third, back): anticlockwise, right lane, no overlap' },

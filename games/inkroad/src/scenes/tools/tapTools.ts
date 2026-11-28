@@ -1,5 +1,6 @@
 import { CELL } from '../../sim/constants';
 import { halfWidth } from '../../sim/roadGeom';
+import { stretchLine, stretchOf, stretchRoads } from '../../sim/stretch';
 import type { CarPark, CarParkKind, Cell, Command, Pt, Quote, Road, ToolId, TransitMode } from '../../sim/types';
 import { lineLength, pointAt } from '../../render/geom';
 import { lotRect } from '../../city/geometry';
@@ -14,18 +15,25 @@ type RoadAct = 'kerb' | 'toll' | 'buslane' | 'oneway' | 'square';
 export const ROAD_ACTS: readonly RoadAct[] = ['kerb', 'toll', 'buslane', 'oneway', 'square'];
 export const isRoadAct = (t: ToolId): t is RoadAct => (ROAD_ACTS as readonly string[]).includes(t);
 
-const mid = (r: Road): Pt => pointAt(r.line, lineLength(r.line) / 2);
+const midOf = (line: readonly Pt[]): Pt => pointAt(line, lineLength(line) / 2);
+
+/** The tapped road's stretch, junction to junction: its pieces and its line for the ghost. */
+function stretchAt(ctx: ToolCtx, r: Road): { readonly line: readonly Pt[]; readonly tolled: boolean } {
+  const s = stretchOf(ctx.city, r.id);
+  return { line: stretchLine(ctx.city, s), tolled: stretchRoads(ctx.city, s).some((p) => p.toll) };
+}
 
 /** The command a tap on a road means. Pure. */
-export function roadCommand(act: RoadAct, r: Road): { readonly cmd: Command; readonly label: string } {
+export function roadCommand(act: RoadAct, r: Road, tolled = r.toll): { readonly cmd: Command; readonly label: string } {
+  const stretch = true; // a tap acts on the road from junction to junction
   switch (act) {
-    case 'kerb': return { cmd: { t: 'kerb', road: r.id, on: !r.kerb }, label: r.kerb ? 'Take the kerb bays away' : 'Paid kerb bays' };
-    case 'toll': return { cmd: { t: 'toll', road: r.id, on: !r.toll }, label: r.toll ? 'Take the toll gate away' : 'Toll gate' };
-    case 'buslane': return { cmd: { t: 'busLane', road: r.id, on: !r.busLane }, label: r.busLane ? 'Give the lane back to cars' : 'Bus lane' };
-    case 'square': return { cmd: { t: 'square', road: r.id }, label: 'Turn it into a square' };
+    case 'kerb': return { cmd: { t: 'kerb', road: r.id, on: !r.kerb, stretch }, label: r.kerb ? 'Take the kerb bays away' : 'Paid kerb bays' };
+    case 'toll': return { cmd: { t: 'toll', road: r.id, on: !tolled, stretch }, label: tolled ? 'Take the toll gate away' : 'Toll gate' };
+    case 'buslane': return { cmd: { t: 'busLane', road: r.id, on: !r.busLane, stretch }, label: r.busLane ? 'Give the lane back to cars' : 'Bus lane' };
+    case 'square': return { cmd: { t: 'square', road: r.id, stretch }, label: 'Turn it into a square' };
     case 'oneway': {
       const dir = !r.oneWay ? 1 : r.dir === -1 ? 0 : -1;
-      return { cmd: { t: 'oneWay', road: r.id, dir }, label: dir === 0 ? 'Two-way again' : 'One-way' };
+      return { cmd: { t: 'oneWay', road: r.id, dir, stretch }, label: dir === 0 ? 'Two-way again' : 'One-way' };
     }
   }
 }
@@ -33,6 +41,7 @@ export function roadCommand(act: RoadAct, r: Road): { readonly cmd: Command; rea
 /** Kerb bays, toll gates, bus lanes, one-way, squares: tap a road. Tap it again to switch one-way round. */
 export class RoadActTool extends TapTool {
   private road: Road | null = null;
+  private line: readonly Pt[] = [];
   private quote: Quote | null = null;
 
   constructor(ctx: ToolCtx, private readonly act: RoadAct) { super(ctx); }
@@ -41,12 +50,14 @@ export class RoadActTool extends TapTool {
     const r = pickRoad(this.ctx.city, p, this.ctx.slack * 0.6, true);
     if (!r) { this.cancel(); this.ctx.hint('Tap a road'); return; }
     this.road = r;
-    const { cmd, label } = roadCommand(this.act, r);
-    this.quote = this.ctx.propose(cmd, label, mid(r), false);
+    const at = stretchAt(this.ctx, r);
+    this.line = at.line;
+    const { cmd, label } = roadCommand(this.act, r, at.tolled);
+    this.quote = this.ctx.propose(cmd, label, midOf(at.line), false);
   }
 
   draw(): void {
-    if (this.road) this.ctx.ghosts.pick(this.road.line, halfWidth(this.road), this.quote);
+    if (this.road) this.ctx.ghosts.pick(this.line, halfWidth(this.road), this.quote);
   }
 
   cancel(): void {
@@ -58,6 +69,7 @@ export class RoadActTool extends TapTool {
 /** Remove a road, a flyover or a car park. */
 export class RemoveTool extends TapTool {
   private road: Road | null = null;
+  private line: readonly Pt[] = [];
   private park: CarPark | null = null;
   private quote: Quote | null = null;
 
@@ -68,13 +80,16 @@ export class RemoveTool extends TapTool {
     if (this.park) {
       const r = lotRect(this.park);
       this.quote = this.ctx.propose({ t: 'removePark', park: this.park.id }, 'Remove the car park', { x: r.x + r.w / 2, y: r.y }, false);
-    } else if (this.road) this.quote = this.ctx.propose({ t: 'remove', road: this.road.id }, this.road.flyover ? 'Remove the flyover' : 'Remove the road', mid(this.road), false);
+    } else if (this.road) {
+      this.line = stretchAt(this.ctx, this.road).line;
+      this.quote = this.ctx.propose({ t: 'remove', road: this.road.id, stretch: true }, this.road.flyover ? 'Remove the flyover' : 'Remove the road', midOf(this.line), false);
+    }
     else { this.cancel(); this.ctx.hint('Tap a road or a car park'); }
   }
 
   draw(): void {
     const { ghosts } = this.ctx;
-    if (this.road) ghosts.pick(this.road.line, halfWidth(this.road), this.quote);
+    if (this.road) ghosts.pick(this.line, halfWidth(this.road), this.quote);
     if (this.park) ghosts.block({ gx: this.park.gx, gy: this.park.gy }, this.park.kind, this.quote);
   }
 

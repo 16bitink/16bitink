@@ -13,12 +13,14 @@ export function bound(r: Pick<Road, 'line'>, dir: 1 | -1): string {
 }
 
 /** One speed row per direction (and a line of lanes when a direction has more than one), so a jam in one way is not blamed on both. */
-export function speedRows(c: PanelCtx, r: Road): string {
-  const lanes = c.city.laneStats(r.id);
-  return ([1, -1] as const).map((dir) => rowOf(r, dir, lanes.filter((l) => l.dir === dir))).join('');
+export function speedRows(c: PanelCtx, r: Road, along?: { readonly lanes: readonly LaneStats[]; readonly line: Road['line'] }): string {
+  // A stretch's lanes run with the stretch's own line; one piece's with its line.
+  const lanes = along?.lanes ?? c.city.laneStats(r.id);
+  const way = { oneWay: r.oneWay, line: along?.line ?? r.line };
+  return ([1, -1] as const).map((dir) => rowOf(way, dir, lanes.filter((l) => l.dir === dir))).join('');
 }
 
-function rowOf(r: Road, dir: 1 | -1, lanes: readonly LaneStats[]): string {
+function rowOf(r: Pick<Road, 'oneWay' | 'line'>, dir: 1 | -1, lanes: readonly LaneStats[]): string {
   if (lanes.length === 0) return '';
   const cars = lanes.reduce((p, l) => p + l.cars, 0);
   const speed = cars > 0 ? lanes.reduce((p, l) => p + l.speedRatio * l.cars, 0) / cars : Math.min(...lanes.map((l) => l.speedRatio));

@@ -210,17 +210,22 @@ function moveTo(sim: Sim, i: number, lane: number): void {
   c.ticket[i] = 0;
 }
 
+/** The car's lane leads nowhere at all (a lane drop ahead: src/sim/nodeBuild.ts dropsLanes): it must move out. */
+const laneEnds = (l: { readonly opts: readonly { readonly conn: readonly unknown[] }[] }, lane: number): boolean => l.opts.length > 0 && !l.opts.some((o) => o.conn[lane]);
+
 /** Change lane if the next turn needs it, or the next lane is much better. */
 export function considerLane(sim: Sim, i: number): void {
   const c = sim.cars;
   const t = c.track[i]!;
   if (t.kind !== LANE_T || c.granted[i] || c.arrived[i] || c.until[i]! > sim.time || c.sliding(i) > 0) return;
   const l = sim.world.links[t.link]!;
-  // Behind a car that stands for good (broken down, double-parked) a driver changes lane from a crawl or a stand.
-  if (l.lanes.length < 2 || (c.v[i]! < CHANGE.minSpeed && !standsAhead(sim, i))) return;
+  const ends = laneEnds(l, t.lane);
+  // Behind a car that stands for good (broken down, double-parked), or where its lane ends, a driver changes lane from a crawl or a stand.
+  if (l.lanes.length < 2 || (c.v[i]! < CHANGE.minSpeed && !standsAhead(sim, i) && !ends)) return;
   const left = t.len - c.s[i]!;
-  // Room for the whole move across at the drawn car's rates, before the lane ends (no slide into the junction).
-  if (left < Math.max(CHANGE.length * 0.5, shiftLength(LANE, c.v[i]!) + CHANGE_ROOM) || c.s[i]! < 6) return;
+  // Room for the whole move across at the drawn car's rates, before the lane ends (no slide into the junction); a lane that
+  // ends goes on into the lane beside, so a late driver still moves across.
+  if (!ends && (left < Math.max(CHANGE.length * 0.5, shiftLength(LANE, c.v[i]!) + CHANGE_ROOM) || c.s[i]! < 6)) return;
   const [lo, hi] = lanesFor(sim, i, t.link);
   const lane = t.lane;
   if (lane < lo) { moveTo(sim, i, lane + 1); return; }

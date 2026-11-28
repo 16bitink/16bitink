@@ -288,21 +288,21 @@ export type Phase =
 
 /** Everything the player can do. `quote` prices it, `apply` does it. All validated in src/city. */
 export type Command =
-  | { readonly t: 'road'; readonly cells: readonly Cell[]; readonly type: RoadType; readonly oneWay?: boolean }
-  | { readonly t: 'upgrade'; readonly road: Id; readonly type: RoadType }
-  | { readonly t: 'oneWay'; readonly road: Id; readonly dir: 0 | 1 | -1 }
-  | { readonly t: 'remove'; readonly road: Id }
+  | { readonly t: 'road'; readonly cells: readonly Cell[]; readonly type: RoadType; readonly oneWay?: boolean; readonly over?: boolean } // over: may run along built roads, rebuilding the part it covers
+  | { readonly t: 'upgrade'; readonly road: Id; readonly type: RoadType; readonly stretch?: boolean } // stretch: every piece from junction to junction (src/sim/stretch.ts)
+  | { readonly t: 'oneWay'; readonly road: Id; readonly dir: 0 | 1 | -1; readonly stretch?: boolean }
+  | { readonly t: 'remove'; readonly road: Id; readonly stretch?: boolean }
   | { readonly t: 'removePark'; readonly park: Id }
   | { readonly t: 'control'; readonly node: Id; readonly control: Control }
   | { readonly t: 'split'; readonly node: Id; readonly split: readonly number[] }
   | { readonly t: 'retime'; readonly node: Id }
   | { readonly t: 'flyover'; readonly node: Id; readonly fromRoad: Id; readonly toRoad: Id; readonly level: 1 | -1 }
-  | { readonly t: 'kerb'; readonly road: Id; readonly on: boolean }
+  | { readonly t: 'kerb'; readonly road: Id; readonly on: boolean; readonly stretch?: boolean }
   | { readonly t: 'carPark'; readonly kind: CarParkKind; readonly at: Cell }
-  | { readonly t: 'toll'; readonly road: Id; readonly on: boolean }
-  | { readonly t: 'busLane'; readonly road: Id; readonly on: boolean }
-  | { readonly t: 'truckBan'; readonly road: Id; readonly on: boolean }
-  | { readonly t: 'square'; readonly road: Id } // close a road to cars
+  | { readonly t: 'toll'; readonly road: Id; readonly on: boolean; readonly stretch?: boolean }
+  | { readonly t: 'busLane'; readonly road: Id; readonly on: boolean; readonly stretch?: boolean }
+  | { readonly t: 'truckBan'; readonly road: Id; readonly on: boolean; readonly stretch?: boolean }
+  | { readonly t: 'square'; readonly road: Id; readonly stretch?: boolean } // close a road to cars
   | { readonly t: 'line'; readonly mode: TransitMode; readonly stops: readonly Cell[] }
   | { readonly t: 'lineVehicles'; readonly line: Id; readonly vehicles: number }
   | { readonly t: 'removeLine'; readonly line: Id }
@@ -499,7 +499,8 @@ export interface CityView {
   laneStats(road: Id): readonly LaneStats[];
   junctionStats(node: Id): JunctionStats;
   /** Where the drivers now on this road come from and go: lot or gate names with shares. */
-  trace(road: Id): { readonly from: readonly { name: string; share: number }[]; readonly to: readonly { name: string; share: number }[] };
+  /** Where the drivers on a road (or on every piece of a stretch) come from and go to. */
+  trace(road: Id | readonly Id[]): { readonly from: readonly { name: string; share: number }[]; readonly to: readonly { name: string; share: number }[] };
   /** The driver of car slot i: what they say, and their whole day. */
   driver(i: number): DriverView | null;
   /** Who lives in a home lot (empty for other lots). Cheap enough for a tap, not for every frame. */

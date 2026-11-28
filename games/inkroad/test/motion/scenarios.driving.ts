@@ -578,6 +578,39 @@ export const WORKS_CLOSED: Scenario = {
   },
 };
 
-export const DRIVING: readonly Scenario[] = [CROSS_LEFT, CROSS_STRAIGHT, FOLLOW_QUEUE, YIELD_GO, SIGNAL_CYCLE, LANES_CHANGE, T_ALL, GATE_INOUT, DIAGONAL, ONE_WAY, FLYOVER_RAMPS, BRIDGE, BUS_STOP, DEAD_END, JAM_GIVEUP, WORKS_CLOSED];
+/** The slowest `who` drove within `d` px of a point, px/s (Infinity if it never came that close). */
+const slowestNear = (r: Parameters<typeof clean>[0], who: string, p: { x: number; y: number }, d: number): number => nearTimes(r, who, p, d).minV;
+
+/**
+ * Width-change joins (the owner, November 28: an avenue drawn over part of a street): a street, then an avenue, then
+ * the street again along row 4, as a part rebuild leaves it. A street crosses the avenue at column 8: cars from it
+ * turning right come out in the avenue's kerb lane, so both lanes of each direction meet the street's one lane at a
+ * join and must merge there (the zip of a free node, src/sim/nodeBuild.ts), with the taper painted.
+ */
+export const WIDTH_CHANGE: Scenario = {
+  id: 'drive.width.change',
+  title: 'An avenue that narrows to a street at both ends',
+  expect: 'Cars from both lanes of the avenue merge into the one lane of the street at each width-change join: no overlap, no stop at the join, no slip',
+  size: [18, 9],
+  roads: [{ cells: [[0, 4], [5, 4]] }, { cells: [[5, 4], [12, 4]], type: 'avenue' }, { cells: [[12, 4], [17, 4]] }, { cells: [[8, 0], [8, 8]] }],
+  gates: [{ id: 'W', cell: [0, 4] }, { id: 'E', cell: [17, 4] }, { id: 'N', cell: [8, 0] }, { id: 'S', cell: [8, 8] }],
+  actors: [{ kind: 'through', id: 'A', at: 1, from: 'S', to: 'E' }, { kind: 'through', id: 'B', at: 1.5, from: 'N', to: 'W' }],
+  flows: [{ from: 'S', to: 'E', every: 4, start: 4 }, { from: 'W', to: 'E', every: 4.5, start: 2 }, { from: 'N', to: 'W', every: 4, start: 5 }, { from: 'E', to: 'W', every: 5, start: 3 }],
+  seconds: 50,
+  expectations: (r) => {
+    const join = (gx: number) => ({ x: gx * 40, y: 4 * 40 });
+    const a = slowestNear(r, 'A', join(12), 30), b = slowestNear(r, 'B', join(5), 30);
+    const moved = laneChanges(r);
+    return [
+      expect('drivers move out of the lanes that end', moved.some((m) => m.who === 'A') && moved.some((m) => m.who === 'B'), `${moved.length} changes: ${moved.map((m) => m.who).join(' ')}`),
+      passesBy(r, 'A', 40), passesBy(r, 'B', 40),
+      expect('A drives through the join at column 12 without stopping', a > 5, `slowest ${a.toFixed(1)} px/s`),
+      expect('B drives through the join at column 5 without stopping', b > 5, `slowest ${b.toFixed(1)} px/s`),
+      clean(r, 'A'), clean(r, 'B'), clean(r, 'bg'),
+    ];
+  },
+};
+
+export const DRIVING: readonly Scenario[] = [CROSS_LEFT, CROSS_STRAIGHT, FOLLOW_QUEUE, YIELD_GO, SIGNAL_CYCLE, LANES_CHANGE, T_ALL, GATE_INOUT, DIAGONAL, ONE_WAY, FLYOVER_RAMPS, BRIDGE, BUS_STOP, DEAD_END, JAM_GIVEUP, WORKS_CLOSED, WIDTH_CHANGE];
 
 

@@ -131,8 +131,10 @@ function shares(names: readonly string[]): readonly Share[] {
   return [...count].map(([name, n]) => ({ name, share: n / names.length })).sort((a, b) => b.share - a.share || a.name.localeCompare(b.name)).slice(0, TRACE_MAX);
 }
 
-export function traceRoad(c: City, road: Id): { readonly from: readonly Share[]; readonly to: readonly Share[] } {
-  const legs = c.traffic.carsOn(road).flatMap((uid) => {
+export function traceRoad(c: City, road: Id | readonly Id[]): { readonly from: readonly Share[]; readonly to: readonly Share[] } {
+  // A car on two pieces of a stretch at once counts once.
+  const uids = new Set((typeof road === 'number' ? [road] : road).flatMap((id) => c.traffic.carsOn(id)));
+  const legs = [...uids].flatMap((uid) => {
     const tag = c.traffic.routeOf(uid)?.tag;
     const leg = tag === undefined || tag < 0 ? undefined : c.day.legs[tag];
     return leg ? [leg] : [];

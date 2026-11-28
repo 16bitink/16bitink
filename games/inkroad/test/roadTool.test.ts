@@ -120,11 +120,22 @@ describe('RoadTool on a mouse', () => {
   it('upgrades a road of another kind on a tap, but starts on a road of its own kind', () => {
     const t = fake(false, [road({ type: 'avenue' })]);
     t.tool.tap(at(6, 10));
-    expect(t.last().cmd).toEqual({ t: 'upgrade', road: 7, type: 'street' });
+    expect(t.last().cmd).toEqual({ t: 'upgrade', road: 7, type: 'street', stretch: true });
     t.tool.cancel();
     const same = fake(false, [road()]);
     same.tool.tap(at(6, 10));
     expect(same.tool.points).toBe(1);
+  });
+
+  it('a second point along the road rebuilds just the part between the two (the owner, November 28)', () => {
+    const cells = Array.from({ length: 10 }, (_, i) => ({ gx: 3 + i, gy: 10 })); // every vertex, as the network keeps them
+    const t = fake(true, [road({ type: 'avenue', cells })]);
+    t.tool.tap(at(5, 10));
+    expect(t.last().cmd).toMatchObject({ t: 'upgrade', stretch: true });
+    t.tool.tap(at(8, 10));
+    expect(t.last().cmd).toMatchObject({ t: 'road', over: true, type: 'street' });
+    expect(t.cells()).toEqual([{ gx: 5, gy: 10 }, { gx: 6, gy: 10 }, { gx: 7, gy: 10 }, { gx: 8, gy: 10 }]);
+    expect(t.last().label).toBe('Rebuild as a street');
   });
 
   it('adds points on a road once a road is in progress', () => {

@@ -187,7 +187,7 @@ const TAPER = 2.6; // px of length per px of width lost
 export const taperOf = (wide: number, slim: number, len: number): number => Math.min(len * 0.7, (wide - slim) * TAPER);
 
 /** Two arms in line but not as wide as each other. */
-const narrows = (arms: readonly Arm[]): boolean => arms.length === 2 && Math.abs(arms[0]!.half - arms[1]!.half) > 1 && Math.cos(arms[0]!.a - arms[1]!.a) < -0.96;
+export const narrows = (arms: readonly Arm[]): boolean => arms.length === 2 && Math.abs(arms[0]!.half - arms[1]!.half) > 1 && Math.cos(arms[0]!.a - arms[1]!.a) < -0.96;
 
 function kindOf(j: Junction, arms: readonly Arm[]): JoinKind {
   if (j.ramp) return narrows(arms) ? 'bend' : 'ramp';

@@ -194,7 +194,7 @@ class CityGame implements CityView {
     return this.c.phase === 'day' && live.cars >= FRESH_CARS ? live : this.c.measures.junctions.get(node) ?? live;
   }
 
-  trace(road: Id) { return traceRoad(this.c, road); }
+  trace(road: Id | readonly Id[]) { return traceRoad(this.c, road); }
   driver(i: number) { return driverView(this.c, i); }
   residents(lot: Id) { return residentsOf(this.c, lot); }
   household(id: Id) { return householdView(this.c, id); }

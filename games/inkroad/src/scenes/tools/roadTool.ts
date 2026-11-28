@@ -1,4 +1,6 @@
 import { halfWidth } from '../../sim/roadGeom';
+import { runsAlong } from '../../sim/netRebuild';
+import { stretchLine, stretchOf } from '../../sim/stretch';
 import { smoothLine } from '../../sim/geom';
 import type { Cell, Command, Pt, Quote, Road, RoadType } from '../../sim/types';
 import { pickJunction, pickRoad } from './pick';
@@ -20,6 +22,8 @@ export class RoadTool implements Tool {
   /** The path as it stood after each fixed point; the first is the start alone. */
   private bases: Cell[][] = [];
   private upgrade: Road | null = null;
+  /** The upgrade's stretch, junction to junction. */
+  private upgradeLine: readonly Pt[] = [];
   private quote: Quote | null = null;
   /** Mouse: the ghost runs on to the pointer. */
   private following = false;
@@ -50,12 +54,15 @@ export class RoadTool implements Tool {
     if (this.bases.length) { this.click(this.snap(p)); return; }
     const road = pickRoad(this.ctx.city, p, this.ctx.slack * 0.6, true);
     const joint = pickJunction(this.ctx.city, p, this.ctx.slack * 0.6, true);
-    // A road's own kind, or a junction, is a place to start from; another kind is an upgrade.
+    // A road's own kind, or a junction, is a place to start from; another kind offers its stretch rebuilt, and the
+    // next point drawn along it rebuilds just the part between (the tap is where the drawing starts).
     if (!road || joint || road.type === this.type) { this.begin(this.snap(p)); return; }
-    this.bases = [];
-    this.path = [];
+    const at = this.snap(p);
+    this.bases = [[at]];
+    this.path = [at];
     this.following = false;
     this.upgrade = road;
+    this.upgradeLine = stretchLine(this.ctx.city, stretchOf(this.ctx.city, road.id));
     this.propose(false);
   }
 
@@ -69,6 +76,8 @@ export class RoadTool implements Tool {
 
   private click(at: Cell): void {
     const end = this.base()[this.base().length - 1]!;
+    if (this.upgrade && sameCell(end, at)) return; // the whole stretch stays offered
+    this.upgrade = null;
     if (sameCell(end, at)) {
       if (this.ctx.touch) return;
       if (!this.finish()) this.cancel();
@@ -154,16 +163,19 @@ export class RoadTool implements Tool {
   }
 
   private command(): Command | null {
-    if (this.upgrade) return { t: 'upgrade', road: this.upgrade.id, type: this.type };
+    if (this.upgrade) return { t: 'upgrade', road: this.upgrade.id, type: this.type, stretch: true };
     if (this.path.length < 2) return null;
-    return { t: 'road', cells: this.path, type: this.type, ...(this.oneWay ? { oneWay: true } : {}) };
+    // `over`: where the drawing runs along a built road, that part is rebuilt as this type.
+    return { t: 'road', cells: this.path, type: this.type, over: true, ...(this.oneWay ? { oneWay: true } : {}) };
   }
 
   private propose(dragging: boolean): void {
     const cmd = this.command();
     const end = this.path[this.path.length - 1];
-    const at = this.upgrade ? this.upgrade.line[Math.floor(this.upgrade.line.length / 2)]! : end ? cellPt(end) : { x: 0, y: 0 };
-    const label = this.upgrade ? `Make it ${this.type === 'avenue' ? 'an' : 'a'} ${NAMES[this.type]}` : `New ${this.oneWay ? 'one-way ' : ''}${NAMES[this.type]}`;
+    const at = this.upgrade ? this.upgradeLine[Math.floor(this.upgradeLine.length / 2)] ?? cellPt(end!) : end ? cellPt(end) : { x: 0, y: 0 };
+    const an = this.type === 'avenue' ? 'an' : 'a';
+    const rebuild = !this.upgrade && this.path.length > 1 && runsAlong(this.ctx.city.roads, this.path);
+    const label = this.upgrade ? `Make it ${an} ${NAMES[this.type]}` : rebuild ? `Rebuild as ${an} ${NAMES[this.type]}` : `New ${this.oneWay ? 'one-way ' : ''}${NAMES[this.type]}`;
     this.quote = this.ctx.propose(cmd, label, at, dragging);
   }
 
@@ -172,7 +184,7 @@ export class RoadTool implements Tool {
     if (this.following && !this.dragging && hover) this.follow(hover);
     const end = this.path[this.path.length - 1];
     if ((this.dragging || this.following || this.ctx.touch) && end) ghosts.grid(cellPt(end), REACH);
-    if (this.upgrade) { ghosts.pick(this.upgrade.line, halfWidth(this.upgrade), this.quote); return; }
+    if (this.upgrade) { ghosts.pick(this.upgradeLine, halfWidth(this.upgrade), this.quote); return; }
     if (this.path.length > 1) {
       ghosts.road(smoothLine(this.path.map(cellPt)), this.type, this.oneWay, this.quote);
       for (const b of this.bases) { const c = b[b.length - 1]; if (c) ghosts.dot(cellPt(c), true, this.dotRadius()); }

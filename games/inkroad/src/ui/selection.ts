@@ -4,6 +4,7 @@ import { beachPanel } from './panels/beach';
 import { carParkPanel, carPanel, linePanel, lotPanel, MAX_VEHICLES } from './panels/misc';
 import { junctionPanel } from './panels/junction';
 import { roadPanel, roadSwitch } from './panels/road';
+import { stretchView } from './panels/roadStretch';
 import { pct } from './format';
 import type { PanelCtx } from './panels/shared';
 import type { CityView } from '../sim/types';
@@ -39,9 +40,9 @@ export class SelectionPanel {
         const [fromRoad, toRoad] = v.split(':').map(Number);
         this.world()?.startFlyover(id, v && fromRoad !== undefined && toRoad !== undefined ? { fromRoad, toRoad } : null);
       }, false),
-      upgrade: (v) => this.road((id) => this.ctx.acts.apply({ t: 'upgrade', road: id, type: v as 'street' }), true),
-      squareRoad: () => this.road((id) => this.ctx.acts.apply({ t: 'square', road: id }), true),
-      removeRoad: () => this.road((id) => this.ctx.acts.apply({ t: 'remove', road: id }), true, true),
+      upgrade: (v) => this.road((id) => this.keepStretch(id, () => this.ctx.acts.apply({ t: 'upgrade', road: id, type: v as 'street', stretch: true })), true),
+      squareRoad: () => this.road((id) => this.ctx.acts.apply({ t: 'square', road: id, stretch: true }), true),
+      removeRoad: () => this.road((id) => this.ctx.acts.apply({ t: 'remove', road: id, stretch: true }), true, true),
       road: (v) => this.roadSwitch(v),
       mend: (v) => this.road((id) => this.ctx.acts.apply({ t: v === 'repair' ? 'repair' : 'replace', road: id }), true),
       boulevard: () => this.road((id) => this.ctx.acts.apply({ t: 'boulevard', road: id }), true),
@@ -71,10 +72,21 @@ export class SelectionPanel {
     this.on('road', fn, redraw, clear);
   }
 
+  /** A widened stretch becomes one road under its lowest id: the selection follows it there. */
+  private keepStretch(id: number, act: () => void): void {
+    const ids = stretchView(this.ctx.city, id).s.ids;
+    act();
+    if (this.ctx.city.roads.some((r) => r.id === id)) return;
+    const kept = [...ids].sort((p, q) => p - q).find((k) => this.ctx.city.roads.some((r) => r.id === k));
+    const s = this.sel;
+    if (kept !== undefined && s?.kind === 'road') this.world()?.select({ ...s, id: kept });
+  }
+
   private roadSwitch(which: string): void {
     this.road((id) => {
       const r = this.ctx.city.roads.find((x) => x.id === id);
-      const cmd = r ? roadSwitch(r, which) : null;
+      const tolled = r ? stretchView(this.ctx.city, r.id).pieces.some((p) => p.toll) : false;
+      const cmd = r ? roadSwitch(r, which, tolled) : null;
       if (cmd) this.ctx.acts.apply(cmd);
     }, true);
   }
