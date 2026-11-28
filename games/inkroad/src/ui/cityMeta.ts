@@ -19,8 +19,3 @@ export function statusOf(m: CityMeta, loaded: readonly number[], owned: boolean)
   if (!owned) return m.status;
   return loaded.includes(m.no) ? 'paid' : 'soon';
 }
-
-/** Saffron Bay's year names, for stamps before its content loads. */
-export const SAFFRON_YEARS: readonly string[] = [
-  'The Roundabout', 'No Space at the Market', 'The Fine Print', 'Office Hours', 'The Red Lane', 'Over the Top', 'The Second Bridge', 'Mall Season', 'The Green Line', 'The Grand Fair',
-];

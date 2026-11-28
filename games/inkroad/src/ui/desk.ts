@@ -1,7 +1,6 @@
-import { YEARS_PER_CITY } from '../sim/constants';
 import { citySave, isFinished, type SaveData } from '../app/save';
 import { buyBlock } from './buyWall';
-import { CITY_META, SAFFRON_YEARS, statusOf, type CityMeta } from './cityMeta';
+import { CITY_META, statusOf, type CityMeta } from './cityMeta';
 import { esc, Router } from './dom';
 import { pic } from './pics';
 
@@ -25,24 +24,6 @@ export interface DeskActs { play(city: number, year: number, resume?: boolean): 
 const settled = (m: CityMeta, d: DeskData): CityMeta => ({ ...m, status: statusOf(m, Object.keys(d.yearNames).map(Number), d.owned) });
 const locked = (m: CityMeta, owned: boolean): boolean => m.status === 'soon' || (m.status === 'paid' && !owned);
 
-/** Dev only (all levels open): the city's ten years as stamps, to open any of them. Players see one line of progress. */
-function stamps(m: CityMeta, d: DeskData): string {
-  const c = citySave(d.save, m.no);
-  const names = d.yearNames[m.no] ?? (m.no === 1 ? SAFFRON_YEARS : []);
-  return Array.from({ length: YEARS_PER_CITY }, (_, i) => {
-    const y = i + 1;
-    const pips = [0, 1, 2].map((k) => `<i class="${k < (c.plates[i] ?? 0) ? 'on' : ''}"></i>`).join('');
-    const now = !isFinished(c) && y === c.reached;
-    const done = y < c.reached ? ' done' : '';
-    const shown = y;
-    const label = `title="${esc(names[i] ?? `Year ${shown}`)}" aria-label="Year ${shown}"`;
-    const inner = `<span>${shown}</span><span class="pips">${pips}</span>`;
-    return d.allOpen === true
-      ? `<button class="ystamp${now ? ' now' : ''}" data-act="year" data-v="${m.no}:${y}" ${label}>${inner}</button>`
-      : `<div class="ystamp${now ? ' now' : ''}${done}" style="cursor:default" ${label}>${inner}</div>`;
-  }).join('');
-}
-
 /** Where a city stands, and the one way into it: start, continue, or play it again once finished. */
 function playLine(m: CityMeta, d: DeskData): string {
   const c = citySave(d.save, m.no);
@@ -60,7 +41,7 @@ function card(base: CityMeta, d: DeskData): string {
   const badge = m.status === 'soon' ? '<span class="stamp badge">Coming</span>' : lock ? '<span class="stamp red badge">Full game</span>' : isFinished(c) ? '<span class="stamp teal badge">Done</span>' : '';
   const body = m.status === 'soon' ? '<p class="hand dim">The survey team is still packing.</p>'
     : lock ? `<button class="btn gold" data-act="wall" data-v="${m.no}">Unlock${d.price ? ` for ${esc(d.price)}` : ''}</button>`
-      : `${d.allOpen === true ? `<div class="yrow">${stamps(m, d)}</div>` : ''}${playLine(m, d)}`;
+      : playLine(m, d);
   return `<div class="paper taped citycard${lock ? ' locked' : ''}">${pic(`city-${m.no}`, 'cimg')}<div class="row" style="justify-content:space-between"><h2>${m.no}. ${esc(m.name)}</h2>${badge}</div><p class="blurb">${esc(m.blurb)}</p>${body}</div>`;
 }
 
@@ -73,7 +54,6 @@ export function showDesk(el: HTMLElement, router: Router, d: DeskData, a: DeskAc
     <div class="cities">${CITY_META.map((m) => card(m, d)).join('')}</div>
     ${wall ? `<div class="cards" style="position:fixed"><div class="card paper taped wall">${buyBlock(wall.name, d.price)}<button class="btn" data-act="wallclose">Not now</button></div></div>` : ''}`;
   router.set({
-    year: (v) => { const [c, y] = v.split(':').map(Number); a.play(c!, y!); },
     city: (v) => { const [c, y, r] = v.split(':').map(Number); a.play(c!, y!, r === 1); },
     wall: (v) => a.wall(Number(v)),
     wallclose: () => a.wall(null),
