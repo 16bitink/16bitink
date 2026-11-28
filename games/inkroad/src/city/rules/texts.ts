@@ -29,7 +29,7 @@ export const RULE_COMPLAINTS: Readonly<Record<string, readonly string[]>> = {
   ...BEACH_COMPLAINTS,
   licence: [
     'A licence costs {n}. I sold my car to pay for the paper that says I may have a car.',
-    '{n} coins for a licence in {place}! It does not even come with a mirror.',
+    '{n} for a licence in {place}! It does not even come with a mirror.',
     'My neighbour in {place} framed his licence. The car is in the cupboard.',
   ],
   mini: [
@@ -70,10 +70,10 @@ export const RULE_EVENTS: Readonly<Record<string, RuleEvent>> = {
 
 interface RuleCommission { readonly id: string; readonly title: string; readonly text: string; readonly goal: string; readonly kind: string; readonly target: number; readonly reward: number; readonly months: number }
 export const RULE_COMMISSIONS: readonly RuleCommission[] = [
-  { id: 'isles-doors', title: 'A Space for Every Umbrella', text: 'The market has a queue of cars with nobody in them. They are looking for space too.', goal: '75 of 100 find a space at the market', kind: 'found@market', target: 75, reward: 160, months: 15 },
-  { id: 'isles-ride', title: 'Wet Feet Club', text: 'A councillor sold her car by mistake and needs a bus by Thursday.', goal: '12 of 100 trips by bus or boat', kind: 'share', target: 12, reward: 260, months: 18 },
-  { id: 'isles-flow', title: 'Keep It Moving', text: 'The bridge has a nice view. Drivers have seen enough of it.', goal: 'Watched roads keep their speed 80 of 100 rush minutes', kind: 'speedKept', target: 80, reward: 320, months: 15 },
-  { id: 'isles-fewer', title: 'Fewer Wheels', text: 'The Council counted the cars, then counted the land, then sat down.', goal: 'At most 52 of 100 homes\' trips own a car', kind: 'cars', target: 52, reward: 380, months: 18 },
-  { id: 'hills-peace', title: 'A Quiet Corridor', text: 'Please turn the minibuses into something with a timetable.', goal: 'At most 1 private minibus', kind: 'minis', target: 1, reward: 260, months: 18 },
-  { id: 'rivers-mend', title: 'Mend It First', text: 'The mayor\'s hat fell into a hole. The hole is winning.', goal: 'Roads at 65 of 100 on average', kind: 'condition', target: 65, reward: 280, months: 18 },
+  { id: 'isles-doors', title: 'A Space for Every Umbrella', text: 'The market has a queue of cars with nobody in them. They are looking for space too.', goal: '75 of 100 find a space at the market', kind: 'found@market', target: 75, reward: 1_600_000, months: 15 },
+  { id: 'isles-ride', title: 'Wet Feet Club', text: 'A councillor sold her car by mistake and needs a bus by Thursday.', goal: '12 of 100 trips by bus or boat', kind: 'share', target: 12, reward: 2_600_000, months: 18 },
+  { id: 'isles-flow', title: 'Keep It Moving', text: 'The bridge has a nice view. Drivers have seen enough of it.', goal: 'Watched roads keep their speed 80 of 100 rush minutes', kind: 'speedKept', target: 80, reward: 3_200_000, months: 15 },
+  { id: 'isles-fewer', title: 'Fewer Wheels', text: 'The Council counted the cars, then counted the land, then sat down.', goal: 'At most 52 of 100 homes\' trips own a car', kind: 'cars', target: 52, reward: 3_800_000, months: 18 },
+  { id: 'hills-peace', title: 'A Quiet Corridor', text: 'Please turn the minibuses into something with a timetable.', goal: 'At most 1 private minibus', kind: 'minis', target: 1, reward: 2_600_000, months: 18 },
+  { id: 'rivers-mend', title: 'Mend It First', text: 'The mayor\'s hat fell into a hole. The hole is winning.', goal: 'Roads at 65 of 100 on average', kind: 'condition', target: 65, reward: 2_800_000, months: 18 },
 ];

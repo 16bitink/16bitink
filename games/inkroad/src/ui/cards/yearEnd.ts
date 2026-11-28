@@ -5,13 +5,13 @@ import { num, shownYear } from '../format';
 import { pic } from '../pics';
 import type { UiEnv } from '../types';
 import { panesHtml, type Pane } from './panes';
+import { officeButton } from './review';
 import { cardHtml, section } from './shell';
 import { licencesHtml } from './specialParts';
 
 export const STAMP_GAP_S = 0.75;
 export const STAMP_START_S = 0.5;
 const VERDICTS = ['Noted', 'Approved', 'Well done', 'Splendid'] as const;
-const FLOAT_STREAMS = [{ stream: 'parking', name: 'parking' }, { stream: 'tolls', name: 'tolls' }] as const;
 
 /** Which of the year's three plates were won: survived, approval 60 or more, the year's own target. */
 export function platesEarned(city: CityView): readonly [boolean, boolean, boolean] {
@@ -36,16 +36,7 @@ function techsHtml(env: UiEnv): string {
   return section(chosen ? 'Technology chosen' : 'Pick one technology', `<div class="techs">${cards}</div>`);
 }
 
-function floatHtml(env: UiEnv): string {
-  const open = FLOAT_STREAMS.filter((f) => env.city.quote({ t: 'float', stream: f.stream }).ok);
-  if (!open.length) return '';
-  return section('Float a company', `<p class="small dim">A lump sum now, and you keep a quarter of that income for good.</p><div class="row wrap">${open.map((f) => {
-    const q = env.city.quote({ t: 'float', stream: f.stream });
-    return `<button class="btn sm" data-act="float" data-v="${f.stream}">Float ${f.name} <span class="coin">${num(q.cost)}</span></button>`;
-  }).join('')}</div>`);
-}
-
-/** Year end: the Council's verdict (its three checks stamped one by one), the plate auction, one technology, floating a company. */
+/** Year end: the Council's verdict (its three checks stamped one by one), the plate auction, one technology. Floating a company is in the Office. */
 export function yearEndCard(env: UiEnv, animate: boolean, tab = 0): string {
   const { city } = env;
   const count = city.plates[city.year - 1] ?? 0;
@@ -53,7 +44,7 @@ export function yearEndCard(env: UiEnv, animate: boolean, tab = 0): string {
   const auction = Math.round(city.ledger.income.auction);
   const panes: Pane[] = [
     { id: 'plates', label: 'Verdict', col: 0, full: false, html: `${plateRow(city, animate)}
-      ${auction > 0 ? section('Plate auction', `<p>The Council sold number plates for <span class="coin">${num(auction)}</span>.</p>`) : ''}${floatHtml(env)}` },
+      ${auction > 0 ? section('Plate auction', `<p>The Council sold number plates for <span class="coin">${num(auction)}</span>.</p>`) : ''}` },
     { id: 'tech', label: 'Technology', col: 1, html: techsHtml(env) },
     { id: 'licences', label: 'Licences', col: 1, html: licencesHtml(env) },
   ];
@@ -61,7 +52,7 @@ export function yearEndCard(env: UiEnv, animate: boolean, tab = 0): string {
     title: `Year ${shownYear(city)} review`, sub: city.def.years[city.year - 1]?.name ?? '', cls: 'yearend',
     stamp: `<span class="stamp red big${animate ? ' slam' : ''}" style="animation-delay:${(STAMP_START_S + 3 * STAMP_GAP_S).toFixed(2)}s">${VERDICTS[Math.min(3, count)]}</span>`,
     body: panesHtml(panes, env.phone, tab),
-    foot: `${needTech && env.phone && tab === 0 ? '<button class="btn gold big" data-act="tab" data-v="1">Pick a technology</button>' : needTech ? '<span class="small warn">Pick a technology first.</span>' : ''}<button class="btn go big${needTech && env.phone && tab === 0 ? ' hidden' : ''}" data-act="next" ${needTech ? 'disabled' : ''}>${city.year >= city.def.years.length ? 'See your city' : `On to year ${shownYear(city) + 1}`}</button>`,
+    foot: `${officeButton(env)}${needTech && env.phone && tab === 0 ? '<button class="btn gold big" data-act="tab" data-v="1">Pick a technology</button>' : needTech ? '<span class="small warn">Pick a technology first.</span>' : ''}<button class="btn go big${needTech && env.phone && tab === 0 ? ' hidden' : ''}" data-act="next" ${needTech ? 'disabled' : ''}>${city.year >= city.def.years.length ? 'See your city' : `On to year ${shownYear(city) + 1}`}</button>`,
   });
 }
 

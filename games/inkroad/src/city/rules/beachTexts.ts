@@ -1,3 +1,4 @@
+import { money } from '../economy';
 /** What people say about the beach. Animals only, dry, one joke a line. */
 export const BEACH_COMPLAINTS: Readonly<Record<string, readonly string[]>> = {
   seaClosed: [
@@ -15,7 +16,7 @@ export const BEACH_COMPLAINTS: Readonly<Record<string, readonly string[]>> = {
 /** Pim likes the money, Dewy likes the sea, Sulo reads it out. */
 export const BEACH_SPEECH = {
   sulo: (name: string) => `The Council must decide what becomes of ${name}. We have sat on it, and it was sandy.`,
-  pim: (share: number) => `Sell it! ${share} coins, just for us. I have already sewn a pocket.`,
+  pim: (share: number) => `Sell it! ${money(share)}, just for us. I have already sewn a pocket.`,
   dewy: 'Keep it open. The sea is the only thing here that does not honk.',
 } as const;
 

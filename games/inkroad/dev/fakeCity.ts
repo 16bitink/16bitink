@@ -6,7 +6,7 @@ import type {
 /** A stand-in CityView for the UI dev page and flow checks: no traffic, just phases, money and numbers that react to commands. */
 const TOOLS_BY_YEAR: ToolId[][] = [['street', 'junction', 'remove'], ['kerb', 'parking'], [], ['avenue']];
 const ZERO_L: Ledger = {
-  income: { parking: 0, fines: 0, tolls: 0, fares: 0, zone: 0, grant: 0, auction: 0, float: 0, budget: 0 },
+  income: { parking: 0, fines: 0, tolls: 0, fares: 0, zone: 0, grant: 0, auction: 0, float: 0, budget: 0, capital: 0 },
   costs: { building: 0, land: 0, repairs: 0, parks: 0, transit: 0, staff: 0, interest: 0 },
 };
 const TECHS: TechDef[] = [
@@ -27,7 +27,7 @@ export function fakeYear(year: number): YearDef {
 }
 
 export const FAKE_DEF: CityDef = {
-  id: 'saffron', name: 'Saffron Bay', number: 1, blurb: '', map: [], style: 'gulf', startMoney: 400, startControl: 'roundabout', roads: [], lots: [], gates: [],
+  id: 'saffron', name: 'Saffron Bay', number: 1, blurb: '', map: [], style: 'gulf', startMoney: 960_000, startControl: 'roundabout', roads: [], lots: [], gates: [],
   years: Array.from({ length: 10 }, (_, i) => fakeYear(i + 1)), rules: { carOwnership: 0.5, landPrice: 1, widen: true },
 };
 
@@ -44,7 +44,7 @@ const COMMISSION: Commission = {
 /** A tiny state machine that walks the phases like the real city does. */
 export class FakeCity {
   year = 1; season: 0 | 1 | 2 | 3 = 0; phase: Phase = 'yearStart'; clock = 0; version = 1;
-  money = 420; approval = 62; plates: number[] = []; techs: string[] = []; letters: CityView['letters'] = [];
+  money = 2_160_000; approval = 62; plates: number[] = []; techs: string[] = []; letters: CityView['letters'] = [];
   prices: Prices = { park: 2, parkPeak: 4, fine: 20, toll: 2, tollPeak: 4, fare: 1, zone: 0 };
   policies = { inspectors: 1, permits: false, truckHours: false, nightWorks: false, taxis: 0 };
   commissions: Commission[] = [COMMISSION];
@@ -74,7 +74,7 @@ export class FakeCity {
   get period(): Period { const h = this.hour; return h < 8 ? 'dawn' : h < 11 ? 'am' : h < 16 ? 'mid' : h < 20 ? 'pm' : 'night'; }
   get tools(): ToolId[] { return TOOLS_BY_YEAR.slice(0, this.year).flat(); }
   get newTools(): ToolId[] { return TOOLS_BY_YEAR[this.year - 1] ?? []; }
-  get ledger(): Ledger { return { income: { ...ZERO_L.income, parking: 84, fines: 31, budget: 60 }, costs: { ...ZERO_L.costs, building: 40, repairs: 12, parks: 4, staff: 20 } }; }
+  get ledger(): Ledger { return { income: { ...ZERO_L.income, parking: 336_000, fines: 124_000, budget: 60_000 }, costs: { ...ZERO_L.costs, building: 160_000, repairs: 48_000, parks: 16_000, staff: 80_000 } }; }
   get lastLedger(): Ledger { return ZERO_L; }
   get books(): Ledger[] { return [ZERO_L, ZERO_L, this.ledger]; }
   get month(): number { return this.season * 3; }
@@ -88,13 +88,13 @@ export class FakeCity {
   get projects(): CityView['projects'] { return this.year > 0 ? [{ id: 1, node: 1, fromRoad: 1, toRoad: 2, level: 1, line: [{ x: 200, y: 200 }], left: 2 }] : []; }
   get vote(): CityView['vote'] { return { support: 46, seasons: 2, running: false, kept: null }; }
   get masterPlan(): string[] { return ['Year 3: the office district opens', 'Year 4: the first buses']; }
-  get forecast(): { nextMonth: number } { return { nextMonth: 12 }; }
+  get forecast(): { nextMonth: number } { return { nextMonth: 48_000 }; }
   readonly priceLimits = Object.fromEntries((['park', 'parkPeak', 'fine', 'toll', 'tollPeak', 'fare', 'zone'] as const).map((k) => [k, { min: 0, max: 30, step: k === 'fine' ? 5 : 1, open: !['toll', 'tollPeak', 'zone'].includes(k) }])) as CityView['priceLimits'];
 
   quote(cmd: Command): Quote {
-    if (cmd.t === 'control') return { ok: cmd.control !== 'smart', why: 'Needs the smart signals technology', cost: cmd.control === 'signal' ? 60 : cmd.control === 'roundabout' ? 30 : 0, land: 0, works: 0 };
-    if (cmd.t === 'upgrade') return { ok: this.money > 9, cost: 9, land: 0, works: 3, closes: true, opens: this.month + 3 };
-    if (cmd.t === 'float') return { ok: cmd.stream === 'parking' && this.year > 1, cost: 400, land: 0, works: 0 };
+    if (cmd.t === 'control') return { ok: cmd.control !== 'smart', why: 'Needs the smart signals technology', cost: cmd.control === 'signal' ? 500_000 : cmd.control === 'roundabout' ? 800_000 : 0, land: 0, works: 0 };
+    if (cmd.t === 'upgrade') return { ok: this.money > 1_100_000, cost: 1_100_000, land: 0, works: 3, closes: true, opens: this.month + 3 };
+    if (cmd.t === 'float') return { ok: cmd.stream === 'parking' && this.year > 1, cost: 1_600_000, land: 0, works: 0 };
     return { ok: true, cost: 0, land: 0, works: 0 };
   }
 

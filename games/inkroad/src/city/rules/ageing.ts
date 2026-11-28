@@ -35,14 +35,14 @@ export interface WearProfile {
   /** Lost for each car a lane carried in the season. */
   readonly perCar: number;
   readonly bridge: number;
-  /** Repair: from under `from`, adds `gain`, up to `top`; costs `share` of a new road (more the worse it is). */
+  /** Repair: from under `from`, adds `gain`, up to `top`; costs `share` of a new road (more the worse it is): resurfacing is about 0.5M a km, a new street 4M. */
   readonly repair: { readonly from: number; readonly gain: number; readonly top: number; readonly share: number };
 }
 
 /** Tuned on Saffron Bay's bots: the busiest streets need a first repair in year 3, a quiet one lasts the ten years. */
 export const WEAR: Readonly<Record<'normal' | 'old', WearProfile>> = {
-  normal: { season: 0.006, perCar: 0.00045, bridge: 1, repair: { from: 0.85, gain: 1, top: 1, share: 0.4 } },
-  old: { season: 0.012, perCar: 0.0005, bridge: 1.4, repair: { from: 0.8, gain: 0.35, top: 0.85, share: 0.32 } },
+  normal: { season: 0.006, perCar: 0.00045, bridge: 1, repair: { from: 0.85, gain: 1, top: 1, share: 0.15 } },
+  old: { season: 0.012, perCar: 0.0005, bridge: 1.4, repair: { from: 0.8, gain: 0.35, top: 0.85, share: 0.12 } },
 };
 
 export const isOld = (c: City): boolean => c.def.rules.ageing !== undefined;

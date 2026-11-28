@@ -13,7 +13,7 @@ const newCity = () => createCity(SAFFRON, SEED);
 function cityAtYear(year: number): CityView {
   const v = newCity();
   const c = inner(v);
-  c.money = 5000;
+  c.money = 500_000_000;
   while (v.year < year) { c.phase = 'yearEnd'; ok(v, { t: 'next' }); }
   ok(v, { t: 'next' });
   return v;
@@ -26,7 +26,7 @@ const ACROSS = [cell(12, 30), cell(10, 30)];
 /** Build in year 1, then come to January of a later year. */
 function builtThen(year: number): CityView {
   const v = newCity();
-  inner(v).money = 5000;
+  inner(v).money = 500_000_000;
   ok(v, { t: 'road', cells: ACROSS, type: 'street' });
   while (v.year < year) { inner(v).phase = 'yearEnd'; v.apply({ t: 'next' }); }
   return v;
@@ -35,7 +35,7 @@ function builtThen(year: number): CityView {
 describe('reserved plots', () => {
   it('a plot more than two years ahead blocks nothing', () => {
     const v = newCity();
-    inner(v).money = 5000;
+    inner(v).money = 500_000_000;
     expect(v.quote({ t: 'road', cells: ACROSS, type: 'street' }).ok).toBe(true);
     const c = inner(cityAtYear(2));
     expect(c.lots.find((l) => l.name === 'The Great Mall')!.level).toBe(0);

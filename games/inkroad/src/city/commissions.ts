@@ -5,21 +5,22 @@ import { measure, progressOf } from './goals';
 import { RULE_COMMISSIONS } from './rules/texts';
 import type { ActiveCommission, City } from './state';
 import { yearDef } from './state';
+import { wagesOf } from './economy';
 
-/** The Council's jobs: a problem, a target, a deadline. 40% up front, given back on a miss. */
+/** The Council's jobs: a problem, a target, a deadline. 40% up front, given back on a miss. Rewards in Saffron Bay's notes (a city's wage level scales them). */
 interface CommissionDef { readonly id: string; readonly title: string; readonly text: string; readonly goal: string; readonly kind: string; readonly target: number; readonly reward: number; readonly months: number }
 
 const DEFS: readonly CommissionDef[] = [
   ...RULE_COMMISSIONS,
-  { id: 'quiet-fines', title: 'Kind Meerkats', text: 'Fewer double-parked cars, please, and no new songs about us.', goal: 'At most 4 double-parked cars a day', kind: 'double', target: 4, reward: 150, months: 15 },
-  { id: 'office-run', title: 'The Nine O\'Clock Run', text: 'Office workers arrive at ten and leave at four. Fix the first part.', goal: '65 of 100 trips on time', kind: 'onTime', target: 65, reward: 200, months: 15 },
-  { id: 'bus-habit', title: 'A Bus Habit', text: 'The Council wants to be seen next to a full bus.', goal: '600 riders in a season', kind: 'riders', target: 600, reward: 220, months: 18 },
-  { id: 'port-run', title: 'Boxes on Time', text: 'The port is full of rugs that should be on floors.', goal: 'No busy junction over 18 s', kind: 'worstWait', target: 18, reward: 260, months: 15 },
-  { id: 'two-bridges', title: 'Two Shores, One City', text: 'A councillor moved to the far shore and cannot get back to resign.', goal: '70 of 100 trips on time', kind: 'onTime', target: 70, reward: 320, months: 15 },
-  { id: 'mall-calm', title: 'Calm at the Mall', text: 'The whale in the mall is stressed by the car park.', goal: 'Parking at 72 or more', kind: 'bar:parking', target: 72, reward: 320, months: 12 },
-  { id: 'tram-bell', title: 'Ring the Bell', text: 'The Council ordered a very large bell. It needs passengers.', goal: '500 riders in a season', kind: 'riders', target: 500, reward: 240, months: 18 },
-  { id: 'tram-habit', title: 'A Tram Habit', text: 'Our oldest otter wants to see cars leave the lanes before he does.', goal: '16 of 100 trips by tram or bus', kind: 'share', target: 16, reward: 300, months: 18 },
-  { id: 'green-share', title: 'Green Share', text: 'Our neighbour city has more riders. We do not like our neighbour city.', goal: '24 of 100 trips by bus or metro', kind: 'share', target: 24, reward: 420, months: 18 },
+  { id: 'quiet-fines', title: 'Kind Meerkats', text: 'Fewer double-parked cars, please, and no new songs about us.', goal: 'At most 4 double-parked cars a day', kind: 'double', target: 4, reward: 1_500_000, months: 15 },
+  { id: 'office-run', title: 'The Nine O\'Clock Run', text: 'Office workers arrive at ten and leave at four. Fix the first part.', goal: '65 of 100 trips on time', kind: 'onTime', target: 65, reward: 2_000_000, months: 15 },
+  { id: 'bus-habit', title: 'A Bus Habit', text: 'The Council wants to be seen next to a full bus.', goal: '600 riders in a season', kind: 'riders', target: 600, reward: 2_200_000, months: 18 },
+  { id: 'port-run', title: 'Boxes on Time', text: 'The port is full of rugs that should be on floors.', goal: 'No busy junction over 18 s', kind: 'worstWait', target: 18, reward: 2_600_000, months: 15 },
+  { id: 'two-bridges', title: 'Two Shores, One City', text: 'A councillor moved to the far shore and cannot get back to resign.', goal: '70 of 100 trips on time', kind: 'onTime', target: 70, reward: 3_200_000, months: 15 },
+  { id: 'mall-calm', title: 'Calm at the Mall', text: 'The whale in the mall is stressed by the car park.', goal: 'Parking at 72 or more', kind: 'bar:parking', target: 72, reward: 3_200_000, months: 12 },
+  { id: 'tram-bell', title: 'Ring the Bell', text: 'The Council ordered a very large bell. It needs passengers.', goal: '500 riders in a season', kind: 'riders', target: 500, reward: 2_400_000, months: 18 },
+  { id: 'tram-habit', title: 'A Tram Habit', text: 'Our oldest otter wants to see cars leave the lanes before he does.', goal: '16 of 100 trips by tram or bus', kind: 'share', target: 16, reward: 3_000_000, months: 18 },
+  { id: 'green-share', title: 'Green Share', text: 'Our neighbour city has more riders. We do not like our neighbour city.', goal: '24 of 100 trips by bus or metro', kind: 'share', target: 24, reward: 4_200_000, months: 18 },
 ];
 const UPFRONT = 0.4;
 
@@ -29,7 +30,7 @@ export const isCommission = (id: string): boolean => DEFS.some((d) => d.id === i
 export function offerCommissions(c: City): void {
   const fresh = (yearDef(c).commissions ?? []).flatMap((id) => DEFS.filter((d) => d.id === id)).map((d): ActiveCommission => ({
     id: d.id, title: d.title, text: d.text, goal: d.goal, kind: d.kind, target: d.target,
-    upfront: Math.round(d.reward * UPFRONT), reward: Math.round(d.reward * (1 - UPFRONT)), progress: 0,
+    upfront: wagesOf(c, d.reward * UPFRONT), reward: wagesOf(c, d.reward * (1 - UPFRONT)), progress: 0,
     monthsLeft: d.months, state: 'offered', ...deadline(c, d.months),
   }));
   c.commissions = [...c.commissions.filter((x) => x.state === 'taken'), ...fresh];

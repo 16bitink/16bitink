@@ -48,7 +48,7 @@ const YEAR_7: readonly Step[] = [
     id: 'toll', stage: 0, who: 'pim', tool: 'toll', why: 'Drivers who can wait will wait.', pick: 'Tap Toll gate.', place: 'Tap the bridge.', target: (v, m) => { const r = v.city.roads.find((x) => x.id === m.bridge); return r ? { t: 'spot', at: roadMid(r), r: 46, tap: true } : null; },
     ready: (v) => v.ghost?.cmd.t === 'toll' && v.ghost.quote.ok, done: (v) => v.city.roads.some((r) => r.toll), skip: (_v, m) => m.bridge === undefined || m.bridge < 0,
   }),
-  { id: 'toll-price', stage: 1, who: 'pim', ok: 'Next', why: 'Dear at the rush, cheap at noon: people spread out.', say: 'With no free way round, the anger doubles.', target: () => look('[data-act=price][data-v="tollPeak:1"]', '[data-act=tab][data-tab=prices]'), skipIf: (v) => !v.city.priceLimits.tollPeak.open || !v.city.roads.some((r) => r.toll) },
+  { id: 'toll-price', stage: 0, who: 'pim', ok: 'Next', why: 'Dear at the rush, cheap at noon: people spread out.', say: 'With no free way round, the anger doubles.', target: () => look('[data-act=price][data-v="tollPeak:1"]', '[data-act=office]'), skipIf: (v) => !v.city.priceLimits.tollPeak.open || !v.city.roads.some((r) => r.toll) },
 ];
 
 const multiIdea = remember((c) => needsParking(c, 'multi'), 10_000);
@@ -61,14 +61,14 @@ const YEAR_8: readonly Step[] = [
     id: 'multi', stage: 0, who: 'miko', tool: 'parking', kind: 'multi', why: 'Build up, not out.', pick: 'Tap Car park.', place: 'Tap the marked sand.', target: (v) => { const i = multiIdea(v.city); return i ? { t: 'spot', at: i.site.at, r: 50, tap: true } : null; },
     ready: (v) => v.ghost?.cmd.t === 'carPark' && v.ghost.quote.ok && !v.ghost.dragging, done: (v, m) => v.city.carParks.length > (m.parks ?? Infinity), skip: (v, m) => m.parks === undefined || (!multiIdea(v.city) && !v.ghost && v.city.carParks.length <= m.parks),
   }),
-  { id: 'event', stage: 1, who: 'miko', ok: 'Next', why: 'On sale days everybody comes at once.', say: 'A peak price one step up keeps a few spaces free.', target: () => look('[data-act=price][data-v="parkPeak:1"]', '[data-act=tab][data-tab=prices]'), skipIf: (v) => !v.city.priceLimits.parkPeak.open },
+  { id: 'event', stage: 0, who: 'miko', ok: 'Next', why: 'On sale days everybody comes at once.', say: 'A peak price one step up keeps a few spaces free.', target: () => look('[data-act=price][data-v="parkPeak:1"]', '[data-act=office]'), skipIf: (v) => !v.city.priceLimits.parkPeak.open },
 ];
 
 const metroIdea = remember((c) => lineIdea(c, 'metro'));
 const trains = (v: GuideView): number => v.city.lines.filter((l) => l.mode === 'metro').length;
 const YEAR_9: readonly Step[] = [
   {
-    id: 'metro-why', stage: 0, who: 'juma', pause: true, ok: 'Show me', when: (v) => metroIdea(v.city) !== null, skipIf: (v) => clockOf(v) > LATE, enter: (v, m) => { m.trains = trains(v); }, why: 'The roads are full. Under them it is empty.', say: 'The Council pays 60 of every 100 coins.',
+    id: 'metro-why', stage: 0, who: 'juma', pause: true, ok: 'Show me', when: (v) => metroIdea(v.city) !== null, skipIf: (v) => clockOf(v) > LATE, enter: (v, m) => { m.trains = trains(v); }, why: 'The roads are full. Under them it is empty.', say: 'The Council pays 60 in every 100 it costs.',
     marks: (v) => { const i = metroIdea(v.city); return i ? [{ line: i.stops.map(ptOf), label: coins(i.quote.cost) }, ...i.stops.map((s) => ({ ring: ptOf(s), r: 24 }))] : []; }, look: (v) => metroIdea(v.city)?.stops.map(ptOf) ?? null,
   },
   ...toolLesson({

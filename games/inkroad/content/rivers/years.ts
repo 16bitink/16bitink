@@ -3,7 +3,7 @@ import type { YearDef } from '../../src/sim/types';
 /** Cross Rivers, years 1 to 10. Everything is old, so every year something wears out and the freeway is the last idea. */
 export const RIVERS_YEARS: readonly YearDef[] = [
   {
-    year: 1, name: 'Built to Last Forty Years', cannotLose: true, grant: 80,
+    year: 1, name: 'Built to Last Forty Years', cannotLose: true,
     intro: [
       { who: 'sulo', text: 'All our roads were built in one great summer. Forty one years ago. The warranty was forty.' },
       { who: 'dewy', text: 'The freeway meets the main street and nobody gives way. I can hear the bridge thinking. Bridges should not think.' },
@@ -19,7 +19,7 @@ export const RIVERS_YEARS: readonly YearDef[] = [
     plan: ['Year 2: the old bridges get their check', 'Year 3: the Council pays for bridges'],
   },
   {
-    year: 2, name: 'The Bridge Check', grant: 90,
+    year: 2, name: 'The Bridge Check',
     intro: [
       { who: 'pim', text: 'The inspector tapped the bridge with a hammer. The bridge tapped back. Mend it at half worn and it is cheap. Wait, and I buy a whole bridge. A bridge!' },
       { who: 'miko', text: 'Somebody has parked in a pothole. It fits perfectly. I gave it a ticket anyway.' },
@@ -34,7 +34,7 @@ export const RIVERS_YEARS: readonly YearDef[] = [
     plan: ['Year 3: the Council pays for bridges', 'Year 4: the downtown car parks crack'],
   },
   {
-    year: 3, name: 'Sixty of a Hundred', grant: 100,
+    year: 3, name: 'Sixty of a Hundred',
     intro: [
       { who: 'pim', text: 'The Council will pay sixty of every hundred for a new bridge. Only this year and the next. I have circled it on the calendar. Twice.' },
       { who: 'juma', text: 'A bus does not mind a bridge. It minds a bridge that is closed.' },
@@ -50,7 +50,7 @@ export const RIVERS_YEARS: readonly YearDef[] = [
     plan: ['Year 4: the downtown car parks crack', 'Year 5: the tram comes back'],
   },
   {
-    year: 4, name: 'Craters Downtown', grant: 110,
+    year: 4, name: 'Craters Downtown',
     intro: [
       { who: 'miko', text: 'The market car park has craters. A small hatchback went in on Monday. We heard it say sorry.' },
       { who: 'sulo', text: 'Please do not charge them for the hole. I charged them for the hole in year one and the letters came in boxes.' },
@@ -63,7 +63,7 @@ export const RIVERS_YEARS: readonly YearDef[] = [
     plan: ['Year 5: the tram comes back', 'Year 6: the freeway is allowed to go'],
   },
   {
-    year: 5, name: 'The Tram Comes Back', grant: 120,
+    year: 5, name: 'The Tram Comes Back',
     intro: [
       { who: 'juma', text: 'We had trams once. They were sold for scrap and for the bell. I kept the bell. It is in my hump.' },
       { who: 'pim', text: 'Rails are dear. The Council pays sixty of every hundred, and I pay the rest in sighs.' },
@@ -76,7 +76,7 @@ export const RIVERS_YEARS: readonly YearDef[] = [
     plan: ['Year 6: the freeway is allowed to go', 'Year 7: the stadium and a second bridge'],
   },
   {
-    year: 6, name: 'The Noisy Cut', grant: 130,
+    year: 6, name: 'The Noisy Cut',
     intro: [
       { who: 'dewy', text: 'The freeway is loud. The people living next to it are louder. The ducks, who live under it, are the loudest.' },
       { who: 'sulo', text: 'The Council has voted that one piece may go. I abstained. I was late.' },
@@ -88,7 +88,7 @@ export const RIVERS_YEARS: readonly YearDef[] = [
     plan: ['Year 7: the stadium and a second bridge', 'Year 8: the dip, then the rise'],
   },
   {
-    year: 7, name: 'The Dip', grant: 140,
+    year: 7, name: 'The Dip',
     intro: [
       { who: 'dewy', text: 'Digging a freeway up is a bit like a haircut. It looks awful until the third day.' },
       { who: 'sulo', text: 'Approval will dip while it is dug. Hold your nerve. Hold mine too, if you are passing.' },
@@ -101,7 +101,7 @@ export const RIVERS_YEARS: readonly YearDef[] = [
     plan: ['Year 8: the dip, then the rise', 'Year 9: the old mill becomes offices'],
   },
   {
-    year: 8, name: 'High Water', grant: 150,
+    year: 8, name: 'High Water',
     intro: [
       { who: 'dewy', text: 'The two rivers met in the underpass overnight. They shook hands and stayed.' },
       { who: 'miko', text: 'Three cars floated out. We gave them parking tickets. They were too wet to argue.' },
@@ -114,7 +114,7 @@ export const RIVERS_YEARS: readonly YearDef[] = [
     plan: ['Year 9: the old mill becomes offices', 'Year 10: the ten year review'],
   },
   {
-    year: 9, name: 'The Mill Gets a Desk', grant: 160,
+    year: 9, name: 'The Mill Gets a Desk',
     intro: [
       { who: 'sulo', text: 'The old mill is now offices. The mill wheel is now a very slow lift. The flour is now filing.' },
       { who: 'pim', text: 'Four hundred new workers, one road. A gate that charges at the peak and nowhere else could spread them out.' },
@@ -127,7 +127,7 @@ export const RIVERS_YEARS: readonly YearDef[] = [
     plan: ['Year 10: the ten year review'],
   },
   {
-    year: 10, name: 'Where the Rivers Meet', grant: 180,
+    year: 10, name: 'Where the Rivers Meet',
     intro: [
       { who: 'sulo', text: 'Ten years of review. The freeway is a boulevard, the bridges are new, and I was only late twice.' },
       { who: 'dewy', text: 'Listen. A bridge that does not creak, a street that does not roar. Almost silence.' },

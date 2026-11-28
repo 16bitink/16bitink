@@ -66,7 +66,8 @@ describe('what prices do', () => {
     const c = inner(v);
     const calm = reportDay(c).cost;
     c.parks = [{ id: 1, kind: 'lot', gx: 1, gy: 1, w: 3, h: 2, spaces: 1, used: 0, access: null, occupancy: 0 }];
-    c.prices = { ...c.prices, park: 8, parkPeak: 8 };
+    // Eight coins as drivers feel them: 12 notes in Saffron Bay.
+    c.prices = { ...c.prices, park: 12, parkPeak: 12 };
     expect(reportDay(c).cost).toBeLessThan(calm - 20);
   });
 });
@@ -80,13 +81,13 @@ describe('the purse', () => {
     c.money = limit;
     takeBack(c);
     expect(c.money).toBe(limit);
-    c.money = limit + 500;
+    c.money = limit + 500_000;
     c.season = 1;
     v.drainEvents();
     warnPurse(c);
     expect(v.drainEvents().some((e) => e.t === 'toast' && e.who === 'pim')).toBe(true);
     takeBack(c);
-    expect(c.money).toBeLessThan(limit + 500);
+    expect(c.money).toBeLessThan(limit + 500_000);
     expect(c.money).toBeGreaterThan(limit);
   });
 });

@@ -1,4 +1,4 @@
-import type { Bar, CarParkKind, LotKind, Prices, TransitMode } from '../sim/types';
+import type { Bar, CarParkKind, LotKind, TransitMode } from '../sim/types';
 import type { Purpose } from './day';
 
 /** Every number the city layer is tuned with. One sim second reads as one minute of a resident's trip. */
@@ -52,14 +52,19 @@ export const PRIVATE_PER_CELL: Readonly<Partial<Record<LotKind, number>>> = { ma
 /** In year 1 there is free sand to park on beside everything. */
 export const SAND_YEARS: readonly number[] = [6, 1.6, 1.2];
 export const HOME_SPACES: readonly number[] = [0, 99, 1.6, 1.9, 2.3];
+/**
+ * `cost` in notes at base prices: a surface space about 4,000 (US 1,500 to 10,000), a multi-storey one 30,000 (US average 52,000,
+ * UK 13,000 to 22,000), underground 73,000 (US average), land apart. `upkeep` is running money a season (Saffron Bay's wages).
+ */
 export const PARKS: Readonly<Record<CarParkKind, { w: number; h: number; spaces: number; cost: number; upkeep: number }>> = {
-  lot: { w: 3, h: 2, spaces: 18, cost: 45, upkeep: 2 },
-  multi: { w: 2, h: 2, spaces: 44, cost: 130, upkeep: 7 },
-  under: { w: 2, h: 2, spaces: 40, cost: 200, upkeep: 9 },
-  ride: { w: 4, h: 3, spaces: 34, cost: 80, upkeep: 3 },
+  lot: { w: 3, h: 2, spaces: 18, cost: 80_000, upkeep: 8_000 },
+  multi: { w: 2, h: 2, spaces: 44, cost: 1_320_000, upkeep: 28_000 },
+  under: { w: 2, h: 2, spaces: 40, cost: 2_900_000, upkeep: 36_000 },
+  ride: { w: 4, h: 3, spaces: 34, cost: 200_000, upkeep: 12_000 },
 };
 export const KERB_PER_CELL = 1.4;
-export const KERB_COST = 10;
+/** Paint, signs and meters along a road. */
+export const KERB_COST = 60_000;
 export const PARK_RADIUS = 6; // cells a driver will walk
 export const SEARCH_TRIES = 3;
 export const SWEET = 0.85;
@@ -74,59 +79,72 @@ export const CATCH_RATE = 0.4; // per inspector
 // ---------------------------------------------------------------- transit
 /** How much of a lap's delay riders feel: the turning round at the ends is not theirs. */
 export const LAP_FELT = 0.55;
+/**
+ * Building in notes at base prices: a stop, a cell of track (tram about 45M a km, metro 100M, ITDP and Eno), a drawn vehicle
+ * (it stands for `stands` real ones: a bus about 500,000, a tram 4M, a metro train 10M, a water bus 2M); a shallow metro station 15M, a pier 1M. `run`: running money a season per drawn vehicle.
+ */
 export const TRANSIT: Readonly<Record<TransitMode, { cap: number; speed: number; dwell: number; /** Buses each drawn one stands for. */ stands: number; perStop: number; perCell: number; vehicle: number; run: number; /** Months to build. */ works: number; match: number; minStops: number }>> = {
-  bus: { cap: 4.5, speed: 50, dwell: 0.8, stands: 3, perStop: 4, perCell: 0, vehicle: 14, run: 4, works: 0, match: 0, minStops: 2 },
-  express: { cap: 4.8, speed: 58, dwell: 0.8, stands: 3, perStop: 8, perCell: 0, vehicle: 18, run: 5, works: 0, match: 0, minStops: 2 },
-  tram: { cap: 6, speed: 56, dwell: 1, stands: 3, perStop: 20, perCell: 11, vehicle: 30, run: 8, works: 6, match: 0.6, minStops: 2 },
-  metro: { cap: 15, speed: 105, dwell: 2, stands: 1, perStop: 45, perCell: 9, vehicle: 30, run: 12, works: 9, match: 0.6, minStops: 2 },
-  boat: { cap: 5, speed: 60, dwell: 2, stands: 2, perStop: 18, perCell: 2, vehicle: 30, run: 7, works: 3, match: 0, minStops: 2 },
+  bus: { cap: 4.5, speed: 50, dwell: 0.8, stands: 3, perStop: 30_000, perCell: 0, vehicle: 1_500_000, run: 16_000, works: 0, match: 0, minStops: 2 },
+  express: { cap: 4.8, speed: 58, dwell: 0.8, stands: 3, perStop: 60_000, perCell: 0, vehicle: 1_800_000, run: 20_000, works: 0, match: 0, minStops: 2 },
+  tram: { cap: 6, speed: 56, dwell: 1, stands: 3, perStop: 1_500_000, perCell: 500_000, vehicle: 12_000_000, run: 32_000, works: 6, match: 0.6, minStops: 2 },
+  metro: { cap: 15, speed: 105, dwell: 2, stands: 1, perStop: 15_000_000, perCell: 1_100_000, vehicle: 10_000_000, run: 48_000, works: 9, match: 0.6, minStops: 2 },
+  boat: { cap: 5, speed: 60, dwell: 2, stands: 2, perStop: 1_000_000, perCell: 20_000, vehicle: 4_000_000, run: 28_000, works: 3, match: 0, minStops: 2 },
 };
 export const MAX_VEHICLES = 6;
 export const MAX_STOPS = 12;
 
 // ---------------------------------------------------------------- money
-/** Whole coins the authority banks per coin a drawn car pays (the rest is shared out). */
+/**
+ * Paper notes, one about a US dollar (docs/inkroad-design.md, Money). Prices live in each city's money table (CityMoney).
+ * Running money below is Saffron Bay's; a city's `wages` level scales it. Building prices are base prices; its `works` level scales them.
+ */
+/** Notes the authority banks for each coin's worth (CityMoney.feel) a drawn car pays, in Saffron Bay: a drawn car and day stand for many. */
+export const RUN_NOTES = 4000;
+/** The authority's share of what drivers pay (the rest is shared out). */
 export const BANKED = { parking: 0.32, fines: 0.5, tolls: 0.3, fares: 0.35, zone: 0.35 } as const;
-export const STAFF_PER_INSPECTOR = 7;
-export const STAFF_PER_RANK = 4;
+/** Wages a season: an inspectors' team, a taxi rank's marshals. */
+export const STAFF_PER_INSPECTOR = 28_000;
+export const STAFF_PER_RANK = 16_000;
 export const INTEREST = 0.05;
-/** Unspent money over some months' income goes back to the Council, most of it. Pim warns once half the year's paydays are behind. */
-export const PURSE = { months: 9, least: 160, takes: 0.6, worth: 10, warnAfter: 6 } as const;
-export const DEBT_LIMIT = -150;
-export const BAILOUT_TO = 60;
+/** Unspent money over some months' income goes back to the Council, most of it (capital grant aside). Pim warns once half the year's paydays are behind. */
+export const PURSE = { months: 9, least: 640_000, takes: 0.6, worth: 40_000, warnAfter: 6 } as const;
+export const DEBT_LIMIT = -600_000;
+export const BAILOUT_TO = 240_000;
 export const FLOAT_KEEP = 0.25;
 /** A float buys this many months of the stream's takings. */
 export const FLOAT_MONTHS = 15;
-export const AUCTION = { base: 25, perYear: 12, perApproval: 0.5 } as const;
+/** The plate auction at the year's end. */
+export const AUCTION = { base: 250_000, perYear: 120_000, perApproval: 5_000 } as const;
 export const CONTROL_LAND = 0;
-export const FLYOVER = { base: 80, perCell: 9, under: 1.45 } as const;
+/** A one-junction flyover: 12M plus about 45,000 a metre of deck (Dubai's Al Khail bridge 33M, India 30M to 80M). */
+export const FLYOVER = { base: 12_000_000, perCell: 500_000, under: 1.45 } as const;
 /**
  * Road works in days (a month is 30, see DAYS_PER_MONTH): every road or junction job takes `job`, the big
  * structures (a flyover, replacing a road) take `big`. Night crews halve either. Burst pipes are a `job` too.
  */
 export const WORKS = { job: 5, big: 30 } as const;
-export const BRIDGE_PER_CELL = 22;
+/** A street-wide bridge, about 40,000 a metre (NZTA rates; Dubai's 4+4 lanes 150,000). Wider roads pay half again a rank. */
+export const BRIDGE_PER_CELL = 450_000;
 /** The share of a new bridge the Council pays, where it does (matching grants). */
 export const BRIDGE_MATCH: Readonly<Record<string, number>> = { saffron: 0.6 };
-export const TOLL_GATE = 45;
-export const BUS_LANE_PER_CELL = 4;
-export const SQUARE_PER_CELL = 8;
-export const ONE_WAY_COST = 8;
-export const TRUCK_BAN_COST = 5;
+/** A gantry with its cameras. */
+export const TOLL_GATE = 1_500_000;
+/** Paint, signs and cameras, about 500,000 a km. */
+export const BUS_LANE_PER_CELL = 6_000;
+/** A pedestrian square, paving and trees, about 7M a km. */
+export const SQUARE_PER_CELL = 80_000;
+export const ONE_WAY_COST = 20_000;
+export const TRUCK_BAN_COST = 15_000;
 /** Junction boxes are bought by the dozen: part of the list price. */
 export const SMART_SHARE = 0.75;
 /** Widening reuses the old road. */
 export const WIDEN = { keep: 0.75, land: 0.35 } as const;
 /** Everything gets dearer as the city does. */
 export const INFLATION = { building: 0.04, land: 0.1 } as const;
-export const REMOVE_COST = 2;
+/** Digging a road up, about 1M a km. */
+export const REMOVE_COST = 11_000;
 export const REFUND = 0.25;
 export const MATCH = 0.6;
-export const START_PRICES: Prices = { park: 1, parkPeak: 1, fine: 4, toll: 1, tollPeak: 2, fare: 1, zone: 0 };
-export const PRICE_RANGE: Readonly<Record<keyof Prices, { min: number; max: number; step: number }>> = {
-  park: { min: 0, max: 8, step: 1 }, parkPeak: { min: 0, max: 8, step: 1 }, fine: { min: 0, max: 20, step: 2 },
-  toll: { min: 0, max: 6, step: 1 }, tollPeak: { min: 0, max: 8, step: 1 }, fare: { min: 0, max: 4, step: 1 }, zone: { min: 0, max: 8, step: 1 },
-};
 
 // ---------------------------------------------------------------- approval
 export const WEIGHTS: Readonly<Record<Bar, number>> = { trips: 0.5, parking: 0.17, cost: 0.16, streets: 0.17 };

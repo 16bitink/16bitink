@@ -10,6 +10,7 @@ import { defCells, DROPPED, holdsGround, isDue } from './standing';
 import { PARKS } from './tune';
 import { meetsRoadReserve } from './validateRoadRoom';
 import { frontageRows } from './validateLayout';
+import { money, worksOf } from './economy';
 
 /**
  * The Master Plan's plots. Two years before it opens a plot is drawn on the
@@ -120,7 +121,7 @@ export function clearForRoads(c: City): void {
   const bought = c.parks.filter((p) => cells.some((x) => vertexInBlock(p, x)));
   if (bought.length === 0) return;
   c.parks = c.parks.filter((p) => !bought.includes(p));
-  const coins = bought.reduce((n, p) => n + PARKS[p.kind].cost, 0);
+  const coins = Math.round(worksOf(c, bought.reduce((n, p) => n + PARKS[p.kind].cost, 0)));
   earn(c, 'grant', coins);
-  emit(c, { t: 'toast', who: 'sulo', text: `The Council's new road runs through ${bought.length === 1 ? 'your car park' : 'your car parks'}. It bought the ground for ${coins}.` });
+  emit(c, { t: 'toast', who: 'sulo', text: `The Council's new road runs through ${bought.length === 1 ? 'your car park' : 'your car parks'}. It bought the ground for ${money(coins)}.` });
 }

@@ -12,6 +12,7 @@ import { feelZone } from '../src/city/zone';
 import { linePath } from '../src/city/transit';
 import { settleSeason } from '../src/city/settle';
 import { catchChance } from '../src/city/legs';
+import { PAYDAYS } from '../src/city/clock';
 import { cityAtYear, inner, newCity, ok, passSeason, runDay } from './city-helpers';
 
 const grid = (v: ReturnType<typeof newCity>, x: number, y: number) => v.def.wideRoadGrid ? saffronCell(x, y) : [x, y];
@@ -172,16 +173,48 @@ describe('car parks', () => {
 });
 
 describe('the desk', () => {
-  it('prices move one step, only at the review', () => {
+  it('prices move one step, in the day or at the review', () => {
     const v = cityAtYear(2);
-    expect(why(v, { t: 'prices', prices: { park: 2 } })).toMatch(/review/);
-    runDay(v);
+    v.apply({ t: 'next' });
+    expect(v.phase).toBe('day');
     const was = v.prices.park;
-    ok(v, { t: 'prices', prices: { park: was + 1 } });
-    expect(why(v, { t: 'prices', prices: { park: was + 2 } })).toMatch(/step/i);
+    const step = v.priceLimits.park.step;
+    expect([was, step]).toEqual([1.5, 0.5]); // Saffron Bay: notes on the sign, in halves
+    ok(v, { t: 'prices', prices: { park: was + step } });
+    expect(why(v, { t: 'prices', prices: { park: was + 2 * step } })).toMatch(/payday/i);
     expect(why(v, { t: 'prices', prices: { toll: 2 } })).toMatch(/toolbox/);
-    expect(why(v, { t: 'prices', prices: { park: 1.5 } })).toMatch(/price/i);
+    expect(why(v, { t: 'prices', prices: { park: was + step / 2 } })).toMatch(/price/i);
+    expect(why(v, { t: 'prices', prices: { park: 99 } })).toMatch(/price/i);
     expect(v.priceLimits.fine.open).toBe(false);
+    runDay(v);
+    expect(v.phase).toBe('review');
+    ok(v, { t: 'prices', prices: { park: was + 2 * step } });
+  });
+
+  it('a price moves once a month: the next step waits for the payday', () => {
+    const v = cityAtYear(2);
+    v.apply({ t: 'next' });
+    const was = v.prices.park;
+    const step = v.priceLimits.park.step;
+    ok(v, { t: 'prices', prices: { park: was + step } });
+    expect(v.priceLimits.park.max).toBe(was + step);
+    why(v, { t: 'prices', prices: { park: was + 2 * step } });
+    ok(v, { t: 'prices', prices: { park: was } });
+    ok(v, { t: 'prices', prices: { park: was + step } });
+    v.advance(PAYDAYS[0] + 2);
+    expect(v.month).toBe(1);
+    ok(v, { t: 'prices', prices: { park: was + 2 * step } });
+  });
+
+  it('policies, commissions and floats are open during the day too', () => {
+    const v = cityAtYear(4);
+    v.apply({ t: 'next' });
+    expect(v.phase).toBe('day');
+    ok(v, { t: 'policies', policies: { inspectors: 2 } });
+    const job = v.commissions[0]!;
+    ok(v, { t: 'commission', id: job.id, take: true });
+    inner(v).books = [{ ...v.lastLedger, income: { ...v.lastLedger.income, parking: 20 } }];
+    ok(v, { t: 'float', stream: 'parking' });
   });
 
   it('policies, commissions, floating', () => {
@@ -269,7 +302,7 @@ describe('Old Harbour', () => {
   const harbour = () => {
     const v = createCity(PAID_CITIES[0]!, 3);
     const c = inner(v);
-    c.money = 9000;
+    c.money = 900_000_000;
     while (v.year < 6) { c.phase = 'yearEnd'; v.apply({ t: 'next' }); }
     v.apply({ t: 'next' });
     return v;

@@ -9,6 +9,7 @@ import { cellsToBlock } from '../geometry';
 import type { City } from '../state';
 import { has, openTools } from '../state';
 import { INFLATION } from '../tune';
+import { money, moneyOf, worksOf } from '../economy';
 
 export interface Handler<K extends Command['t']> {
   readonly quote: (c: City, cmd: Extract<Command, { t: K }>) => Quote;
@@ -23,15 +24,15 @@ export const noAt = (r: Refusal): Quote => ({ ...no(r.why), at: r.at });
 /** `paydays`: works that end at paydays (the old freeway's), not after a fixed stretch of the clock. */
 export interface Extra { readonly land?: number; readonly works?: number; readonly paydays?: boolean; readonly closes?: boolean; readonly line?: readonly Pt[]; readonly level?: -1 | 0 | 1; readonly warn?: string; readonly note?: string }
 
-/** A price the authority can or can't pay. */
+/** A price the authority can or can't pay: building at base prices times the city's level of works prices, land at its own. */
 export function priced(c: City, building: number, x: Extra = {}): Quote {
   const land = Math.round((x.land ?? 0) * (1 + INFLATION.land * (c.year - 1)));
-  const cost = Math.round(building * (1 + INFLATION.building * (c.year - 1))) + land;
+  const cost = Math.round(worksOf(c, building) * (1 + INFLATION.building * (c.year - 1))) + land;
   const rest = {
     cost, land, works: x.works ?? 0, ...(x.closes !== undefined && (x.works ?? 0) > 0 ? { closes: x.closes } : {}), ...((x.works ?? 0) > 0 ? { opens: x.paydays ? opensIn(c, x.works ?? 0) : monthAt(worksEnd(c, x.works ?? 0)) } : {}),
     ...(x.line ? { line: x.line } : {}), ...(x.level !== undefined ? { level: x.level } : {}), ...(x.warn ? { warn: x.warn } : {}), ...(x.note ? { note: x.note } : {}),
   };
-  return cost > c.money && cost > 0 ? { ok: false, why: `Too dear: ${cost} of ${Math.max(0, c.money)}`, ...rest } : { ok: true, ...rest };
+  return cost > c.money && cost > 0 ? { ok: false, why: `Too dear: ${money(cost)} of ${money(Math.max(0, c.money))}`, ...rest } : { ok: true, ...rest };
 }
 
 export const needTool = (c: City, tool: ToolId): string | null => (openTools(c).includes(tool) ? null : 'Not in this year\'s toolbox yet');
@@ -45,7 +46,7 @@ export function landAt(c: City, cell: Cell): number {
     if (l.level === 0 || cellsToBlock(l, p) > NEAR) continue;
     factor = Math.max(factor, 0.6 + 0.4 * l.level);
   }
-  return c.def.rules.landPrice * factor;
+  return moneyOf(c.def).land * factor;
 }
 
 export const landFor = (c: City, cells: readonly Cell[]): number => cells.reduce((n, x) => n + landAt(c, x), 0);

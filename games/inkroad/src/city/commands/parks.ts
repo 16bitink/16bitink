@@ -11,6 +11,7 @@ import { holdsGround, lotRefusal, parkRefusal, plannedRoads, shownYear } from '.
 import { PARKS, REFUND } from '../tune';
 import { meetsRoadReserve } from '../validateRoadRoom';
 import { landAt, needTool, no, noAt, priced, type Handler } from './shared';
+import { worksOf } from '../economy';
 
 /** Ground the Council needs for its own roads within two years. Roads further ahead buy what stands in their way. */
 function plannedRoad(c: City, b: Block): Refusal | null {
@@ -82,7 +83,7 @@ export const removePark: Handler<'removePark'> = {
   quote: (c, cmd) => (c.parks.some((p) => p.id === cmd.park) ? priced(c, 0) : no('Nothing to remove')),
   run(c, cmd) {
     const park = c.parks.find((p) => p.id === cmd.park)!;
-    earn(c, 'grant', Math.round(PARKS[park.kind].cost * REFUND));
+    earn(c, 'grant', Math.round(worksOf(c, PARKS[park.kind].cost * REFUND)));
     c.parks = c.parks.filter((p) => p.id !== cmd.park);
     buildSpots(c);
     return centreOf(park);

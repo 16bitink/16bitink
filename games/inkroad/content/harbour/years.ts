@@ -3,7 +3,7 @@ import type { YearDef } from '../../src/sim/types';
 /** Old Harbour, years 1 to 10. The walls will not move, so people have to. */
 export const HARBOUR_YEARS: readonly YearDef[] = [
   {
-    year: 1, name: 'The Old Cross', cannotLose: true, grant: 60,
+    year: 1, name: 'The Old Cross', cannotLose: true,
     intro: [
       { who: 'sulo', text: 'Old Harbour. Founded eight hundred years ago, by people with one donkey.' },
       { who: 'sulo', text: 'One cross in the middle, one traffic light. I bought it myself. It is very red.' },
@@ -21,7 +21,7 @@ export const HARBOUR_YEARS: readonly YearDef[] = [
     plan: ['Year 2: gabled houses in the old quarter', 'Year 3: the north road goes all the way round'],
   },
   {
-    year: 2, name: 'Whose Space Is It', cannotLose: true, grant: 60,
+    year: 2, name: 'Whose Space Is It', cannotLose: true,
     intro: [
       { who: 'miko', text: 'Visitors park outside every door. Residents sleep in their cars, in other streets.' },
       { who: 'miko', text: 'Paid bays for guests, permits for neighbours. And a meerkat on every corner.' },
@@ -33,7 +33,7 @@ export const HARBOUR_YEARS: readonly YearDef[] = [
     plan: ['Year 3: the north road goes all the way round', 'Year 4: offices at the north gate, and the quay opens'],
   },
   {
-    year: 3, name: 'The Ding Line', grant: 80,
+    year: 3, name: 'The Ding Line',
     intro: [
       { who: 'juma', text: 'A tram fits where a bus gets stuck. It also says ding. I have waited years to say ding.' },
       { who: 'sulo', text: 'The Council pays 60 in every 100 of it, and all of the bell.' },
@@ -46,7 +46,7 @@ export const HARBOUR_YEARS: readonly YearDef[] = [
     plan: ['Year 4: offices at the north gate, and the quay opens', 'Year 5: a hospital in Ropewalk'],
   },
   {
-    year: 4, name: 'Under the Cobbles', grant: 90,
+    year: 4, name: 'Under the Cobbles',
     intro: [
       { who: 'miko', text: 'There is no room above the ground. There is a great deal of room below it.' },
       { who: 'pim', text: 'Digging under eight hundred years costs eight hundred feelings. And money.' },
@@ -59,7 +59,7 @@ export const HARBOUR_YEARS: readonly YearDef[] = [
     plan: ['Year 5: a hospital in Ropewalk', 'Year 6: more offices at the north gate'],
   },
   {
-    year: 5, name: 'The Trial', grant: 90,
+    year: 5, name: 'The Trial',
     intro: [
       { who: 'sulo', text: 'A charge to drive into the old quarter. Everybody hates it. Nobody has tried it.' },
       { who: 'pim', text: 'Try it for a season, then let them vote. People hate it most the day before it starts.' },
@@ -72,7 +72,7 @@ export const HARBOUR_YEARS: readonly YearDef[] = [
     plan: ['Year 6: more offices at the north gate', 'Year 7: flats on the sea side'],
   },
   {
-    year: 6, name: 'The Square', grant: 100,
+    year: 6, name: 'The Square',
     intro: [
       { who: 'dewy', text: 'Close a street to cars and something odd happens. People come.' },
       { who: 'juma', text: 'And geese. Mostly geese.' },
@@ -84,7 +84,7 @@ export const HARBOUR_YEARS: readonly YearDef[] = [
     plan: ['Year 7: flats on the sea side', 'Year 8: big offices in Ropewalk'],
   },
   {
-    year: 7, name: 'The Heron Boat', grant: 110,
+    year: 7, name: 'The Heron Boat',
     intro: [
       { who: 'juma', text: 'The shortest way across town has always been the wet one.' },
     ],
@@ -96,7 +96,7 @@ export const HARBOUR_YEARS: readonly YearDef[] = [
     plan: ['Year 8: big offices in Ropewalk', 'Year 9: the arena, and flats at the north gate'],
   },
   {
-    year: 8, name: 'Below the Wall', grant: 120,
+    year: 8, name: 'Below the Wall',
     intro: [
       { who: 'dewy', text: 'No decks over old roofs. But one turn can go under the ground, quietly.' },
       { who: 'sulo', text: 'If you find a ship down there, it is mine.' },
@@ -109,7 +109,7 @@ export const HARBOUR_YEARS: readonly YearDef[] = [
     plan: ['Year 9: the arena, and flats at the north gate', 'Year 10: the city turns a thousand'],
   },
   {
-    year: 9, name: 'Leave It Outside', grant: 130,
+    year: 9, name: 'Leave It Outside',
     intro: [
       { who: 'miko', text: 'Park outside the walls, ride in. The seals have done it for years.' },
     ],
@@ -121,7 +121,7 @@ export const HARBOUR_YEARS: readonly YearDef[] = [
     plan: ['Year 10: the city turns a thousand'],
   },
   {
-    year: 10, name: 'A Thousand Candles', grant: 150,
+    year: 10, name: 'A Thousand Candles',
     intro: [
       { who: 'sulo', text: 'Eight hundred years, I said. I miscounted. We are a thousand, and there is cake.' },
       { who: 'dewy', text: 'Every guest is coming through the same three gates. I can hear them singing already.' },

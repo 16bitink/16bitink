@@ -7,6 +7,7 @@ import { has } from '../state';
 import { MAX_STOPS, MAX_VEHICLES, TRANSIT } from '../tune';
 import { linePath, runsOnRoad, syncServices } from '../transit';
 import { middle, needTool, no, noAt, precast, priced, worksEnd, type Handler } from './shared';
+import { money, worksOf } from '../economy';
 
 const TOOL: Readonly<Record<TransitMode, ToolId>> = { bus: 'bus', express: 'bus', tram: 'tram', metro: 'metro', boat: 'boat' };
 const NAMES: Readonly<Record<TransitMode, readonly string[]>> = {
@@ -52,7 +53,7 @@ export const line: Handler<'line'> = {
     if (!path) return no('Stops must be on roads that join up');
     const full = (polyLength(path) / CELL) * t.perCell + cmd.stops.length * t.perStop + START_VEHICLES[cmd.mode] * t.vehicle;
     const works = has(c, 'precast') ? precast(t.works) : t.works;
-    return priced(c, full * (1 - t.match), { works, line: path, ...(t.match > 0 ? { warn: `The Council pays ${Math.round(full * t.match)} of ${Math.round(full)}` } : {}) });
+    return priced(c, full * (1 - t.match), { works, line: path, ...(t.match > 0 ? { warn: `The Council pays ${money(worksOf(c, full * t.match))} of ${money(worksOf(c, full))}` } : {}) });
   },
   run(c, cmd, q) {
     const path = q.line ?? linePath(c, cmd.mode, cmd.stops) ?? [];

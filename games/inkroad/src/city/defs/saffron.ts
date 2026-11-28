@@ -2,6 +2,7 @@ import type { CityDef } from '../../sim/types';
 import { BEACHES, GATES, LOTS, MAP, ROADS_DEF, saffronCell } from './saffronMap';
 import { SAFFRON_ROUTINE } from './saffronRoutine';
 import { SAFFRON_YEARS } from './saffronYears';
+import { SAFFRON_MONEY } from './saffronMoney';
 
 /** City 1 (free): a young desert port where everyone drives. */
 export const SAFFRON: CityDef = {
@@ -11,7 +12,8 @@ export const SAFFRON: CityDef = {
   blurb: 'A young port in the sand. Cheap land, wide hopes, and everyone drives.',
   map: MAP,
   style: 'gulf',
-  startMoney: 240,
+  startMoney: 960_000,
+  money: SAFFRON_MONEY,
   startControl: 'yield',
   roads: ROADS_DEF,
   controls: [{ cell: saffronCell(22, 8), control: 'roundabout' }],
@@ -22,5 +24,5 @@ export const SAFFRON: CityDef = {
   wideRoadGrid: true,
   years: SAFFRON_YEARS,
   routine: SAFFRON_ROUTINE,
-  rules: { carOwnership: 0.82, landPrice: 2, widen: true },
+  rules: { carOwnership: 0.82, widen: true },
 };

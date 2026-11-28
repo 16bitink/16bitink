@@ -64,6 +64,8 @@ export interface City {
   /** Road works that end in a change (a road taken away, a square made, a junction reopened), on the city's clock. */
   jobs?: readonly Job[];
   money: number;
+  /** Notes of the Council's capital grants not yet spent on works: they stay past the year's end. */
+  capital: number;
   approval: number;
   bars: Readonly<Record<Bar, number>>;
   /** Bars and approval at dawn, moved by the day's one-off jumps: each payday eases from them, so a season ends where it always did. */
@@ -110,7 +112,7 @@ export interface City {
 }
 
 export const emptyLedger = (): Ledger => ({
-  income: { parking: 0, fines: 0, tolls: 0, fares: 0, zone: 0, grant: 0, auction: 0, float: 0, budget: 0 },
+  income: { parking: 0, fines: 0, tolls: 0, fares: 0, zone: 0, grant: 0, auction: 0, float: 0, budget: 0, capital: 0 },
   costs: { building: 0, land: 0, repairs: 0, parks: 0, transit: 0, staff: 0, interest: 0 },
 });
 

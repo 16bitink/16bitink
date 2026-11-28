@@ -2,6 +2,7 @@ import { MONTHS_PER_SEASON } from '../sim/constants';
 import type { Ledger, Pt } from '../sim/types';
 import type { City } from './state';
 import { emit, emptyLedger } from './state';
+import { takingsPerCoin } from './economy';
 import { BANKED, FLOAT_KEEP } from './tune';
 
 export type Stream = keyof typeof BANKED;
@@ -13,18 +14,22 @@ export function earn(c: City, key: keyof Ledger['income'], coins: number): void 
   c.ledger = { ...c.ledger, income: { ...c.ledger.income, [key]: c.ledger.income[key] + coins } };
 }
 
+/** What building spends comes out of the capital grant first: that part may stay in the purse past the year. */
+const BUILDS: ReadonlySet<keyof Ledger['costs']> = new Set<keyof Ledger['costs']>(['building', 'land', 'repairs']);
+
 export function spend(c: City, key: keyof Ledger['costs'], coins: number): void {
   if (coins === 0) return;
   c.money -= coins;
+  if (BUILDS.has(key)) c.capital = Math.max(0, c.capital - coins);
   c.ledger = { ...c.ledger, costs: { ...c.ledger.costs, [key]: c.ledger.costs[key] + coins } };
 }
 
 const floated = (c: City, stream: Stream): boolean => (stream === 'parking' || stream === 'tolls') && c.floated.includes(stream);
 
-/** A driver paid: the authority banks its part, in whole coins. */
+/** A drawn car paid `coins` as drivers feel them (economy.ts feltPrices; it stands for many trips on many days): the authority banks its part, in whole notes. */
 export function bank(c: City, stream: Stream, coins: number, at: Pt): void {
   if (coins <= 0) return;
-  const total = c.purse[stream] + coins * BANKED[stream] * (floated(c, stream) ? FLOAT_KEEP : 1);
+  const total = c.purse[stream] + coins * takingsPerCoin(c) * BANKED[stream] * (floated(c, stream) ? FLOAT_KEEP : 1);
   const whole = Math.floor(total);
   c.purse = { ...c.purse, [stream]: total - whole };
   if (whole === 0) return;

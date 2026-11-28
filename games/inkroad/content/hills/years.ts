@@ -15,7 +15,7 @@ import type { YearDef } from '../../src/sim/types';
  */
 export const HILLS_YEARS: readonly YearDef[] = [
   {
-    year: 1, name: 'Seven, Roughly', cannotLose: true, grant: 80,
+    year: 1, name: 'Seven, Roughly', cannotLose: true,
     intro: [
       { who: 'sulo', text: 'Seven hills. We counted on a clear day and found nine, but the stamps were printed.' },
       { who: 'dewy', text: 'Every cart in town crosses at one red corner to reach the bridge. A roundabout helps. A second way round helps more.' },
@@ -30,7 +30,7 @@ export const HILLS_YEARS: readonly YearDef[] = [
     plan: ['Year 2: the second bridge', 'Year 3: the first minibuses'],
   },
   {
-    year: 2, name: 'The Other Bridge', grant: 90,
+    year: 2, name: 'The Other Bridge',
     intro: [
       { who: 'sulo', text: 'The second bridge is open. Both sides cut the same ribbon and now nobody has a whole one.' },
       { who: 'miko', text: 'Everybody parks on the corner where the hill begins. Then the car leaves without them.' },
@@ -43,7 +43,7 @@ export const HILLS_YEARS: readonly YearDef[] = [
     plan: ['Year 3: the first minibuses', 'Year 4: ferries'],
   },
   {
-    year: 3, name: 'A Van of One\'s Own', grant: 100,
+    year: 3, name: 'A Van of One\'s Own',
     intro: [
       { who: 'juma', text: 'The minibuses were here first. They stop where you wave, wave where you stop, and will tell you so.' },
       { who: 'dewy', text: 'License them, buy them out, or run a bus that beats them. They hate the third one most.' },
@@ -56,7 +56,7 @@ export const HILLS_YEARS: readonly YearDef[] = [
     plan: ['Year 4: ferries', 'Year 5: a bus lane and a hill market'],
   },
   {
-    year: 4, name: 'The Wet Bridge', grant: 110,
+    year: 4, name: 'The Wet Bridge',
     intro: [
       { who: 'juma', text: 'Boats are strong here. Nobody has ever been stuck in traffic on the water, except the ducks.' },
       { who: 'pim', text: 'A ferry earns its fare in a good season and eats it in a storm. Plan like a pessimist.' },
@@ -69,7 +69,7 @@ export const HILLS_YEARS: readonly YearDef[] = [
     plan: ['Year 5: a bus lane and a hill market', 'Year 6: school hill and underpasses'],
   },
   {
-    year: 5, name: 'The Red Corridor', grant: 120,
+    year: 5, name: 'The Red Corridor',
     intro: [
       { who: 'juma', text: 'A bus lane with a fast bus on it is a BRT. The minibuses call it a very long parking space.' },
       { who: 'sulo', text: 'They have parked in it in protest. In order of age. The oldest brought a flask.' },
@@ -82,7 +82,7 @@ export const HILLS_YEARS: readonly YearDef[] = [
     plan: ['Year 6: school hill and underpasses', 'Year 7: a toll for the view'],
   },
   {
-    year: 6, name: 'Up and Over', grant: 130,
+    year: 6, name: 'Up and Over',
     intro: [
       { who: 'dewy', text: 'The school stands on a hill. Forty parents, one stair, and a goat at the top who has opinions.' },
       { who: 'miko', text: 'We cannot put a deck on a hill. We can put the turn under it.' },
@@ -95,7 +95,7 @@ export const HILLS_YEARS: readonly YearDef[] = [
     plan: ['Year 7: a toll for the view', 'Year 8: the metro, and the ferries in a storm'],
   },
   {
-    year: 7, name: 'A Price for the View', grant: 140,
+    year: 7, name: 'A Price for the View',
     intro: [
       { who: 'pim', text: 'Charge one bridge and leave the other free. Everyone will say it is unfair. Half will use the free one.' },
       { who: 'dewy', text: 'The free bridge jams, the dear bridge sulks. Find the price where both are slow in a polite way.' },
@@ -108,7 +108,7 @@ export const HILLS_YEARS: readonly YearDef[] = [
     plan: ['Year 8: the metro, and the ferries in a storm', 'Year 9: the stadium and the long stair'],
   },
   {
-    year: 8, name: 'Through the Hill', grant: 160,
+    year: 8, name: 'Through the Hill',
     intro: [
       { who: 'sulo', text: 'A storm has tied up every ferry. The ferries are sulking in a row, like chairs.' },
       { who: 'juma', text: 'The metro goes under the hill and does not care about weather. Or goats.' },
@@ -121,7 +121,7 @@ export const HILLS_YEARS: readonly YearDef[] = [
     plan: ['Year 9: the stadium and the long stair', 'Year 10: the ten-year review'],
   },
   {
-    year: 9, name: 'The Long Stair', grant: 180,
+    year: 9, name: 'The Long Stair',
     intro: [
       { who: 'miko', text: 'Derby night. Forty thousand fans, one stadium and every van in the city, parked as an act of loyalty.' },
       { who: 'dewy', text: 'Give the old streets back to feet. The goats have already moved in.' },
@@ -134,7 +134,7 @@ export const HILLS_YEARS: readonly YearDef[] = [
     plan: ['Year 10: the ten-year review'],
   },
   {
-    year: 10, name: 'Seven Hills, One Table', grant: 200,
+    year: 10, name: 'Seven Hills, One Table',
     intro: [
       { who: 'sulo', text: 'The Council sits at last, all seven hills round one table. The table is on a slope. Everything slides to Plane Hill.' },
       { who: 'dewy', text: 'Two bridges, a ferry, a bus lane, a metro and a price. Listen. Almost music.' },

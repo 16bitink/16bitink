@@ -6,6 +6,7 @@ import { halfWidth } from '../../sim/roadGeom';
 import { lineLength, pointAt, ribbon, smooth } from '../geom';
 import { project } from '../projection';
 import { HAND, INK_HEX } from '../style';
+import { money } from '../../city/economy';
 
 /** What the player is about to build, drawn over everything: the road, the deck, the footprint, the stops, the price. */
 const OK_HEX = 0x2f8f92;
@@ -152,7 +153,7 @@ export class GhostLayer {
 
   private say(q: Quote | null, at: Pt): void {
     if (!q) return;
-    const text = q.ok ? `Cost ${Math.round(q.cost)}${q.works > 0 ? `\n${worksLength(q.works)} of works${q.closes ? ', road closed' : ''}` : ''}` : wrap(q.why ?? 'Not here', 26);
+    const text = q.ok ? `Cost ${money(q.cost)}${q.works > 0 ? `\n${worksLength(q.works)} of works${q.closes ? ', road closed' : ''}` : ''}` : wrap(q.why ?? 'Not here', 26);
     this.tag.setText(text).setColor(q.ok ? '#1f5a5c' : '#5b4a3a').setVisible(true);
     this.tagAt = !q.ok && q.at ? this.flash(q.at) : at;
   }

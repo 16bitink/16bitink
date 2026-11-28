@@ -15,10 +15,12 @@ import type { CityDef, CityView } from '../src/sim/types';
 import { cityAtYear } from './city-helpers';
 import { saffron } from './guide-helpers';
 
+/** The first morning's jam: real cars (phase C) bring it to the crossroads by 70 s, where the old ones did by 44. */
+const JAMMED_AT = 70;
 const jammed = (): CityView => {
   const c = saffron();
   c.apply({ t: 'next' });
-  c.advance(44);
+  c.advance(JAMMED_AT);
   return c;
 };
 const fake = (over: Partial<Problem>): Problem => ({ id: 'x', kind: 'cost', bar: 'cost', score: 10, place: '', cause: '', at: null, r: 0, ref: -1, ...over });
@@ -68,11 +70,11 @@ describe('answers', () => {
     expect(ring.price).toBe(c.quote({ t: 'control', node: p.ref, control: 'roundabout' }).cost);
     expect(a.some((x) => x.act.t === 'street')).toBe(true);
   });
-  it('offers the night levers for prices', () => {
+  it('offers the Office levers for prices', () => {
     const c = cityAtYear(5);
     const list = answersFor(c, fake({ kind: 'streets', bar: 'streets' }));
-    expect(list.every((a) => a.act.t === 'night')).toBe(true);
-    expect(answersFor(c, fake({ kind: 'double' })).some((a) => a.act.t === 'night')).toBe(true);
+    expect(list.every((a) => a.act.t === 'office')).toBe(true);
+    expect(answersFor(c, fake({ kind: 'double' })).some((a) => a.act.t === 'office')).toBe(true);
     expect(answersFor(c, fake({ kind: 'cutOff' }))).toEqual([]);
   });
 });

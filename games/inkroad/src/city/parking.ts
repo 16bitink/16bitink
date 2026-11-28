@@ -12,6 +12,7 @@ import { kerbSlotCount, streetSlotCount } from './slots';
 import { rehome } from './stand';
 import { lotLayout, parkLayout, sandLayout } from './spotShapes';
 import { COST, HOME_SPACES, KERB_PER_CELL, PARK_RADIUS, PRIVATE_PER_CELL, PUMPS, SAND_PER_CELL, SAND_YEARS, SEARCH_MINUTES, SWEET } from './tune';
+import { feltPrices } from './economy';
 
 export const occupancy = (s: Spot): number => (s.spaces > 0 ? s.used / s.spaces : 1);
 export const meanOccupancy = (s: Spot): number => (s.samples > 0 ? s.sum / s.samples : 0);
@@ -95,11 +96,11 @@ export function roughSpot(c: City, place: Place, tried: readonly string[]): Spot
   return best;
 }
 
-/** Coins a driver pays to leave a car here now. Residents with a permit park free near home. */
+/** Coins (as drivers feel them) a driver pays to leave a car here now. Residents with a permit park free near home. */
 export function priceAt(c: City, s: Spot, clock: number, home: boolean): number {
   if (s.kind !== 'kerb' && s.kind !== 'park') return 0;
   if (home && c.policies.permits) return 0;
-  return isPeak(clock) ? c.prices.parkPeak : c.prices.park;
+  return isPeak(clock) ? feltPrices(c).parkPeak : feltPrices(c).park;
 }
 
 /** Minutes a driver expects to circle at this place. */

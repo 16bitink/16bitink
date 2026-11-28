@@ -64,14 +64,14 @@ function parcel<T extends CellRect>(p: T, frontage = true): T {
 
 const BEACH_SURVEY: readonly BeachDef[] = [
   {
-    id: 'pearl', name: 'Pearl Beach', gx: 6, gy: 3, w: 6, h: 2, decideYear: 3, share: 130,
+    id: 'pearl', name: 'Pearl Beach', gx: 6, gy: 3, w: 6, h: 2, decideYear: 3, share: 1_300_000,
     plots: [
       { name: 'Oyster House', kind: 'home', gx: 6, gy: 3, w: 2, h: 2 }, { name: 'Sandcastle House', kind: 'home', gx: 8, gy: 3, w: 2, h: 2 },
       { name: 'Parasol House', kind: 'home', gx: 10, gy: 3, w: 2, h: 2 },
     ],
   },
   {
-    id: 'creek', name: 'Creek Beach', gx: 34, gy: 29, w: 2, h: 6, decideYear: 6, share: 220,
+    id: 'creek', name: 'Creek Beach', gx: 34, gy: 29, w: 2, h: 6, decideYear: 6, share: 2_200_000,
     plots: [
       { name: 'Driftwood House', kind: 'home', gx: 34, gy: 29, w: 2, h: 2 }, { name: 'Paddle House', kind: 'home', gx: 34, gy: 31, w: 2, h: 2 },
       { name: 'Mudskipper House', kind: 'home', gx: 34, gy: 33, w: 2, h: 2 },

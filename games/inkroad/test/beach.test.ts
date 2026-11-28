@@ -22,7 +22,7 @@ const DECIDES = 3;
 function january(year: number, approval = 70, def = SAFFRON): CityView {
   const v = def === SAFFRON ? newCity() : createCity(def, 7);
   const c = inner(v);
-  c.money = 5000;
+  c.money = 500_000_000;
   while (v.year < year) { c.phase = 'yearEnd'; c.approval = approval; v.apply({ t: 'next' }); }
   return v;
 }
@@ -167,7 +167,7 @@ describe('a day at the sea', () => {
         save = JSON.stringify(v.save());
       }
       const v = createCity(SAFFRON, 7, JSON.parse(save));
-      inner(v).money = 2000;
+      inner(v).money = 200_000_000;
       inner(v).approval = 70;
       return v;
     };

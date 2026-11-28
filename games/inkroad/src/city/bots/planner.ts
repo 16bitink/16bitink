@@ -13,7 +13,8 @@ import { mendBusy, tryIt, type Bot } from './tools';
 const TECH_ORDER = ['smart', 'bigbus', 'stagger', 'schoolbus', 'precast', 'app', 'tow', 'tap', 'electric', 'quiet', 'doorstep', 'forecast', 'drones', 'scancars'];
 const CHANGES = 3;
 const CALM = 74;
-const RESERVE = 25;
+/** Notes kept back. */
+const RESERVE = 100_000;
 /** Worn busy roads mended a night, worst first. */
 const MENDS = 3;
 /** A planner mends a busy road before it costs half a Streets point. */

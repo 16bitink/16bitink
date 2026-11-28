@@ -51,7 +51,8 @@ export const control: Handler<'control'> = {
       const near = blockedFootprint(c, (b) => junctionMeetsBox(b, j.x, j.y, reach));
       if (near) return near;
     }
-    const upgrade = j.control === 'signal' && cmd.control === 'smart' ? CONTROL_COST.signal / 2 : 0;
+    // Smart signals over old ones: only the boxes and sensors are new.
+    const upgrade = j.control === 'signal' && cmd.control === 'smart' ? CONTROL_COST.signal : 0;
     const list = CONTROL_COST[cmd.control] * (cmd.control === 'smart' ? SMART_SHARE : 1);
     if (busy(c, cmd.node)) return no(BUSY);
     const how = shutting(c, cmd.node);

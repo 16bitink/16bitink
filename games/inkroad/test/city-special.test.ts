@@ -26,7 +26,7 @@ function open(def: CityDef, rules: Partial<CityDef['rules']> = {}): CityDef {
   const years = Array.from({ length: 10 }, (_, i): YearDef => ({
     year: i + 1, name: `Year ${i + 1}`, cannotLose: true, grant: 100, intro: [], tools: i === 0 ? ALL : [], goal: { kind: 'approval', target: 50, text: 'Fine' }, events: [],
   }));
-  return { ...def, years, startMoney: 4000, rules: { ...def.rules, ...rules } };
+  return { ...def, years, startMoney: 400_000_000, rules: { ...def.rules, ...rules } };
 }
 function start(def: CityDef, year = 1): CityView {
   const v = createCity(def, 5);
@@ -101,7 +101,8 @@ describe('Twin Isles: licences', () => {
       const f = v.special!.licences!.forecast;
       v.apply({ t: 'next' });
       expect(v.special!.licences!.lastSold).toBe(f.sold);
-      expect(v.money - money).toBe(f.income);
+      // The new year's capital grant comes in with it.
+      expect(v.money - money - v.ledger.income.capital).toBe(f.income);
       return v;
     };
     const few = at(100);

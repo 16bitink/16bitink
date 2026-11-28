@@ -38,7 +38,7 @@ export const ok = (v: CityView, cmd: Command): void => {
 };
 
 /** A city jumped to the first day of a year, rich, without playing the years before. */
-export function cityAtYear(year: number, money = 5000): CityView {
+export function cityAtYear(year: number, money = 500_000_000): CityView {
   const v = newCity();
   const c = inner(v);
   c.money = money;

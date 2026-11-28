@@ -128,4 +128,11 @@ export const HUD_CSS = `
 .ikr .projects .chip b{font-weight:800}
 .ikr .hint-row{outline:3px solid var(--gold);animation:ikr-glow 1s ease-in-out infinite alternate}
 .ikr .flyhint{display:flex;flex-direction:column;gap:6px;border:2px solid var(--ink);border-radius:8px;padding:8px 10px;background:#fffaf0}
+.ikr .office{position:absolute;right:98px;top:82px;width:340px;max-height:calc(100% - 100px);overflow:auto;padding:14px 16px 16px;z-index:22;display:flex;flex-direction:column;gap:12px;overscroll-behavior:contain;touch-action:pan-y}
+.ikr .office[hidden]{display:none}
+.ikr .office h2{font-size:21px;padding-right:44px}
+.ikr .office .x{position:absolute;right:8px;top:8px;width:36px;height:36px;min-height:36px;padding:0;font-size:20px;box-shadow:0 2px 0 var(--ink)}
+.ikr .office .sec{gap:8px}
+.ikr .office .stepper{grid-template-columns:1fr auto auto auto}
+.ikr .office .row{display:flex;gap:8px;flex-wrap:wrap}
 `;

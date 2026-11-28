@@ -13,7 +13,8 @@ const EVENING = 78;
 const DAY_END = 112;
 const TAKERS = 9;
 const NOON = 46;
-const ROUNDABOUT = 30;
+/** What the first roundabout costs if no quote can be had: Saffron Bay's price (sim/constants CONTROL_COST). */
+const ROUNDABOUT = 800_000;
 const WIDE = 190; // plan px round the crossroads that stay bright: the queues
 
 const built = (v: GuideView): boolean => controlOf(v, main(v)) !== 'yield';

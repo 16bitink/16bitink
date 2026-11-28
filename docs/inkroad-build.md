@@ -41,7 +41,16 @@ A year has four seasons; a season is one drawn day: a workday of 120 s (`DAY`) a
 
 ## Money and balance
 
-Money is whole coins. Start 300–600. A season's Council budget is small (40–80), paid a third each month; a street costs 4 a cell, a roundabout 30, signals 60, a flyover 180–300, a metro line 1,200+ (60% matched). Prices move one step a season.
+Money is paper notes, one about a US dollar (November 28; the design's "Real money" has the table and the sources). **One money table per city**: `src/city/defs/saffronMoney.ts`, `content/<city>/money.ts` (`CityMoney` in `sim/types.ts`), read through `src/city/economy.ts`:
+
+- `prices`, `ranges` (min, max, step): what the signs say, in notes. Parking steps 0.5, fines 25, tolls 0.5, fares 0.5 (Seven Hills 0.25), zone 1; one step a month (`desk.ts` checks the step with `onStep`).
+- `feel`: notes that feel like one coin of the old game, per stream. **Drivers, approval and the bots still work in coins** (`feltPrices`): at each city's start prices everything they do is exactly what it was. Their own numbers (COST, SHARE, SPREAD, OUTRAGE, PAY_SCORE, FINE_FEAR, bots' FAIR) are not money and did not change.
+- `wages`: the level of running money against Saffron Bay. Takings: a drawn car's felt coin banks `RUN_NOTES` (4,000) times `wages` times its stream's share (a drawn car and a drawn day stand for many trips on many days). Wages, upkeep, line running costs, the debt limit, the bailout, the purse rule, commissions, the plate auction and beach shares are written in Saffron Bay's notes in `tune.ts` and scaled by `wagesOf`.
+- `works`: building prices against the base prices (`sim/constants.ts` ROADS and CONTROL_COST, `tune.ts` PARKS, TRANSIT, FLYOVER, BRIDGE_PER_CELL, ...). `priced()` scales every building quote; refunds use `worksOf`. Land is `land` a cell (`landAt`), not scaled.
+- `budget`: the running budget a month, by year (paid each payday, `settle.ts`). `capital`: the capital grant, by year, paid in `beginYear` as the `capital` line of the books. `c.capital` counts what is left of it: building, land and repairs draw it down first, and `purseLimit` adds it, so unspent capital carries over.
+- **Display**: `money()` in `economy.ts` (also `num` in `ui/format.ts`): 1.5, 950, 4,800, 12.5K, 450K, 1.8M, 24M. City texts that print amounts use it.
+- **Saves**: version 3. A version 2 save (coins) is brought up once in `saveMoney.ts`: money, books and commissions times `RUN_NOTES × wages`, prices times their stream's `feel` on the city's steps, the purse's fractions dropped, no capital left.
+- **Checking a change**: the affordability print (a dev script: per city and year the grants and the prices of the year's new tools). Each year's new tool must be reachable with the year's grant and what the years before could save; change the grant or the budget, not the real prices.
 
 ## The projection (the angle)
 
@@ -369,11 +378,11 @@ The real vehicle model (real widths, accelerations, turns at about 16 px/s, lane
 
 | Junction | Designed (old cars) | Measured at HEAD c2accefe | Rebased (now) | Why |
 |---|---|---|---|---|
-| Street yield | 0.62 | 0.42 | kept 0.62 (measured 0.38) | Waits for the courtesy change (round 8) |
+| Street yield | 0.62 | 0.42 | 0.38 | Courtesy by city: nobody stops to let a give-way car out, it waits for a real gap |
 | Street roundabout | 1.05 | 0.60 | 0.62 | Physical entries and ring: a real single-lane roundabout with every arm loaded takes about this |
 | Street signal | 1.00 | 0.53 | 0.46 | One lane each way, left turners in it; real single-lane signals with permissive lefts lose the same |
 | Street smart | 1.12 | 0.49 | 0.47 | Same ceiling as signals (the design); it wins on waits, not on a full junction |
-| Avenue yield | 0.65 | 0.45 | kept 0.65 (measured 0.51) | Waits for the courtesy change |
+| Avenue yield | 0.65 | 0.45 | 0.51 | As the street one |
 | Avenue roundabout | 1.22 | 0.60 | 0.63 | As the street one |
 | Avenue signal | 1.75 | 0.66 | 0.67 | |
 | Avenue smart | 1.90 | 0.67 | 0.70 | `SIGNAL.smartMin` 2.6 to 4 s (a real minimum green) |
@@ -404,3 +413,36 @@ The overlay paints each lane of each direction on its own, along its own lane ce
 - **No overreacting:** a lane with under ~3 cars, or without a queue of ~3 crawling cars (or ~4 slow cars), floors at amber (0.45), fading in and out smoothly. One car turning into its house on a quiet street can never turn it red.
 - **Drawing:** one strip per lane, width by that lane's share of the direction's flow. At far zoom (far > 0.5, phones included) a direction is one strip: its worst lane's colour, all its lanes' flow. The road panel shows one speed per direction (named by compass) and each lane when a direction has more than one.
 - Night shows the last day's mean per lane. Tests: `test/flow-lanes.test.ts`.
+
+## Phase C, part 2: where approval went (November 28, on c72c3d07)
+
+Measured with a probe on every scored trip (Saffron seed 1, the nobody bot, year 1; points lost from the Trips bar's day mean, by cause; the bar is that mean stretched):
+
+| Season | Trips mean | Lost to slow road trips | Lost to staying home | Lost to give-ups | Trips mean after |
+|---|---|---|---|---|---|
+| Spring | 67 | 3 | 26 (32 stayed) | 4 | 76 |
+| Summer | 47 | 21 | 29 (33) | 3 | 63 |
+| Autumn | 42 | 16 | 40 (62) | 3 | 59 |
+| Winter | 41 | 17 | 35 (38) | 8 | 57 |
+
+Staying home was the largest cause: 15 to 30 work, school and shopping trips a season chose `stay`, because a car's minutes are its real (slower) drive while staying home is weighed by the planning time. Weighing staying home by the real drive brought the cars back onto the road, jammed year 1 harder (summer mean 47 to 37) and broke the guide's "clear" step and a parked-car view test, so it is not done; a trip not made scores 30 instead of 6 (`STAYED_SCORE`). Slow road trips: a car's ratio against the real free drive is 1.36 at the first dawn. Changes (`src/city/tune.ts`): `START_EXPECT` 1.42 to 1.6, `EXPECT_RANGE` 1.19–1.55 to 1.37–1.73, `TRIP_CURVE` softer (a quarter late 40 to 64 points), `TRIPS_STRETCH` from 36 ×1.8 to 30 ×1.6. Demand is unchanged: cutting it by a third took the tutorial's jam away (the advisor's and the guide's first morning).
+
+Tests rebased: `sim.capacity` yield rows (above) and calm waits (yield over 9 s and twice a roundabout's; fixed lights 3 to 15 s at 0.3 cars/s); `sim.starve` avenue and boulevard rings stand up to 36 s (26 and 32 measured: nobody on a wide ring lets an entry in now); `advisor` reads the first morning at 70 s, where the jam now is (it was 44 s); Seven Hills' express test has no roundabout at (6, 16) (its ring cannot grow round an avenue's real lanes: Goat Terrace is on its corner) and waits out each job's road works.
+
+Faults found (motion or behaviour, not tuned around):
+- **A give-way entry never gets out.** `sim.starve` "so does a street giving way to a bigger road": a street meeting an avenue with 60 + 60 cars a minute lets 0 cars out of the side street in 110 s, and still 0 at 33 + 33 (1.1 cars/s two ways, where a real side road gets several hundred an hour). Patience (`PATIENCE` 0.4 to 0.2) changes nothing: the gap rule is in `grant.ts` / `letOut.ts`.
+- **A taxi stands on a roundabout exit for good.** Saffron seed 2, the planner to year 5: from summer about t 100 a taxi stands on exit `X53:0` at s 42 of the (30, 10) roundabout, `stuck` climbing past 500 s, never giving up; that exit's users queue (the lab: 56 s waits, 3 cars a season).
+- **A planner's roundabout locks.** Saffron seed 1, the planner's year 1, then year 2's summer at t 70: the roundabout at (17, 28) (ring R47, entries E97 and E98) has a car stuck over 20 s on every arm and on the ring (R47:A48:5); 30 give-ups a season follow, and the planner's year 2 falls to 25.
+- **A car leaves a space before its move into it ends** (`parking-manoeuvres` "tells every move…", when more cars drive: out at 16.10 s, its in-move ends at 16.68 s).
+- **Beach visitors stay away** (`beach` "summer fills the shore"): of 14 summer trips to the Pearl, 13 stay home: out-of-town cars weigh the drive and the car park at 186 to 258 minutes against 115 to 180 for staying away, carless locals a taxi at 125 to 224 against 74 to 110. Not tuned: it is the staying-home weighing above.
+- **Roundabouts the bots build make year 1 worse than doing nothing.** Saffron seed 1, the beginner's year 1: it puts roundabouts at (30, 42) and (17, 28); its Trips bar falls 69, 32, 22, 17 over the seasons (19 s waits at (30, 42)) where the nobody bot's stays at 45 to 76. With the lock above, this is why the beginner and the planner do worse than nobody.
+
+Lab after (year reached; end = year 10's end): Saffron nobody Y4/Y4/Y4, beginner Y3/Y3/Y6, planner Y7/Y3/Y6, greedy Y4/Y4/Y4; Old Harbour nobody Y4/Y4/Y3, beginner Y8/Y5/Y6, planner Y6/end/Y4, greedy Y4/Y3/Y4. Before (c72c3d07): every bot lost in year 3, year-1 approval 25 to 37.
+
+## The Office (November 28)
+
+- **Reviews report, the Office controls.** `src/ui/cards/review.ts` shows books, approval, complaints, the goal line and Next season (plus an Office button, and one quiet "Prices and policies are in the Office." line on the first review of a session). `yearEnd.ts` keeps the verdict, plate auction, technology and licences. Everything that sets something lives in `src/ui/office.ts` (the panel: its own element in the play root, z-index above cards, `.office` in `css/hud.ts` and `css/phone.ts`) and `src/ui/officeParts.ts` (prices, speed-toll limit, policies, commissions, zone vote, float). Click actions are `src/ui/deskActs.ts`, shared by nobody else now. The rail button is in `Tray` (`data-act=office`, NEW ribbon when an offered commission has not been seen).
+- **Commands open all day.** `prices`, `policies`, `commission`, `float`, `vote`, `tollLimit` have no phase check (the desk is still shut in `replaced` and `cityDone`). `licences` and `tech` stay year-end.
+- **Price pace: one step a month per price.** `City.priceBase` is now refreshed at every payday (`run.ts`, after `settleMonth`) as well as at the review; `priceLimits` allow base plus or minus one step, so a price that moved this month cannot move on until the next payday (stepping back to the base is allowed). The refusal text is `PACE_WHY` ("One step a month: next change after the payday"); the Office reads it to say which prices wait.
+- **Guide and advisor.** Scripts that pointed at review controls are now day steps (stage 0) that look at `[data-act=office]` until the Office is open, then at the control. The advisor's "night" answers are `{ t: 'office', sel }`: it opens the Office and points at the control.
+- **Bots** still set prices at the review (their move lists check `phase === 'review'`); nothing changed for them. Monthly paydays only refresh the base, so their outcomes did not move.

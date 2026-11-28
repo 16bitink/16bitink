@@ -8,6 +8,7 @@ import type { City } from '../state';
 import { emit } from '../state';
 import { PEOPLE_PER_CELL } from '../tune';
 import { ruleState, setRule, type LicenceState } from './state';
+import { money, takingsPerCoin } from '../economy';
 
 /**
  * Twin Isles: a car needs a licence. A tenth of them run out each year, the
@@ -73,11 +74,15 @@ export function holdAuction(c: City): void {
   const next: LicenceState = { cars, quota: suggested(c, cars), wanted: r.wanted, price: r.price, sold: r.sold, income: r.income };
   setRule(c, { licences: next });
   applyCars(c, next);
-  if (r.income > 0) earn(c, 'auction', r.income);
-  emit(c, { t: 'toast', who: 'pim', text: `${r.sold} car licences sold at ${r.price} coins. ${r.price >= LICENCE.dearFrom ? 'Somebody paid with a piano.' : 'Very polite bidding.'}` });
+  if (r.income > 0) earn(c, 'auction', notesOf(c, r.income));
+  emit(c, { t: 'toast', who: 'pim', text: `${r.sold} car licences sold at ${money(eachOf(c, r.price))} each. ${r.price >= LICENCE.dearFrom ? 'Somebody paid with a piano.' : 'Very polite bidding.'}` });
 }
 
 export const isDear = (price: number): boolean => price >= LICENCE.dearFrom;
+/** The auction counts in the old game's coins (its price an index of how keen the bidding was); the books in notes. */
+const notesOf = (c: City, coins: number): number => Math.round(coins * takingsPerCoin(c));
+/** One licence in notes: a drawn hundred of them brings the price index times a coin of takings. */
+const eachOf = (c: City, price: number): number => Math.round((price * takingsPerCoin(c)) / LICENCE.step);
 /** Points off the Cost bar while licences are dear. */
 export const licencePain = (c: City): number => {
   const price = ruleState(c).licences?.price ?? 0;
@@ -93,7 +98,7 @@ export function nightLicences(c: City): void {
   if (pain <= 0) return;
   const list = c.lots.filter((l) => l.kind === 'home' && l.level > 0);
   const home = list[(c.year * 4 + c.season) % Math.max(1, list.length)];
-  if (home) sore(c, { bar: 'cost', kind: 'licence', at: centreOf(home), weight: 2 + pain / 4, lot: home.id, n: s.price });
+  if (home) sore(c, { bar: 'cost', kind: 'licence', at: centreOf(home), weight: 2 + pain / 4, lot: home.id, n: eachOf(c, s.price) });
 }
 
 const maxQuota = (c: City, s: LicenceState): number => Math.max(LICENCE.step * 4, hundreds(wantedNext(c, s) * LICENCE.room));
@@ -120,7 +125,7 @@ export function licenceView(c: City): SpecialView['licences'] {
   const next = auction(wantedNext(c, s), s.quota);
   return {
     cars: s.cars, wanted: next.wanted, quota: s.quota, min: 0, max: maxQuota(c, s), step: LICENCE.step, expiring: s.cars - kept(s),
-    lastPrice: s.price, lastSold: s.sold, lastIncome: s.income, dear: isDear(s.price),
-    forecast: { sold: next.sold, price: next.price, income: next.income, dear: isDear(next.price) }, open: c.phase === 'yearEnd',
+    lastPrice: eachOf(c, s.price), lastSold: s.sold, lastIncome: notesOf(c, s.income), dear: isDear(s.price),
+    forecast: { sold: next.sold, price: eachOf(c, next.price), income: notesOf(c, next.income), dear: isDear(next.price) }, open: c.phase === 'yearEnd',
   };
 }

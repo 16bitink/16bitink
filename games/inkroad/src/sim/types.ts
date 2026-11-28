@@ -238,7 +238,8 @@ export interface Policies {
 }
 
 export interface Ledger {
-  readonly income: Readonly<Record<'parking' | 'fines' | 'tolls' | 'fares' | 'zone' | 'grant' | 'auction' | 'float' | 'budget', number>>;
+  /** `budget`: the Council's monthly running budget; `capital`: its yearly grant for works. */
+  readonly income: Readonly<Record<'parking' | 'fines' | 'tolls' | 'fares' | 'zone' | 'grant' | 'auction' | 'float' | 'budget' | 'capital', number>>;
   /** `parks`: car parks' running costs; `repairs`: mending roads (roads themselves cost nothing a month). */
   readonly costs: Readonly<Record<'building' | 'land' | 'repairs' | 'parks' | 'transit' | 'staff' | 'interest', number>>;
 }
@@ -701,7 +702,8 @@ export interface YearDef {
   readonly tools: readonly ToolId[]; // opened this year
   /** Coach steps shown while playing, in order. `when` is a coach condition id. */
   readonly coach?: readonly { readonly text: string; readonly at?: 'worstJunction' | 'market' | 'tool'; readonly tool?: ToolId; readonly until: string }[];
-  readonly grant: number; // the Council's budget, per season
+  /** Unused: a city's budget is in its money table (CityMoney). Old test cities may still carry it. */
+  readonly grant?: number;
   readonly goal: { readonly kind: string; readonly target: number; readonly text: string };
   readonly events: readonly { readonly season: 0 | 1 | 2 | 3; readonly kind: string; readonly at?: string }[];
   readonly commissions?: readonly string[];
@@ -820,7 +822,35 @@ export interface CityDef {
   /** Reserve grid space for boulevard lanes and sidewalks along the council roads. */
   readonly wideRoadGrid?: boolean;
   /** City-wide rules. */
-  readonly rules: { readonly carOwnership: number; readonly landPrice: number; readonly widen: boolean; readonly zoneCells?: readonly (readonly [number, number, number, number])[] } & SpecialRules;
+  /** Real money, one note about a US dollar: absent, Saffron Bay's table. */
+  readonly money?: CityMoney;
+  /** `landPrice`: unused since the money tables (CityMoney.land). */
+  readonly rules: { readonly carOwnership: number; readonly landPrice?: number; readonly widen: boolean; readonly zoneCells?: readonly (readonly [number, number, number, number])[] } & SpecialRules;
+}
+
+/** What drivers pay, per stream: parking, fines, tolls, fares, the zone charge. */
+export type MoneyStream = 'parking' | 'fines' | 'tolls' | 'fares' | 'zone';
+export interface PriceRange { readonly min: number; readonly max: number; readonly step: number }
+
+/**
+ * A city's money at real scale, in paper notes worth about a US dollar (docs/inkroad-design.md, Money).
+ * `feel`: notes that feel like one coin of the old game to a driver, per stream; the behaviour was tuned in coins.
+ * `wages`: the city's level of running money (budget, wages, upkeep, takings) against Saffron Bay's;
+ * `works`: its level of building prices against the base prices in tune.ts (US and Dubai, 2023 to 2026).
+ */
+export interface CityMoney {
+  readonly anchor: string;
+  readonly prices: Prices;
+  readonly ranges: Readonly<Record<keyof Prices, PriceRange>>;
+  readonly feel: Readonly<Record<MoneyStream, number>>;
+  readonly wages: number;
+  readonly works: number;
+  /** A cell of land (about 127 m2) at the edge of town. */
+  readonly land: number;
+  /** The Council's running budget, a month, by year. */
+  readonly budget: readonly number[];
+  /** The Council's capital grant for works, paid as each year begins, by year. */
+  readonly capital: readonly number[];
 }
 
 /** Cities 3 to 5 only; all off when absent. `from` is the year (1..10) a rule starts. */

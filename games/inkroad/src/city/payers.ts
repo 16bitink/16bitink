@@ -6,6 +6,7 @@ import { accessOf } from './places';
 import { wirePrice } from './rules/speedTolls';
 import { lotById, type City } from './state';
 import { PARK_RADIUS, PREWARM, SHARE, SPREAD } from './tune';
+import { feltPrices } from './economy';
 
 /**
  * What a price does to the day's plan: some of those who would pay share a car with a neighbour,
@@ -39,7 +40,7 @@ interface Bill { readonly now: number; readonly extra: number }
 /** Coins this trip costs in its own hour, and how much of that is the peak's. */
 function billOf(c: City, t: Tour): Bill {
   const peak = isPeak(t.leave);
-  const { park, parkPeak, toll, tollPeak, zone } = c.prices;
+  const { park, parkPeak, toll, tollPeak, zone } = feltPrices(c);
   const paid = 'lot' in t.to && parkPeak > 0 ? paidShare(c, t.to.lot) : 0;
   const gates = gatesOn(c, t);
   const wire = wirePrice(c);

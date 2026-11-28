@@ -15,8 +15,8 @@ export const CITY_STEPS: Readonly<Record<string, readonly Step[]>> = {
   '2:1': [talk('old', 0, 'sulo', 'An old stone town. Its streets cannot be widened.', 'So we fix junctions, and find ways round.'), redOne],
   '2:3': [talk('tram', 0, 'juma', 'Narrow streets, full of cars.', 'A tram carries a whole street. The Council pays most.', { target: () => ({ t: 'tool', tool: 'tram' }) })],
   '2:5': [
-    talk('zone', 0, 'pim', 'A charge to drive into the old town.', 'You set its price at night. Start small.', { target: () => ({ t: 'tool', tool: 'zone' }) }),
-    talk('vote', 3, 'sulo', 'People hate a charge first, then feel the result.', 'Call the vote when support passes 50.', { target: () => look('[data-pane=council] .supportline', '[data-act=tab][data-tab=council]'), skipIf: (v) => !v.city.vote }),
+    talk('zone', 0, 'pim', 'A charge to drive into the old town.', 'You set its price in the Office. Start small.', { target: () => ({ t: 'tool', tool: 'zone' }) }),
+    talk('vote', 2, 'sulo', 'People hate a charge first, then feel the result.', 'Call the vote when support passes 50.', { target: () => look('.office .supportline', '[data-act=office]'), skipIf: (v) => !v.city.vote }),
   ],
   '2:6': [talk('square', 0, 'dewy', 'Some streets are better without cars.', 'A square calms the homes around it.', { target: () => ({ t: 'tool', tool: 'square' }) })],
   '3:1': [talk('isles', 0, 'pim', 'Islands. There is almost no land left.', 'Every cell of road is dear. Draw short.'), redOne],
@@ -26,6 +26,6 @@ export const CITY_STEPS: Readonly<Record<string, readonly Step[]>> = {
   '4:3': [talk('mini', 0, 'juma', 'Private minibuses: quick, cheap, and they stop anywhere.', 'Tap one line to license it, or buy it out.')],
   '4:4': [talk('ferry', 0, 'juma', 'The bridges are full. The water is empty.', 'Ferries here carry nearly twice as many.', { target: () => ({ t: 'tool', tool: 'boat' }) })],
   '5:1': [talk('worn', 0, 'dewy', 'Every road here is old and wearing out.', 'Open the Repairs map: the busy red ones need mending first.', { target: () => look('[data-act=ov][data-v=condition]') }), redOne],
-  '5:3': [talk('match', 0, 'sulo', 'Bridges wear out too.', 'The Council pays 60 of every 100 coins of a new one.')],
+  '5:3': [talk('match', 0, 'sulo', 'Bridges wear out too.', 'The Council pays 60 in every 100 of a new one.')],
   '5:6': [talk('freeway', 0, 'sulo', 'The old freeway cuts the city in two.', 'Tap a piece of it: it may become a boulevard.')],
 };

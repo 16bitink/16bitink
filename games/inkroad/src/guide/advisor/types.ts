@@ -12,8 +12,8 @@ export type AnswerAct =
   | { readonly t: 'line'; readonly mode: TransitMode; readonly stops: readonly Cell[] }
   | { readonly t: 'vehicles'; readonly line: Id }
   | { readonly t: 'repair'; readonly road: Id; readonly at: Pt }
-  /** Can only be done at the night review: the advisor reminds. */
-  | { readonly t: 'night'; readonly note: string; readonly sel: string; readonly tab: 'prices' | 'council' };
+  /** A control in the Office: the advisor opens it and points at `sel`. */
+  | { readonly t: 'office'; readonly sel: string };
 
 export interface Answer { readonly label: string; readonly price: number | null; readonly act: AnswerAct }
 

@@ -34,8 +34,8 @@ const YEAR_2: readonly Step[] = [
     reward: (v) => `${Math.round(v.city.carParks.at(-1)?.used ?? 0)} of ${v.city.carParks.at(-1)?.spaces ?? 0} spaces taken already. No more circling.`,
   },
   {
-    id: 'price', stage: 1, who: 'miko', ok: 'Next', why: 'Prices change only at night, one step at a time.', say: 'Best is 85 of 100 full. Too full? Raise it.',
-    target: () => look('[data-act=price][data-v="park:1"]', '[data-act=tab][data-tab=prices]'), skipIf: (v) => !v.city.priceLimits.park.open,
+    id: 'price', stage: 0, who: 'miko', ok: 'Next', why: 'Prices are set in the Office, one step a month.', say: 'Best is 85 of 100 full. Too full? Raise it.',
+    target: () => look('[data-act=price][data-v="park:1"]', '[data-act=office]'), skipIf: (v) => !v.city.priceLimits.park.open,
   },
   {
     id: 'kerb-why', stage: 2, who: 'miko', pause: true, ok: 'Next', when: (v) => kerbIdea(v.city) !== null, skipIf: (v) => clockOf(v) > LATE, enter: (v, m) => { m.kerb = kerbIdea(v.city)?.road.id ?? -1; },
@@ -52,16 +52,16 @@ const YEAR_2: readonly Step[] = [
 const YEAR_3: readonly Step[] = [
   {
     id: 'double', stage: 0, who: 'miko', pause: true, ok: 'Cheeky', when: (v) => doubleParked(v.city).length >= 2, skipIf: (v) => clockOf(v) > LATE,
-    why: (v) => `${doubleParked(v.city).length} cars are double-parked. Each blocks a lane.`, say: 'Only inspectors move them. We hire tonight.',
+    why: (v) => `${doubleParked(v.city).length} cars are double-parked. Each blocks a lane.`, say: 'Only inspectors move them. Hire one in the Office.',
     target: (v) => { const p = doubleParked(v.city)[0]; return p ? { t: 'spot', at: p, r: 30 } : null; }, look: (v) => { const p = doubleParked(v.city)[0]; return p ? [p] : null; },
   },
   {
-    id: 'hire', stage: 1, who: 'miko', why: 'My meerkats see everything.', say: 'Hire one inspector: tap the plus.', target: () => ui('[data-act=pol][data-v="inspectors:1"]', '[data-act=tab][data-tab=prices]'),
+    id: 'hire', stage: 0, who: 'miko', why: 'My meerkats see everything.', say: 'Hire one inspector: tap the plus.', target: () => ui('[data-act=pol][data-v="inspectors:1"]', '[data-act=office]'),
     until: (v) => v.city.policies.inspectors > 0, skipIf: (v) => !v.city.openPolicies.includes('inspectors'),
   },
   {
-    id: 'fine', stage: 1, who: 'pim', ok: 'Next', why: 'A fine works only when somebody checks.', say: 'Too many, and we are a cash machine: Cost falls.',
-    target: () => look('[data-act=price][data-v="fine:1"]', '[data-act=tab][data-tab=prices]'),
+    id: 'fine', stage: 0, who: 'pim', ok: 'Next', why: 'A fine works only when somebody checks.', say: 'Too many, and we are a cash machine: Cost falls.',
+    target: () => look('[data-act=price][data-v="fine:1"]', '[data-act=office]'),
   },
 ];
 
@@ -93,8 +93,8 @@ const YEAR_4: readonly Step[] = [
     reward: (v, m) => (waitAt(v, node(m)) < (m.before ?? 0) - 1 ? `The wait fell from ${secs(m.before ?? 0)} to ${secs(waitAt(v, node(m)))}.` : 'Signals need an uneven road. Move the slider if a queue grows.'),
   },
   {
-    id: 'commission', stage: 1, who: 'sulo', ok: 'Not now', why: 'The Council pays for a job: part now, the rest when done.', say: 'Miss it and you pay back. Take it?',
-    target: () => ui('[data-act=commission][data-v$=":1"]', '[data-act=tab][data-tab=council]'), skipIf: (v) => !v.city.commissions.some((c) => c.state === 'offered'), until: (v) => !v.city.commissions.some((c) => c.state === 'offered'),
+    id: 'commission', stage: 0, who: 'sulo', ok: 'Not now', why: 'The Council pays for a job: part now, the rest when done.', say: 'Miss it and you pay back. Take it?',
+    target: () => ui('[data-act=commission][data-v$=":1"]', '[data-act=office]'), skipIf: (v) => !v.city.commissions.some((c) => c.state === 'offered'), until: (v) => !v.city.commissions.some((c) => c.state === 'offered'),
   },
 ];
 

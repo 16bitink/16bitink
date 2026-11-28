@@ -19,8 +19,6 @@ const IDLE_MS = 25_000;
 const TIP_MS = 25_000;
 const SHOW_MS = 7000;
 
-interface Pin { readonly note: string; readonly sel: string; readonly tab: string }
-
 export class Advisor {
   private readonly btn: HTMLElement;
   private readonly panel: HTMLElement;
@@ -30,10 +28,9 @@ export class Advisor {
   private drawnAt = 0;
   private idleFrom = 0;
   private city: CityView | null = null;
-  private pins: readonly Pin[] = [];
   private open = false;
 
-  constructor(hud: HTMLElement, router: Router, private readonly env: () => UiEnv, private readonly tip: (t: Tip) => void) {
+  constructor(hud: HTMLElement, router: Router, private readonly env: () => UiEnv, private readonly tip: (t: Tip) => void, private readonly openOffice: () => void) {
     this.btn = div(hud, 'advbtn paper');
     this.btn.dataset.act = 'adv';
     this.btn.setAttribute('role', 'button');
@@ -66,7 +63,7 @@ export class Advisor {
   /** `quiet`: the guide is talking. */
   update(nowMs: number, quiet: boolean): void {
     const { city, world, speed } = this.env();
-    if (city !== this.city) { this.city = city; this.pins = []; this.list = []; this.close(); }
+    if (city !== this.city) { this.city = city; this.list = []; this.close(); }
     if (world?.selection || world?.tool) this.close();
     if (city.phase !== 'day') this.close();
     if (nowMs - this.readAt > EVERY_MS) this.read(nowMs, false);
@@ -77,7 +74,6 @@ export class Advisor {
     label.textContent = String(n);
     const idle = city.phase === 'day' && speed > 0 && n > 0 && !quiet && !this.open && nowMs - this.idleFrom > IDLE_MS;
     this.btn.classList.toggle('wiggle', idle);
-    this.remind();
   }
 
   private read(nowMs: number, deep: boolean): void {
@@ -98,7 +94,7 @@ export class Advisor {
   }
 
   private problem(p: Problem, i: number): string {
-    const ans = (this.answers[i] ?? []).map((a, k) => `<button class="btn" data-act="advdo" data-v="${i}:${k}"><span>${esc(a.label)}</span>${a.price !== null ? `<span class="coin">${num(a.price)}</span>` : '<em>at night</em>'}</button>`).join('');
+    const ans = (this.answers[i] ?? []).map((a, k) => `<button class="btn" data-act="advdo" data-v="${i}:${k}"><span>${esc(a.label)}</span>${a.price !== null ? `<span class="coin">${num(a.price)}</span>` : '<em>Office</em>'}</button>`).join('');
     const icon = p.bar === 'money' ? 'ov-money' : `bar-${p.bar}`;
     return `<div class="prob${p.score >= RED_SCORE ? ' red' : ''}"><div class="ph">${pic(icon)}<div><b>${esc(p.place)}</b><p>${esc(p.cause)}</p></div>${p.at ? `<button class="btn sm" data-act="advshow" data-v="${i}">Show me</button>` : ''}</div>
       <div class="ans">${ans}</div></div>`;
@@ -114,25 +110,20 @@ export class Advisor {
 
   private act(i: number, k: number): void {
     const a = this.answers[i]?.[k];
-    const { world, acts } = this.env();
+    const { world } = this.env();
     if (!a || !world) return;
     this.close();
-    if (a.act.t === 'night') {
-      this.pins = [...this.pins, a.act];
-      return acts.toast('Noted. I will remind you at the review.', 'dewy');
-    }
+    if (a.act.t === 'office') return this.pointInOffice(a, a.act.sel);
     const t = startAnswer(a, this.env());
     if (t) this.tip(t);
   }
 
-  /** At the review: what the player meant to do. */
-  private remind(): void {
-    const { card, city } = this.env();
-    const pin = this.pins[0];
-    if (!pin || card !== 'review' || city.phase !== 'review') return;
-    this.pins = this.pins.slice(1);
-    const before = JSON.stringify([city.prices, city.policies, city.commissions.map((c) => c.state)]);
-    this.tip({ why: pin.note, say: () => 'Here it is.', target: () => ui(pin.sel, `[data-act=tab][data-tab=${pin.tab}]`), until: (v) => v.card !== 'review' || JSON.stringify([v.city.prices, v.city.policies, v.city.commissions.map((c) => c.state)]) !== before, ms: TIP_MS });
+  /** Opens the Office and points at the control; done when the player used it or put the Office away. */
+  private pointInOffice(a: Answer, sel: string): void {
+    this.openOffice();
+    const key = (c: CityView): string => JSON.stringify([c.prices, c.policies, c.commissions.map((x) => x.state)]);
+    const before = key(this.env().city);
+    this.tip({ why: a.label, say: () => 'Here it is.', target: () => ui(sel, '[data-act=office]'), until: (v) => key(v.city) !== before, ms: TIP_MS });
   }
 
   get showing(): boolean {

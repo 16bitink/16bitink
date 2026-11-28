@@ -22,13 +22,15 @@ import { beachCase, beachPlan, beachViews } from './rules/beach';
 import { endDay, startDay, stepDay } from './run';
 import { restoreFields, saveCity, saveProblem, type CitySave } from './save';
 import { upgradeSave } from './saveUpgrade';
+import { upgradeMoney } from './saveMoney';
 import { NO_VOTE } from './zone';
 import { forecast, settleSeason } from './settle';
 import { plannedRoads } from './standing';
 import type { City, DayReport } from './state';
 import { emptyLedger, emptyMeasures, openControls, openParks, openPolicies, openTools, yearDef } from './state';
 import { TECHS } from './techs';
-import { START_APPROVAL, START_EXPECT, START_PRICES } from './tune';
+import { START_APPROVAL, START_EXPECT } from './tune';
+import { startPrices } from './economy';
 import { traceRoad } from './voices';
 import { beginYear, freshTraffic } from './years';
 import { migrateSaffronSave } from './saffronSave';
@@ -50,9 +52,9 @@ function newCity(def: CityDef, seed: number): City {
   const net0 = createNetwork(def.map, def.roads.filter((r) => (r.opensYear ?? 1) === 1), def.gates);
   const c: City = {
     def, seed, dice: createDice(mixSeed(seed, 1)), net: net0, traffic: createTraffic(net0, seed, true, courtesyOf(def.id)), year: 1, season: 0, month: 0, phase: 'yearStart', clock: 0, carry: 0,
-    nextId: 1, lots: baseLots(def, seed), parks: [], lines: [], projects: [], jobs: [], money: def.startMoney, approval: START_APPROVAL,
+    nextId: 1, lots: baseLots(def, seed), parks: [], lines: [], projects: [], jobs: [], money: def.startMoney, capital: 0, approval: START_APPROVAL,
     bars: START_BARS, opening: { bars: START_BARS, approval: START_APPROVAL }, lastBars: { ...START_BARS, approval: START_APPROVAL }, yearApprovals: [], yearHabits: [], letters: [], plates: [],
-    prices: START_PRICES, priceBase: START_PRICES, policies: { inspectors: 0, permits: false, truckHours: false, nightWorks: false, taxis: 0 },
+    prices: startPrices(def), priceBase: startPrices(def), policies: { inspectors: 0, permits: false, truckHours: false, nightWorks: false, taxis: 0 },
     ledger: emptyLedger(), books: [], purse: { parking: 0, fines: 0, tolls: 0, fares: 0, zone: 0 },
     techs: [], techChoices: [], commissions: [], floated: [], bailouts: 0, expect: { trip: START_EXPECT, pay: START_PAY }, ownership: def.rules.carOwnership,
     moods: new Map(), memory: new Map(), vote: NO_VOTE, weather: { speed: 1, crashes: 0 }, day: emptyDay(), services: new Map(),
@@ -63,7 +65,7 @@ function newCity(def: CityDef, seed: number): City {
 }
 
 function loadCity(def: CityDef, saved: unknown): City | null {
-  const save = migrateSaffronSave(def, upgradeSave(saved));
+  const save = migrateSaffronSave(def, upgradeMoney(def, upgradeSave(saved)));
   const problem = saveProblem(def, save);
   if (problem) { console.warn(`InkRoad: save not used (${problem})`); return null; }
   const s = save as CitySave;

@@ -13,7 +13,7 @@ const PLOTS: ReadonlySet<LotKind> = new Set<LotKind>(['home', 'shops', 'office']
 const TOOLS: readonly ToolId[] = ['street', 'avenue', 'boulevard', 'highway', 'remove', 'junction', 'flyover', 'underpass', 'kerb', 'parking', 'toll', 'bus', 'buslane', 'tram', 'metro', 'boat', 'oneway', 'square', 'zone'];
 const ROAD_TYPES = ['street', 'avenue', 'boulevard', 'highway'];
 const LETTERS = /^[.~#hpb]+$/;
-export const BOUNDS = { cols: 96, rows: 72, lots: 120, roads: 120, gates: 10, beaches: 4, plots: 4, years: 10, text: 400, money: 5000 } as const;
+export const BOUNDS = { cols: 96, rows: 72, lots: 120, roads: 120, gates: 10, beaches: 4, plots: 4, years: 10, text: 400, money: 50_000_000 } as const;
 /** Em and en dashes never reach a player. */
 const DASH = /[–—]/;
 
@@ -32,7 +32,7 @@ function shape(x: unknown): string[] {
   if (!list(map, BOUNDS.rows) || map.length === 0 || !map.every((r) => typeof r === 'string' && r.length <= BOUNDS.cols && LETTERS.test(r) && r.length === (map[0] as string).length)) out.push('bad map');
   if (!text(x.id) || !text(x.name) || !text(x.blurb)) out.push('bad texts');
   if (!num(x.startMoney, 0, BOUNDS.money) || !isInt(x.number)) out.push('bad numbers');
-  if (!isObj(x.rules) || !num(x.rules.carOwnership, 0, 1) || !num(x.rules.landPrice, 0, 100)) out.push('bad rules');
+  if (!isObj(x.rules) || !num(x.rules.carOwnership, 0, 1)) out.push('bad rules');
   if (!list(x.roads, BOUNDS.roads) || !x.roads.every((r) => isObj(r) && ROAD_TYPES.includes(r.type as string) && list(r.cells, 200) && r.cells.length > 1 && r.cells.every(pair))) out.push('bad roads');
   if (!list(x.lots, BOUNDS.lots) || !x.lots.every((l) => isObj(l) && KINDS.includes(l.kind as LotKind) && text(l.name) && text(l.district) && [l.gx, l.gy, l.w, l.h, l.opensYear].every(isInt))) out.push('bad lots');
   if (!list(x.gates, BOUNDS.gates) || !x.gates.every((g) => isObj(g) && text(g.id) && text(g.name) && pair(g.cell) && num(g.weight, 0, 10))) out.push('bad gates');
@@ -44,13 +44,13 @@ function shape(x: unknown): string[] {
 const isRect = (r: Obj): boolean => [r.gx, r.gy, r.w, r.h].every((n) => isInt(n) && n >= 0 && n < BOUNDS.cols) && (r.w as number) > 0 && (r.h as number) > 0;
 
 function beachShape(b: unknown): boolean {
-  if (!isObj(b) || !text(b.id) || !text(b.name) || !isRect(b) || !isInt(b.decideYear) || b.decideYear < 2 || !num(b.share, 0, 2000)) return false;
+  if (!isObj(b) || !text(b.id) || !text(b.name) || !isRect(b) || !isInt(b.decideYear) || b.decideYear < 2 || !num(b.share, 0, BOUNDS.money)) return false;
   return list(b.plots, BOUNDS.plots) && b.plots.length > 0
     && b.plots.every((p) => isObj(p) && text(p.name) && (p.kind === 'home' || p.kind === 'landmark') && isRect(p) && (p.level === undefined || num(p.level, 1, 4)));
 }
 
 function yearShape(y: unknown, i: number): boolean {
-  if (!isObj(y) || y.year !== i + 1 || !text(y.name) || !num(y.grant, 0, 1000)) return false;
+  if (!isObj(y) || y.year !== i + 1 || !text(y.name) || (y.grant !== undefined && !num(y.grant, 0, 1000))) return false;
   if (!list(y.intro, 6) || !y.intro.every((l) => isObj(l) && text(l.text) && text(l.who))) return false;
   if (!list(y.tools, TOOLS.length) || !y.tools.every((t) => TOOLS.includes(t as ToolId))) return false;
   if (!isObj(y.goal) || !text(y.goal.text) || !num(y.goal.target, -1e6, 1e6) || typeof y.goal.kind !== 'string' || !isMetric(y.goal.kind)) return false;

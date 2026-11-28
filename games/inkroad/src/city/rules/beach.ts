@@ -13,6 +13,7 @@ import { HOME_TOURS, JOBS, LEVEL_PULL, OWNERSHIP, PARK_RADIUS, PURPOSE } from '.
 import { beachServed } from './beachSites';
 import { LEAN_WHY, planLine } from './beachTexts';
 import { ruleState, setRule, type BeachRecord } from './state';
+import { money, wagesOf } from '../economy';
 
 /**
  * Beaches: a year after it is announced the Council decides what becomes of
@@ -127,11 +128,11 @@ function sell(c: City, b: BeachDef): void {
   for (const [i, p] of b.plots.entries()) {
     c.lots = [...c.lots, newLot(c, p, p.name, p.kind, { level: 0, opensYear: c.year + 1, maxLevel: p.kind === 'home' ? 4 : 1, district: BEACHFRONT, variant: i })];
   }
-  earn(c, 'grant', b.share);
+  earn(c, 'grant', wagesOf(c, b.share));
   // The books of the season begin at dawn: it is written there too.
   if (c.phase === 'yearStart') setRecord(c, b.id, { unbooked: b.share });
   if (!c.def.rules.licences) c.ownership = Math.min(OWNERSHIP.max, c.ownership + BEACH.owners);
-  emit(c, { t: 'toast', who: 'pim', text: `${b.name} is sold. Our share: ${b.share} coins. They smell of sunscreen.` });
+  emit(c, { t: 'toast', who: 'pim', text: `${b.name} is sold. Our share: ${money(wagesOf(c, b.share))}. They smell of sunscreen.` });
 }
 
 function open(c: City, b: BeachDef): void {

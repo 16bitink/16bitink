@@ -2,12 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { clockText, dateLine, levelNumber, minutes, monthName, num, opensMonth, pct, plain, seasonLine, signed, trend, worksText } from '../src/ui/format';
 
 describe('format', () => {
-  it('groups thousands and keeps the sign', () => {
+  it('shows amounts short: halves, thousands, K and M, and keeps the sign', () => {
     expect(num(0)).toBe('0');
-    expect(num(999)).toBe('999');
-    expect(num(12480)).toBe('12,480');
+    expect(num(1.5)).toBe('1.5');
+    expect(num(950)).toBe('950');
+    expect(num(4800)).toBe('4,800');
+    expect(num(12480)).toBe('12.5K');
+    expect(num(450_000)).toBe('450K');
+    expect(num(1_800_000)).toBe('1.8M');
+    expect(num(24_000_000)).toBe('24M');
     expect(num(-1500)).toBe('-1,500');
-    expect(num(-0.2)).toBe('0');
+    expect(num(-35_000)).toBe('-35K');
+    expect(num(-0.001)).toBe('0');
     expect(num(NaN)).toBe('0');
   });
   it('signs changes', () => {

@@ -50,7 +50,7 @@ function byBus(city: CityView): Answer[] {
   return mode && idea ? [{ label: `Start a ${mode} line, so fewer drive`, price: idea.quote.cost, act: { t: 'line', mode, stops: idea.stops } }] : [];
 }
 
-const night = (label: string, note: string, sel: string, tab: 'prices' | 'council' = 'prices'): Answer => ({ label, price: null, act: { t: 'night', note, sel, tab } });
+const office = (label: string, sel: string): Answer => ({ label, price: null, act: { t: 'office', sel } });
 const step = (city: CityView, key: 'park' | 'fine' | 'toll' | 'tollPeak' | 'fare' | 'zone', dir: 1 | -1): boolean => {
   const l = city.priceLimits[key];
   const v = city.prices[key] + dir * l.step;
@@ -68,35 +68,35 @@ function forParking(city: CityView, lotId: number): Answer[] {
   }
   const k = kerbRoad(city, mid(l));
   if (k) out.push({ label: 'Add kerb bays', price: k.quote.cost, act: { t: 'roadTool', tool: 'kerb', road: k.road.id, at: roadMid(k.road) } });
-  if (step(city, 'park', 1) && city.carParks.length + city.roads.filter((r) => r.kerb).length > 0) out.push(night('Raise the price tonight', 'You wanted to raise the parking price.', priceSel('park', 1)));
+  if (step(city, 'park', 1) && city.carParks.length + city.roads.filter((r) => r.kerb).length > 0) out.push(office('Raise the price', priceSel('park', 1)));
   return out;
 }
 
 function forDouble(city: CityView): Answer[] {
-  const hire = city.openPolicies.includes('inspectors') ? [night('Hire an inspector tonight', 'You wanted one more inspector.', '[data-act=pol][data-v="inspectors:1"]')] : [];
+  const hire = city.openPolicies.includes('inspectors') ? [office('Hire an inspector', '[data-act=pol][data-v="inspectors:1"]')] : [];
   return [...hire, ...forParking(city, city.lots.find((l) => l.kind === 'market' && l.level > 0)?.id ?? -1)];
 }
 
 function forCost(city: CityView): Answer[] {
   const i = city.lastLedger.income;
   const list: readonly (readonly [number, 'fine' | 'tollPeak' | 'park' | 'fare' | 'zone', string])[] = [[i.fines, 'fine', 'fine'], [i.tolls, 'tollPeak', 'peak toll'], [i.parking, 'park', 'parking price'], [i.fares, 'fare', 'fare'], [i.zone, 'zone', 'zone charge']];
-  const out = [...list].sort((a, b) => b[0] - a[0]).filter(([n, key]) => n > 0 && step(city, key, -1)).slice(0, 2).map(([, key, name]) => night(`Lower the ${name} tonight`, `You wanted a lower ${name}.`, priceSel(key, -1)));
-  if (city.openPolicies.includes('permits') && !city.policies.permits) out.push(night('Let residents park free at home', 'You wanted free parking at home.', '[data-act=pol][data-v="permits:t"]'));
+  const out = [...list].sort((a, b) => b[0] - a[0]).filter(([n, key]) => n > 0 && step(city, key, -1)).slice(0, 2).map(([, key, name]) => office(`Lower the ${name}`, priceSel(key, -1)));
+  if (city.openPolicies.includes('permits') && !city.policies.permits) out.push(office('Let residents park free at home', '[data-act=pol][data-v="permits:t"]'));
   return out;
 }
 
 function forStreets(city: CityView): Answer[] {
   const out: Answer[] = [];
-  if (city.openPolicies.includes('nightWorks') && !city.policies.nightWorks) out.push(night('Work by night', 'You wanted road works by night.', '[data-act=pol][data-v="nightWorks:t"]'));
-  if (city.openPolicies.includes('truckHours') && !city.policies.truckHours) out.push(night('Lorries only at night hours', 'You wanted lorries at night.', '[data-act=pol][data-v="truckHours:t"]'));
+  if (city.openPolicies.includes('nightWorks') && !city.policies.nightWorks) out.push(office('Work by night', '[data-act=pol][data-v="nightWorks:t"]'));
+  if (city.openPolicies.includes('truckHours') && !city.policies.truckHours) out.push(office('Lorries only at night hours', '[data-act=pol][data-v="truckHours:t"]'));
   return out;
 }
 
 function forMoney(city: CityView): Answer[] {
   const out: Answer[] = [];
-  if (step(city, 'park', 1) && city.carParks.length > 0) out.push(night('Raise the parking price tonight', 'You wanted to raise the parking price.', priceSel('park', 1)));
-  if (step(city, 'fare', 1) && city.lines.length > 0) out.push(night('Raise the fare tonight', 'You wanted a higher fare.', priceSel('fare', 1)));
-  if (city.commissions.some((c) => c.state === 'offered')) out.push(night('Take a Council job tonight', 'A Council job pays part of it now.', '[data-act=commission][data-v$=":1"]', 'council'));
+  if (step(city, 'park', 1) && city.carParks.length > 0) out.push(office('Raise the parking price', priceSel('park', 1)));
+  if (step(city, 'fare', 1) && city.lines.length > 0) out.push(office('Raise the fare', priceSel('fare', 1)));
+  if (city.commissions.some((c) => c.state === 'offered')) out.push(office('Take a Council job', '[data-act=commission][data-v$=":1"]'));
   return out;
 }
 
@@ -106,7 +106,7 @@ export function answersFor(city: CityView, p: Problem): readonly Answer[] {
       case 'junction': return forJunction(city, p.ref);
       case 'parking': return forParking(city, p.ref);
       case 'double': return forDouble(city);
-      case 'empty': return step(city, 'park', -1) ? [night('Lower the price tonight', 'You wanted a lower parking price.', priceSel('park', -1))] : [];
+      case 'empty': return step(city, 'park', -1) ? [office('Lower the price', priceSel('park', -1))] : [];
       case 'crowded': return city.quote({ t: 'lineVehicles', line: p.ref, vehicles: (city.lines.find((l) => l.id === p.ref)?.vehicles ?? 0) + 1 }).ok ? [{ label: 'Add one more', price: city.quote({ t: 'lineVehicles', line: p.ref, vehicles: (city.lines.find((l) => l.id === p.ref)?.vehicles ?? 0) + 1 }).cost, act: { t: 'vehicles', line: p.ref } }] : [];
       case 'cost': return forCost(city);
       case 'streets': return forStreets(city);

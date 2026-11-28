@@ -11,6 +11,7 @@ import { settleSeason } from '../src/city/settle';
 import { catchChance, daring } from '../src/city/legs';
 import { saffronCell } from '../src/city/defs/saffronMap';
 import { cityAtYear, inner, newCity, ok, runDay } from './city-helpers';
+import { monthlyBudget } from '../src/city/economy';
 
 const tour = (lot: number, to: number): Tour => ({ id: 0, from: { lot }, to: { lot: to }, purpose: 'shop', leave: 0, until: null, stay: 5, owns: true, value: 0.3, seed: 0.5 });
 const leg = (lot: number, to: number, free = 10): Leg => ({ tour: tour(lot, to), out: true, mode: 'car', start: 0, free, tag: 0, spot: null, tried: [], paid: 0, lines: [], done: false, target: { lot: to }, heldAt: -1, from: null, to: null, leaving: null, tolls: 0 });
@@ -34,11 +35,11 @@ describe('money', () => {
     const c = inner(v);
     const cells = [saffronCell(32, 24), saffronCell(36, 24)].map(([gx, gy]) => ({ gx, gy }));
     c.money = 1;
-    expect(v.quote({ t: 'road', cells, type: 'street' }).why).toMatch(/Too dear: \d+ of 1/);
-    c.money = 400;
+    expect(v.quote({ t: 'road', cells, type: 'street' }).why).toMatch(/Too dear: [\d.,]+[KM]? of 1$/);
+    c.money = 4_000_000;
     const q = v.quote({ t: 'road', cells, type: 'street' });
     ok(v, { t: 'road', cells, type: 'street' });
-    expect(v.money).toBe(400 - q.cost);
+    expect(v.money).toBe(4_000_000 - q.cost);
     expect(v.ledger.costs.building + v.ledger.costs.land).toBe(q.cost);
   });
 
@@ -47,23 +48,23 @@ describe('money', () => {
     ok(v, { t: 'next' });
     const before = v.money;
     runDay(v);
-    const grant = v.def.years[0]!.grant;
+    const month = monthlyBudget(v);
     const season = sumLedgers(v.books);
     expect(v.books).toHaveLength(3);
-    expect(season.income.budget).toBe(grant);
-    expect(v.books.every((l) => Math.abs(l.income.budget - grant / 3) <= 0.5)).toBe(true);
-    expect(v.money).toBe(before + grant + operating(season));
+    expect(season.income.budget).toBe(month * 3);
+    expect(v.books.every((l) => l.income.budget === month)).toBe(true);
+    expect(v.money).toBe(before + month * 3 + operating(season));
   });
 
   it('debt: the Council lends once, with a letter; the second time is the end', () => {
     const v = cityAtYear(3);
     const c = inner(v);
-    c.money = -900;
+    c.money = -900_000;
     runDay(v);
     expect(v.money).toBeGreaterThan(0);
     expect(v.letters).toHaveLength(1);
     ok(v, { t: 'next' });
-    c.money = -900;
+    c.money = -900_000;
     runDay(v);
     expect(v.phase).toBe('replaced');
     expect(v.replacedWhy!.text.length).toBeGreaterThan(10);
@@ -157,7 +158,8 @@ describe('parking', () => {
     ok(v, { t: 'kerb', road: market.access!.road, on: true });
     const other = chooseSpot(c, { lot: market.id }, 20, false, [own.key])!;
     expect(other.kind).toBe('kerb');
-    c.prices = { ...c.prices, park: 2, parkPeak: 4 };
+    // Notes on the sign (Saffron Bay: 1.5 a coin's worth), coins as the driver feels them.
+    c.prices = { ...c.prices, park: 3, parkPeak: 6 };
     expect(priceAt(c, other, 20, false)).toBe(4);
     expect(priceAt(c, other, 50, false)).toBe(2);
     c.policies = { ...c.policies, permits: true };

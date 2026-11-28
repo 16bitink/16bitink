@@ -106,7 +106,6 @@ export const speedToll: Handler<'speedToll'> = {
 export const tollLimit: Handler<'tollLimit'> = {
   quote(c, cmd) {
     if (!speedTollsOpen(c)) return no('Not in this year\'s toolbox yet');
-    if (c.phase !== 'review') return no('Prices change at the night review');
     const { min, max } = WIRE.maxRange;
     return Number.isInteger(cmd.max) && cmd.max >= min && cmd.max <= max ? priced(c, 0) : no(`Between ${min} and ${max}`);
   },

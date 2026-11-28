@@ -11,6 +11,8 @@ import { SAVE_VERSION } from '../src/city/save';
 import { STEP } from '../src/sim/constants';
 import type { CityDef, CityView, Ledger } from '../src/sim/types';
 import { cityAtYear, inner, newCity, ok, runDay } from './city-helpers';
+import { monthlyBudget } from '../src/city/economy';
+import { RUN_NOTES } from '../src/city/tune';
 
 /** Twelve paydays a year, three a drawn day (docs/inkroad-design.md "A minute of play"). */
 type Row = readonly [string, number, number, number, number, number, readonly number[]];
@@ -26,7 +28,7 @@ const takings = (books: readonly Ledger[]): number => Object.values(sumLedgers(b
 function rich(def: CityDef, seed: number, year: number): CityView {
   const v = createCity(def, seed);
   const c = inner(v);
-  c.money = 5000;
+  c.money = 500_000_000;
   while (v.year < year) { c.phase = 'yearEnd'; v.apply({ t: 'next' }); }
   return v;
 }
@@ -86,9 +88,9 @@ describe('months', () => {
     runDay(v);
     steps.push(v.approval);
     expect(steps.every((a) => a !== dawn)).toBe(true);
-    const grant = v.def.years[2]!.grant;
-    expect(v.books.every((l) => Math.abs(l.income.budget - grant / 3) < 1)).toBe(true);
-    expect(sumLedgers(v.books).income.budget).toBe(grant);
+    const month = monthlyBudget(v);
+    expect(v.books.every((l) => l.income.budget === month)).toBe(true);
+    expect(sumLedgers(v.books).income.budget).toBe(month * 3);
     expect(v.lastBars.approval).toBe(dawn);
   });
 
@@ -132,7 +134,7 @@ describe('month saves', () => {
     runDay(back);
     expect(back.books).toHaveLength(3);
     expect(back.books[0]).toEqual(month0);
-    expect(sumLedgers(back.books).income.budget).toBe(back.def.years[1]!.grant);
+    expect(sumLedgers(back.books).income.budget).toBe(monthlyBudget(back) * 3);
   });
 
   it('an old save (one payday a season) loads at the start of its season, with its works in months', () => {
@@ -146,10 +148,22 @@ describe('month saves', () => {
       ...rest, v: 1, lastLedger: sumLedgers(books),
       net: { ...now.net, roads: now.net.roads.map((x) => (x.id === r.id ? { ...x, works: 1 } : x)) },
     };
-    expect(SAVE_VERSION).toBe(2);
+    expect(SAVE_VERSION).toBe(3);
     const back = createCity(SAFFRON, 7, JSON.parse(JSON.stringify(old)));
     expect([back.year, back.phase, back.season, back.month]).toEqual([3, 'day', 1, 3]);
     expect(back.roads.find((x) => x.id === r.id)!.works).toBe(3);
-    expect(takings(back.books)).toBeCloseTo(takings(books));
+    // A version 1 save counted coins: on the way up its money became notes (saveMoney.ts).
+    expect(takings(back.books)).toBeCloseTo(takings(books) * RUN_NOTES, -2);
+  });
+
+  it('a version 2 save (coins) loads in notes: the purse, the books and the prices', () => {
+    const v = cityAtYear(3);
+    runDay(v);
+    const now = v.save() as Record<string, unknown>;
+    const old = { ...now, v: 2, money: 240, capital: undefined, prices: { park: 1, parkPeak: 2, fine: 4, toll: 1, tollPeak: 2, fare: 1, zone: 0 } };
+    const back = createCity(SAFFRON, 7, JSON.parse(JSON.stringify(old)));
+    expect(back.money).toBe(240 * RUN_NOTES);
+    expect(back.prices).toEqual({ park: 1.5, parkPeak: 3, fine: 150, toll: 1, tollPeak: 2, fare: 1, zone: 0 });
+    expect(inner(back).capital).toBe(0);
   });
 });

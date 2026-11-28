@@ -1,16 +1,12 @@
 import { DAYS_PER_MONTH, monthAt, paydaysDone } from '../city/clock';
 import { MONTHS, MONTHS_PER_SEASON, SEASONS, YEARS_PER_CITY } from '../sim/constants';
 import type { Phase } from '../sim/types';
+import { money } from '../city/economy';
 
 /** Number and text formatting for the screens. Pure, so it is tested. */
 
-/** Whole coins with thousands commas: 12480 -> "12,480". Negative keeps its minus. */
-export function num(n: number): string {
-  if (!Number.isFinite(n)) return '0';
-  const r = Math.round(Math.abs(n));
-  const s = String(r).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-  return n < 0 && r !== 0 ? `-${s}` : s;
-}
+/** Amounts and counts, short enough for a phone: 1.5, 950, 4,800, 12.5K, 1.8M, 24M (city/economy.ts money). */
+export const num = (n: number): string => money(n);
 
 /** A change: "+40", "-12", "0". */
 export function signed(n: number): string {

@@ -9,7 +9,8 @@ const RED_WAIT = 9;
 const CRAMMED = 0.9;
 const FIRST_BRIDGE = 7;
 /** A beginner mends what Dewy names (the worst busy worn road), one a night, keeping a little back. */
-const BEGINNER_RESERVE = 30;
+/** Notes kept back (Saffron Bay's scale). */
+const BEGINNER_RESERVE = 120_000;
 const BEGINNER_MENDS = 1;
 /** Streets points a worn road costs when Dewy names it (src/guide/advisor/problems.ts). */
 const DEWY_NAMES = 0.3;

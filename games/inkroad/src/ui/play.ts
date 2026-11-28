@@ -3,6 +3,8 @@ import { Cards } from './cards';
 import { CarBubble } from './carBubble';
 import { div, Dirty, esc, Router } from './dom';
 import { opensMonth, pct, signed } from './format';
+import { Office } from './office';
+import { officeHasContent } from './officeParts';
 import { GhostBar, HintBar, KindBar } from './ghostBar';
 import { goalInfo } from '../guide/goalInfo';
 import type { Store } from '../guide/progress';
@@ -38,6 +40,7 @@ export class Play {
   private readonly sel: SelectionPanel;
   readonly guide: GuideUi;
   private readonly advisor: Advisor;
+  readonly office: Office;
   private readonly badges: JamBadges;
   private readonly bubble: CarBubble;
   readonly dusk: Dusk;
@@ -77,9 +80,11 @@ export class Play {
     this.toastEl = div(this.hud, 'toast paper');
     this.toastEl.hidden = true;
     this.dusk = new Dusk(root);
-    this.cards = new Cards(div(root, 'cards'), env, nextCity);
+    this.office = new Office(root, env);
+    this.cards = new Cards(div(root, 'cards'), env, nextCity, () => this.office.open());
     this.guide = new GuideUi(root, env, store);
-    this.advisor = new Advisor(this.hud, router, env, (t) => this.guide.tip(t));
+    this.advisor = new Advisor(this.hud, router, env, (t) => this.guide.tip(t), () => this.office.open());
+    router.add({ office: () => this.toggleOffice() });
     this.hud.hidden = true;
     if (typeof addEventListener === 'function') {
       addEventListener('keydown', (e) => {
@@ -95,9 +100,16 @@ export class Play {
     return { apply: (c) => a().apply(c), setSpeed: (s) => { if (s > 0) this.guide.released(); a().setSpeed(s); }, menu: () => a().menu(), next: () => a().next(), retryYear: (y) => a().retryYear(y), toDesk: () => a().toDesk(), buy: (w) => a().buy(w), sfx: (i) => a().sfx(i), pace: (h, r) => a().pace(h, r), slow: () => a().slow(), toast: (t, w) => a().toast(t, w) };
   }
 
+  /** The Office and the advisor's list share a corner: the one opened last stays. */
+  private toggleOffice(): void {
+    if (!this.office.isOpen) this.advisor.close();
+    this.office.toggle();
+  }
+
   show(on: boolean): void {
     this.hud.hidden = !on;
     if (!on) {
+      this.office.close();
       this.cards.hide();
       this.guide.hide();
     }
@@ -145,7 +157,8 @@ export class Play {
     this.toolbar.render(this.guide.tools(city.tools), city.newTools);
     this.toolbar.mark(world?.tool ?? null);
     if (this.dirty.changed('zone', world?.tool === 'zone') && world?.tool === 'zone') this.toast('The zone charge is set at the night review', 'miko');
-    this.tray.update(city.complaints, city.letters, world?.overlay ?? 'none', nowMs, !!city.special?.ageing);
+    this.officeFrame(env, nowMs);
+    this.tray.update(city.complaints, city.letters, world?.overlay ?? 'none', nowMs, !!city.special?.ageing, { show: officeHasContent(env), open: this.office.isOpen, fresh: this.office.fresh() });
     this.ghost.update(world?.ghost ?? null, city.money);
     this.hint.update(world?.tool ?? null, !!world?.ghost, world?.touch ?? false, world?.points ?? 0);
     this.kinds.update(world?.tool ?? null, city.parkKinds, !!world?.ghost);
@@ -163,6 +176,13 @@ export class Play {
     this.insets(nowMs, sel !== this.lastSel);
     if (sel !== this.lastSel) this.uncover(sel);
     this.lastSel = sel;
+  }
+
+  /** Picking a tool or a road puts the Office away (a card keeps it); the advisor opening does too. */
+  private officeFrame(env: UiEnv, nowMs: number): void {
+    const busy = !!env.world?.selection || !!env.world?.tool;
+    if (this.office.isOpen && ((busy && this.cards.kind === null) || this.advisor.showing)) this.office.close();
+    this.office.update(nowMs);
   }
 
   /** A junction picked under its own panel glides out into the open. */

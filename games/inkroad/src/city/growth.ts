@@ -5,6 +5,7 @@ import { buildSpots, meanOccupancy } from './parking';
 import type { City, Mood } from './state';
 import { emit } from './state';
 import { DEAD_PARK, GROW, OWNERSHIP, PARK_RADIUS, PEOPLE_PER_CELL } from './tune';
+import { feltPrices } from './economy';
 
 const FRESH: Mood = { trips: 60, parking: 70, cool: 0, bad: 0 };
 const MOOD_EASE = 0.5;
@@ -32,7 +33,7 @@ function deadParking(c: City, l: Lot): boolean {
   if (!SELLS.has(l.kind)) return false;
   const near = [...c.day.spots.values()].filter((s) => (s.kind === 'kerb' || s.kind === 'park') && cellsToBlock(l, s.at) <= PARK_RADIUS);
   const spaces = near.reduce((n, s) => n + s.spaces, 0);
-  if (spaces === 0 || c.prices.park + c.prices.parkPeak < 8) return false;
+  if (spaces === 0 || feltPrices(c).park + feltPrices(c).parkPeak < 8) return false;
   return near.reduce((n, s) => n + meanOccupancy(s) * s.spaces, 0) / spaces < DEAD_PARK;
 }
 

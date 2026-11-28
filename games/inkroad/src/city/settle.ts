@@ -18,6 +18,7 @@ import { BAILOUT_TO, DEBT_LIMIT, FLYOVER, INTEREST, PARKS, RIBBON, STAFF_PER_INS
 import { feelZone } from './zone';
 import { capacity, isRunning, runsOnRoad, syncServices } from './transit';
 import { worstSpots, writeComplaints } from './voices';
+import { monthlyBudget, wagesOf, worksOf } from './economy';
 
 /** Keep the day's measurements: the traffic clears its own at dawn. */
 export function takeMeasures(c: City): Measures {
@@ -29,9 +30,9 @@ export function takeMeasures(c: City): Measures {
 }
 
 /** Roads cost nothing a month: they wear, and are mended by hand (rules/ageing.ts). Car parks have staff and lights. */
-export const parksCost = (c: City): number => c.parks.reduce((n, p) => n + PARKS[p.kind].upkeep, 0);
-export const transitCost = (c: City): number => Math.round(c.lines.reduce((n, l) => n + (l.works === 0 && !l.mini ? l.vehicles * TRANSIT[l.mode].run * (runsOnRoad(l) && has(c, 'electric') ? 0.67 : 1) : 0), 0));
-export const staffCost = (c: City): number => c.policies.inspectors * STAFF_PER_INSPECTOR + c.policies.taxis * STAFF_PER_RANK;
+export const parksCost = (c: City): number => wagesOf(c, c.parks.reduce((n, p) => n + PARKS[p.kind].upkeep, 0));
+export const transitCost = (c: City): number => wagesOf(c, c.lines.reduce((n, l) => n + (l.works === 0 && !l.mini ? l.vehicles * TRANSIT[l.mode].run * (runsOnRoad(l) && has(c, 'electric') ? 0.67 : 1) : 0), 0));
+export const staffCost = (c: City): number => wagesOf(c, c.policies.inspectors * STAFF_PER_INSPECTOR + c.policies.taxis * STAFF_PER_RANK);
 export const interestCost = (c: City): number => (c.money < 0 ? Math.ceil(-c.money * INTEREST) : 0);
 
 /** This month's part of a season's sum in whole coins: the three parts always add up to the whole. */
@@ -45,7 +46,7 @@ function payBills(c: City): void {
     spend(c, 'transit', monthPart(transitCost(c), m));
     spend(c, 'staff', monthPart(staffCost(c), m));
     spend(c, 'interest', monthPart(interestCost(c), m));
-    earn(c, 'budget', monthPart(yearDef(c).grant, m));
+    earn(c, 'budget', monthlyBudget(c));
   }
 }
 
@@ -58,7 +59,7 @@ function openRoad(c: City, net: Network, r: Road): Network {
 /** A flyover's works are over: its deck opens, or its money comes back if its road went. */
 function openFlyover(c: City, net: Network, p: Project): Network | null {
   const plan = planFlyover(net, p.node, p.fromRoad, p.toRoad, p.level);
-  if (!plan.ok) { earn(c, 'grant', FLYOVER.base); emit(c, { t: 'toast', who: 'dewy', text: 'The flyover lost its road. The Council gave part of the money back.' }); return null; }
+  if (!plan.ok) { earn(c, 'grant', Math.round(worksOf(c, FLYOVER.base))); emit(c, { t: 'toast', who: 'dewy', text: 'The flyover lost its road. The Council gave part of the money back.' }); return null; }
   const out = addFlyover(net, plan);
   const road = out.roads[out.roads.length - 1]!;
   emit(c, { t: 'opened', road: road.id, at: plan.line[Math.floor(plan.line.length / 2)] ?? { x: 0, y: 0 } });
@@ -139,10 +140,10 @@ function settleLines(c: City): void {
 
 /** Debt: the Council lends once (and writes a letter). The second time is the end. */
 function checkDebt(c: City): void {
-  if (c.money >= DEBT_LIMIT) return;
+  if (c.money >= wagesOf(c, DEBT_LIMIT)) return;
   c.bailouts += 1;
   if (c.bailouts > 1) { replace(c, 'The authority ran out of money twice. The Council ran out of patience once.'); return; }
-  earn(c, 'grant', BAILOUT_TO - c.money);
+  earn(c, 'grant', wagesOf(c, BAILOUT_TO) - c.money);
   addLetter(c, { year: c.year, season: c.season, approval: Math.round(c.approval), worst: 'cost', text: 'The Council has paid your bills. It will not enjoy doing so again.' });
 }
 
@@ -232,6 +233,6 @@ export const yearMeanApproval = (c: City): number =>
 export function forecast(c: City): number {
   const i = lastMonths(c).income;
   const takings = i.parking + i.fines + i.tolls + i.fares + i.zone;
-  return Math.round((takings + yearDef(c).grant - parksCost(c) - transitCost(c) - staffCost(c) - interestCost(c)) / MONTHS_PER_SEASON);
+  return Math.round((takings - parksCost(c) - transitCost(c) - staffCost(c) - interestCost(c)) / MONTHS_PER_SEASON + monthlyBudget(c));
 }
 

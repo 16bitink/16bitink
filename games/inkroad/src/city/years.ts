@@ -30,6 +30,7 @@ import { blockedBy } from './net';
 import { AUCTION } from './tune';
 import { NO_VOTE } from './zone';
 import { repairLines, syncServices } from './transit';
+import { capitalGrant, wagesOf } from './economy';
 
 const SEASONS = 4;
 const MIN_COUNCIL_PIECE = 3;
@@ -67,6 +68,13 @@ function councilRoads(c: City, net: Network): Network {
   return out;
 }
 
+/** The Council's capital grant for the year's works: its own line in the books, kept apart from the purse rule. */
+function payCapital(c: City): void {
+  const g = capitalGrant(c);
+  earn(c, 'capital', g);
+  c.capital += g;
+}
+
 /** March: roads and districts open and the Council's year card goes up. */
 export function beginYear(c: City): void {
   c.season = 0;
@@ -84,6 +92,7 @@ export function beginYear(c: City): void {
   if (c.vote.kept === false) c.vote = NO_VOTE;
   c.techChoices = [];
   c.ledger = emptyLedger();
+  payCapital(c);
   offerCommissions(c);
   if (c.day.endedAt === undefined) {
     c.day = emptyDay();
@@ -129,7 +138,7 @@ function endYear(c: City): void {
   const goal = yearGoal(c);
   c.plates = [...c.plates.slice(0, c.year - 1), yearPlates(c, goal.met)];
   if (yearMeanApproval(c) >= APPROVAL_GOOD) c.letters = c.letters.slice(1);
-  earn(c, 'auction', Math.round(AUCTION.base + AUCTION.perYear * c.year + AUCTION.perApproval * c.approval));
+  earn(c, 'auction', wagesOf(c, AUCTION.base + AUCTION.perYear * c.year + AUCTION.perApproval * c.approval));
   takeBack(c);
   adaptExpectations(c);
   driftOwnership(c);

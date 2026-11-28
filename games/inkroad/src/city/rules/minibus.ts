@@ -10,6 +10,7 @@ import { emit } from '../state';
 import { JOBS, LEVEL_PULL, SHOPPING } from '../tune';
 import { headway, isRunning, linePath, stopAccess, syncServices } from '../transit';
 import { ruleState, setRule } from './state';
+import { wagesOf, worksOf } from '../economy';
 
 /**
  * Seven Hills: private minibuses fill any busy corridor the city's own lines
@@ -19,7 +20,7 @@ import { ruleState, setRule } from './state';
  */
 export const MINI = {
   max: 4, perYears: 2, minCells: 8, maxCells: 42, reach: 4.5, strength: 3, vehicles: 3, stopGap: 7, stopChance: 0.05, stopSeconds: 3.5, licensedChance: 0.012,
-  fee: 8, perRider: 0.02, buyBase: 70, buyPerCell: 3, seats: 0.6, royalty: 0.25, crowded: 0.95, slowest: 40,
+  fee: 32_000, perRider: 80, buyBase: 700_000, buyPerCell: 30_000, seats: 0.6, royalty: 0.25, crowded: 0.95, slowest: 40,
   protest: 3, protestStreets: 4, protestEach: 2, stops: 0.8, blockades: 2, blockSeconds: 9, gravity: 26,
 } as const;
 export const BRT = { laneShare: 0.55, seats: 1.6, pace: 1.15 } as const;
@@ -159,7 +160,7 @@ export const fareShare = (c: City, line: Id): number => {
 
 // ---------------------------------------------------------------- the night
 
-export const feeOf = (l: TransitLine): number => Math.round(MINI.fee + l.riders * MINI.perRider);
+export const feeOf = (c: City, l: TransitLine): number => wagesOf(c, MINI.fee + l.riders * MINI.perRider);
 const buyOutOf = (l: TransitLine): number => Math.round(MINI.buyBase + (polyLength(l.path) / CELL) * MINI.buyPerCell);
 
 /** Own lines on the same corridor wear a minibus down; crowds and gaps let it back. */
@@ -176,7 +177,7 @@ export function nightMinis(c: City): void {
   const strengths: Record<string, number> = {};
   const gone: TransitLine[] = [];
   for (const l of minis(c)) {
-    if (l.mini === 'licensed') { earn(c, 'grant', feeOf(l)); continue; }
+    if (l.mini === 'licensed') { earn(c, 'grant', feeOf(c, l)); continue; }
     const left = compete(c, l, s.strengths[l.id] ?? MINI.strength);
     if (left <= 0) gone.push(l); else strengths[l.id] = left;
   }
@@ -228,6 +229,6 @@ export function miniView(c: City): SpecialView['minibuses'] {
   const s = ruleState(c).minis;
   return {
     protest: s.protest,
-    lines: minis(c).map((l) => ({ line: l.id, state: l.mini!, riders: l.riders, fee: feeOf(l), buyOut: buyOutOf(l), strength: s.strengths[l.id] ?? 0 })),
+    lines: minis(c).map((l) => ({ line: l.id, state: l.mini!, riders: l.riders, fee: feeOf(c, l), buyOut: Math.round(worksOf(c, buyOutOf(l))), strength: s.strengths[l.id] ?? 0 })),
   };
 }

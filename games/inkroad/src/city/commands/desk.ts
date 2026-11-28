@@ -5,7 +5,8 @@ import { openPolicies, openTools } from '../state';
 import { applyConditions } from '../run';
 import { MONTHS_PER_SEASON } from '../../sim/constants';
 import { earn, lastMonths } from '../money';
-import { FLOAT_MONTHS, PRICE_RANGE } from '../tune';
+import { FLOAT_MONTHS } from '../tune';
+import { onStep, priceRanges } from '../economy';
 import { dropZone, syncZone } from '../zone';
 import { next as closeCard } from '../years';
 import { no, priced, type Handler } from './shared';
@@ -22,10 +23,10 @@ function priceOpen(c: City, k: keyof Prices): boolean {
   return openPolicies(c).includes('inspectors');
 }
 
-/** One step either way from what the price was when the review opened. */
+/** One step either way from what the price was at the last payday: a price moves once a month. */
 export function priceLimits(c: City): Readonly<Record<keyof Prices, Limit>> {
   const of = (k: keyof Prices): Limit => {
-    const r = PRICE_RANGE[k];
+    const r = priceRanges(c)[k];
     const base = c.priceBase[k];
     return { min: Math.max(r.min, base - r.step), max: Math.min(r.max, base + r.step), step: r.step, open: priceOpen(c, k) };
   };
@@ -33,16 +34,19 @@ export function priceLimits(c: City): Readonly<Record<keyof Prices, Limit>> {
 }
 
 const HERE = { x: 0, y: 0 };
+/** Said when a price was moved this month already (the Office looks for it). */
+export const PACE_WHY = 'One step a month: next change after the payday';
 
 export const prices: Handler<'prices'> = {
   quote(c, cmd) {
-    if (c.phase !== 'review') return no('Prices change at the night review');
     const limits = priceLimits(c);
     for (const [k, v] of Object.entries(cmd.prices)) {
       const l = limits[k as keyof Prices];
-      if (!l || typeof v !== 'number' || !Number.isInteger(v)) return no('Not a price');
+      const r = priceRanges(c)[k as keyof Prices];
+      if (!l || !r || typeof v !== 'number' || !onStep(v, r)) return no('Not a price');
       if (!l.open) return no('Not in this year\'s toolbox yet');
-      if (v < l.min || v > l.max) return no('One step a season, no more');
+      if (v < r.min || v > r.max) return no('Not that price');
+      if (v < l.min || v > l.max) return no(PACE_WHY);
     }
     return priced(c, 0);
   },
@@ -91,7 +95,6 @@ export const floatPrice = (c: City, stream: 'parking' | 'tolls'): number => Math
 
 export const floatCo: Handler<'float'> = {
   quote(c, cmd) {
-    if (c.phase !== 'review' && c.phase !== 'yearEnd') return no('Sign it at the night review');
     if (c.floated.includes(cmd.stream)) return no('Sold already');
     return floatPrice(c, cmd.stream) > 0 ? priced(c, 0) : no('Nobody buys a stream with no water in it');
   },

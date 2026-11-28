@@ -1,5 +1,4 @@
 import { MONTHS_PER_SEASON } from '../sim/constants';
-import { SAVE_VERSION } from './save';
 
 /**
  * Version 1 saves counted in seasons: one payday a season. Brought up to months they load at the start of
@@ -32,7 +31,7 @@ export function upgradeSave(x: unknown): unknown {
   const net = isObj(x.net) ? { ...x.net, roads: each(x.net.roads, times('works')) } : x.net;
   const started = x.phase === 'day' || x.phase === 'yearStart';
   return {
-    ...rest, v: SAVE_VERSION, month: started ? 0 : MONTHS_PER_SEASON - 1, net,
+    ...rest, v: 2, month: started ? 0 : MONTHS_PER_SEASON - 1, net,
     books: isObj(lastLedger) ? [month(lastLedger), month(lastLedger), month(lastLedger)] : [],
     lines: each(x.lines, times('works')), projects: each(x.projects, times('left')), commissions: each(x.commissions, commission),
     ...(x.rule !== undefined ? { rule: rule(x.rule) } : {}),

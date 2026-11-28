@@ -19,7 +19,8 @@ import { ruleState, setRule } from './state';
  * while it is dug and rises after.
  */
 export const FREEWAY = {
-  works: 1, share: 0.5, dip: 2.5, digging: 4, joy: 2.2, joyMax: 14, noise: 12, near: 4.5, through: 0.05, throughMin: 0.65, cars: 0.006, carsMin: 0.5, parkGap: 2, parkDeep: 2,
+  /** `share`: of a boulevard's price a cell; taking an urban freeway down is about 30M a km (Seoul, Rochester). */
+  works: 1, share: 2.2, dip: 2.5, digging: 4, joy: 2.2, joyMax: 14, noise: 12, near: 4.5, through: 0.05, throughMin: 0.65, cars: 0.006, carsMin: 0.5, parkGap: 2, parkDeep: 2,
 } as const;
 const PARKS = ['Old Lane Park', 'Quiet Park', 'Seven Ducks Park', 'Asphalt Garden', 'Exit Nine Park', 'Bench Park', 'Puddle Park', 'Off Ramp Garden'];
 

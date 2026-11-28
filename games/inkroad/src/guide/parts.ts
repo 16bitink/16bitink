@@ -2,11 +2,12 @@ import type { Cell, CityView, Id, Pt } from '../sim/types';
 import { findDetour } from './detour';
 import { dist, isRed, junctionOf, mainJunction, ptOf } from './places';
 import type { GuideView, Memo, RoadPlanHint, Target } from './types';
+import { money } from '../city/economy';
 
 /** Pieces scripts share: targets, checks, and numbers as words. */
 export const secs = (n: number): string => `${Math.max(1, Math.round(n))} s`;
 /** An amount in the guide's words: just the number (money is paper notes with no name; the panels show the note). */
-export const coins = (n: number): string => `${Math.round(n)}`;
+export const coins = (n: number): string => money(n);
 
 export const atJunction = (city: CityView, id: Id, tap = true): Target | null => {
   const j = junctionOf(city, id);

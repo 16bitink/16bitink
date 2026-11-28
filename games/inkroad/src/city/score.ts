@@ -6,6 +6,8 @@ import { pointOf } from './places';
 import type { City } from './state';
 import { lotById } from './state';
 import { LOST_WEIGHT, OWN_SPACE_WEIGHT, PARK_SCORE, PAY_SCORE, PRICED_OUT, STAYED_SCORE, STAYED_WEIGHT, TRIP_CURVE, TRIP_FELT } from './tune';
+import { moneyOf } from './economy';
+import type { MoneyStream } from '../sim/types';
 
 /** Turning one trip into points for the four bars. */
 export function curve(points: readonly (readonly [number, number])[], x: number): number {
@@ -87,6 +89,9 @@ export function scoreParking(c: City, leg: Leg, how: 'ok' | 'illegal' | 'none', 
   if (points < 50) soreOf(c, leg, { bar: 'parking', kind: how === 'ok' ? (tries > 0 ? 'search' : 'walk') : how, at: pointOf(c, place), weight: (60 - points) / 25, lot: lot.id, n: Math.round(cells) });
 }
 
+/** What a resident says they paid: the felt coins back in notes, rounded as a person would. */
+const notesOf = (c: City, stream: MoneyStream, coins: number): number => Math.round(coins * moneyOf(c.def).feel[stream] * 2) / 2;
+
 const payPoints = (c: City, coins: number): number =>
   clamp(PAY_SCORE.free - Math.max(0, coins - c.expect.pay * PAY_SCORE.normal) * PAY_SCORE.perCoin, 0, 100);
 
@@ -96,7 +101,7 @@ export function scorePay(c: City, leg: Leg, coins: number): void {
   const points = payPoints(c, coins);
   add(s.cost, points, weightOf(leg));
   add(s.pay, coins, weightOf(leg));
-  if (points < 45) soreOf(c, leg, { bar: 'cost', kind: 'pay', at: pointOf(c, leg.tour.to), weight: (60 - points) / 30, lot: destLot(leg), n: Math.round(coins) });
+  if (points < 45) soreOf(c, leg, { bar: 'cost', kind: 'pay', at: pointOf(c, leg.tour.to), weight: (60 - points) / 30, lot: destLot(leg), n: notesOf(c, 'parking', coins) });
 }
 
 /** They looked at the price and did something else. */
@@ -109,12 +114,12 @@ export function scoreFine(c: City, leg: Leg, at: Pt, amount: number): void {
   s.fined += 1;
   s.fines += amount;
   add(s.cost, clamp(PAY_SCORE.free - PAY_SCORE.fineHit - amount * 2, 0, 100), weightOf(leg) * 1.5);
-  soreOf(c, leg, { bar: 'cost', kind: 'fine', at, weight: 1 + amount / 8, lot: destLot(leg), n: amount });
+  soreOf(c, leg, { bar: 'cost', kind: 'fine', at, weight: 1 + amount / 8, lot: destLot(leg), n: notesOf(c, 'fines', amount) });
 }
 
 export function scoreHomeCharge(c: City, leg: Leg, coins: number): void {
   const s = c.day.stats;
   s.homeCharges += 1;
   add(s.cost, clamp(PAY_SCORE.free - PAY_SCORE.homeCharge - coins * PAY_SCORE.perCoin, 0, 100));
-  soreOf(c, leg, { bar: 'cost', kind: 'home', at: pointOf(c, leg.tour.from), weight: 0.8, lot: homeLot(leg), n: coins });
+  soreOf(c, leg, { bar: 'cost', kind: 'home', at: pointOf(c, leg.tour.from), weight: 0.8, lot: homeLot(leg), n: notesOf(c, 'parking', coins) });
 }

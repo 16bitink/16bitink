@@ -5,6 +5,7 @@ import { clamp } from './geometry';
 import { commitNetwork } from './network';
 import type { City, DayReport, Vote } from './state';
 import { emit } from './state';
+import { feltPrices } from './economy';
 
 /** The zone charge is paid at the gates of the zone, both ways, like a toll on each road that crosses its edge. */
 const START_SUPPORT = 36;
@@ -42,7 +43,7 @@ export function feelZone(c: City, r: DayReport): void {
   if (c.prices.zone <= 0 || v.kept !== null || !v.base) return;
   const seasons = v.seasons + 1;
   const target = FEEL.at + (r.trips - v.base.trips) * FEEL.trips + (r.streets - v.base.streets) * FEEL.streets
-    - Math.max(0, c.prices.zone - FEEL.fair) * FEEL.dear + Math.min(FEEL.usedMax, seasons * FEEL.used) + r.transit * FEEL.transit;
+    - Math.max(0, feltPrices(c).zone - FEEL.fair) * FEEL.dear + Math.min(FEEL.usedMax, seasons * FEEL.used) + r.transit * FEEL.transit;
   c.vote = { ...v, seasons, support: clamp(v.support + (target - v.support) * FEEL.ease, 0, 100) };
   if (v.running) count(c);
 }

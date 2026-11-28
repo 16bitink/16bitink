@@ -6,6 +6,7 @@ import { CELL, ROADS } from '../sim/constants';
 import type { City, DayReport } from './state';
 import { has } from './state';
 import { APPROVAL_EASE, EXPECT_RANGE, FUMES, HABIT, NOISE_PER_HOME, OUTRAGE, PARKING_STRETCH, PARKING_TALK, STREETS, TRIPS_STRETCH, WEIGHTS, WORST_PULL } from './tune';
+import { feltPrices } from './economy';
 
 /** Cars idling at a jam beside people's windows, and the day's lorries. */
 function fumes(c: City): number {
@@ -61,7 +62,8 @@ function outrage(c: City): number {
   const bays = c.parks.length > 0 || c.net.roads.some((r) => r.kerb);
   const tolls = c.net.roads.some((r) => r.toll) && c.prices.zone === 0;
   const on = { park: bays, parkPeak: bays, fine: c.policies.inspectors > 0, toll: tolls, tollPeak: tolls, fare: c.lines.length > 0, zone: true } as const;
-  return (Object.keys(OUTRAGE) as (keyof typeof OUTRAGE)[]).reduce((n, k) => n + (on[k] ? Math.max(0, c.prices[k] - OUTRAGE[k][0]) * OUTRAGE[k][1] : 0), 0);
+  const felt = feltPrices(c);
+  return (Object.keys(OUTRAGE) as (keyof typeof OUTRAGE)[]).reduce((n, k) => n + (on[k] ? Math.max(0, felt[k] - OUTRAGE[k][0]) * OUTRAGE[k][1] : 0), 0);
 }
 
 /** The day's parking: everybody's mean, and the talk of the town. */

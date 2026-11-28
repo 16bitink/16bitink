@@ -71,6 +71,10 @@ export const PHONE_CSS = `
 .ikr.phone .yrow{grid-template-columns:repeat(5,1fr);gap:6px}
 .ikr.phone .sel .x{width:44px;height:44px;min-height:44px}
 .ikr.phone .pop{left:6px;top:58px}
+.ikr.phone .office{right:58px;top:60px;width:min(340px,62vw);max-height:calc(100% - 66px);padding:10px 12px 12px}
+.ikr.phone .office .x{width:44px;height:44px;min-height:44px}
+.ikr.phone .office h2{font-size:19px}
+.ikr.phone .office .btn.sm{min-height:44px}
 @media (max-width:760px){.ikr.phone .when b{display:none}}
 @media (max-width:700px){.ikr:not(.phone) .cols{grid-template-columns:1fr}}
 `;

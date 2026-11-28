@@ -10,6 +10,7 @@ import type { City } from './state';
 import { lotById } from './state';
 import { bestRide, isRunning, rideMinutes, type Ride } from './transit';
 import { COST, RIDE_LINK } from './tune';
+import { feltPrices } from './economy';
 
 export interface Choice {
   readonly mode: Mode;
@@ -81,7 +82,7 @@ function byTaxi(c: City, t: Tour): Choice | null {
 
 const rideChoice = (c: City, mode: Mode, r: Ride, extra: number, coins: number, spot: Spot | null): Choice => {
   const secs = r.seconds + r.wait + r.walk * 1.5 + extra;
-  const fare = c.prices.fare * r.lines.length;
+  const fare = feltPrices(c).fare * r.lines.length;
   return { mode, minutes: rideMinutes(r) + extra + fare * COST.fareMin + coins * COST.minPerCoin, seconds: secs, coins: fare + coins, spot, lines: r.lines };
 };
 

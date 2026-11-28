@@ -27,6 +27,7 @@ import { kindOf, legKind } from './vehicleKinds';
 import { hasRoom } from './slots';
 import { awayIfStuck } from './laneStands';
 import { callTaxi, dropOff, isDropOff, pullOver, riderLost, sendAway, sendStraysAway, stopOnRoad, taxiArrive } from './kerbside';
+import { feltPrices } from './economy';
 
 const TINTS = 8;
 const TRANSIT_FEEL = 0.64;
@@ -212,7 +213,7 @@ export function offRoad(c: City, leg: Leg, pick: Choice): void {
   scoreTrip(c, leg, feel);
   if (leg.mode === 'walk') { scorePay(c, leg, 0); return; }
   board(c, leg, pick.lines);
-  scorePay(c, leg, c.prices.fare * pick.lines.length);
+  scorePay(c, leg, feltPrices(c).fare * pick.lines.length);
 }
 
 function board(c: City, leg: Leg, lines: readonly number[]): void {
@@ -223,7 +224,7 @@ function board(c: City, leg: Leg, lines: readonly number[]): void {
     const key = `${id}:${periodAt(c.clock)}`;
     s.lineLoad.set(key, (s.lineLoad.get(key) ?? 0) + 1);
     s.lineRiders.set(id, (s.lineRiders.get(id) ?? 0) + TRIPS_PER_CAR);
-    bank(c, 'fares', c.prices.fare * (has(c, 'tap') ? 1.2 : 1) * fareShare(c, id), pointOf(c, leg.out ? leg.tour.from : leg.tour.to));
+    bank(c, 'fares', feltPrices(c).fare * (has(c, 'tap') ? 1.2 : 1) * fareShare(c, id), pointOf(c, leg.out ? leg.tour.from : leg.tour.to));
   }
 }
 
@@ -407,8 +408,8 @@ function doublePark(c: City, leg: Leg, a: Arrival, at: Pt): void {
   stopOnRoad(c, leg.parked, c.traffic.poseOf(a.uid), false);
   finish(c, leg, a.uid, leg.parked, secs, road ?? undefined);
   if (c.prices.fine > 0 && c.dice.chance(catchChance(c))) {
-    bank(c, 'fines', c.prices.fine, at);
-    scoreFine(c, leg, at, c.prices.fine);
+    bank(c, 'fines', feltPrices(c).fine, at);
+    scoreFine(c, leg, at, feltPrices(c).fine);
     emit(c, { t: 'fine', at, amount: c.prices.fine });
   }
   if (leg.out) stayThere(c, leg, null, from);

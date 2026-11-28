@@ -3,7 +3,7 @@ import type { YearDef } from '../../src/sim/types';
 /** Twin Isles, years 1 to 10. There is no more land, so everything else has a price. */
 export const ISLES_YEARS: readonly YearDef[] = [
   {
-    year: 1, name: 'The Only Bridge', cannotLose: true, grant: 65,
+    year: 1, name: 'The Only Bridge', cannotLose: true,
     intro: [
       { who: 'sulo', text: 'Two islands, one bridge. I have been on it since breakfast. Please send breakfast.' },
       { who: 'dewy', text: 'Both ends of the bridge are red. Land here costs more than the road on top of it.' },
@@ -18,7 +18,7 @@ export const ISLES_YEARS: readonly YearDef[] = [
     plan: ['Year 2: the Silk Market on the east isle', 'Year 3: flats on both south shores, and Star Offices'],
   },
   {
-    year: 2, name: 'Down Is the New Up', grant: 70,
+    year: 2, name: 'Down Is the New Up',
     intro: [
       { who: 'miko', text: 'A space on the ground costs a fortune here. A space under the ground costs half a fortune.' },
       { who: 'miko', text: 'We dig. Meerkats were made for this.' },
@@ -31,7 +31,7 @@ export const ISLES_YEARS: readonly YearDef[] = [
     plan: ['Year 3: flats on both south shores, and Star Offices', 'Year 4: the airfield causeway, a hospital, and car licences'],
   },
   {
-    year: 3, name: 'Room for Forty', grant: 75,
+    year: 3, name: 'Room for Forty',
     intro: [
       { who: 'juma', text: 'One bus is as long as two cars and holds forty residents. Thirty eight if they bring noodles.' },
       { who: 'dewy', text: 'Give them another way across now. Next year we make cars dear.' },
@@ -43,7 +43,7 @@ export const ISLES_YEARS: readonly YearDef[] = [
     plan: ['Year 4: the airfield causeway, a hospital, and car licences', 'Year 5: the tunnel, and offices in the north east'],
   },
   {
-    year: 4, name: 'A Licence to Drive', grant: 80,
+    year: 4, name: 'A Licence to Drive',
     intro: [
       { who: 'pim', text: 'From now on a car needs a licence, and we sell them at an auction. With a hammer!' },
       { who: 'pim', text: 'Sell few and the roads breathe, but cars get dear. Sell many and I can buy a bigger hammer.' },
@@ -57,7 +57,7 @@ export const ISLES_YEARS: readonly YearDef[] = [
     plan: ['Year 5: the tunnel, and offices in the north east', 'Year 6: a west side road and its flats'],
   },
   {
-    year: 5, name: 'The Wet Short Cut', grant: 90,
+    year: 5, name: 'The Wet Short Cut',
     intro: [
       { who: 'sulo', text: 'The tunnel is open. It is dry. Please stop asking if it is dry.' },
       { who: 'dewy', text: 'Now two crossings feed the same streets. Turns can dive too, and a dive needs hardly any land.' },
@@ -70,7 +70,7 @@ export const ISLES_YEARS: readonly YearDef[] = [
     plan: ['Year 6: a west side road and its flats', 'Year 7: the port, and an east side road'],
   },
   {
-    year: 6, name: 'Prices With Eyes', grant: 95,
+    year: 6, name: 'Prices With Eyes',
     intro: [
       { who: 'pim', text: 'A toll that watches the road. Slow road, price up. Fast road, price down. Nobody to shout at!' },
       { who: 'dewy', text: 'All the gates talk on one wire. Keep the crossings moving and leave one way that is free.' },
@@ -83,7 +83,7 @@ export const ISLES_YEARS: readonly YearDef[] = [
     plan: ['Year 7: the port, and an east side road', 'Year 8: flats and offices at the bridge end'],
   },
   {
-    year: 7, name: 'Everyone Has a Shore', grant: 105,
+    year: 7, name: 'Everyone Has a Shore',
     intro: [
       { who: 'juma', text: 'Nobody here lives more than ten minutes from the sea. The sea has no junctions.' },
     ],
@@ -95,7 +95,7 @@ export const ISLES_YEARS: readonly YearDef[] = [
     plan: ['Year 8: flats and offices at the bridge end', 'Year 9: the glass tower on the east shore'],
   },
   {
-    year: 8, name: 'The Big Dig', grant: 115,
+    year: 8, name: 'The Big Dig',
     intro: [
       { who: 'juma', text: 'A metro under the sea. The fish have filed a complaint. It is in bubbles.' },
       { who: 'pim', text: 'The Council pays 60 in every 100. I am already faint about the other 40.' },
@@ -108,7 +108,7 @@ export const ISLES_YEARS: readonly YearDef[] = [
     plan: ['Year 9: the glass tower on the east shore', 'Year 10: the islands hold their Boat Week'],
   },
   {
-    year: 9, name: 'A Street for Feet', grant: 130,
+    year: 9, name: 'A Street for Feet',
     intro: [
       { who: 'dewy', text: 'We have dug, priced and floated. Now try less road. I can hear somebody playing a flute.' },
       { who: 'miko', text: 'It is me. I had a free hour. An hour, Director!' },
@@ -121,7 +121,7 @@ export const ISLES_YEARS: readonly YearDef[] = [
     plan: ['Year 10: the islands hold their Boat Week'],
   },
   {
-    year: 10, name: 'Two Isles, One City', grant: 150,
+    year: 10, name: 'Two Isles, One City',
     intro: [
       { who: 'sulo', text: 'Boat Week. Every guest comes by causeway, which I feel misses the point.' },
       { who: 'dewy', text: 'Bridge, tunnel, boat, train and a price that watches. Listen. Almost music.' },

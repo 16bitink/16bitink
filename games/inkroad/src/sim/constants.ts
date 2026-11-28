@@ -31,13 +31,18 @@ export const TIER_Z = 26;
 /** A car that waits this long gives up and its trip counts as lost. */
 export const GIVE_UP = 60;
 
+/**
+ * `cost`: notes a cell (11.3 m) at base prices: a new two-lane street about 4M a km (US DOT tables), four lanes 8M, six 13M,
+ * an urban motorway 27M. The city's money table scales them (city/economy.ts).
+ */
 export const ROADS: Readonly<Record<RoadType, { lanes: number; speed: number; cost: number; upkeep: number; noise: number }>> = {
-  street: { lanes: 1, speed: 62, cost: 4, upkeep: 0.1, noise: 1 },
-  avenue: { lanes: 2, speed: 80, cost: 9, upkeep: 0.2, noise: 2 },
-  boulevard: { lanes: 3, speed: 90, cost: 16, upkeep: 0.35, noise: 3 },
-  highway: { lanes: 4, speed: 135, cost: 30, upkeep: 0.6, noise: 5 },
+  street: { lanes: 1, speed: 62, cost: 45_000, upkeep: 0.1, noise: 1 },
+  avenue: { lanes: 2, speed: 80, cost: 90_000, upkeep: 0.2, noise: 2 },
+  boulevard: { lanes: 3, speed: 90, cost: 150_000, upkeep: 0.35, noise: 3 },
+  highway: { lanes: 4, speed: 135, cost: 300_000, upkeep: 0.6, noise: 5 },
 };
-export const CONTROL_COST: Readonly<Record<Control, number>> = { yield: 0, roundabout: 30, signal: 60, smart: 110 };
+/** Notes at base prices: a single-lane roundabout in a built-up area, a new signalled junction, smart signals (list, bought by the dozen). */
+export const CONTROL_COST: Readonly<Record<Control, number>> = { yield: 0, roundabout: 800_000, signal: 500_000, smart: 750_000 };
 
 export const VEHICLES: readonly VehicleKind[] = ['car', 'taxi', 'van', 'truck', 'bus', 'tram', 'tow', 'school', 'police'];
 

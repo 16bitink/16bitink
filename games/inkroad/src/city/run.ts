@@ -27,6 +27,7 @@ import { COST, PREWARM, WORKS } from './tune';
 import { worksEnd } from './commands/shared';
 import { answerPrices } from './payers';
 import { syncServices } from './transit';
+import { feltPrices } from './economy';
 
 /** A burst pipe digs for a road job's days. */
 const PIPE_MONTHS = WORKS.job / DAYS_PER_MONTH;
@@ -140,7 +141,7 @@ function conditions(c: City): void {
 
 export function applyConditions(c: City): void {
   c.traffic.setConditions({
-    tollNow: wirePrice(c) ?? (c.prices.zone > 0 ? c.prices.zone : isPeak(c.clock) ? c.prices.tollPeak : c.prices.toll), speed: c.weather.speed, trucksAllowed: !c.policies.truckHours || !isPeak(c.clock),
+    tollNow: wirePrice(c) ?? (c.prices.zone > 0 ? feltPrices(c).zone : isPeak(c.clock) ? feltPrices(c).tollPeak : feltPrices(c).toll), speed: c.weather.speed, trucksAllowed: !c.policies.truckHours || !isPeak(c.clock),
   });
 }
 
@@ -229,7 +230,7 @@ export function stepDay(c: City): boolean {
   if (every(c, WATCH_EVERY)) { tickWorks(c); sendStrandedHome(c); sampleSpots(c); publishParks(c); watch(c); if (tickRules(c)) applyConditions(c); }
   if (c.day.parkingDirty && (c.day.parkingNow || every(c, PARKING_EVERY))) { c.day.parkingDirty = false; c.day.parkingNow = false; c.parking = parkingView(c); }
   // The months that end inside the day; the last one ends with it.
-  for (let m = 0; m < MONTHS_PER_SEASON - 1; m++) if (crossed(c, PAYDAYS[m]!)) settleMonth(c, m);
+  for (let m = 0; m < MONTHS_PER_SEASON - 1; m++) if (crossed(c, PAYDAYS[m]!)) { settleMonth(c, m); c.priceBase = c.prices; } // a new month: each price may take its one step again
   return c.clock >= SEASON_END - STEP / 2;
 }
 

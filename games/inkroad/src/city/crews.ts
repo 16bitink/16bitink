@@ -7,6 +7,7 @@ import { polyLength } from './geometry';
 import { earn } from './money';
 import type { City, Job } from './state';
 import { REFUND } from './tune';
+import { worksOf } from './economy';
 
 /** Road jobs: the roads the crews dig up, and what they do when their days are up. */
 
@@ -46,7 +47,7 @@ export function cutsOff(c: City, closed: readonly Id[]): boolean {
 
 /** A road taken out of the books: the Council gives part of its price back. */
 export function takeAway(c: City, net: Network, r: Road): Network {
-  earn(c, 'grant', Math.round((polyLength(r.line) / CELL) * ROADS[r.type].cost * REFUND));
+  earn(c, 'grant', Math.round(worksOf(c, (polyLength(r.line) / CELL) * ROADS[r.type].cost * REFUND)));
   return removeRoad(net, r.id);
 }
 

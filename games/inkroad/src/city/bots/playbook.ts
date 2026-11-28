@@ -2,6 +2,7 @@ import type { CityView, Command } from '../../sim/types';
 import { movesTonight, type Family, type Move } from './moves';
 import { bestSite } from './movesBuild';
 import { sickest, type Sick } from './tools';
+import { feltPrices } from '../economy';
 
 /**
  * What a sensible player would do tonight with one kind of answer: no trying things on copies,
@@ -13,7 +14,8 @@ const PARKING_LOW = 70;
 const PAIN = 500;
 const ROADS_BELOW = 60;
 /** A flyover is for a purse that can stand it. */
-const SPARE = 60;
+/** Notes kept back after a flyover. */
+const SPARE = 240_000;
 const SPACE_KINDS = ['multi', 'lot', 'under'] as const;
 
 const ok = (city: CityView, cmds: readonly Command[]): boolean => cmds.length > 0 && cmds.every((cmd) => city.quote(cmd).ok);
@@ -80,13 +82,15 @@ function priceSteps(city: CityView): readonly Move[] {
   const kind = (k: string): Move | undefined => all.find((m) => m.kind === k);
   const out: (Move | undefined)[] = [];
   const dear = city.bars.cost < FAIR.costLow;
-  if (dear) return kind('park') && city.prices.park > 1 ? all.filter((m) => m.name === 'park down') : [];
+  // FAIR is in what drivers feel: each city's notes over its feel (economy.ts).
+  const p = feltPrices(city);
+  if (dear) return kind('park') && p.park > 1 ? all.filter((m) => m.name === 'park down') : [];
   if (city.bars.parking < 76) out.push(...all.filter((m) => m.kind.startsWith('kerb')));
-  if (city.prices.parkPeak < FAIR.parkPeak) out.push(kind('peak'));
-  if (city.prices.park < FAIR.park) out.push(all.find((m) => m.name === 'park up'));
+  if (p.parkPeak < FAIR.parkPeak) out.push(kind('peak'));
+  if (p.park < FAIR.park) out.push(all.find((m) => m.name === 'park up'));
   if (city.bars.trips < 72 && city.roads.filter((r) => r.toll).length < TOLLS) out.push(kind('toll'));
-  if (city.prices.tollPeak < FAIR.tollPeak) out.push(kind('peakToll'));
-  if (city.prices.zone < 2) out.push(kind('zone'));
+  if (p.tollPeak < FAIR.tollPeak) out.push(kind('peakToll'));
+  if (p.zone < 2) out.push(kind('zone'));
   return out.filter((m): m is Move => m !== undefined);
 }
 
