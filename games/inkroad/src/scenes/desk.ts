@@ -56,6 +56,13 @@ export class Desk {
     else if (id !== 'junction' && s?.kind === 'junction') this.handler?.startAt?.(s.id);
   }
 
+  /** The panel's row or a badge: show one arm's turns, or the badges again. */
+  openApproach(road: Id | null): void {
+    const { arrows, city } = this.scene;
+    if (road === null) arrows.openApproach(null, city);
+    else arrows.toggleApproach(road, city);
+  }
+
   startFlyover(node: Id, move: { readonly fromRoad: Id; readonly toRoad: Id } | null, level: 1 | -1): void {
     this.setTool(level > 0 ? 'flyover' : 'underpass');
     const j = this.scene.city.junctions.find((q) => q.id === node);
@@ -114,7 +121,7 @@ export class Desk {
 
   tap(p: Pt): void {
     if (this.handler) this.handler.tap(p);
-    else this.select(this.pick(p));
+    else if (!this.scene.arrows.tapApproach(p, this.scene.city)) this.select(this.pick(p)); // a badge opens its arm
   }
 
   dragStart(p: Pt): boolean { return this.handler?.dragStart(p) ?? false; }

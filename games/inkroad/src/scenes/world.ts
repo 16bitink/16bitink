@@ -163,6 +163,7 @@ class World implements WorldPort {
   undoStop(): void { this.desk?.undo(); }
   finish(): boolean { return this.desk?.finish() ?? false; }
   startFlyover: WorldPort['startFlyover'] = (node, move = null, level = 1) => this.when((_s, d) => d.startFlyover(node, move, level));
+  openApproach: WorldPort['openApproach'] = (road) => this.when((_s, d) => d.openApproach(road));
   focusOn: WorldPort['focusOn'] = (at, o = {}) => this.when((s) => s.rig.focus(at, o.zoom, o.ms ?? FOCUS_MS));
   overview(ms = FOCUS_MS): void { this.when((s) => s.rig.overview(ms)); }
 

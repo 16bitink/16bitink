@@ -67,6 +67,8 @@ export const HUD_CSS = `
 .ikr .sel .x{position:absolute;right:8px;top:8px;width:36px;height:36px;min-height:36px;padding:0;font-size:20px;box-shadow:0 2px 0 var(--ink)}
 .ikr .sel .kv{display:flex;justify-content:space-between;gap:10px;font-size:var(--fs)}
 .ikr .sel .kv b{font-variant-numeric:tabular-nums}
+.ikr .sel .arm{display:block;width:100%;min-height:44px;padding:6px 4px;background:none;border:0;border-bottom:1px dashed rgba(58,50,43,.25);font:inherit;color:inherit;text-align:left;cursor:pointer}
+.ikr .sel .arm:hover{background:rgba(47,143,146,.12)}
 .ikr .choices{display:flex;flex-direction:column;gap:9px}
 .ikr .choice.btn{position:relative;display:flex;gap:10px;align-items:center;text-align:left;padding:7px 10px 8px 8px;min-height:60px}
 .ikr .choice.btn:disabled{opacity:.72}

@@ -28,6 +28,7 @@ export class FakeWorld implements WorldPort {
   touch = false;
   points = 0;
   startFlyover(): void {}
+  openApproach(): void {}
   carAt(): Pt | null { return null; }
   talker(): null { return null; }
   focusOn(at: Pt): void { this.focused = at; }

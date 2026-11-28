@@ -23,6 +23,7 @@ export class FlyoverTool implements Tool {
   tap(p: Pt): void {
     const m = this.node === null ? null : this.ctx.arrows.pick(p);
     if (m) { this.take(m, false); return; }
+    if (this.node !== null && this.ctx.arrows.tapApproach(p, this.ctx.city)) return; // a badge opens its turns to pick from
     const j = pickJunction(this.ctx.city, p, this.ctx.slack);
     if (!j) { this.ctx.hint('Tap a junction'); return; }
     this.ctx.select({ kind: 'junction', id: j.id, at: { x: j.x, y: j.y } });

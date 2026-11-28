@@ -98,6 +98,8 @@ export interface WorldPort {
   finish(): boolean;
   /** Show this junction's arrows; with a movement, go straight to its ghost, else wait for the player to pick one. */
   startFlyover(node: Id, move?: { readonly fromRoad: Id; readonly toRoad: Id } | null, level?: 1 | -1): void;
+  /** Open one arm's turns on the selected junction (a second call for the same arm closes it); null goes back to the badges. */
+  openApproach(road: Id | null): void;
   /** Glide to a place; zoom in CSS px per plan px. */
   focusOn(at: Pt, opts?: { readonly zoom?: number; readonly ms?: number }): void;
   /** Show the whole map. */

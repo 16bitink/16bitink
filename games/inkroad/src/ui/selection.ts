@@ -31,6 +31,9 @@ export class SelectionPanel {
       control: (v) => this.node((id) => {
         if (this.ctx.acts.apply({ t: 'control', node: id, control: v as 'yield' }).ok) this.world()?.select(null); // stand back and watch it
       }, false),
+      approach: (v) => this.node(() => { // a row of "Who waits most": open that arm's turns on the map
+        if (v !== '' && Number.isFinite(Number(v))) this.world()?.openApproach(Number(v));
+      }, false),
       retime: () => this.node((id) => this.ctx.acts.apply({ t: 'retime', node: id }), true),
       flyover: (v) => this.node((id) => {
         const [fromRoad, toRoad] = v.split(':').map(Number);

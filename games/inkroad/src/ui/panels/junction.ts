@@ -2,6 +2,7 @@ import { signalPhases } from '../../sim/network';
 import type { Network } from '../../sim/trafficTypes';
 import type { Control, Junction, Movement } from '../../sim/types';
 import { esc } from '../dom';
+import { compassOf, turnName } from '../../render/overlay/turns';
 import { num, pct, worksLength } from '../format';
 import { controlRun } from '../../city/junctionCosts';
 import { pickControl, type Pick } from '../../guide/advisor/junctionPick';
@@ -46,14 +47,7 @@ function choice(c: PanelCtx, j: Junction, id: Control, f: Inflow, pick: boolean)
 }
 
 /** The compass side of a road as it leaves a junction. */
-function side(c: PanelCtx, j: Junction, roadId: number): string {
-  const r = c.city.roads.find((x) => x.id === roadId);
-  const pts = r?.line ?? [];
-  const far = pts.length ? (Math.hypot(pts[0]!.x - j.x, pts[0]!.y - j.y) < Math.hypot(pts[pts.length - 1]!.x - j.x, pts[pts.length - 1]!.y - j.y) ? pts[Math.min(3, pts.length - 1)]! : pts[Math.max(0, pts.length - 4)]!) : null;
-  if (!far) return '';
-  const q = Math.round(Math.atan2(far.y - j.y, far.x - j.x) / (Math.PI / 2));
-  return COMPASS[((q % 4) + 4) % 4]!;
-}
+const side = (c: PanelCtx, j: Junction, roadId: number): string => compassOf(c.city.roads, j, roadId);
 
 /** Names for the green phases, in the order of Junction.split: who gets green together (sim's signalPhases). */
 export function phaseNames(c: PanelCtx, j: Junction): string[] {
@@ -80,29 +74,21 @@ function timing(c: PanelCtx, j: Junction): string {
 
 export const HINT_SHARE = 0.4;
 
-const TURN_NAMES = ['straight on', 'right', 'back', 'left'] as const;
-
-/** 'From the north, left': a movement as a driver would say it. */
-function turnName(c: PanelCtx, j: Junction, m: Movement): string {
-  const a = m.arrow[0];
-  const b = m.arrow[1];
-  const y = m.arrow[m.arrow.length - 2];
-  const z = m.arrow[m.arrow.length - 1];
-  const from = side(c, j, m.fromRoad).toLowerCase();
-  if (!a || !b || !y || !z || !from) return 'One turn';
-  const turn = Math.atan2(z.y - y.y, z.x - y.x) - Math.atan2(b.y - a.y, b.x - a.x);
-  const q = ((Math.round(turn / (Math.PI / 2)) % 4) + 4) % 4;
-  return `From the ${from}, ${TURN_NAMES[q]}`;
-}
+const turnWords = (c: PanelCtx, j: Junction, m: Movement): string => turnName(c.city.roads, j, m);
 
 function sortedMovements(c: PanelCtx, j: Junction): readonly Movement[] {
   return [...c.city.movements(j.id)].sort((a, b) => b.share - a.share);
 }
 
+/** A row that opens its arm's turns on the map (the same view as tapping the badge). */
+function row(name: string, m: Movement): string {
+  return `<button class="arm" data-act="approach" data-v="${m.fromRoad}">${kv(name, m.flyover ? 'flyover' : `${Math.round(m.wait)} s`)}</button>`;
+}
+
 function movements(c: PanelCtx, j: Junction): string {
   const top = sortedMovements(c, j).filter((m) => m.cars > 0).slice(0, TOP_MOVEMENTS);
   if (!top.length) return '';
-  return `<h3>Who waits most</h3>${top.map((m) => kv(turnName(c, j, m), m.flyover ? 'flyover' : `${Math.round(m.wait)} s`)).join('')}`;
+  return `<h3>Who waits most</h3>${top.map((m) => row(turnWords(c, j, m), m)).join('')}`;
 }
 
 /** The worst turn eats most of the delay and has no flyover yet: go straight to its deck. */
@@ -110,7 +96,7 @@ function flyoverHint(c: PanelCtx, j: Junction, canFly: boolean): string {
   if (!canFly) return '';
   const worst = sortedMovements(c, j)[0];
   if (!worst || worst.flyover || worst.share < HINT_SHARE) return '<button class="btn gold" data-act="flyover">Flyover for one turn</button>';
-  return `<div class="flyhint hint-row"><span class="small"><b>${pct(worst.share)} of the waiting</b> is one turn: ${turnName(c, j, worst).toLowerCase()}.</span><button class="btn gold" data-act="flyover" data-v="${worst.fromRoad}:${worst.toRoad}">Build a flyover for this turn</button></div>`;
+  return `<div class="flyhint hint-row"><span class="small"><b>${pct(worst.share)} of the waiting</b> is one turn: ${turnWords(c, j, worst).toLowerCase()}.</span><button class="btn gold" data-act="flyover" data-v="${worst.fromRoad}:${worst.toRoad}">Build a flyover for this turn</button></div>`;
 }
 
 const GRADE_WORDS = { A: 'Flowing', B: 'Flowing', C: 'Busy', D: 'Jammed', E: 'Badly jammed', F: 'Stuck' } as const;
