@@ -136,27 +136,37 @@ function turnedInStreet(r: RunResult, who: string): ReturnType<typeof expect> {
   return expect(`${who} turned round in the dead-end street`, ok, `${list.length} frames there`);
 }
 
+/** Its place is on a road, not a gate: it was last drawn heading back up the street (north) and was gone before `by`. */
+function arrivedNorth(r: RunResult, who: string, by: number): ReturnType<typeof expect> {
+  const last = samplesOf(r, who).at(-1);
+  const ok = !!last && Math.sin(last.a) < -0.9 && last.t < by - 0.5;
+  return expect(`${who} reaches its place on the far side by ${by} s`, ok, last ? `last drawn ${last.t.toFixed(1)} s at ${last.x.toFixed(0)},${last.y.toFixed(0)} heading ${(last.a * 180 / Math.PI).toFixed(0)}` : 'never drawn');
+}
+
 const reversed = (r: RunResult, who: string): number => samplesOf(r, who).filter((s) => s.gear === 'R' && s.state === 'moving').length;
 
+/** West's home stands a cell back (it covered half the dead-end street, its bays in the lane: a lab map fault). */
 const UTURN_DEADEND: Scenario = {
   id: 'drive.uturn.deadend',
   title: 'Cars leaving homes on a dead-end street, and one sent to its end',
   expect: 'Cars leaving homes on a dead-end street, A sent to its end and D to the far side of it, turn round at the end with a three-point turn at walking pace (a street U does not fit at R_MIN), never a tight U',
   ...DEAD_END(),
-  lots: [{ name: 'East', kind: 'home', cell: [4, 6], w: 2, h: 2 }, { name: 'West', kind: 'home', cell: [1, 6], w: 2, h: 2 }],
+  lots: [{ name: 'East', kind: 'home', cell: [4, 6], w: 2, h: 2 }, { name: 'West', kind: 'home', cell: [0, 6], w: 2, h: 2 }],
   actors: [
     { kind: 'through', id: 'A', at: 1, from: 'W', to: [3, 8] },
     { kind: 'parked', id: 'B', spot: { lot: 'East' }, lot: 'East', leaveAt: 3, to: 'W' },
     { kind: 'parked', id: 'C', spot: { lot: 'West' }, lot: 'West', leaveAt: 20, to: 'E' },
-    { kind: 'through', id: 'D', at: 30, from: 'E', to: [3, 6] },
+    { kind: 'through', id: 'D', at: 30, from: 'E', to: [3, 6], toDir: -1 },
   ],
-  seconds: 70,
+  // A three-point turn is about 15 s at walking pace (phase B): D, in at 30 s, is back up the street by about 70 s.
+  seconds: 90,
   expectations: (r) => [
     turnedInStreet(r, 'A'), turnedInStreet(r, 'D'),
     expect('D, sent past its place on the far side, backed up in a three-point turn at the end', reversed(r, 'D') > 0, `${reversed(r, 'D')} frames backing up on the road`),
-    passesBy(r, 'D', 70), roundsAtPace(r, 'D'), clean(r, 'D'),
-    expect('B or C turned round at the end with a three-point turn', reversed(r, 'B') + reversed(r, 'C') > 0, `${reversed(r, 'B')} + ${reversed(r, 'C')} frames backing up on the road`),
-    leavesBy(r, 'B', 70), leavesBy(r, 'C', 70),
+    arrivedNorth(r, 'D', 90), roundsAtPace(r, 'D'), clean(r, 'D'),
+    // Round 8: a home's bays face the street, so both leave forward towards the open end; nobody turns round who need not.
+    expect('B and C leave forward towards the open end, never turning round', reversed(r, 'B') + reversed(r, 'C') === 0, `${reversed(r, 'B')} + ${reversed(r, 'C')} frames backing up on the road`),
+    leavesBy(r, 'B', 90), leavesBy(r, 'C', 90),
     roundsAtPace(r, 'A'), roundsAtPace(r, 'B'), roundsAtPace(r, 'C'), clean(r, 'A'), clean(r, 'B'), clean(r, 'C'),
   ],
 };
@@ -166,7 +176,7 @@ const UTURN_AVENUE: Scenario = {
   title: 'Turning round at the end of an avenue',
   expect: 'A car leaving a home on a dead-end avenue towards its end turns round there with a three-point turn (outer lanes 27 px apart, under 2 R_MIN); nothing turns tighter than R_MIN or faster than a real car',
   ...DEAD_END('avenue'),
-  lots: [{ name: 'East', kind: 'home', cell: [4, 6], w: 2, h: 2 }, { name: 'West', kind: 'home', cell: [1, 6], w: 2, h: 2 }],
+  lots: [{ name: 'East', kind: 'home', cell: [4, 6], w: 2, h: 2 }, { name: 'West', kind: 'home', cell: [0, 6], w: 2, h: 2 }],
   actors: [
     { kind: 'parked', id: 'A', spot: { lot: 'East' }, lot: 'East', leaveAt: 2, to: 'W' },
     { kind: 'parked', id: 'B', spot: { lot: 'West' }, lot: 'West', leaveAt: 20, to: 'E' },

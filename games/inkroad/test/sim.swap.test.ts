@@ -85,15 +85,18 @@ describe('changing a jammed junction', () => {
   });
 
   it('the grade turns green soon after the queue has gone', () => {
+    // Cars a second in the jam and after the swap: 1.3 and 0.5 under the old junction table, rebased with it
+    // (about 0.55 of it, docs/inkroad-build.md); the queue then takes longer to go, so the day runs on to 180 s.
+    const JAM_RATE = 0.75, AFTER = 0.25, UNTIL = 180;
     let { net, node } = crossroads('street', 'yield');
     const t = createTraffic(net, 1);
     t.startDay();
     const rng = createRng(5);
     let green = -1, emptied = -1;
     const c = t.cars as CarStore;
-    for (let k = 0; k < 140 / STEP; k++) {
+    for (let k = 0; k < UNTIL / STEP; k++) {
       if (k === LONG / STEP) { expect(['D', 'E', 'F']).toContain(t.junctionStats(node).grade); net = setControl(net, node, 'roundabout'); t.setNetwork(net); }
-      if (rng.chance((k < LONG / STEP ? 1.3 : 0.5) * STEP)) {
+      if (rng.chance((k < LONG / STEP ? JAM_RATE : AFTER) * STEP)) {
         const a = rng.pick(ARMS), b = rng.pick(ARMS.filter((x) => x !== a));
         t.spawn({ from: { gate: gate(net, a) }, to: { gate: gate(net, b) }, kind: 'car', value: 0.3, tag: 0 });
       }

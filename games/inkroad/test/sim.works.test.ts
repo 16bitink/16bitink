@@ -13,10 +13,11 @@ const city = (): { net: Network; dug: number } => {
   return { net, dug: roadAt(net, { gx: 12, gy: 16 })!.id };
 };
 
+/** 24, 24 and 12 a minute under the old junction table; rebased with it (about 0.55, docs/inkroad-build.md). */
 const THROUGH = (net: Network): Flow[] => [
-  { from: gate(net, 'W2'), to: gate(net, 'E2'), perMin: 24 },
-  { from: gate(net, 'E2'), to: gate(net, 'W2'), perMin: 24 },
-  { from: gate(net, 'N1'), to: gate(net, 'E2'), perMin: 12 },
+  { from: gate(net, 'W2'), to: gate(net, 'E2'), perMin: 13 },
+  { from: gate(net, 'E2'), to: gate(net, 'W2'), perMin: 13 },
+  { from: gate(net, 'N1'), to: gate(net, 'E2'), perMin: 7 },
 ];
 
 describe('road works close the road', () => {
@@ -36,7 +37,8 @@ describe('road works close the road', () => {
     let lastOn = 0;
     const day = drive(t, THROUGH(closed), 240, 2, (k) => { if (t.carsOn(dug).length > 0) lastOn = k; });
     const after = drive(t, [], 60, 2, () => { if (t.carsOn(dug).length > 0) lastOn = 9999; });
-    expect(lastOn * 0.1).toBeLessThan(20);
+    // Its queue leaves at the junction's pace: 20 s under the old table, / 0.55 rebased.
+    expect(lastOn * 0.1).toBeLessThan(36);
     expect(day.arrived + after.arrived).toBeGreaterThan(day.spawned * 0.95);
     expect(day.gaveUp + after.gaveUp).toBe(0);
 

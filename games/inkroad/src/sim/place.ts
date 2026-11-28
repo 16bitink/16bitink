@@ -51,8 +51,8 @@ function clearPastEnd(sim: Sim, t: Track, s: number, h: number): boolean {
 
 export function setDest(sim: Sim, i: number, to: Access): void {
   const c = sim.cars;
-  if ('gate' in to) { c.destNode[i] = to.gate; c.destRoad[i] = -1; c.destS[i] = 0; c.destDir[i] = 0; c.destLead[i] = 0; c.destOff[i] = 0; }
-  else { c.destRoad[i] = to.road; c.destNode[i] = -1; c.destS[i] = to.s; c.destDir[i] = to.dir ?? 0; c.destLead[i] = to.lead ?? 0; c.destOff[i] = to.offRoad ? 1 : 0; }
+  if ('gate' in to) { c.destNode[i] = to.gate; c.destRoad[i] = -1; c.destS[i] = 0; c.destDir[i] = 0; c.destLead[i] = 0; c.destOff[i] = 0; c.destLeft[i] = 0; }
+  else { c.destRoad[i] = to.road; c.destNode[i] = -1; c.destS[i] = to.s; c.destDir[i] = to.dir ?? 0; c.destLead[i] = to.lead ?? 0; c.destOff[i] = to.offRoad ? 1 : 0; c.destLeft[i] = to.left ? 1 : 0; }
 }
 
 /** Does the destination still exist? */
@@ -116,8 +116,9 @@ export function place(sim: Sim, i: number, l: LinkRt, from: Access, still = fals
   const c = sim.cars;
   const gate = 'gate' in from;
   const lanes = entryLanes(sim, l, gate, c.bus[i] === 1);
-  // A driver arriving from outside town already knows which exit they need at the next roundabout.
-  if (gate && lanes.length > 1 && l.node.kind === 'ring') {
+  // A driver arriving from outside town already knows which way they need at the first junction (a gate's lane is
+  // too short to change lanes on: in the wrong lane it would stand at the line for ever).
+  if (gate && lanes.length > 1) {
     const key = sim.routes.keyFor(c.destRoad[i]!, c.destNode[i]!, c.value[i]!, c.kind[i]!, c.destDir[i]);
     const turn = sim.routes.choose(key, c.value[i]!, l, c.uid[i]!);
     if (turn) lanes.sort((a, b) => laneDistance(a, turn.lo, turn.hi) - laneDistance(b, turn.lo, turn.hi));
@@ -129,7 +130,10 @@ export function place(sim: Sim, i: number, l: LinkRt, from: Access, still = fals
     // A car entering at a gate behind a queue could have stopped for it: no faster than it can brake to its tail.
     const startV = gate && q >= 0 ? Math.min(v, Math.sqrt(c.v[q]! ** 2 + 2 * IDM.brake * 0.6 * Math.max(0, c.s[q]! - c.body[q]! - s - c.half[i]! - IDM.standGap))) : v;
     if (!gate && t.incoming > 0 && s - c.half[i]! < t.incoming && (q < 0 || c.s[q]! > s)) continue;
-    if (gate ? q >= 0 && c.s[q]! - c.half[q]! - c.len[i]! < IDM.standGap + startV * 0.25 : !spaceAt(sim, t, s, c.half[i]!, v, mergeSpeed)) continue;
+    // At a gate: room between the drawn bodies (longer than the sim's lengths).
+    if (gate ? q >= 0 && c.s[q]! - c.body[q]! - s - c.body[i]! < IDM.standGap + startV * 0.25 : !spaceAt(sim, t, s, c.half[i]!, v, mergeSpeed)) continue;
+    // A short gate lane: the drawn body of whoever just turned out of it may still reach back over its end.
+    if (!clearPastEnd(sim, t, s, c.body[i]!)) continue;
     c.insert(i, t, s);
     c.v[i] = still ? 0 : startV;
     if (!gate && !still) fromKerb(sim, i, t, s);

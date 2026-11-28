@@ -61,14 +61,20 @@ export function measure(type: RoadType, control: Control, rate: number, o: CapOp
   return { out: out / seconds, wait: t.junctionStats(node).wait, trip: out > 0 ? trip / out : 0, lost };
 }
 
-const SATURATED = 2.6, UNEVEN = 1.4, CALM = 0.7;
+/**
+ * Offered cars a second: every arm full, one left turn dominating, and a calm hour. Rebased (phase C, November 28)
+ * with the real vehicle model's capacity, about 0.55 of the old abstract cars': uneven 1.4 to 0.6, calm 0.7 to 0.4.
+ * An avenue is offered AVENUE times as much.
+ */
+export const LOAD = { full: 2.6, uneven: 0.6, calm: 0.4, avenue: 1.7 } as const;
 export function table(type: RoadType): string {
-  const k = type === 'street' ? 1 : 1.7;
+  const SATURATED = LOAD.full, UNEVEN = LOAD.uneven, CALM = LOAD.calm;
+  const k = type === 'street' ? 1 : LOAD.avenue;
   return (['yield', 'roundabout', 'signal', 'smart'] as const).map((c) => {
     const even = measure(type, c, SATURATED * k), uneven = measure(type, c, UNEVEN * k, { uneven: true });
     const split = c === 'signal' ? [0.6, 0.68, 0.75].map((s) => measure(type, c, UNEVEN * k, { uneven: true, split: s }).out.toFixed(2)).join('/') : '-';
     const calm = measure(type, c, CALM), calmU = measure(type, c, CALM, { uneven: true });
     const fly = measure(type, c, UNEVEN * k, { uneven: true, flyover: true });
-    return `${type} ${c.padEnd(10)} even ${even.out.toFixed(2)} uneven ${uneven.out.toFixed(2)} (wait ${uneven.wait.toFixed(0)}) split ${split} | at 0.7: wait ${calm.wait.toFixed(1)} trip ${calm.trip.toFixed(1)}, uneven ${calmU.wait.toFixed(1)} | flyover ${fly.out.toFixed(2)} wait ${fly.wait.toFixed(1)} | lost ${even.lost}`;
+    return `${type} ${c.padEnd(10)} even ${even.out.toFixed(2)} uneven ${uneven.out.toFixed(2)} (wait ${uneven.wait.toFixed(0)}) split ${split} | calm: wait ${calm.wait.toFixed(1)} trip ${calm.trip.toFixed(1)}, uneven ${calmU.wait.toFixed(1)} | flyover ${fly.out.toFixed(2)} wait ${fly.wait.toFixed(1)} | lost ${even.lost}`;
   }).join('\n');
 }

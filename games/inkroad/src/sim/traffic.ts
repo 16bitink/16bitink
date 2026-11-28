@@ -18,6 +18,8 @@ import { Services } from './services';
 import { Sweeps } from './sweeps';
 import { comingClear } from './sweepLead';
 import { sizeOf } from './vehicleSize';
+import { onTurnPaths } from './turnSweeps';
+import { COURTESY_DEFAULT, brakeAsked } from './courtesy';
 import type { MoveSweeps } from './trafficTypes';
 import { stepSignals } from './signals';
 import type { Sim } from './sim';
@@ -28,13 +30,15 @@ import { buildWorld } from './world';
 import type { Access, Arrival, LanePose, Network, SpawnRequest, Traffic } from './trafficTypes';
 
 const HONK_KEEP = 8;
+/** Seconds a car waiting to come out stays seen after it last asked (the city looks again about once a second). */
+const WAITER_KEEP = 1.5;
 
 function createSim(net: Network, seed: number, preserveCars: boolean): Sim {
   // The parts look the Sim up lazily, because they and the Sim hold each other.
   const box: { sim?: Sim } = {};
   const get = (): Sim => box.sim!;
   const sim: Sim = {
-    world: buildWorld(net), cars: new CarStore(), rng: createRng(seed), time: 0, tick: 0, tollNow: 0, speed: 1, trucksAllowed: true, preserveCars,
+    world: buildWorld(net), cars: new CarStore(), rng: createRng(seed), time: 0, tick: 0, tollNow: 0, speed: 1, trucksAllowed: true, courtesy: COURTESY_DEFAULT, seed, firmness: new Map(), waiters: new Map(), preserveCars,
     arrivals: [], gaveUp: [], honks: [], routes: new Routes(get), measure: new Measure(get), services: new Services(get), sweeps: new Sweeps(),
   };
   box.sim = sim;
@@ -247,6 +251,8 @@ function standExact(sim: Sim, i: number, at: Access): boolean {
 }
 
 function clearAll(sim: Sim): void {
+  sim.firmness.clear();
+  sim.waiters.clear();
   const c = sim.cars;
   sim.sweeps.clear();
   for (let i = 0; i < c.count; i++) c.drop(i);
@@ -275,14 +281,16 @@ function sweepsOf(sim: Sim): MoveSweeps {
   };
 }
 
-export function createTraffic(net: Network, seed: number, preserveCars = false): Traffic {
+/** `courtesy`: the city's share of drivers who let a waiting car out (src/sim/courtesy.ts). */
+export function createTraffic(net: Network, seed: number, preserveCars = false, courtesy = COURTESY_DEFAULT): Traffic {
   const sim = createSim(net, seed, preserveCars);
+  sim.courtesy = courtesy;
   const drain = (key: 'arrivals' | 'gaveUp'): Arrival[] => { const list = sim[key]; sim[key] = []; return list; };
   return {
     get cars() { return sim.cars; },
     get active() { return sim.cars.active; },
     setNetwork: (next) => { if (next !== sim.world.net) relocate(sim, buildWorld(next)); },
-    setConditions: (k) => { sim.tollNow = k.tollNow; sim.speed = Math.max(0.2, k.speed); sim.trucksAllowed = k.trucksAllowed; },
+    setConditions: (k) => { sim.tollNow = k.tollNow; sim.speed = Math.max(0.2, k.speed); sim.trucksAllowed = k.trucksAllowed; if (k.courtesy !== undefined) sim.courtesy = k.courtesy; },
     spawn: (r) => spawn(sim, r),
     redirect: (uid, to) => redirect(sim, uid, to),
     remove: (uid) => { const i = sim.cars.slotOf.get(uid); if (i !== undefined) sim.cars.drop(i); },
@@ -292,11 +300,16 @@ export function createTraffic(net: Network, seed: number, preserveCars = false):
     framesOf: (uid) => framesOf(sim, uid),
     entryPose: (r) => poseFor(sim, r),
     block: (at, seconds, state, kind) => block(sim, at, seconds, state, kind),
-    gapAcross: (at, heading, gap) => gapAcross(sim, at, heading, gap),
+    gapAcross: (at, heading, gap, waiter) => gapAcross(sim, at, heading, gap, waiter),
+    waiting: (uid, at, heading, cross, waited, back = 0) => {
+      sim.firmness.set(uid, brakeAsked(waited));
+      if ('road' in at) sim.waiters.set(uid, { road: at.road, s: at.s, back, a: heading, cross, until: sim.time + WAITER_KEEP });
+    },
     sweeps: sweepsOf(sim),
     holdAcross: (at, heading, seconds) => holdAcross(sim, at, heading, seconds),
-    laneClear: (at, heading, back, ahead, seconds) => laneClear(sim, at, heading, back, ahead, seconds),
+    laneClear: (at, heading, back, ahead, seconds, waiter, waited) => laneClear(sim, at, heading, back, ahead, seconds, waiter, waited),
     setParked: (f) => { sim.parked = f; },
+    onTurnPath: (b) => onTurnPaths(sim.world.nodes.flatMap((n) => n.turns), b),
     addService: (r) => sim.services.add(r),
     removeService: (id) => sim.services.remove(id),
     serviceLap: (id) => sim.services.lap(id),

@@ -7,6 +7,9 @@ import type { Sim } from './sim';
 import { MOTION_SWITCHES } from './switches';
 import { GAME_PACE, GAP_S } from './kinematics';
 import { POSE } from './store';
+import { WIDE_KIND } from './turnSweeps';
+import { REACT_FIRM, brakeAsked, impatience, letsOut, stopping } from './courtesy';
+import type { Conflict } from './track';
 
 /** Distance from the front bumper to the stop line. */
 export const toLine = (sim: Sim, i: number): number => sim.cars.track[i]!.len - sim.cars.s[i]! - sim.cars.half[i]!;
@@ -101,21 +104,43 @@ function turnClear(sim: Sim, i: number, conn: Track, n: NodeRt, d: number): bool
   const c = sim.cars;
   if (!lightAllows(sim, i, conn, n, d)) return false;
   if (conn.oneByOne && sim.time - n.lastWay < YIELD.oneByOne) return false;
-  // Somebody on the bigger road lets a forgotten driver out.
-  if (n.kind === 'yield' && conn.giveWay && d < YIELD.stop && sim.time - c.ticket[i]! > YIELD.courtesy) c.courtesy[i] = 1;
+  // A forgotten driver (or one waiting to turn left across a steady stream) starts asking to be let out: each driver
+  // coming decides once, with the city's share (letThrough).
+  if (n.kind === 'yield' && (conn.giveWay || conn.left) && d < YIELD.stop && sim.time - c.ticket[i]! > YIELD.courtesy) c.courtesy[i] = 1;
   for (const x of conn.conflicts) {
     const occ = x.other.occ;
     for (let k = 0; k < occ.length; k++) {
       const q = occ[k]!;
+      if (!touches(sim, x, i, q)) continue;
       if (c.track[q]!.kind === LANE_T || c.s[q]! - c.half[q]! < x.end) return false;
     }
   }
   if (n.kind === 'signal' && conn.left && d < YIELD.stop && Math.min(n.lightFor, sim.time - c.ticket[i]!) > (n.j.control === 'smart' ? SIGNAL.smartCourtesy : SIGNAL.courtesy)) c.courtesy[i] = 1;
   const gap = n.kind === 'signal' ? SIGNAL.leftGap : gapNow(sim.time - c.ticket[i]!, YIELD.gap);
-  for (const x of conn.conflicts) if (yieldsTo(sim, i, conn, x.other, n, d, gap)) return false;
+  for (const x of conn.conflicts) if (yieldsTo(sim, i, conn, x, n, d, gap)) return false;
   if (conn.left && MOTION_SWITCHES.GAP_ACCEPT && !oncomingGap(sim, i, conn, n, d)) return false;
   return true;
 }
+
+/**
+ * Courtesy by city (the owner): a driver kept waiting long (`courtesy` set, asking) goes in front of `driver` only if
+ * that driver lets it, its one seeded draw with the city's share (src/sim/courtesy.ts); otherwise it waits on.
+ */
+const letThrough = (sim: Sim, driver: number, waiter: number): boolean =>
+  sim.cars.courtesy[waiter] === 1 && letsOut(sim.seed, sim.courtesy, sim.cars.uid[driver]!, sim.cars.uid[waiter]!);
+
+/**
+ * Impatience (the owner, courtesy by city): a driver kept waiting goes in front of a car still far enough off to brake
+ * for it, at a braking that grows firmer with the wait (never an emergency stop); that car then stops at its line.
+ */
+function noseIn(sim: Sim, i: number, q: number, dq: number): boolean {
+  const waited = sim.time - sim.cars.ticket[i]!;
+  return impatience(waited) > 0 && dq >= stopping(sim.cars.v[q]!, brakeAsked(waited), REACT_FIRM);
+}
+
+/** Do these two cars' bodies touch on these turns? A conflict only a wide body makes needs a wide vehicle in it. */
+const touches = (sim: Sim, x: Conflict, i: number, q: number): boolean =>
+  !x.wide || WIDE_KIND[sim.cars.kind[i]!] === 1 || WIDE_KIND[sim.cars.kind[q]!] === 1;
 
 /** Seconds of clear oncoming traffic a left turner wants: 3 s real, at the game's pace (src/sim/kinematics.ts). */
 export const LEFT_GAP = GAP_S / GAME_PACE;
@@ -141,12 +166,12 @@ function oncomingGap(sim: Sim, i: number, conn: Track, n: NodeRt, d: number): bo
     if (other.left || other.prio < conn.prio || !oncoming(conn, other)) continue;
     if (n.kind === 'signal' && !greenFor(n, from, sim)) continue;
     for (let q = from.head; q >= 0; q = c.behind[q]!) {
-      if (c.granted[q]) continue;
+      if (c.granted[q] || !touches(sim, x, i, q)) continue;
       const o = c.opt[q];
       if (o && o.conn[from.lane] !== other) continue;
       const theirs = Math.max(0, toLine(sim, q)) / Math.max(14, c.v[q]!);
       if (theirs > mine + LOOK_S) break;
-      if (q === from.head && c.courtesy[i]) continue;
+      if (q === from.head && letThrough(sim, q, i)) continue;
       if (theirs < mine + gap) return false;
     }
   }
@@ -154,22 +179,30 @@ function oncomingGap(sim: Sim, i: number, conn: Track, n: NodeRt, d: number): bo
 }
 
 /** Does i have to wait for the first car of the other movement's lane? */
-function yieldsTo(sim: Sim, i: number, conn: Track, other: Track, n: NodeRt, d: number, gap: number): boolean {
+function yieldsTo(sim: Sim, i: number, conn: Track, x: Conflict, n: NodeRt, d: number, gap: number): boolean {
   const c = sim.cars;
+  const other = x.other;
   const from = other.from!;
   const q = from.head;
-  if (q < 0 || (other.prio < conn.prio && !c.courtesy[q]) || c.granted[q] || c.opt[q]?.conn[from.lane] !== other) return false;
+  if (q >= 0 && !touches(sim, x, i, q)) return false;
+  if (q < 0 || (other.prio < conn.prio && !letThrough(sim, i, q)) || c.granted[q] || c.opt[q]?.conn[from.lane] !== other) return false;
   if (n.kind === 'signal' && !greenFor(n, from, sim)) return false;
   const dq = toLine(sim, q);
   if (other.prio < conn.prio) return dq < YIELD.stop && hasRoom(sim, q, other.to!);
   if (other.prio > conn.prio) {
-    if (c.courtesy[i]) return false;
+    if (letThrough(sim, q, i) || noseIn(sim, i, q, dq)) return false;
     const mine = Math.max(0, d) / Math.max(20, c.v[i]!);
     const theirs = dq / Math.max(14, c.v[q]!);
     return theirs < mine + gap && hasRoom(sim, q, other.to!);
   }
   // Same priority: straight-ahead traffic goes before an oncoming left turner (who waits for its gap, oncomingGap).
-  if (MOTION_SWITCHES.GAP_ACCEPT && conn.left !== other.left && oncoming(conn, other)) return conn.left;
+  // A left turner kept waiting by a steady stream goes in front of a driver who lets it through (courtesy by city).
+  if (MOTION_SWITCHES.GAP_ACCEPT && conn.left !== other.left && oncoming(conn, other)) {
+    if (!conn.left) return letThrough(sim, i, q) && dq < YIELD.stop && hasRoom(sim, q, other.to!);
+    // The left turner goes in front of a driver who lets it, or into a gap that shrinks the longer it waits (gap).
+    if (letThrough(sim, q, i) || noseIn(sim, i, q, dq)) return false;
+    return dq / Math.max(14, c.v[q]!) < Math.max(0, d) / Math.max(20, c.v[i]!) + gap && hasRoom(sim, q, other.to!);
+  }
   return dq < YIELD.near && c.ticket[q]! > 0 && (c.ticket[q]! < c.ticket[i]! || (c.ticket[q] === c.ticket[i] && q < i)) && hasRoom(sim, q, other.to!);
 }
 

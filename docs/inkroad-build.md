@@ -162,8 +162,30 @@ The rules (kinematic bicycle model, IDM, SUMO practice), in plan px: the drawn c
 23. One car, one state (round 6): a moving car is its vehicle (rear axle, heading, speed, wheel angle, acceleration); the IDM commands an acceleration inside the car's limits and its progress on the lane is read off where it is. Nothing stops a car dead: a stop it cannot make is braked for at its most and it stands where it comes to rest (past a line if it must); on amber a driver too close to stop goes on. Drivers look as far ahead as they need to stop gently; a lane change needs room for the faster car to brake comfortably plus a third of a headway, and waits while the car ahead or beside is in its way (docs/inkroad-vehicle-model.md "Round 6").
 24. A move starts where the car is drawn (round 7): from its last drawn frame and the rear axle's speed at the end of that frame, never from a rounded pose or a mean speed (no jerk where a move joins).
 25. A gate is turned into in one move (round 7): the driver aims a turn's radius plus a short stop before a car park's gate and is down to walking pace there, slowing on the turn into its road already where the lane is short; it never brakes past the gate and backs up along the lane.
-26. Crossing the far lanes (round 7): the far lanes are held from shortly before the car sets off, where its body crosses them, and a lane that cannot be held yet is held as soon as it can; a home bay across the road is driven into nose first.
+26. Crossing the far lanes (round 7, changed in round 8): the far lanes are held only once the car sets off into its gap, where its body crosses them (never before: see rule 33), and a lane that cannot be held yet is held as soon as it can; a home bay across the road is driven into nose first.
 27. A car that must turn round while it is still driving brakes to a stand on its line, waits for its gap and turns from there (round 7).
+28. Leaving a bay square to the road (round 8): it backs out only into its near lane (a quarter turn, its nose towards its way), stops, then drives forward, across the far lane with a gap if its way is that side. An off-road space (home, forecourt, car park, beach) is never a "turn round", so the reverse rule always holds there (`src/city/movePlan.ts` `turnsRoundAt`). On a one-way road a car going to its left kerb keeps to the left lane (`Access.left`, `CarStore.destLeft`) and backs in from the lane beside its space.
+29. Mouths (round 8): a multi-storey's or underground's mouth is fixed by its access, and turned into like a gate (a turn's radius before it, at walking pace): forward in, hidden for the stay, forward out; no backing along the lane.
+30. Junction conflicts are geometry (round 8): two turns conflict where the bodies driven along them would ever touch (body box against body box along the actual clothoid turns, `src/sim/turnSweeps.ts`), with two tables: a car's body, and the widest bus or lorry for pairs only a wide body makes touch (two cars may turn side by side, never a bus beside anything).
+31. No slot on a turn path (round 8): a kerb, street or off-road slot a turning bus or lorry would sweep is never offered (`src/city/slotTurns.ts`).
+32. Short lanes and long bodies (round 8): a gate spawn needs room for the drawn bodies, never in front of a body still reaching back over the lane's end, and enters in the lane its first turn needs; a car stopping at a line keeps clear of a car whose long body still reaches back over it (`path.ts` `lineTails`); on a bend a wide body and the car in the next lane do not drive side by side (`src/sim/bendBeside.ts`).
+33. Courtesy by city (the owner, November 28: "when a car leaves a parking spot (or enters the road) cars on both sides wait. They should not… In the Middle East about 95% will not wait"). See "Courtesy by city" below.
+
+### Courtesy by city (the owner, November 28)
+
+- **Nobody waits in advance.** Road cars never slow for a car waiting to pull out of a space, a driveway, a gate or a side road. They brake only for a body that has entered their lane, by the IDM. A pull-out into its near lane holds no other lane; a car crossing the far lanes holds them only once it sets off into its gap. Gone: the far lanes held 2.5 s before a crossing car went (`HOLD_EARLY`), the forced go after 12 s at the edge with the traffic stopped by its hold (`CROSS_PATIENCE`), and the 8 s cap on a pull-in's wait (`GAP_WAIT_MAX` is now 30 s of looking, never a forced hold).
+- **Courtesy is each driver's draw.** When a car waits to come out, each driver coming decides once (seeded by the two cars, so the same run every time), with the city's share, to stop and let it out. A courteous driver who sees it far enough ahead to stop at ease stops short of where it comes out (`src/sim/letOut.ts`); nobody else slows. At yield junctions and on a green left turn the old let-through after `YIELD.courtesy` / `SIGNAL.courtesy` is now the same draw for each driver it would go in front of (`grant.ts` `letThrough`).
+- **Impatience, not holds.** A waiting driver takes a smaller gap the longer it waits (from 4 s, smallest at 16 s): any car coming that can still brake for it, at a braking growing from the planned 8 px/s² (2.2 m/s²) to a firm 14 px/s² (3.9 m/s² played) with a 1 s to 0.7 s reaction; never one that would need an emergency stop, never an overlap (`src/sim/courtesy.ts` `mayGoBefore`, `crossing.ts` `gapAcross`, `laneClear`; at junctions `grant.ts` `noseIn`).
+
+| City | Like | Drivers who let a car out |
+|---|---|---|
+| Saffron Bay | Dubai, Abu Dhabi | 5% |
+| Old Harbour | Stockholm, Milan, Oslo | 20% |
+| Twin Isles | Singapore, Hong Kong | 15% |
+| Seven Hills | Istanbul, Bogota | 5% |
+| Cross Rivers | US cities | 20% |
+
+The table is `COURTESY_BY_CITY` in `src/sim/courtesy.ts` (by city id; the motion lab uses Saffron's 5%). Sources: a Dublin observation found about 1 in 5 drivers let others in; a London junction study found 31% yielding (Poulter et al., University of Greenwich 2026). Lab scenario `drive.pullout.busy`.
 
 **Step 2 phase A (November 27): moving cars are the vehicle model.** Every moving car is drawn by the kinematic bicycle of docs/inkroad-vehicle-model.md (`src/sim/drawn.ts`, frames in `CarsView.frames`, played by `drawnPose.ts`); junction and ring turns are clothoid turns at a car's planned radius, the sim's speeds stay inside the model's limits (accel 2.5, brake 3.5 m/s², jerk 3 m/s³, curve and steering caps per track). The season test holds moving cars to the vehicle invariants (`test/vehicle/frameRules.ts`); manoeuvres and three-point turns keep the rules below until phase B. The glide described next is gone.
 
@@ -320,3 +342,37 @@ The owner: "the economy is too scarce ... what's Upkeep, I'm spending a lot on t
 - **Doing nothing must lose** (follow-up, after the motion work): with wear and complaints from 60 the nobody bot lived to year 6 on seed 1. Complaints and the slowdown now start at 70 (`AGE.worn`, `WORN.from`) and a ruin drives at half speed (floor 0.62 → 0.5): untended busy roads cost Trips as well as Streets. Seeds 1 / 2 / 3: nobody Y4 / Y3 / Y6, beginner end / Y7 / Y8, planner end ×3, greedy Y5 ×3.
 - **Months test.** `City.oncePaid` (tests only) pays a season's bills and moves approval once, at its night, and keeps one page of books: `months.test.ts` plays each city both ways and compares them, instead of numbers recorded before months.
 - **Bots.** The planner mends up to 3 busy worn roads a review (0.2 points or more, keeping its reserve); the beginner mends the one Dewy names (0.3 or more, keeping 30). Rule moves offer repairs only of roads worn enough to mend, Replace only in Cross Rivers.
+
+## The junction table, rebased (phase C, November 28)
+
+The real vehicle model (real widths, accelerations, turns at about 16 px/s, lane holds for parking) roughly halved every junction's capacity, and no number in `src/sim/tune.ts` wins it back: the headway from 1.1 s down to 0.3 s adds 0.04 cars/s, signal timings (cycle 14 to 32 s, amber, red, left gaps, the amber sneak) move a street signal by under 0.05. The limit is the time each car spends in a box that real turns made bigger and slower. So the table is rebased (`dev/captable.ts` `LOAD`, `test/sim.capacity.test.ts`): cars a second through one four-arm crossroads, every arm full (`node dev/simbench.mjs cap`).
+
+| Junction | Designed (old cars) | Measured at HEAD c2accefe | Rebased (now) | Why |
+|---|---|---|---|---|
+| Street yield | 0.62 | 0.42 | kept 0.62 (measured 0.38) | Waits for the courtesy change (round 8) |
+| Street roundabout | 1.05 | 0.60 | 0.62 | Physical entries and ring: a real single-lane roundabout with every arm loaded takes about this |
+| Street signal | 1.00 | 0.53 | 0.46 | One lane each way, left turners in it; real single-lane signals with permissive lefts lose the same |
+| Street smart | 1.12 | 0.49 | 0.47 | Same ceiling as signals (the design); it wins on waits, not on a full junction |
+| Avenue yield | 0.65 | 0.45 | kept 0.65 (measured 0.51) | Waits for the courtesy change |
+| Avenue roundabout | 1.22 | 0.60 | 0.63 | As the street one |
+| Avenue signal | 1.75 | 0.66 | 0.67 | |
+| Avenue smart | 1.90 | 0.67 | 0.70 | `SIGNAL.smartMin` 2.6 to 4 s (a real minimum green) |
+
+Loads rebased with it (about 0.55 of the old): one left turn dominating 1.4 to 0.6 cars/s, a calm hour 0.7 to 0.4. Heavy-left rows at 0.6: roundabout 0.44, signal (split 0.6) 0.40, smart 0.39. Calm waits at 0.4: roundabout 4 to 5 s ("hardly waits" was under 2: slowing to 16 px/s for the ring counts as waiting), smart 3 to 13 s against a fixed signal's 21 (smart must stay under 0.6 of it). The split still matters (0.68 against 0.4: a third of the wait). A flyover for the heavy left still beats every street control: 0.59 to 0.61 cars/s (all that is offered; "over 1.1" rebased to "over 0.55"), its wait under half.
+
+Orderings kept: on avenues smart ≥ signal > roundabout > yield; a flyover beats every control; yield waits badly, the split matters. **Not kept: roundabout ≈ signal on streets.** A street roundabout now carries about a third more than street signals (real single-lane roundabouts do beat signals with permissive left turns); getting signals back level needs a protected left phase or left-turn pockets (`signals.ts`, `nodeBuild.ts`), not a number. Waiting for round 8's courtesy change: the yield rows, the yield and fixed-signal calm waits (kept on the old loads), `sim.starve`, and `sim.traffic` "a heavy movement starves the next roundabout entry" (a light flow now waits 3.9 s for the ring's slowdown, the test wants under 3).
+
+Tests rebased with the table: `sim.swap` "the grade turns green" (the jam 1.3 to 0.75 cars/s, after the swap 0.5 to 0.25, the day 140 to 180 s: a roundabout drains about 0.5 cars/s); `sim.features` "a breakdown on an avenue" (cars still arrive while it stands, at least half as many as with no breakdown, where it wanted two in 28 s).
+
+**Trip time is not manoeuvre time** (`src/city/legs.ts` `movedSeconds`, `Leg.moved`). A trip's seconds leave out the car's own played moves (out of its space to the lane edge and into the lane, or out of a building's mouth): driving, not delay. Waiting for a gap still counts. The move into the space at the end was never counted (the trip ends where the car leaves the lane). In Saffron year 1 these moves were 13 to 18 s of a 45 to 65 s trip.
+
+**A drive is judged against a real car's free drive** (`driveSeconds`, `src/city/modes.ts`; `Leg.drive`, used by `scoreTrip`). A lone car on Saffron Bay's empty roads (years 1, 4, 8: 150 to 170 trips each, one car every 12 s) drives d / 27.7 + 17 s for a crow's distance d (the traffic's own estimate agrees, 0.88 to 0.99), 1.9 times the planning formula (d × 1.25 / 54 + 3, made for the old cars), so an empty town scored as a jam. Drives are judged by d × 1.25 / 35 + 16; walks and rides keep the old yardstick, and households still plan their day by it (changing that moved the routines, the guide's jam and the parked-car view).
+
+**Trips with no car are not made** (`adopt`, `src/city/demand.ts`). A trip from home that is not a household's day (a swim, a match, the guided day) takes a free car of that home; with none it stood at its door 40 s and was lost (since commit a4627094 a car only leaves from a space or a recorded garage): about 30 of 95 car trips a Saffron season, at the lost-trip weight. Now it is not made. (Any free car, not only the right kind, made the tutorial's jam too big to clear: kept to the kind.)
+
+**Where the city still fails (not a number).** Saffron Bay year 1 jams by its second season for every bot: 60 to 120 cars stay on the map all day, few trips arrive. Found with probes (season by season, junction by junction):
+- Cars that stand in a lane for good: a car that gave up (stuck `GIVE_UP` 60 s) pulls over into a `double` spot (`pullOver`, `kerbside.ts`) and is parked with `park(uid, Infinity)`; a deadhead taxi off a drop-off waits there to pull out; a car whose way into its space does not fit is kept in the lane (`keepAtRoad`, `manoeuvre.ts`). Their pull-outs need their own lane clear behind them, and the next standing car is in it: a row of them never leaves. 20 to 50 such cars by the end of Saffron year 1 (5 deadhead taxis in a row on L27 by the (30, 42) roundabout lock the planner's year 2: 120 s waits, 5 cars a season through).
+- Parking moves on the main roads hold the lane 8 to 20 s each (L10, the west gate road into (30, 28)).
+- Cutting demand by 35% (households 0.46 to 0.3, gate traffic ×0.6) did not stop the jam forming and moved approval 3 to 7 points, so demand is unchanged.
+
+Lab (Saffron seeds 1 / 2 / 3, year reached; HEAD c2accefe → now): see the table in the phase C report; all bots are still lost in year 3, year-1 approval 23 → 27 to 34.

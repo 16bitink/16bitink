@@ -48,12 +48,13 @@ const boxCarPark = (id: string, kind: 'multi' | 'under', title: string, expected
   id, title, expect: expected,
   ...STREET_EW,
   carParks: [{ kind, at: [5, 1] }],
-  actors: [{ kind: 'arrive', id: 'A', at: 0.5, from: 'W', home: 'E', lot: 'Shop', spot: { park: 0 }, stay: 10 }],
+  // Real moves take 10 to 15 s each way (phase B): the stay and the run are long enough to see it hidden, then out.
+  actors: [{ kind: 'arrive', id: 'A', at: 0.5, from: 'W', home: 'E', lot: 'Shop', spot: { park: 0 }, stay: 25 }],
   flows: [{ from: 'E', to: 'W', every: 7, start: 3 }],
-  seconds: 36,
+  seconds: 76,
   expectations: (r) => {
     const c = cityOf(r);
-    return [parksIn(r, 'A', 'park:'), ...insideTheBox(r, 'A', lotRect(c.parks[0]!), reach), leavesBy(r, 'A', 36), clean(r, 'A')];
+    return [parksIn(r, 'A', 'park:'), ...insideTheBox(r, 'A', lotRect(c.parks[0]!), reach), leavesBy(r, 'A', 76), clean(r, 'A')];
   },
 });
 

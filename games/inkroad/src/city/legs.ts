@@ -9,7 +9,7 @@ import { periodAt } from './clock';
 import type { Leg, Place, Spot, Standing, Tour } from './day';
 import { lotById, emit, has, type City } from './state';
 import { bank } from './money';
-import { choices, freeSeconds, pickMode, type Choice } from './modes';
+import { choices, driveSeconds, freeSeconds, pickMode, type Choice } from './modes';
 import { accessExists } from './net';
 import { chooseSpot, isLegal, priceAt, roughSpot, walkCells } from './parking';
 import { accessOf, pointOf } from './places';
@@ -43,7 +43,8 @@ export { kindOf } from './vehicleKinds';
 export function newLeg(c: City, tour: Tour, out: boolean, pick: Choice): Leg {
   const [a, b] = out ? [tour.from, tour.to] : [tour.to, tour.from];
   const leg: Leg = {
-    tour, out, mode: pick.mode, start: c.clock, free: freeSeconds(c, a, b) / c.weather.speed ** WEATHER_PATIENCE, tag: -1, spot: pick.spot, tried: [], paid: 0,
+    tour, out, mode: pick.mode, start: c.clock, free: freeSeconds(c, a, b) / c.weather.speed ** WEATHER_PATIENCE,
+    drive: driveSeconds(c, a, b) / c.weather.speed ** WEATHER_PATIENCE, tag: -1, spot: pick.spot, tried: [], paid: 0,
     lines: pick.lines, done: false, target: b, heldAt: -1, from: null, to: null, leaving: null, tolls: 0, car: null, uid: -1, parked: null, slot: -1,
   };
   return leg;
@@ -97,12 +98,25 @@ function enter(c: City, leg: Leg, from: Access, to: Access): boolean {
   if (out && stood) out.blockUid = uid < 0 && 'road' in req.from ? c.traffic.block({ ...req.from, ...(out.side ? { dir: out.side } : {}) }, STAND_BACK, 4, out.kind) : undefined;
   if (uid < 0) return false;
   leg.uid = uid;
+  leg.moved = (leg.moved ?? 0) + movedSeconds(out, garage);
   if (out) { crossHold(c, out); pulledOut(c, uid, out, hold); c.traffic.sweeps.drop(out.uid); if (out.edge?.join) c.traffic.sweeps.put(-uid, out.edge.join, 0, out.kind, false, undefined, true); }
   if (door) doorGone(c, leg, uid, look);
   c.day.drawn[dayKindAt(c.clock)] += 1;
   releaseSpot(c, leg);
   if (car) { car.where = null; car.garage = car.garagePose = undefined; car.away = false; car.leg = leg; }
   return true;
+}
+
+/** The played move out of a space or a building's mouth and into the lane: its own seconds, not a wait. */
+function movedSeconds(out: Standing | null, door: Leg['door']): number {
+  if (door) return door.approach.seconds + door.hold;
+  const edge = out?.edge;
+  if (!edge) return 0;
+  const hold = edge.hold ?? 0;
+  const a = edge.approach, j = edge.join;
+  // A move whose edge is already in the lane holds the lane from its slot: its hold has the way to the edge in it.
+  const joined = !!a && !!j && j.frames[0] === a.frames[0] && j.frames[1] === a.frames[1];
+  return hold + (a && !joined ? a.seconds : 0);
 }
 
 /** Leave by road; wait at the kerb when the road is full. */
@@ -308,10 +322,10 @@ export function arrive(c: City, a: Arrival): void {
   noSpace(c, leg, a);
 }
 
-/** Door to door, waiting at home for a gap included. */
+/** Door to door, waiting at home for a gap included; the car's own moves out of its space are driving, not delay. */
 export function completeTrip(c: City, leg: Leg, a: Arrival): number {
   if (leg.tour.deadhead) return 0;
-  const seconds = c.clock - leg.start;
+  const seconds = Math.max(0, c.clock - leg.start - (leg.moved ?? 0));
   scoreTrip(c, leg, seconds);
   remember(c, leg, seconds);
   const coins = a.tolls;

@@ -123,16 +123,19 @@ describe('lanes', () => {
   });
 
   it('a breakdown on an avenue is driven round; on a street it holds the queue, then clears', () => {
-    const passed = (type: 'street' | 'avenue'): number[] => {
+    const passed = (type: 'street' | 'avenue', broken = true): number[] => {
       const net = cross(10, type);
       const t = createTraffic(net, 1);
-      expect(t.block({ road: armTo(net, 'W'), s: 200 }, 30, 3)).toBeGreaterThan(0);
+      if (broken) expect(t.block({ road: armTo(net, 'W'), s: 200 }, 30, 3)).toBeGreaterThan(0);
       const flows = gateFlows(net, [['W', 'E', 20]]);
       return [drive(t, flows, 28).arrived, drive(t, flows, 40).arrived];
     };
     expect(passed('street')[0]).toBe(0);
     expect(passed('street')[1]).toBeGreaterThan(4);
-    expect(passed('avenue')[0]).toBeGreaterThan(1);
+    // Real cars take their time to come round it: on an avenue they still arrive while it stands, at least half as many as with none.
+    const round = passed('avenue')[0]!;
+    expect(round).toBeGreaterThan(0);
+    expect(round).toBeGreaterThanOrEqual(passed('avenue', false)[0]! / 2);
   });
 
   it('a service survives the night and a rebuilt network', () => {

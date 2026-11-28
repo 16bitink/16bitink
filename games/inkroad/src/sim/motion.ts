@@ -250,7 +250,8 @@ export function feel(sim: Sim, i: number): boolean {
   if (c.stuck[i]! > REROUTE_AFTER) tryAnotherWay(sim, i);
   settleLane(sim, i);
   const lost = t.kind === LANE_T && !c.opt[i] && c.destLink[i] !== t.link && c.stuck[i]! > 3;
-  if (c.stuck[i]! >= GIVE_UP || lost) { giveUp(sim, i); return false; }
+  // Never giving up in a junction box (it would stand on a turn others drive through): it waits to reach a lane.
+  if ((c.stuck[i]! >= GIVE_UP && t.kind === LANE_T) || lost) { giveUp(sim, i); return false; }
   return true;
 }
 

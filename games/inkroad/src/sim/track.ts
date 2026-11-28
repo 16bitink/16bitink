@@ -10,6 +10,8 @@ export interface Conflict {
   readonly other: Track;
   /** Where on the other track the crossing ends: a car whose tail is past it is out of the way. */
   readonly end: number;
+  /** Only a wide body (bus, lorry) on either turn makes them touch (src/sim/turnSweeps.ts): two cars may go together. */
+  readonly wide?: boolean;
 }
 
 export class Track {

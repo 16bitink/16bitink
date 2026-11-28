@@ -38,11 +38,9 @@ export const across = (plan: { readonly cross: Access | null }): Access | null =
 export const CROSS_GAP = GAP_S / GAME_PACE;
 /**
  * A parking move crossing the far lanes is slow (it is in them for seconds, not a turn at speed): the gap it waits for
- * is that much longer, so the cars coming can still be stopped by its hold (src/sim/crossing.ts holdAcross).
+ * is that much longer, so it is across before the cars coming reach it (its natural gap; src/sim/courtesy.ts for less).
  */
 const MOVE_GAP = CROSS_GAP + 2;
-/** Seconds a driver waits at the edge for a full gap across before it goes into a smaller one (held for it). */
-const CROSS_PATIENCE = 12;
 
 /** Px past its joining point a pull-out keeps its lane clear (its nose, and a little). */
 const OWN_AHEAD = 12;
@@ -52,14 +50,15 @@ const OWN_BACK = 12;
 /** Pulling out across the far lanes (or turning round on the road, both ways): only into a gap. */
 export function crossClear(c: City, e: Standing): boolean {
   const own = e.edge?.from;
-  if (e.edge && own && !c.traffic.laneClear(own, e.edge.lane.a, e.edge.back ?? 0, OWN_AHEAD, CROSS_GAP)) return false;
+  // Nobody waits for it in advance (the owner, courtesy by city): it goes into a natural gap, in front of a driver who
+  // lets it out, or, the longer it has waited, into a smaller gap the cars coming can still brake firmly for.
+  const waited = e.edge ? Math.max(0, c.clock - e.edge.goAt) : 0;
+  if (e.edge?.from) c.traffic.waiting(e.uid, e.edge.from, e.edge.lane.a, !!e.edge.cross, waited, e.edge.back ?? 0);
+  if (e.edge && own && !c.traffic.laneClear(own, e.edge.lane.a, e.edge.back ?? 0, OWN_AHEAD, CROSS_GAP, e.uid, waited)) return false;
   const at = e.edge?.cross;
   if (!at || !e.edge) return true;
-  // A driver that has waited long at the edge takes what comes: the cars there are stopped by its hold.
-  // A driver that has waited long at the edge takes what comes: the cars there are stopped by its hold.
-  if (c.clock - e.edge.goAt > CROSS_PATIENCE) return true;
   const a = e.edge.lane.a;
-  return c.traffic.gapAcross(at, a, MOVE_GAP) <= 0 && (!e.edge.both || c.traffic.gapAcross(at, a + Math.PI, MOVE_GAP) <= 0);
+  return c.traffic.gapAcross(at, a, MOVE_GAP, e.uid) <= 0 && (!e.edge.both || c.traffic.gapAcross(at, a + Math.PI, MOVE_GAP, e.uid) <= 0);
 }
 
 /** The far lanes are held while the body is in them. */
@@ -101,11 +100,13 @@ function aheadOf(c: City, spot: Spot, k: number, s: number, way: 1 | -1 = 1): nu
  * The lanes a kerb slot is reached in and left from on a two-way road: the ones running on its side (slot.side is the
  * way they run along the road's line). A driver parks on the kerb of their own direction and goes round for the other.
  */
-function sideDir(c: City, spot: Spot, k: number): { dir?: 1 | -1 } {
+function sideDir(c: City, spot: Spot, k: number): { dir?: 1 | -1; left?: true } {
   if (!onRoad(spot)) return {};
   const road = roadOf(c, spot.id);
   const side = roadSlots(c, spot)[k]?.side;
-  return road && !road.oneWay && side !== undefined ? { dir: side } : {};
+  if (!road || side === undefined) return {};
+  // A one-way road's left kerb (side 1 is right of the line; the road may run against its line).
+  return road.oneWay ? (side === -(road.dir ?? 1) ? { left: true } : {}) : { dir: side };
 }
 
 /**
@@ -164,6 +165,8 @@ function aimOffRoad(c: City, leg: Leg, spot: Spot): Access {
   // A car park or a beach track is entered by its gate: the driver stops by the gate, not by the bay.
   const by = l?.aisle ? inPlan(l.aisle, l.aisle.gate) : pose;
   const road = by && spot.kind === 'sand' ? nearestRoad(c, by) : 'road' in spot.access ? roadOf(c, spot.access.road) : undefined;
+  // A multi-storey's or underground's mouth is turned into like a gate: from a turn's radius before it, at walking pace.
+  if (!l && spot.kind === 'park' && 'road' in spot.access) return { ...spot.access, offRoad: true, lead: GATE_LEAD };
   if (!l || !road || !pose || !by) return spot.access;
   const at = { road: road.id, s: sAlong(road, by) };
   if (!accessExists(c.net, at)) return spot.access;
@@ -174,8 +177,6 @@ function aimOffRoad(c: City, leg: Leg, spot: Spot): Access {
 
 /** Px before a car park's gate a driver comes to its turn: R_MIN plus the stop from 15 px/s at the planned braking. */
 const GATE_LEAD = R_MIN + 15;
-/** Seconds before a crossing car sets off that the far lanes are held: a car at street speed still stops for it comfortably. */
-const HOLD_EARLY = 2.5;
 
 /** Where a driver heading for this place drives: the slot it is promised, or the place's access. */
 export function aimAt(c: City, leg: Leg, spot: Spot): Access {
@@ -231,7 +232,7 @@ export function turnIn(c: City, uid: number, e: Standing | null, hold?: number, 
   if (!e) { c.traffic.remove(uid); return; }
   const drawn = c.traffic.framesOf(uid);
   const lane = withMotion(c.traffic.poseOf(uid), drawn, paramsOf(e.kind).toMiddle);
-  const gap = (at: Access, a: number): number => c.traffic.gapAcross(at, a, MOVE_GAP);
+  const gap = (at: Access, a: number): number => c.traffic.gapAcross(at, a, MOVE_GAP, e.uid);
   let first = lane ? planIn(c, e, lane, uid, gap) : null;
   // The one collision rule: it waits in its lane until its body would touch no other move under way.
   let after = first ? clearDelay(c, first.played, e) : 0;
@@ -267,9 +268,8 @@ export function turnIn(c: City, uid: number, e: Standing | null, hold?: number, 
   const at = plan.cross;
   const wait = plan.wait;
   e.crossWait = wait;
-  // The far lanes are held a little before it goes: a car that came (or was born at a gate) since the gap was judged stops for it.
-  const early = Math.min(wait, HOLD_EARLY);
-  if (at) c.day.crossings.push({ from: c.clock + wait - early, at, a: lane.a, seconds: Math.max(0, plan.lane - wait) + early });
+  // The far lanes are held only once it sets off into its gap (the owner: nobody waits for it in advance).
+  if (at) c.day.crossings.push({ from: c.clock + wait, at, a: lane.a, seconds: Math.max(0, plan.lane - wait) });
   if (blockAt) e.blockUid = uid;
   // A car stopped on the road comes to rest and stands there (its lane blocked `hold`); one crossing waits for its gap first.
   const stand = 0;

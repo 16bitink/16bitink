@@ -48,7 +48,9 @@ export interface ParkedActor { readonly kind: 'parked'; readonly id: string; rea
 /** Drives from gate to gate. */
 export interface ThroughActor { readonly kind: 'through'; readonly id: string; readonly at: number; readonly from: string;
   /** A gate id, or a cell: the junction there (a dead end, a bend) or else the road through it. A car sent to a dead end must turn round. */
-  readonly to: string | Cell; readonly vehicle?: Vehicle }
+  readonly to: string | Cell; readonly vehicle?: Vehicle;
+  /** A cell's road reached in the lanes running this way along its line only (1 with it, -1 against): the far side makes it turn round. */
+  readonly toDir?: 1 | -1 }
 export type Actor = ArriveActor | ParkedActor | ThroughActor | RiderActor | BlockerActor;
 /** Background traffic: one car every `every` s from `start` (default 0) until `until` (default the end), named `bg`. */
 export interface Flow { readonly from: string; readonly to: string | Cell; readonly every: number; readonly start?: number; readonly until?: number; readonly vehicle?: Vehicle }
@@ -274,7 +276,7 @@ class Director {
       c.day.stays.push({ leg, until: this.t0 + a.leaveAt, spot, from: null, parked: e });
       return;
     }
-    if (a.kind === 'through') { this.due.push({ at: a.at, go: () => this.through(a.id, a.from, a.to, a.vehicle ?? 'car', id) }); return; }
+    if (a.kind === 'through') { this.due.push({ at: a.at, go: () => this.through(a.id, a.from, a.to, a.vehicle ?? 'car', id, a.toDir) }); return; }
     if (a.kind === 'blocker') { this.due.push({ at: a.at, go: () => this.block(a) }); return; }
     if (a.kind === 'rider') { this.due.push({ at: a.at, go: () => this.ride(a, id) }); return; }
     this.due.push({ at: a.at, go: () => {
@@ -320,10 +322,11 @@ class Director {
     return { road: r.id, s: sAlong(r, { x: (to[0] + 0.5) * CELL, y: (to[1] + 0.5) * CELL }) };
   }
 
-  private through(who: string, from: string, to: string | Cell, vehicle: Vehicle, id: number): void {
+  private through(who: string, from: string, to: string | Cell, vehicle: Vehicle, id: number, dir?: 1 | -1): void {
     const c = this.c;
     this.tours.set(id, who !== 'bg' ? who : 'bg');
-    const dest = this.placeAt(to);
+    const at = this.placeAt(to);
+    const dest = dir && 'road' in at ? { ...at, dir } : at;
     const end: Place = 'gate' in dest ? { gate: dest.gate } : { gate: gateId(c, this.s.gates[0]!.id) };
     const t = this.tour(id, { gate: gateId(c, from) }, end, vehicle, 0, true);
     drive(c, newLeg(c, t, true, car(null)), accessOf(c, t.from), dest);

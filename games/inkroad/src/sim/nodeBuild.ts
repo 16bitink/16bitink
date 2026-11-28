@@ -7,7 +7,8 @@ import type { Pt } from './types';
 import { phaseArms } from './netCore';
 import { ROADS } from './constants';
 import { TURN_T, Track, type Conflict } from './track';
-import { CONFLICT_DIST, IDM } from './tune';
+import { IDM } from './tune';
+import { sweepPairs, type SweepPair } from './turnSweeps';
 import { CURVE_PLAN } from './drive';
 import { buildRing } from './ringBuild';
 import { pathOf, poseAlong } from './drivePath';
@@ -219,50 +220,24 @@ function priorities(n: NodeRt): void {
   }
 }
 
-type Pair = readonly [number, number, number, number]; // turn i, turn k, end on k, end on i
+type Pair = SweepPair; // turn i, turn k, end on k, end on i, wide only
 const cache = new Map<string, readonly Pair[]>();
 const CACHE_MAX = 600;
 
 const sig = (t: Track): string => `${t.xs[0]!.toFixed(1)},${t.ys[0]!.toFixed(1)},${t.hs[0]!.toFixed(2)},${t.xs[t.n]!.toFixed(1)},${t.ys[t.n]!.toFixed(1)},${t.hs[t.n]!.toFixed(2)}`;
-
-/** Last place on each track that is within CONFLICT_DIST of the other, or null. */
-function crossing(p: Track, q: Track): readonly [number, number] | null {
-  let endP = -1, endQ = -1;
-  const lim = CONFLICT_DIST * CONFLICT_DIST;
-  for (let i = 0; i <= p.n; i++) {
-    for (let k = 0; k <= q.n; k++) {
-      const d = (p.xs[i]! - q.xs[k]!) ** 2 + (p.ys[i]! - q.ys[k]!) ** 2;
-      if (d < lim) { if (i > endP) endP = i; if (k > endQ) endQ = k; }
-    }
-  }
-  return endP < 0 ? null : [endP / p.inv, endQ / q.inv];
-}
-
-function findPairs(turns: readonly Track[]): Pair[] {
-  const out: Pair[] = [];
-  for (let i = 0; i < turns.length; i++) {
-    for (let k = i + 1; k < turns.length; k++) {
-      const p = turns[i]!, q = turns[k]!;
-      if (p.from === q.from) continue;
-      const hit = crossing(p, q);
-      if (hit) out.push([i, k, hit[1], hit[0]]);
-    }
-  }
-  return out;
-}
 
 function conflicts(n: NodeRt): void {
   const key = n.turns.map(sig).join('|');
   let pairs = cache.get(key);
   if (!pairs) {
     if (cache.size > CACHE_MAX) cache.clear();
-    pairs = findPairs(n.turns);
+    pairs = sweepPairs(n.turns);
     cache.set(key, pairs);
   }
-  for (const [i, k, endK, endI] of pairs) {
+  for (const [i, k, endK, endI, wide] of pairs) {
     const p = n.turns[i]!, q = n.turns[k]!;
-    (p.conflicts as Conflict[]).push({ other: q, end: endK });
-    (q.conflicts as Conflict[]).push({ other: p, end: endI });
+    (p.conflicts as Conflict[]).push({ other: q, end: endK, ...(wide ? { wide } : {}) });
+    (q.conflicts as Conflict[]).push({ other: p, end: endI, ...(wide ? { wide } : {}) });
   }
 }
 

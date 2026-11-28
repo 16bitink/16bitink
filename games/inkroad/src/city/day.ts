@@ -119,7 +119,9 @@ export interface Leg {
   readonly out: boolean;
   readonly mode: Mode;
   start: number;
-  readonly free: number; // free-flow seconds, for judging
+  readonly free: number; // free-flow seconds, for planning and for judging a walk or a ride
+  /** Free-flow seconds of the drive (`driveSeconds`), for judging a trip by road. */
+  readonly drive?: number;
   /** Its index in Day.legs (the traffic's tag), -1 before it enters the road. */
   tag: number;
   spot: Spot | null;
@@ -148,6 +150,8 @@ export interface Leg {
   door?: { readonly uid: number; readonly goAt: number; readonly lane: LanePose; readonly from: Access; readonly key: string; readonly approach: Played; /** Seconds its spawn holds the lane (the move from the edge into it). */ readonly hold: number; readonly join?: Played };
   /** A taxi on its way to fetch somebody: their ride home, set off from the kerb once it is there. */
   then?: Leg;
+  /** Seconds of its own played moves (out of its space or a building, into the lane): driving, not delay. */
+  moved?: number;
 }
 
 export interface Stay { readonly leg: Leg; readonly until: number; readonly spot: Spot | null; readonly from: Access | null; readonly parked: Standing | null }

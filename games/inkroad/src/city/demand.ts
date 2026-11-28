@@ -267,23 +267,25 @@ const chainTours = (c: City, chains: readonly Chain[], first: number): Tour[] =>
 const VAN_SHARE = 0.12;
 /**
  * Trips from home that are not a household's own day (a crowd for the match, a swim, the guided first day):
- * they take a car of somebody living there that nobody else drives today, when there is one.
+ * they take a car of somebody living there that nobody else drives today, when there is one. With none, the trip is
+ * not made (one drawn car stands for a dozen: the home's cars are all its drivers have).
  */
 function adopt(c: City, tours: readonly Tour[], chains: readonly Chain[]): Tour[] {
   const fleet = fleetOf(c);
   const claimed = new Set(chains.flatMap((ch) => (ch.car === null ? [] : [ch.car])));
-  return tours.map((t) => {
-    if (!('lot' in t.from) || !t.owns || t.purpose === 'truck' || t.purpose === 'through') return t;
+  return tours.flatMap((t) => {
+    if (!('lot' in t.from) || !t.owns || t.purpose === 'truck' || t.purpose === 'through') return [t];
     const van = t.seed < VAN_SHARE;
     const homes = fleet.byLot.get(t.from.lot) ?? [];
     const car = homes.flatMap((h) => fleet.carsOf.get(h.id) ?? []).find((x) => !claimed.has(x.uid) && (x.kind === 'van') === van);
-    if (!car) return t;
+    // Nobody's car is free at home: a car must stand somewhere to be driven out (it was held and lost).
+    if (!car) return [];
     claimed.add(car.uid);
     const stop: Stop = { kind: STOP_OF[t.purpose] ?? 'visit', label: LABEL_OF[t.purpose] ?? 'Visit', place: t.to, at: t.leave, until: t.until, stay: t.stay, purpose: t.purpose };
     const chain: Chain = { id: -t.id - 1, household: car.household, person: 0, home: t.from, kind: 'work', seed: t.seed, value: t.value, car: car.uid, stops: [stop], late: [], now: -1 };
     const list = c.day.chains.get(car.household) ?? [];
     c.day.chains.set(car.household, [...list, chain]);
-    return { ...t, chain, stop: 0 };
+    return [{ ...t, chain, stop: 0 }];
   });
 }
 const STOP_OF: Readonly<Partial<Record<Purpose, StopKind>>> = { work: 'work', school: 'school', shop: 'shop', visit: 'visit', event: 'out' };

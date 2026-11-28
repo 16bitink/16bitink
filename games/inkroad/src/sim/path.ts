@@ -4,6 +4,8 @@ import { ARC_T, EXIT_T, LANE_T, type Track } from './track';
 import { IDM } from './tune';
 import { capAhead } from './trackCaps';
 import { sweepGap } from './sweepLead';
+import { BESIDE, besideGap } from './bendBeside';
+import { letOutGap } from './letOut';
 import type { Sim } from './sim';
 
 /** The piece after this one for car i, or null when it ends or isn't known. */
@@ -66,6 +68,9 @@ function lookReach(c: CarStore, i: number): number {
   return Math.max(IDM.lookMin, v * IDM.lookTime, (v + a * lift) * lift + ((v + a * lift) ** 2) / (2 * LOOK_BRAKE) + LOOK_PAST);
 }
 
+/** Px ahead a driver sees a car waiting to come out. */
+const LET_LOOK = 160;
+
 /** Find what is in front of i along its way: the car ahead, or the body of a move played off the lanes (src/sim/sweepLead.ts). */
 export function look(sim: Sim, i: number, open: boolean): void {
   lookLanes(sim, i, open);
@@ -73,6 +78,11 @@ export function look(sim: Sim, i: number, open: boolean): void {
   const reach = Math.min(LEAD.gap, Math.max(IDM.lookMin, sim.cars.v[i]! * IDM.lookTime));
   const d = sweepGap(sim, i, reach);
   if (d < Infinity) take(d, 0, true);
+  // A courteous driver stopping to let a waiting car out (courtesy by city).
+  const let_ = letOutGap(sim, i, Math.max(reach, LET_LOOK));
+  if (let_ < Infinity) take(let_, 0, true);
+  const side = besideGap(sim, i, sim.cars.track[i]!);
+  if (side < Infinity) take(side, BESIDE.v, true);
 }
 
 /** Find the car in front of i along its way. `open` = it may drive past the end of its lane. */
@@ -86,6 +96,7 @@ function lookLanes(sim: Sim, i: number, open: boolean): void {
   let base = t.len - c.s[i]!;
   const reach = lookReach(c, i);
   if (t.merge.length > 0 && a < 0) zipWith(sim, i, t, base);
+  if (a < 0 && t.kind === LANE_T) lineTails(sim, i, t, base);
   if (a >= 0 || !open) return;
   let at = t;
   for (let hop = 0; hop < 7 && base < reach; hop++) {
@@ -102,6 +113,23 @@ function lookLanes(sim: Sim, i: number, open: boolean): void {
     base += next.len;
     if (next.merge.length > 0) zipWith(sim, i, next, base);
     at = next;
+  }
+}
+
+/** Px past a lane's end within which the back of a car on a turn out of it still matters to a car stopping at the line. */
+const TAIL_REACH = 4;
+
+/**
+ * Cars that turned out of this lane (any way) whose drawn body still reaches back over its end: a long body standing
+ * a few px into its turn. The car behind stops short of that body, never at the line through it.
+ */
+function lineTails(sim: Sim, i: number, t: Track, base: number): void {
+  const c = sim.cars;
+  for (const o of sim.world.links[t.link]?.opts ?? []) {
+    const n = o.conn[t.lane];
+    if (!n || n.kind === LANE_T || n.tail < 0) continue;
+    const q = n.tail;
+    if (q !== i && c.s[q]! - c.body[q]! < TAIL_REACH) take(gapTo(c, i, base, q), c.v[q]!, true);
   }
 }
 

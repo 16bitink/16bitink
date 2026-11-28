@@ -11,9 +11,15 @@ import { laneS, type LinkRt } from './world';
 import { POSE } from './store';
 import { pose } from './motion';
 import type { Access } from './trafficTypes';
+import { FIRM_BRAKE, letsOut, mayGoBefore } from './courtesy';
 
-/** Longest a driver waits for a gap before taking a smaller one (the far lanes are then held where they are). */
-export const GAP_WAIT_MAX = 8;
+/**
+ * Longest a waiting driver's plan looks ahead for its gap (s). Nobody is stopped for it before then: it takes a
+ * natural gap, a driver who lets it out, or (impatient) one the cars coming can brake firmly for (src/sim/courtesy.ts).
+ */
+export const GAP_WAIT_MAX = 30;
+/** Seconds between the moments a waiting driver looks again. */
+const LOOK_EVERY = 0.25;
 const SLOWEST = 1;
 /** A driver behind a car pulling out sees it and brakes after REACT s, comfortably (px/s², the sim's planned braking). */
 const REACT = 1, COMFY = 8;
@@ -35,13 +41,15 @@ function farLanes(sim: Sim, at: Access, heading: number): { t: Track; s: number 
   return out;
 }
 
-/** When each car in these lanes reaches the crossing point, and when it is past it (seconds from now). */
-function arrivals(sim: Sim, lanes: readonly { t: Track; s: number }[]): { at: number; gone: number }[] {
+interface Arrival { readonly at: number; readonly gone: number; readonly q: number; readonly d: number; readonly v: number }
+
+/** When each car in these lanes reaches the crossing point, and when it is past it (seconds from now), who, how far, how fast. */
+function arrivals(sim: Sim, lanes: readonly { t: Track; s: number }[]): Arrival[] {
   const c = sim.cars;
-  const out: { at: number; gone: number }[] = [];
+  const out: Arrival[] = [];
   const add = (q: number, d: number): void => {
     const v = Math.max(SLOWEST, c.v[q]!);
-    out.push({ at: Math.max(0, (d - c.half[q]!) / v), gone: Math.max(0, (d + c.half[q]!) / v + c.half[q]! / v) });
+    out.push({ at: Math.max(0, (d - c.half[q]!) / v), gone: Math.max(0, (d + c.half[q]!) / v + c.half[q]! / v), q, d: d - c.half[q]!, v: c.v[q]! });
   };
   for (const { t, s } of lanes) {
     for (let q = t.head; q >= 0; q = c.behind[q]!) {
@@ -66,15 +74,24 @@ function arrivals(sim: Sim, lanes: readonly { t: Track; s: number }[]): { at: nu
   return out.sort((a, b) => a.at - b.at);
 }
 
-/** Seconds until the far lanes at `at` have a clear gap of `gap` seconds (0: now), at most GAP_WAIT_MAX. */
-export function gapAcross(sim: Sim, at: Access, heading: number, gap: number): number {
-  let t = 0;
-  for (const a of arrivals(sim, farLanes(sim, at, heading))) {
-    if (a.at >= t + gap) break;
-    t = Math.max(t, a.gone);
-    if (t >= GAP_WAIT_MAX) return GAP_WAIT_MAX;
-  }
-  return t;
+/**
+ * Seconds until a driver waiting to cross the far lanes at `at` goes (0: now), at most GAP_WAIT_MAX: each car coming
+ * is far enough for a `gap`-second gap, or lets it out (its one draw), or, the longer the wait, can brake firmly for it.
+ * Cars are taken to keep their speed while it waits. `waiter`: the waiting car's uid (-1: nobody's draws count).
+ */
+export function gapAcross(sim: Sim, at: Access, heading: number, gap: number, waiter = -1): number {
+  const list = arrivals(sim, farLanes(sim, at, heading));
+  for (let t = 0; t < GAP_WAIT_MAX; t += LOOK_EVERY) if (list.every((a) => goesBefore(sim, a, t, gap, waiter))) return t;
+  return GAP_WAIT_MAX;
+}
+
+/** At `t` s from now, may the waiting car go before this one (already past, far enough, letting it out, or able to brake firmly)? */
+function goesBefore(sim: Sim, a: Arrival, t: number, gap: number, waiter: number): boolean {
+  if (a.gone <= t) return true;
+  const d = a.d - a.v * t;
+  if (d <= 0) return false;
+  const courteous = waiter >= 0 && letsOut(sim.seed, sim.courtesy, sim.cars.uid[a.q]!, waiter);
+  return mayGoBefore(a.at - t >= gap, d, a.v, t, courteous);
 }
 
 /** Lane t at s for a stand-in: free, held already (a stand-in stands there), or busy (a body there, or a car that can't stop for it). */
@@ -83,8 +100,8 @@ function roomAt(sim: Sim, t: Track, s: number, h: number): 'free' | 'held' | 'bu
   for (let q = t.head; q >= 0; q = c.behind[q]!) {
     const gap = Math.abs(c.s[q]! - s) - c.half[q]! - h;
     if (gap < 1) return c.state[q] === 4 && Math.abs(c.s[q]! - s) < 1 ? 'held' : 'busy';
-    // A car coming that could not stop for it any more (at the sim's hardest braking) is let through.
-    if (c.s[q]! < s && gap < (c.v[q]! * c.v[q]!) / (2 * IDM.brake) + 1) return 'busy';
+    // A car coming that could not stop for it any more (at the firm braking a gap was taken for) is let through.
+    if (c.s[q]! < s && gap < (c.v[q]! * c.v[q]!) / (2 * FIRM_BRAKE) + 1) return 'busy';
   }
   return 'free';
 }
@@ -118,9 +135,11 @@ export type { LinkRt };
  * A car about to pull into its own lanes at `at` (heading `heading`): are they clear of every body from `back` px
  * behind the point to `ahead` px past it, with no car arriving there within `seconds` (the time its move holds them)?
  */
-export function laneClear(sim: Sim, at: Access, heading: number, back: number, ahead: number, seconds: number): boolean {
+export function laneClear(sim: Sim, at: Access, heading: number, back: number, ahead: number, seconds: number, waiter = -1, waited = 0): boolean {
   if ('gate' in at) return true;
   const c = sim.cars;
+  // Too close, unless that driver lets it out or (after a wait) can brake firmly for it (src/sim/courtesy.ts).
+  const blocks = (q: number, d: number): boolean => tooClose(d, c.v[q]!, seconds) && !mayGoBefore(false, d, c.v[q]!, waited, waiter >= 0 && letsOut(sim.seed, sim.courtesy, c.uid[q]!, waiter));
   for (const { l } of startLinks(sim.world, at)) {
     const s = laneS(l, at.s);
     poseAt(l.lanes[0]!, s, POSE);
@@ -128,17 +147,19 @@ export function laneClear(sim: Sim, at: Access, heading: number, back: number, a
     for (let k = 0; k < l.carLanes; k++) {
       const t = l.lanes[k]!;
       for (let q = t.head; q >= 0; q = c.behind[q]!) {
-        if (c.state[q] === 4 && Math.abs(c.s[q]! - s) < 1) continue;
+        // A car standing (its own stand-in, a double-parked or broken-down car, a stander) is no traffic coming: the
+        // way out is planned clear of its body (src/city/movePlan.ts), so a row of standers never locks each other in.
+        if (c.state[q]! >= 2) continue;
         const front = c.s[q]! + c.half[q]!, rear = c.s[q]! - c.half[q]!;
         if (front > s - back && rear < s + ahead) return false;
-        if (front <= s - back && tooClose(s - back - front, c.v[q]!, seconds)) return false;
+        if (front <= s - back && blocks(q, s - back - front)) return false;
       }
       // And the cars coming up to it round the junction behind.
       for (const o of sim.world.links[t.link]?.preds ?? []) {
         if (o.from.fromNode === o.to.node) continue;
         for (let m = 0; m < o.from.carLanes; m++) {
           const up = o.from.lanes[m]!;
-          for (let q = up.head; q >= 0; q = c.behind[q]!) if (tooClose(up.len - c.s[q]! - c.half[q]! + s - back, c.v[q]!, seconds)) return false;
+          for (let q = up.head; q >= 0; q = c.behind[q]!) if (blocks(q, up.len - c.s[q]! - c.half[q]! + s - back)) return false;
         }
       }
     }

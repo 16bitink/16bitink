@@ -7,6 +7,7 @@ import { distPt, pointAlong, polyLength } from './geometry';
 import { mixSeed } from './rng';
 import type { City } from './state';
 import { BAY_PX, CLAIM_SECONDS, SLOT_ANY } from './tune';
+import { blockedSlots } from './slotTurns';
 
 /**
  * Every place's own spaces. A parked car keeps its slot until it leaves: nobody moves up, gaps stay.
@@ -147,9 +148,11 @@ export function freeSlots(c: City, spot: Spot, self: Leg | null, kind: VehicleKi
   };
   const out: number[] = [];
   const later: number[] = [];
+  // Never a slot a turning bus or lorry would hit (round 8).
+  const onTurn = spot.kind === 'double' ? null : blockedSlots(c, spot, cap);
   for (let k = 0; k < cap; k++) {
     const span = fitOf(spot, k, kind);
-    if (!span || !span.every(open)) continue;
+    if (!span || !span.every(open) || span.some((j) => onTurn?.has(j))) continue;
     const w = moving.length > 0 ? sweepAt(c, spot, span, kind) : null;
     (w && moving.some((m) => sweepsClash(w, m)) ? later : out).push(k);
   }

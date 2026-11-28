@@ -49,6 +49,13 @@ function roadSlotPose(c: City, e: Standing): MiddlePose | null {
   return { ...q, a: p.heading + (slot.side < 0 && !road.oneWay ? Math.PI : 0) + loose.turn };
 }
 
+/** Where a car would stand in slot k of a place (its body's middle): for the turn-path check (src/city/slotTurns.ts). */
+export function slotBodyPose(c: City, spot: Standing['spot'], k: number): MiddlePose | null {
+  if (spot.kind === 'kerb' || spot.kind === 'street') return roadSlotPose(c, { spot, slot: k, kind: 'car' } as Standing);
+  const l = spot.layout;
+  return l && k < l.poses.length ? bodyPose(l, [k], 'car') : null;
+}
+
 /** A car stopped on the road stands where it stopped (lat), else in the middle of its outer lane (src/render/cars/parkingSlots.ts doubleSlots). */
 function doublePose(c: City, e: Standing): MiddlePose | null {
   const road = roadOf(c, e.spot.id);
@@ -84,7 +91,10 @@ export function spaceOf(c: City, e: Standing, lane?: LanePose | null): { pose: M
   if (k === 'double') { const pose = doublePose(c, e); return pose ? { pose, indoor: false } : null; }
   if (k === 'park' && !e.spot.layout) {
     const park = c.parks.find((p) => p.id === e.spot.id);
-    return park && lane ? { pose: mouthOf(lotRect(park), lane, e.kind), indoor: true } : null;
+    // Its mouth is fixed (by its access on the road), not wherever the car happens to stand: the driver aims a turn before it.
+    const at = 'road' in e.spot.access ? roadOf(c, e.spot.access.road) : undefined;
+    const by = at && 'road' in e.spot.access ? pointAt(at.line, e.spot.access.s) : lane;
+    return park && lane && by ? { pose: mouthOf(lotRect(park), by, e.kind), indoor: true } : null;
   }
   if (k === 'kerb' || k === 'street') { const pose = roadSlotPose(c, e); return pose ? { pose, indoor: false } : null; }
   const l = e.spot.layout;
@@ -189,6 +199,9 @@ export interface OutPlan {
 
 /** A turn round on the road (a car stopped facing away from its way on): reversing may cross the road, so it waits for both ways clear. */
 const turnsRound = (from: MiddlePose, to: MiddlePose): boolean => Math.cos(from.a - to.a) < 0;
+/** Off-road places (a bay square to the road is a quarter turn either way): never a turn round, so never backing across the road. */
+const OFF_ROAD = new Set(['private', 'home', 'park', 'sand']);
+const turnsRoundAt = (e: Standing, from: MiddlePose, to: MiddlePose): boolean => (!OFF_ROAD.has(e.spot.kind) || (e.blockUid ?? -1) >= 0) && turnsRound(from, to);
 
 /** Px and rad within which a standing car is on its lane line already. */
 const ON_LINE = 3, ON_HEADING = 0.15;
@@ -208,8 +221,10 @@ export function planIn(c: City, e: Standing, lane: LanePose, uid = -1, gap: (at:
   const cross = e.spot.kind !== 'double' && isAcross(road, lane, space.pose);
   // A home bay (backed into from its own side) across the road is driven into nose first: never reversing across a lane.
   const goal = cross && e.spot.kind === 'home' ? { ...space.pose, a: space.pose.a + Math.PI } : space.pose;
-  const turn = turnsRound(lane, goal);
-  const ask = { spot: e.spot, from: lane, to: goal, self: e.uid, road: uid, poseOf: (o: Standing) => standPose(c, o), mouth: space.indoor ? mouthArea(c, e) : null, ...(road && !turn ? { reverseOn: { road: road.id, side: roadSide(road, lane) } } : {}) };
+  const turn = turnsRoundAt(e, lane, goal);
+  // On a one-way road every lane runs the car's way: it backs in from the lane beside its space (moving over to it forward first).
+  const backSide = road ? roadSide(road, road.oneWay ? space.pose : lane) : 1;
+  const ask = { spot: e.spot, from: lane, to: goal, self: e.uid, road: uid, poseOf: (o: Standing) => standPose(c, o), mouth: space.indoor ? mouthArea(c, e) : null, ...(road && !turn ? { reverseOn: { road: road.id, side: backSide } } : {}) };
   const w = groundFor(c, ask);
   const aisle = aisleOf(e);
   // A car park bay is reached by its aisle, on the aisle's ground only (falling back to the whole park where that does not fit).
@@ -295,7 +310,7 @@ export function planOut(c: City, e: Standing, lane: LanePose, ahead = JOIN_AHEAD
   const from = indoor ? { ...stood, a: stood.a + Math.PI } : stood;
   const p = paramsOf(e.kind);
   const road = moveRoad(c, e);
-  const turn = turnsRound(from, lane);
+  const turn = turnsRoundAt(e, from, lane);
   const along = road ? laneAlong(road, lane) : null;
   const goals = along ? laneOffers((d) => along.at(along.s0 + along.way * (d - along.s0)), along.s0, ahead) : [];
   const offers = goals.length ? goals : [{ s: 0, pose: lane, cost: 0 }];

@@ -157,7 +157,8 @@ function lanesFor(sim: Sim, i: number, link: number): readonly [number, number] 
   const l = sim.world.links[link]!;
   const all = c.bus[i] ? l.lanes.length - 1 : l.carLanes - 1;
   const left = l.lanes[0]!.len - c.s[i]!;
-  if (c.destLink[i] === link) return c.destNode[i]! >= 0 ? [0, all] : left < 0 ? [0, all] : [all, all];
+  // By its place: the kerb lane on its side (the leftmost one for the left kerb of a one-way road).
+  if (c.destLink[i] === link) return c.destNode[i]! >= 0 ? [0, all] : left < 0 ? [0, all] : c.destLeft[i] ? [0, 0] : [all, all];
   const o = c.opt[i];
   if (!o) return [0, all];
   if (c.bus[i] && l.lanes.length > l.carLanes) return left > 140 || Math.abs(o.turn) < 0.5 || o.turn > 0.5 ? [all, all] : [o.lo, o.hi];

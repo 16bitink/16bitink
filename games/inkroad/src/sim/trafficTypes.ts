@@ -68,7 +68,7 @@ export interface NetworkApi {
 /** A place on a road where cars enter and leave: a driveway, a car park, a kerb bay, or a map gate (gate node id). */
 /** A place on a road (`dir`: only the lanes running with the road's line, 1, or against it, -1), or a gate. */
 /** `offRoad`: the place is off the road (a driveway, a lot, a gate): the driver slows for it from the turn before its road. `lead`: px before `s` (along the lane it comes by) where a driver stops to turn off there (a car-park gate needs room to swing in). */
-export type Access = { readonly road: Id; readonly s: number; readonly dir?: 1 | -1; readonly lead?: number; readonly offRoad?: boolean } | { readonly gate: Id };
+export type Access = { readonly road: Id; readonly s: number; readonly dir?: 1 | -1; readonly lead?: number; readonly offRoad?: boolean; /** Its space is on the left kerb of a one-way road: the car keeps to the leftmost lane there. */ readonly left?: boolean } | { readonly gate: Id };
 
 export interface SpawnRequest {
   readonly from: Access;
@@ -106,7 +106,8 @@ export interface Traffic {
   /** Swap the network between or during days. Cars on removed roads are re-routed or sent home; none may end up off the road. */
   setNetwork(net: Network): void;
   /** Price now charged at each tolled road, and capacity factors from weather or incidents (1 = normal). */
-  setConditions(c: { readonly tollNow: number; readonly speed: number; readonly trucksAllowed: boolean }): void;
+  /** `courtesy`: the city's share of drivers who let a waiting car out (src/sim/courtesy.ts). */
+  setConditions(c: { readonly tollNow: number; readonly speed: number; readonly trucksAllowed: boolean; readonly courtesy?: number }): void;
   /** -1 when the entry is full or the cap is reached (the city retries or counts it as held up at home). */
   spawn(r: SpawnRequest): number;
   /** Send a car that has just arrived (and waits at its destination for at most one step) somewhere else: the search for a space. */
@@ -126,11 +127,18 @@ export interface Traffic {
   /** Double-parked or broken down: the lane is blocked there for `seconds`. Gone when the time is up. */
   block(at: Access, seconds: number, state: 2 | 3 | 4, kind?: VehicleKind): number;
   /** Turning across the far side of a road at `at` (the car heading `heading`): seconds until its other-way lanes have a `gap`-second gap. */
-  gapAcross(at: Access, heading: number, gap: number): number;
+  gapAcross(at: Access, heading: number, gap: number, waiter?: number): number;
   /** Where the cars standing in places are (the city's): a turn round on the road is planned clear of them too. */
   setParked(bodies: (x0: number, y0: number, x1: number, y1: number) => readonly Body[]): void;
+  /** Would a bus or lorry turning at a junction hit a car standing here (src/sim/turnSweeps.ts)? Slots there are never used. */
+  onTurnPath?(b: Body): boolean;
   /** Its own lanes at `at`: clear of bodies from `back` px behind to `ahead` px past, nobody arriving within `seconds` (a pull-out's lane time). */
-  laneClear(at: Access, heading: number, back: number, ahead: number, seconds: number): boolean;
+  laneClear(at: Access, heading: number, back: number, ahead: number, seconds: number, waiter?: number, waited?: number): boolean;
+  /**
+   * A car waits to come out at `at` (heading `heading`, crossing the far lanes or not) and has waited `waited` s: a
+   * courteous driver coming stops for it; its gap may ask firmer braking of the others the longer it waits (src/sim/courtesy.ts).
+   */
+  waiting(uid: number, at: Access, heading: number, cross: boolean, waited: number, back?: number): void;
   /** Every move played off the lanes, over time (src/sim/sweeps.ts): put one, drop one, and check a new one against them (`delay` s from now). */
   readonly sweeps: MoveSweeps;
   /** Holds those other-way lanes at `at` for `seconds` (the body is in them). Returns how many lanes. */

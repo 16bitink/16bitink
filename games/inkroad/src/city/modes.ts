@@ -20,11 +20,21 @@ export interface Choice {
   readonly lines: readonly Id[];
 }
 
-/** A fair trip on good roads: the crow's way with a bend factor. It doesn't know the network, so a missing bridge shows. */
+/** A fair trip on good roads: the crow's way with a bend factor. It doesn't know the network, so a missing bridge shows. Households plan their day by it. */
 const BEND = 1.25;
 const FREE_SPEED = 54;
 const START_STOP = 3;
+/**
+ * The yardstick a drive is judged by. Real cars slow for every corner and pull away again: a lone car on Saffron Bay's
+ * empty roads (years 1, 4 and 8) drives d / 27.7 + 17 s against the crow's distance d, 1.9 times the planning time above
+ * (made for the old cars that turned at speed), so an empty town judged by that read as a jam.
+ */
+const DRIVE = { speed: 35, startStop: 16 } as const;
 const freeCache = new WeakMap<object, Map<string, number>>();
+/** Free-flow seconds of a drive from a to b, for judging it (see DRIVE). */
+export const driveSeconds = (c: City, a: Place, b: Place): number =>
+  (freeSeconds(c, a, b) - START_STOP) * (FREE_SPEED / DRIVE.speed) + DRIVE.startStop;
+
 export function freeSeconds(c: City, a: Place, b: Place): number {
   const map = freeCache.get(c.net) ?? new Map<string, number>();
   freeCache.set(c.net, map);

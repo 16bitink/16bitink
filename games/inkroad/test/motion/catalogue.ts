@@ -9,6 +9,7 @@ export const CATALOGUE: readonly Situation[] = [
   { id: 'park.kerb.parallel-traffic', built: true, expect: 'A backs into a kerb bay with an S from ahead while B follows; pulls out forward into a gap and leaves' },
   { id: 'park.kerb.far-side', built: true, expect: 'A parks in a bay on the far (left) kerb only by going round the block (it comes back along the street the other way) and backs in from its own lane; never across the oncoming lane head-on, never a turn round in the road; leaves on its own side' },
   { id: 'park.kerb.one-way', built: true, expect: 'On a one-way street A parks on either kerb, front first in the direction of travel, and pulls out forward' },
+  { id: 'drive.pullout.busy', built: true, expect: 'A leaves a kerb bay into a busy street: the passing cars mostly do not stop for it in advance; it goes into a gap; nobody brakes harder than a car can; nothing overlaps' },
   { id: 'park.kerb.leave-busy', built: true, expect: 'A in a kerb bay waits at its slot until the lane has a 3 s gap, then pulls out; no car behind brakes over 400 px/s²' },
   { id: 'park.kerb.neighbour-swap', built: true, expect: 'B leaves a bay while A arrives for the one beside it: no overlap, A waits for B to clear, both in R_MIN arcs' },
   { id: 'park.street.unmarked', built: true, expect: 'A pulls over to a bare kerb (no bays) with a forward S, stops parallel, later pulls out forward' },

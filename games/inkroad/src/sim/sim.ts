@@ -10,6 +10,9 @@ import type { Measure } from './measure';
 import type { Services } from './services';
 import type { Sweeps } from './sweeps';
 
+/** A car waiting to come out: the road and px along it where it joins, its heading, whether it crosses the far lanes, until when it asks. */
+export interface Waiter { readonly road: number; readonly s: number; /** Px behind s its way sweeps (the stretch a driver keeps out of). */ readonly back: number; readonly a: number; readonly cross: boolean; readonly until: number }
+
 export interface Sim {
   world: World;
   readonly cars: CarStore;
@@ -20,6 +23,13 @@ export interface Sim {
   /** Weather: 1 = normal. */
   speed: number;
   trucksAllowed: boolean;
+  /** Share of drivers who let a waiting car out (src/sim/courtesy.ts), and the seed of their decisions. */
+  courtesy: number;
+  readonly seed: number;
+  /** Braking (px/s²) each waiting car's impatience asks of the cars coming, by its uid (src/sim/courtesy.ts). */
+  readonly firmness: Map<number, number>;
+  /** Cars waiting to come out onto a road now (src/sim/letOut.ts): a courteous driver coming stops for them. */
+  readonly waiters: Map<number, Waiter>;
   readonly preserveCars: boolean;
   arrivals: Arrival[];
   gaveUp: Arrival[];

@@ -89,7 +89,8 @@ export function comingClear(sim: Sim, m: Played, len: number, wid: number, self:
     if (!c.alive[q] || c.state[q] === 4 || c.uid[q] === self || c.z[q] !== 0) continue;
     const v = c.speed[q]!;
     if (v < 1) continue;
-    const stop = (v * v) / (2 * IDM.brake) + IDM.standGap;
+    // At the braking the waiting car's impatience asks of it (src/sim/courtesy.ts), planned braking otherwise.
+    const stop = (v * v) / (2 * (sim.firmness.get(self) ?? IDM.brake)) + IDM.standGap;
     const x = c.x[q]!, y = c.y[q]!;
     if (x < x0 - stop - 30 || x > x1 + stop + 30 || y < y0 - stop - 30 || y > y1 + stop + 30) continue;
     const a = c.heading[q]!, b = c.body[q]! * 2;

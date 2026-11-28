@@ -190,6 +190,52 @@ const LEAVE_BUSY: Scenario = {
   },
 };
 
+/**
+ * Courtesy by city (the owner, November 28): in Saffron Bay (the lab's share, 5%) the cars passing a car waiting to
+ * leave a kerb bay do not stop for it in advance; it goes into a gap, or nudges into a smaller one after a wait.
+ */
+const PULLOUT_BUSY: Scenario = {
+  id: 'drive.pullout.busy',
+  title: 'Leaving a kerb bay on a busy street in Saffron Bay',
+  expect: 'A leaves a kerb bay into a busy street: the passing cars mostly do not stop for it in advance; it goes into a gap; nobody brakes harder than a car can; nothing overlaps',
+  ...STREET_EW,
+  kerbs: [[6, 4]],
+  actors: [{ kind: 'parked', id: 'A', spot: { kerb: [6, 4] }, slot: 4, lot: 'Shop', leaveAt: 8, to: 'E' }, { kind: 'parked', id: 'Z', spot: { kerb: [6, 4] }, slot: 9, lot: 'Shop' }],
+  flows: [{ from: 'W', to: 'E', every: 2.2, start: 0, until: 50 }, { from: 'E', to: 'W', every: 3, start: 1, until: 50 }],
+  seconds: 90,
+  expectations: (r) => {
+    const out = parkOuts(r, 'A')[0];
+    const slot = slotAt(r, 'kerb:' + [...inner(r).day.spots.keys()].find((k) => k.startsWith('kerb:'))!.slice(5), 4);
+    const joined = samplesOf(r, 'A').find((s) => s.state === 'moving' && s.t > 8)?.t ?? Infinity;
+    // Background cars that came to a stand just short of A's slot while A waited to come out.
+    const near = samplesOf(r, 'bg').filter((s) => s.t > 8 && s.t < joined && Math.hypot(s.x - slot.x, s.y - slot.y) < 60);
+    const passed = new Set(near.map((s) => s.uid)).size;
+    const stopped = new Set(near.filter((s) => s.v < 2).map((s) => s.uid)).size;
+    const overlaps = r.violations.filter((v) => v.rule.startsWith('bodies overlap')).length;
+    return [
+      expect('A set out of its slot', !!out, out ? `${out.t.toFixed(1)} s` : 'never'),
+      expect('most passing cars did not stop for A before it came out', stopped <= Math.max(1, Math.floor(passed * 0.2)), `${stopped} of ${passed} stood by its slot while it waited (joined ${isFinite(joined) ? joined.toFixed(1) : '-'} s)`),
+      leavesBy(r, 'A', 90),
+      // A car's real limit is 19.4 px/s² (3.5 m/s² at the game's pace); a crawl's last 0.1 s to a stand is not measured.
+      expect('no passing car brakes harder than a car can', hardestAbove(r, 'bg', 8) <= 21, `${hardestAbove(r, 'bg', 8).toFixed(0)} px/s²`),
+      expect('nothing overlaps', overlaps === 0, `${overlaps} overlap frames`),
+      clean(r, 'A'),
+    ];
+  },
+};
+
+/** Hardest braking of `who`'s moving frames over 0.1 s windows that start above `from` px/s. */
+function hardestAbove(r: RunResult, who: string, from: number): number {
+  const by = new Map<number, Sample[]>();
+  for (const s of samplesOf(r, who)) if (s.state === 'moving') (by.get(s.uid) ?? by.set(s.uid, []).get(s.uid)!).push(s);
+  let worst = 0;
+  for (const list of by.values()) for (let i = 6; i < list.length; i++) {
+    const a = list[i - 6]!, b = list[i]!;
+    if (b.frame - a.frame === 6 && a.v > from) worst = Math.max(worst, (a.v - b.v) / (b.t - a.t || 0.1));
+  }
+  return worst;
+}
+
 const NEIGHBOUR_SWAP: Scenario = {
   id: 'park.kerb.neighbour-swap',
   title: 'B leaves a bay while A arrives for the one beside it',
@@ -303,6 +349,6 @@ const VAN: Scenario = {
   },
 };
 
-export const PARKING: readonly Scenario[] = [FAR_SIDE, ONE_WAY_DRAFT, LEAVE_BUSY, NEIGHBOUR_SWAP, UNMARKED, NEAR_LANE, VAN];
+export const PARKING: readonly Scenario[] = [FAR_SIDE, ONE_WAY_DRAFT, LEAVE_BUSY, PULLOUT_BUSY, NEIGHBOUR_SWAP, UNMARKED, NEAR_LANE, VAN];
 
 

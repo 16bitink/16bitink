@@ -6,6 +6,7 @@ import type { Cell, RoadDef } from '../sim/types';
 import { adaptExpectations } from './approval';
 import { offerCommissions } from './commissions';
 import { emptyDay } from './day';
+import { courtesyOf } from '../sim/courtesy';
 import { createTraffic } from '../sim/traffic';
 import { yearGoal } from './goals';
 import { driftOwnership } from './growth';
@@ -102,7 +103,7 @@ export function beginYear(c: City): void {
 
 export function freshTraffic(c: City): void {
   c.net = shapeNet(c, c.net);
-  c.traffic = createTraffic(c.net, mixSeed(c.seed, c.year), true);
+  c.traffic = createTraffic(c.net, mixSeed(c.seed, c.year), true, courtesyOf(c.def.id));
   c.services = new Map();
   refreshAccess(c);
   repairLines(c);

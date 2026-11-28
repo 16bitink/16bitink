@@ -1,39 +1,59 @@
-/** The junction table the game is balanced on: cars a second through one crossroads. */
+/**
+ * The junction table the game is balanced on: cars a second through one crossroads.
+ * Rebased in phase C (November 28) on the real vehicle model: docs/inkroad-build.md "The junction table, rebased".
+ * The yield rows and the yield and fixed-signal waits keep their old numbers until the courtesy change lands.
+ */
 import { describe, expect, it } from 'vitest';
-import { measure, type CapOptions } from '../dev/captable';
+import { LOAD, measure, type CapOptions } from '../dev/captable';
 import type { Control, RoadType } from '../src/sim/types';
 
-const FULL = 2.6, UNEVEN = 1.4, CALM = 0.7;
+const FULL = LOAD.full, UNEVEN = LOAD.uneven, CALM = LOAD.calm;
+/** The old loads, for the rows not rebased yet. */
+const OLD_UNEVEN = 1.4, OLD_CALM = 0.7;
 const near = (got: number, want: number, by: number): void => {
   expect(got).toBeGreaterThan(want - by);
   expect(got).toBeLessThan(want + by);
 };
+const full = (type: RoadType, control: Control): number => measure(type, control, type === 'street' ? FULL : FULL * LOAD.avenue).out;
+/** Two seeds: a calm hour's wait is a handful of cars. */
+const calmWait = (control: Control, o: CapOptions = {}): number =>
+  (measure('street', control, CALM, { ...o, seed: 7 }).wait + measure('street', control, CALM, { ...o, seed: 8 }).wait) / 2;
 
 describe('capacity of a four-arm crossroads', () => {
   const EVEN: [RoadType, Control, number][] = [
-    ['street', 'yield', 0.62], ['street', 'roundabout', 1.05], ['street', 'signal', 1], ['street', 'smart', 1.12],
-    ['avenue', 'yield', 0.65], ['avenue', 'roundabout', 1.22], ['avenue', 'signal', 1.75], ['avenue', 'smart', 1.9],
+    ['street', 'yield', 0.62], ['street', 'roundabout', 0.62], ['street', 'signal', 0.46], ['street', 'smart', 0.47],
+    ['avenue', 'yield', 0.65], ['avenue', 'roundabout', 0.63], ['avenue', 'signal', 0.67], ['avenue', 'smart', 0.7],
   ];
   it.each(EVEN)('%s %s: %d cars/s even', (type, control, want) => {
-    near(measure(type, control, type === 'street' ? FULL : FULL * 1.7).out, want, 0.12);
+    near(full(type, control), want, control === 'yield' ? 0.12 : 0.1);
   });
 
-  const HEAVY: [Control, number, CapOptions][] = [
-    ['yield', 0.62, {}], ['roundabout', 0.9, {}], ['signal', 0.9, { split: 0.6 }], ['smart', 0.98, {}],
+  it('on an avenue smart signals carry the most, then signals, then a roundabout; on a street a roundabout carries most', () => {
+    const [ring, signal, smart] = (['roundabout', 'signal', 'smart'] as const).map((c) => full('avenue', c));
+    expect(smart).toBeGreaterThanOrEqual(signal! * 0.98);
+    expect(signal).toBeGreaterThan(ring! * 1.03);
+    expect(full('street', 'roundabout')).toBeGreaterThan(full('street', 'signal'));
+  });
+
+  const HEAVY: [Control, number, CapOptions, number][] = [
+    ['yield', 0.62, {}, OLD_UNEVEN], ['roundabout', 0.44, {}, UNEVEN], ['signal', 0.4, { split: 0.6 }, UNEVEN], ['smart', 0.39, {}, UNEVEN],
   ];
-  it.each(HEAVY)('street %s: %d cars/s when one left turn dominates', (control, want, o) => {
-    near(measure('street', control, UNEVEN, { uneven: true, ...o }).out, want, 0.1);
+  it.each(HEAVY)('street %s: %d cars/s when one left turn dominates', (control, want, o, rate) => {
+    near(measure('street', control, rate, { uneven: true, ...o }).out, want, 0.1);
   });
 
-  it('waits at 0.7 cars/s: yield is bad, a roundabout hardly waits, lights wait a little, smart less', () => {
-    expect(measure('street', 'yield', CALM).wait).toBeGreaterThan(9);
-    expect(measure('street', 'roundabout', CALM).wait).toBeLessThan(2);
-    near(measure('street', 'signal', CALM).wait, 5.8, 1.6);
-    expect(measure('street', 'smart', CALM).wait).toBeLessThan(4.5);
+  it('waits in a calm hour: yield is bad, lights wait a little (old loads, until the courtesy change)', () => {
+    expect(measure('street', 'yield', OLD_CALM).wait).toBeGreaterThan(9);
+    near(measure('street', 'signal', OLD_CALM).wait, 5.8, 1.6);
+  });
+
+  it('waits in a calm hour: a roundabout hardly waits, smart signals far less than fixed ones', () => {
+    expect(calmWait('roundabout')).toBeLessThan(6.5);
+    expect(calmWait('smart')).toBeLessThan(calmWait('signal') * 0.6);
   });
 
   it('the split matters when demand is uneven', () => {
-    const wait = (split: number): number => measure('street', 'signal', CALM, { uneven: true, split }).wait;
+    const wait = (split: number): number => calmWait('signal', { uneven: true, split });
     expect(wait(0.68)).toBeLessThan(wait(0.4) * 0.6);
   });
 
@@ -41,7 +61,7 @@ describe('capacity of a four-arm crossroads', () => {
     for (const c of ['roundabout', 'signal', 'smart'] as const) {
       const at = measure('street', c, UNEVEN, { uneven: true }), fly = measure('street', c, UNEVEN, { uneven: true, flyover: true });
       expect(fly.out).toBeGreaterThan(at.out * 1.15);
-      expect(fly.out).toBeGreaterThan(1.1);
+      expect(fly.out).toBeGreaterThan(0.55);
       expect(fly.wait).toBeLessThan(at.wait * 0.5);
     }
   });

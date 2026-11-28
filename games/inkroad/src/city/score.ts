@@ -41,7 +41,9 @@ export function scoreTrip(c: City, leg: Leg, seconds: number): void {
   // A taxi to or from its base is nobody's trip (kerbside.ts): never judged, also when the night or a jam ends it.
   if (leg.tour.deadhead) return;
   const s = c.day.stats;
-  const ratio = seconds / Math.max(1, leg.free);
+  // A walk or a seat on a line is judged against the planning time; a trip by road against a real car's free drive.
+  const yard = leg.mode === 'walk' || leg.mode === 'transit' ? leg.free : leg.drive ?? leg.free;
+  const ratio = seconds / Math.max(1, yard);
   const rel = ratio / c.expect.trip;
   const points = curve(TRIP_CURVE, rel);
   const w = weightOf(leg);
