@@ -72,7 +72,8 @@ describe('months', () => {
       expect(monthly.length).toBeGreaterThan(0);
       expect(reviews(once, years)).toEqual(monthly);
     };
-    both(() => createCity(SAFFRON, 7), 4);
+    // Two Saffron years (four took over two minutes with real cars): the same comparison, faster.
+    both(() => createCity(SAFFRON, 7), 2);
     for (const id of ['harbour', 'rivers']) both(() => rich(PAID_CITIES.find((d) => d.id === id)!, 3, 2), 1);
   }, 120_000);
 

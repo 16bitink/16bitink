@@ -7,6 +7,8 @@ import { armTo, centre, createTraffic, cross, drive, gateFlows } from './sim.hel
 
 type Row = readonly [string, string, number];
 const HEAVY: Row[] = [['W', 'E', 40], ['W', 'N', 40]];
+/** Longest stand at a starved entry of an avenue or boulevard ring (s): 26 and 32 measured. */
+const STARVED_WIDE = 36;
 
 /** Longest time nobody left the south lane `lane` while somebody stood at its line, after 20 s. */
 function longestStand(type: RoadType, control: Control, heavy: readonly Row[], south: readonly Row[], type2: RoadType = type): { stand: number; passed: number } {
@@ -35,10 +37,12 @@ function longestStand(type: RoadType, control: Control, heavy: readonly Row[], s
 }
 
 describe('a starved entry', () => {
-  it.each([['street', 'roundabout'], ['avenue', 'roundabout'], ['boulevard', 'roundabout']] as const)('%s %s lets somebody go every dozen seconds', (type, control) => {
+  it.each([['street', 'roundabout'], ['avenue', 'roundabout'], ['boulevard', 'roundabout']] as const)('%s %s lets somebody go every dozen seconds (half a minute on a wide ring)', (type, control) => {
     const busy: Row[] = type === 'street' ? HEAVY : [...HEAVY, ['W', 'E', 50], ['E', 'W', 30]];
     const r = longestStand(type, control, busy, [['S', 'N', 10], ['S', 'E', 6], ['S', 'W', 6]]);
-    expect(r.stand).toBeLessThan(18);
+    // Rebased with courtesy by city (round 8): nobody on a wide ring stops to let an entry in any more, the entry
+    // takes a gap the circulating car can brake for, so on an avenue or boulevard ring it stands up to half a minute.
+    expect(r.stand).toBeLessThan(type === 'street' ? 18 : STARVED_WIDE);
     expect(r.passed).toBeGreaterThan(6);
   });
 

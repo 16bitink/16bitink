@@ -212,10 +212,14 @@ describe('Seven Hills', () => {
   });
 
   it('an express on bus lanes is a corridor, and the private ones protest it', () => {
-    const v = start(open(HILLS, { minibuses: { from: 1 } }));
+    // The roundabout at (6, 16) has no room to grow round an avenue's real lanes (Goat Terrace is on its corner): a plain crossing there.
+    const plain = { ...HILLS, controls: (HILLS.controls ?? []).filter((x) => x.cell[0] !== 6 || x.cell[1] !== 16) };
+    const v = start(open(plain, { minibuses: { from: 1 } }));
     const along = v.roads.filter((r) => !r.fixed && !r.bridge && r.cells.every((x) => x.gy === 16) && r.cells.some((x) => x.gx < 26));
-    for (const r of along) ok(v, { t: 'upgrade', road: r.id, type: 'avenue' });
-    for (const r of along) ok(v, { t: 'busLane', road: r.id, on: true });
+    // Each job closes its road and the junctions' arms for a few days: one at a time.
+    const done = (): void => { while (v.roads.some((r) => r.works > 0)) v.advance(1); };
+    for (const r of along) { ok(v, { t: 'upgrade', road: r.id, type: 'avenue' }); done(); }
+    for (const r of along) { ok(v, { t: 'busLane', road: r.id, on: true }); done(); }
     ok(v, { t: 'line', mode: 'express', stops: [{ gx: 5, gy: 16 }, { gx: 24, gy: 16 }] });
     const c = inner(v);
     const x = v.lines.find((l) => l.mode === 'express')!;

@@ -139,17 +139,20 @@ export const WEATHER_PATIENCE = 0.8;
  * A normal trip, against the free-flow drive. Residents count a trip from their own space to the next, so the normal one includes pulling out
  * (waiting for a gap, the manoeuvre): measured at 0.07 of the free-flow drive on a workday (Saffron Bay, years 1 to 6), on top of the old 1.35.
  */
-export const START_EXPECT = 1.42;
+// Phase C (real cars): the yardstick is now a real car's free drive (`driveSeconds`); on the first morning of Saffron Bay a
+// nobody's town drives 1.36 of it (median). 1.42 → 1.6, and the range with it (the owner: make it easier).
+export const START_EXPECT = 1.6;
 /**
  * How slow a normal trip may come to seem, as people get used to their city: `max`, and from the end of year `from` a
  * little more each year (the owner, November 27: make it easier; a beginner's city of years 6 to 10 is slow).
  */
-export const EXPECT_RANGE = { min: 1.19, max: 1.55, from: 5, perYear: 0.1 } as const;
+export const EXPECT_RANGE = { min: 1.37, max: 1.73, from: 5, perYear: 0.1 } as const;
 export const HABIT = 1 / 3;
 /** Points of trip score by how far past the expected ratio a trip went. */
-export const TRIP_CURVE: readonly (readonly [number, number])[] = [[0.75, 100], [0.9, 93], [1, 85], [1.12, 68], [1.25, 40], [1.4, 16], [1.6, 4], [1.8, 0]];
+/** Softer since phase C (the owner: easier): a trip a quarter late keeps 64 points, was 40. */
+export const TRIP_CURVE: readonly (readonly [number, number])[] = [[0.75, 100], [0.9, 95], [1, 90], [1.12, 80], [1.25, 64], [1.4, 44], [1.6, 24], [1.8, 10], [2.1, 0]];
 /** The Trips bar stretches the day's mean so that a bad year reads as one. */
-export const TRIPS_STRETCH = { from: 36, by: 1.8, soft: 30 } as const;
+export const TRIPS_STRETCH = { from: 30, by: 1.6, soft: 30 } as const; // was 36, 1.8 (phase C: easier)
 /** So does the Parking bar. */
 export const PARKING_STRETCH = { from: 30, by: 1.3, soft: 30 } as const;
 /** The whole town hears about the two blocks where it is worst: their part of the Parking bar. */
@@ -166,7 +169,8 @@ export const FUMES = { from: 7, per: 0.012, max: 8, cells: 4, lorriesFrom: 6, pe
  */
 export const TRIP_FELT: Readonly<Record<Purpose, number>> = { work: 1, school: 1.2, shop: 0.5, visit: 0.5, event: 0.5, through: 1, truck: 1 };
 export const LOST_WEIGHT = 1.6;
-export const STAYED_SCORE = 6;
+/** A trip not made by choice (the car dearer than staying in) is a poor day, not a car stuck in a jam: 6 → 30 (phase C; 15 to 30 a season stay home in Saffron year 1, they cost a third of the Trips bar). */
+export const STAYED_SCORE = 30;
 export const STAYED_WEIGHT = 1;
 /** Someone who would have paid but didn't go by car still feels the price. */
 export const PRICED_OUT = 0.6;
