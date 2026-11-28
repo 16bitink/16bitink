@@ -200,7 +200,7 @@ export class App {
     showDesk(this.screen, this.screenRouter, {
       save: this.save, owned: this.host.unlocked, price: this.host.price ?? null, sound: this.save.sound, yearNames, wall: this.deskWall, allOpen: this.host.allLevelsOpen === true, note: this.note,
     }, {
-      play: (c, y) => this.start(c, y),
+      play: (c, y, resume) => this.start(c, y, resume === true),
       buy: () => this.buy('locked'),
       wall: (c) => {
         this.deskWall = c;
