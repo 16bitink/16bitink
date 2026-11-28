@@ -1,4 +1,6 @@
 import { LANE } from '../../sim/constants';
+import { angleDiff } from '../../sim/geom';
+import { kindOf, laneUse, type TurnKind } from '../../sim/laneUse';
 import type { Pt } from '../../sim/types';
 import { dist, lineLength, offsetLine, pointAt, subLine } from '../geom';
 import { linePath } from '../pen';
@@ -125,7 +127,7 @@ function markArm(g: G, j: JunctionShape, arm: Arm): void {
   if (!comesIn(arm, j.j.id)) return;
   if (signal) stopLine(g, arm, s, 1.7, []);
   else if (isMinor(j, arm)) stopLine(g, arm, s, 1.5, [2.6, 2]);
-  if (signal && arm.half > LANE * 1.5 && arm.len > s + ARROW_FROM + 14) laneArrows(g, arm, s + ARROW_FROM);
+  if (signal && arm.half > LANE * 1.5 && arm.len > s + ARROW_FROM + 14) laneArrows(g, j, arm, s + ARROW_FROM);
 }
 
 /** Give way on the arms that aren't part of the straightest, widest pair. */
@@ -173,14 +175,65 @@ function zebra(g: G, arm: Arm, s: number): void {
   done(g);
 }
 
-/** Lane arrows before a signal, pointing at it. */
-function laneArrows(g: G, arm: Arm, s: number): void {
+/** Can traffic leave the junction along this arm? */
+const goesOut = (arm: Arm, node: number): boolean => !arm.road.oneWay || (arm.road.dir === -1 ? arm.road.b : arm.road.a) === node;
+
+/** The turns a driver coming in on `arm` can make here (heading change + = right, as the sim measures it). */
+function turnsFrom(j: JunctionShape, arm: Arm): Set<TurnKind> {
+  const inHeading = arm.a + Math.PI;
+  return new Set(j.arms.filter((o) => o !== arm && goesOut(o, j.j.id)).map((o) => kindOf(angleDiff(inHeading, o.a))));
+}
+
+/** Lane arrows before a signal, pointing at it: each lane shows the turns drivers really take from it (sim/laneUse.ts). */
+function laneArrows(g: G, j: JunctionShape, arm: Arm, s: number): void {
   const p = pointAt(arm.out, s);
   const n = Math.round(arm.half / LANE);
+  const use = laneUse(n, turnsFrom(j, arm));
   for (let i = 0; i < n; i++) {
     const at = lateral(p, -(arm.half - (n - i - 0.5) * LANE));
-    arrow(g, at, p.a + Math.PI, 8);
+    laneArrow(g, at, p.a + Math.PI, 8, use[i]!);
   }
+}
+
+/** One painted lane arrow: a stem, and a head for each turn the lane allows (straight, left, right). */
+function laneArrow(g: G, p: Pt, a: number, size: number, turns: ReadonlySet<TurnKind>): void {
+  if (turns.size === 0 || (turns.size === 1 && turns.has('straight'))) { arrow(g, p, a, size); return; }
+  g.save();
+  g.translate(p.x, p.y);
+  g.rotate(a);
+  g.fillStyle = PAINT;
+  g.strokeStyle = PAINT;
+  g.globalAlpha = FAINT;
+  g.lineWidth = 1.4;
+  g.lineCap = 'round';
+  const fork = turns.has('straight') ? -size * 0.05 : size * 0.05;
+  stroke(g, -size / 2, 0, fork, 0);
+  if (turns.has('straight')) { stroke(g, fork, 0, size * 0.1, 0); head(g, size * 0.1, 0, size / 2, 0); }
+  for (const side of ['left', 'right'] as const) {
+    if (!turns.has(side)) continue;
+    const y = (side === 'left' ? -1 : 1) * size * 0.26;
+    stroke(g, fork, 0, fork + size * 0.12, y);
+    head(g, fork + size * 0.12, y, fork + size * 0.12, y + Math.sign(y) * size * 0.34);
+  }
+  g.restore();
+}
+
+function stroke(g: G, x0: number, y0: number, x1: number, y1: number): void {
+  g.beginPath();
+  g.moveTo(x0, y0);
+  g.lineTo(x1, y1);
+  g.stroke();
+}
+
+/** An arrow head from (x0, y0) to its tip (x1, y1). */
+function head(g: G, x0: number, y0: number, x1: number, y1: number): void {
+  const a = Math.atan2(y1 - y0, x1 - x0), w = 2.3;
+  g.beginPath();
+  g.moveTo(x1, y1);
+  g.lineTo(x0 + Math.cos(a + Math.PI / 2) * w, y0 + Math.sin(a + Math.PI / 2) * w);
+  g.lineTo(x0 + Math.cos(a - Math.PI / 2) * w, y0 + Math.sin(a - Math.PI / 2) * w);
+  g.closePath();
+  g.fill();
 }
 
 /** The centre line carried round a bend. */

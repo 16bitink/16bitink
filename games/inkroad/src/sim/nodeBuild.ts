@@ -1,5 +1,6 @@
 /** Ways through a junction: turns, lane rules, conflict tables, signal phases. */
 import { angleDiff, curve, dist } from './geom';
+import { kindOf, laneRange } from './laneUse';
 import { capsOf, lowestCap } from './trackCaps';
 import { blendTurn, cornerTurn, laneShift } from './vehicle/turns';
 import { ROAD_R, ROAD_SHARE } from './vehicle/shift';
@@ -35,27 +36,17 @@ function makeOpts(n: NodeRt, l: LinkRt): OutOpt[] {
   return opts.sort((p, q) => p.turn - q.turn || p.to.link.id - q.to.link.id);
 }
 
-/** Which lanes drivers use for each turn. */
+/** Which lanes drivers use for each turn (the one rule in laneUse.ts, which the painted lane arrows read too). */
 function laneRules(l: LinkRt, opts: readonly OutOpt[], n: NodeRt): void {
   const lanes = l.carLanes;
   if (lanes === 1 || opts.length === 1) return;
-  const straight = opts.some((o) => Math.abs(o.turn) <= SIDE);
-  const anyLeft = opts.some((o) => o.turn < -SIDE), anyRight = opts.some((o) => o.turn > SIDE);
+  const offered = new Set(opts.map((o) => kindOf(o.turn)));
   for (const o of opts) {
     if (n.j.ramp) {
       if (o.to.road.flyover) o.lo = lanes - 1;
       continue;
     }
-    if (o.turn < -SIDE) {
-      o.lo = 0;
-      o.hi = straight ? Math.max(0, Math.ceil(lanes / 3) - 1) : anyRight ? Math.ceil(lanes / 2) - 1 : lanes - 1;
-    } else if (o.turn > SIDE) {
-      o.hi = lanes - 1;
-      o.lo = straight ? lanes - 1 : anyLeft ? Math.floor(lanes / 2) : 0;
-    } else {
-      o.lo = anyLeft && lanes > 2 ? 1 : 0;
-      o.hi = lanes - 1;
-    }
+    [o.lo, o.hi] = laneRange(kindOf(o.turn), lanes, offered);
   }
 }
 
