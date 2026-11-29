@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { createCity } from '../src/city/city';
 import { SAFFRON } from '../src/city/defs/saffron';
 import { SAND_SPEED } from '../src/city/desert/sandLine';
+import { clockAt } from '../src/city/clock';
 import { R_MIN } from '../src/sim/kinematics';
 import { bodiesOverlap, bodyAt } from '../src/sim/vehicleSize';
 import type { CityView, SandCarView } from '../src/sim/types';
@@ -20,7 +21,10 @@ const RADIUS = 0.9 * R_MIN;
 const SPEED_SLACK = 1.02;
 const STEP = 0.1;
 
-interface Breaches { slip: number; pivot: number; tight: number; fast: number; overlap: number; wet: number; seen: number; moves: number }
+interface Breaches { slip: number; pivot: number; tight: number; fast: number; overlap: number; wet: number; night: number; seen: number; moves: number }
+
+/** The coordinator's night rule: no works vehicle stands parked on the sand after eight (those driving home are fine). */
+const NIGHT = clockAt(20, 'work');
 
 const turn = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -43,13 +47,16 @@ function look(list: readonly SandCarView[], out: Breaches, world: SolidWorld): v
   }
 }
 
+/** Works vehicles standing still on the sand (a step's move under STILL px): after eight none may. */
+const parkedAtNight = (list: readonly SandCarView[]): number => list.filter((v) => Math.hypot(v.x - v.x0, v.y - v.y0) < STILL).length;
+
 /** A whole workday, looked at every step. */
 function day(city: CityView): Breaches {
-  const out: Breaches = { slip: 0, pivot: 0, tight: 0, fast: 0, overlap: 0, wet: 0, seen: 0, moves: 0 };
+  const out: Breaches = { slip: 0, pivot: 0, tight: 0, fast: 0, overlap: 0, wet: 0, night: 0, seen: 0, moves: 0 };
   const world: SolidWorld = { terrain: city.def.map, blocks: [] };
   while (city.phase !== 'day') city.apply({ t: 'next' });
   // The whole day and its weekend: the evening's last vehicles leave after the workday ends.
-  while (city.phase === 'day') { city.advance(STEP); look(city.sandCars ?? [], out, world); }
+  while (city.phase === 'day') { city.advance(STEP); look(city.sandCars ?? [], out, world); if (city.clock >= NIGHT) out.night += parkedAtNight(city.sandCars ?? []); }
   return out;
 }
 
@@ -57,15 +64,15 @@ describe('every vehicle on the sand moves like a real one', () => {
   it('the first workday: the works cross the desert from the highway to the port', () => {
     const b = day(createCity(SAFFRON, 1));
     expect(b.moves).toBeGreaterThan(2000);
-    expect({ slip: b.slip, pivot: b.pivot, tight: b.tight, fast: b.fast, overlap: b.overlap, wet: b.wet }).toEqual({ slip: 0, pivot: 0, tight: 0, fast: 0, overlap: 0, wet: 0 });
+    expect({ slip: b.slip, pivot: b.pivot, tight: b.tight, fast: b.fast, overlap: b.overlap, wet: b.wet, night: b.night }).toEqual({ slip: 0, pivot: 0, tight: 0, fast: 0, overlap: 0, wet: 0, night: 0 });
   });
 
   it('with the port road built they turn in at the gate, and those still out drive home over the sand', () => {
     const city = createCity(SAFFRON, 2);
     city.apply({ t: 'next' });
-    city.apply({ t: 'road', cells: [{ gx: 16, gy: 7 }, { gx: 40, gy: 7 }], type: 'street', over: true });
+    city.apply({ t: 'road', cells: [{ gx: 16, gy: 11 }, { gx: 40, gy: 11 }], type: 'street', over: true });
     while (city.phase === 'day') city.advance(20);
     const b = day(city);
-    expect({ slip: b.slip, pivot: b.pivot, tight: b.tight, fast: b.fast, overlap: b.overlap, wet: b.wet }).toEqual({ slip: 0, pivot: 0, tight: 0, fast: 0, overlap: 0, wet: 0 });
+    expect({ slip: b.slip, pivot: b.pivot, tight: b.tight, fast: b.fast, overlap: b.overlap, wet: b.wet, night: b.night }).toEqual({ slip: 0, pivot: 0, tight: 0, fast: 0, overlap: 0, wet: 0, night: 0 });
   });
 });

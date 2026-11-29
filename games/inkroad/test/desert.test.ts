@@ -18,7 +18,7 @@ import { chainYear, homeResidents, visitorsOf } from '../src/city/desert/people'
 import { lanesPerLink } from '../src/sim/roadGeom';
 import { inner } from './city-helpers';
 
-const PORT_ROAD: readonly Cell[] = [{ gx: 16, gy: 7 }, { gx: 40, gy: 7 }];
+const PORT_ROAD: readonly Cell[] = [{ gx: 16, gy: 11 }, { gx: 40, gy: 11 }];
 
 /** Whole days with nobody building (or with the scripted streets). */
 function seasons(city: CityView, n: number, streets = false): void {
@@ -80,7 +80,7 @@ describe('a street on a track', () => {
     const line = trackStreet(city.tracks, { gx: mid.gx, gy: mid.gy }, roads, freeOf(city.lots))!;
     expect(line).not.toBeNull();
     // It joins the highway's end and every step is straight or 45 degrees, with at most one change of direction.
-    expect([line[0], line[line.length - 1]]).toContainEqual({ gx: 16, gy: 7 });
+    expect([line[0], line[line.length - 1]]).toContainEqual({ gx: 16, gy: 11 });
     const steps = line.slice(1).map((c, i) => `${c.gx - line[i]!.gx},${c.gy - line[i]!.gy}`);
     expect(new Set(steps).size).toBeLessThanOrEqual(2);
     expect(steps.every((s) => ['1,0', '-1,0', '0,1', '0,-1', '1,1', '1,-1', '-1,1', '-1,-1'].includes(s))).toBe(true);
@@ -121,7 +121,7 @@ describe('the city grows on your streets', () => {
     expect(fingerprint(a)).toBe(fingerprint(b));
     const other = createCity(SAFFRON, 5);
     other.apply({ t: 'next' });
-    other.apply({ t: 'road', cells: [{ gx: 16, gy: 7 }, { gx: 24, gy: 7 }, { gx: 24, gy: 15 }], type: 'street', over: true });
+    other.apply({ t: 'road', cells: [{ gx: 16, gy: 11 }, { gx: 24, gy: 11 }, { gx: 24, gy: 17 }], type: 'street', over: true });
     seasons(other, 4);
     expect(fingerprint(other)).not.toBe(fingerprint(a));
   }, 90_000);
@@ -167,23 +167,28 @@ describe('the Council\'s landmarks', () => {
 describe('the port, its camp and its yard (the owner, November 29)', () => {
   it('the camp stands across the first street from the port\'s gate, on its axis, its gate facing it; the track is one straight line', () => {
     const city = createCity(SAFFRON, 1);
-    seasons(city, 1);
+    // About 400 crews ride in daily from the second season (design chain step 1a): the camp opens the dawn after.
+    seasons(city, 2);
+    while (city.phase !== 'day') city.apply({ t: 'next' });
     const port = city.lots.find((l) => l.name === PORT_WORKS.name)!;
     const camp = city.lots.find((l) => l.need === 'camp')!;
     expect(camp.gx + camp.w / 2).toBe(port.gx + port.w / 2);
     expect(camp).toMatchObject({ gy: port.gy + port.h + 3, face: 'n' });
-    // The capital road's end and the port's land gate share row 7: the track and its street are straight.
-    expect(new Set(city.tracks!.map((t) => t.gy))).toEqual(new Set([7]));
+    // The capital road's end and the port's land gate share row 11: the track and its street are straight.
+    expect(new Set(city.tracks!.map((t) => t.gy))).toEqual(new Set([11]));
   });
 
   it('works vehicles stand in the lines beside the port\'s gate, never over the works\' picture, and never vanish', () => {
     const city = createCity(SAFFRON, 1);
     city.apply({ t: 'next' });
     const lines = city.lots.filter((l) => l.name === BUS_LINE.name || l.name === DELIVERY_SPOT.name);
-    const yard = { gx: Math.min(...lines.map((l) => l.gx)), gy: lines[0]!.gy, w: 16, h: 1 };
+    // The two lines side by side (the bus line, then the lorries' pull-through delivery spot), from end to end.
+    const gx = Math.min(...lines.map((l) => l.gx));
+    const yard = { gx, gy: lines[0]!.gy, w: Math.max(...lines.map((l) => l.gx + l.w)) - gx, h: 1 };
     const port = city.lots.find((l) => l.name === PORT_WORKS.name)!;
-    // Standing or going round: in the yard (or its gate, half a cell of sand north of it), never in the port's picture.
-    const inside = (x: number, y: number): boolean => x >= yard.gx * 40 && x <= (yard.gx + yard.w) * 40 && y >= (yard.gy - 0.5) * 40 && y <= (yard.gy + yard.h) * 40;
+    // Standing or going round: in the yard or on the track by its gate, where the way round into the lines starts
+    // (src/city/desert/siteYard.ts lineIn: from the track's lane down into the line), never in the port's picture.
+    const inside = (x: number, y: number): boolean => x >= yard.gx * 40 && x <= (yard.gx + yard.w) * 40 && y >= (yard.gy - 1) * 40 && y <= (yard.gy + yard.h) * 40;
     const overPort = (x: number, y: number): boolean => x > port.gx * 40 && x < (port.gx + port.w) * 40 && y > port.gy * 40 && y < (port.gy + port.h) * 40;
     let parked = 0;
     while (city.clock < 70) {
@@ -247,14 +252,29 @@ describe('road reserve', () => {
   it('is free, paints only open sand, and a road built over it takes it', () => {
     const city = createCity(SAFFRON, 1);
     city.apply({ t: 'next' });
-    const q = city.apply({ t: 'reserve', cells: [{ gx: 20, gy: 15 }, { gx: 21, gy: 15 }, { gx: 12, gy: 7 }, { gx: 10, gy: 2 }], on: true });
+    // The Council holds the port's corridor from the start (the highway's row, east of its end): the player's comes on top.
+    const corridor = [...city.reserve!].sort();
+    expect(corridor.every((k) => k.endsWith(',11'))).toBe(true);
+    const q = city.apply({ t: 'reserve', cells: [{ gx: 20, gy: 15 }, { gx: 21, gy: 15 }, { gx: 12, gy: 11 }, { gx: 10, gy: 2 }], on: true });
     expect(q).toMatchObject({ ok: true, cost: 0 });
-    expect([...city.reserve!].sort()).toEqual(['20,15', '21,15']);
+    expect([...city.reserve!].sort()).toEqual([...corridor, '20,15', '21,15'].sort());
     expect(city.apply({ t: 'road', cells: [{ gx: 18, gy: 15 }, { gx: 24, gy: 15 }], type: 'street', over: true }).ok).toBe(true);
-    expect(city.reserve!.size).toBe(0);
+    expect([...city.reserve!].sort()).toEqual(corridor);
     expect(city.apply({ t: 'reserve', cells: [{ gx: 25, gy: 18 }], on: true }).ok).toBe(true);
     expect(city.apply({ t: 'reserve', cells: [{ gx: 25, gy: 18 }], on: false }).ok).toBe(true);
-    expect(city.reserve!.size).toBe(0);
+    expect([...city.reserve!].sort()).toEqual(corridor);
+  });
+
+  it('keeps the highway\'s row free: a street from its end straight east to the port\'s gate quotes ok, along one row', () => {
+    const city = createCity(SAFFRON, 1);
+    city.apply({ t: 'next' });
+    const port = city.lots.find((l) => l.name === PORT_WORKS.name)!;
+    const gate = { gx: port.gx + port.w / 2, gy: port.gy + port.h + 1 };
+    expect(gate.gy).toBe(CAPITAL_GATE.cell[1]);
+    for (let gx = 17; gx <= gate.gx; gx++) expect(city.reserve!.has(`${gx},${gate.gy}`)).toBe(true);
+    const q = city.quote({ t: 'road', cells: [{ gx: 16, gy: gate.gy }, gate], type: 'street' });
+    expect(q.ok).toBe(true);
+    expect(new Set((q.line ?? []).map((p) => p.y))).toEqual(new Set([gate.gy * 40]));
   });
 });
 

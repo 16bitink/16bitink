@@ -175,6 +175,8 @@ function turnOnto(sim: Sim, i: number, t: Track, yieldWay = false): void {
   // Waiting: it reserves its turn, and remembers since when it waits (playAt is free while nothing plays).
   if (c.playGoal[i] !== WAIT_TURN) c.playAt[i] = sim.time;
   c.playGoal[i] = WAIT_TURN;
+  // After a long wait its room in the lane back goes too: a car waiting at the edge to join just there may go first.
+  if (yieldWay) c.giveUpRoom(i);
   reserveTurn(sim, i, back, !yieldWay);
 }
 

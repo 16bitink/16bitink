@@ -10,9 +10,9 @@ import { CELL } from '../src/sim/constants';
 import type { CityView, Face, Lot, LotKind } from '../src/sim/types';
 import { inner } from './city-helpers';
 
-/** The streets: the port road along row 7, a street down column 18 and east along row 26, one south across it, one diagonal. */
+/** The streets: the port road along row 11, a street down column 18 and east along row 26, one south across it, one diagonal. */
 const STREETS = [
-  [[16, 7], [40, 7]], [[18, 7], [18, 26], [44, 26]], [[30, 18], [30, 36]], [[30, 36], [40, 46]],
+  [[16, 11], [40, 11]], [[18, 11], [18, 26], [44, 26]], [[30, 18], [30, 36]], [[30, 36], [40, 46]],
 ] as const;
 
 interface Placed { readonly kind: LotKind; readonly gx: number; readonly gy: number; readonly w: number; readonly h: number; readonly face: Face }

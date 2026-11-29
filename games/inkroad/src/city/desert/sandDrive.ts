@@ -392,7 +392,7 @@ function stepOut(c: City, m: SandMover): void {
     // At a road's dead end nobody comes along the lane it joins: it follows the one before a length behind, unheld.
     const open = atRoadEnd(c, m.way!);
     const turning = near && !open && sandOf(c).movers.some((o) => o !== m && sameRoadSpot(c, o.site, m.site) && o.phase === 'edge');
-    const go = near && !turning && (open || atEdgeClear(c, m));
+    const go = near && !turning && !outAhead(c, m) && (open || atEdgeClear(c, m));
     if (!go) { roll(c, m, pastDrop(c, m, edge)); return; }
     m.phase = 'edge';
     wearLine(c, pointsOf(line));
@@ -401,6 +401,15 @@ function stepOut(c: City, m: SandMover): void {
   roll(c, m, line.len + ROLL_ON);
   if (m.s < line.len - 0.5) return;
   joinTraffic(c, m);
+}
+
+/**
+ * Another of its line still waiting to go out nearer the line's front: it goes first (one behind that turned out
+ * first would wait on its body while the one in front waits on its turn: neither would ever go).
+ */
+function outAhead(c: City, m: SandMover): boolean {
+  const b = bayFor(c, m);
+  return !!b && sandOf(c).movers.some((o) => o !== m && o.site === m.site && o.phase === 'out' && (o.x - m.x) * b.dir > 1);
 }
 
 /** Px from a road's end within which its works vehicles turn off and on straight off its end. */

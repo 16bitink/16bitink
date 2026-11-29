@@ -282,28 +282,29 @@ export const LEGACY_SAFFRON_LAYOUT = {
 
 /**
  * Saffron Bay grows on the player's streets: the game starts with the new port under construction on the north coast
- * west of the creek, its quay on the shoreline (row 3, the sea to its north), and the ministry's link road from the
- * capital coming in from the west edge along row 7, the row of the port's land gate (the owner, November 29: straight
+ * west of the creek, its quay wall on the sea's edge (row 2, the sea right to its north: no beach between), and the ministry's link road from
+ * the capital coming in from the west edge along row 11, with 4 cells of open sand between the beach and its kerb for
+ * beach parking later (the owner, November 29); the port reaches south to its land gate on that row, the row of the port's land gate (the owner, November 29: straight
  * streets). The lorries' track from the road's end to the gate is one straight line: the first street is one street.
  */
-export const CAPITAL_GATE: GateDef = { id: 'capital', name: 'Capital Highway', cell: [0, 7], weight: 1 };
+export const CAPITAL_GATE: GateDef = { id: 'capital', name: 'Capital Highway', cell: [0, 11], weight: 1 };
 /**
  * The ministry's new link road from the capital, built modestly (the owner, November 29): two lanes each way, an
  * avenue's section. Its lanes drop to the street's one at its end (src/sim/nodeBuild.ts dropsLanes). The ministry
  * widens it to a motorway later, when the port's freight grows (`widens`, data for the freight round).
  */
-export const CAPITAL_HIGHWAY: RoadDef = { cells: [[0, 7], [16, 7]], type: 'avenue', fixed: true, widens: { to: 'highway', why: 'The ministry widens its link road when the port\'s lorries fill it' } };
-export const PORT_WORKS: LotDef = { name: 'Saffron Port', kind: 'port', gx: 39, gy: 3, w: 6, h: 3, opensYear: 1, level: 1, maxLevel: 3, district: 'Port', look: 'portworks' };
+export const CAPITAL_HIGHWAY: RoadDef = { cells: [[0, 11], [16, 11]], type: 'avenue', fixed: true, widens: { to: 'highway', why: 'The ministry widens its link road when the port\'s lorries fill it' } };
+export const PORT_WORKS: LotDef = { name: 'Saffron Port', kind: 'port', gx: 39, gy: 2, w: 6, h: 8, opensYear: 1, level: 1, maxLevel: 3, district: 'Port', look: 'portworks' };
 /**
  * Where the works' vehicles stand (the owner, November 29: "nobody parks like this on an empty field"): beside the
  * port's gate, in a line along the street side of the track, each facing the way it will leave. Buses drop their crews
  * at the gate, swing round on the open sand and pull up in the line west of the gate's axis, nose to tail towards the
  * highway; lorries swing round at the delivery spot's east end and stand in a loose line along it, facing the highway,
  * each with room to pull out on its own (a pull-through: they leave in any order). Both are open sand kept clear (nothing
- * drawn, no growth, no scenery: src/city/desert/siteYard.ts). Row 8, between the track (row 7) and the camp (rows 9-10).
+ * drawn, no growth, no scenery: src/city/desert/siteYard.ts). Row 12, between the track (row 11) and the camp (rows 13-14).
  */
-export const BUS_LINE: LotDef = { name: 'Works Bus Line', kind: 'square', gx: 31, gy: 8, w: 11, h: 1, opensYear: 1, level: 1, maxLevel: 1, district: 'Port', look: 'worksyard' };
-export const DELIVERY_SPOT: LotDef = { name: 'Works Delivery Spot', kind: 'square', gx: 42, gy: 8, w: 6, h: 1, opensYear: 1, level: 1, maxLevel: 1, district: 'Port', look: 'worksyard' };
+export const BUS_LINE: LotDef = { name: 'Works Bus Line', kind: 'square', gx: 31, gy: 12, w: 11, h: 1, opensYear: 1, level: 1, maxLevel: 1, district: 'Port', look: 'worksyard' };
+export const DELIVERY_SPOT: LotDef = { name: 'Works Delivery Spot', kind: 'square', gx: 42, gy: 12, w: 6, h: 1, opensYear: 1, level: 1, maxLevel: 1, district: 'Port', look: 'worksyard' };
 /** The other ways out of town open later, each a stub of the ministry's highway from its map edge. */
 export const LATER_GATES: readonly GateDef[] = [
   { id: 'south', name: 'South Road', cell: [31, 64], weight: 1.1, opensYear: 2 },

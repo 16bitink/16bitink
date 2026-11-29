@@ -170,6 +170,13 @@ export class CarStore implements CarsView {
     this.free.push(i);
   }
 
+  /** Give back the room reserved beyond the junction, keeping the right of way (a long wait to turn round yields it). */
+  giveUpRoom(i: number): void {
+    const to = this.outTo[i];
+    if (to) to.incoming = Math.max(0, to.incoming - this.need(i));
+    this.outTo[i] = null;
+  }
+
   /** Take back a right of way and the room it reserved. */
   revoke(i: number): void {
     const to = this.outTo[i];

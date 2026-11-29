@@ -14,6 +14,7 @@ import { priceLimits } from './commands/desk';
 import { emptyDay } from './day';
 import { yearGoal } from './goals';
 import { moodOf, population } from './growth';
+import { corridorReserve } from './desert/corridor';
 import { portLinked } from './desert/census';
 import { chainView } from './desert/people';
 import { lastMonth } from './money';
@@ -67,6 +68,8 @@ function newCity(def: CityDef, seed: number): City {
     moods: new Map(), memory: new Map(), vote: NO_VOTE, weather: { speed: 1, crashes: 0 }, day: emptyDay(), services: new Map(),
     measures: emptyMeasures(), report: null, complaints: [], events: [], replacedWhy: undefined,
   };
+  // A city growing on the player's streets starts with the port's corridor held as road reserve (src/city/desert/corridor.ts).
+  if (def.growth) c.reserve = corridorReserve(c);
   beginYear(c);
   return c;
 }

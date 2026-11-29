@@ -23,7 +23,7 @@ export interface Thing {
   shown: boolean;
 }
 
-export interface ThingOptions { readonly size?: number; readonly flip?: boolean; readonly shadow?: boolean; readonly z?: number; readonly lift?: number }
+export interface ThingOptions { readonly size?: number; /** Taller than its picture by this much (a deep lot's flat picture). */ readonly stretch?: number; readonly flip?: boolean; readonly shadow?: boolean; readonly z?: number; readonly lift?: number }
 
 export class Things {
   private readonly buckets = new Map<string, Set<Thing>>();
@@ -35,7 +35,7 @@ export class Things {
   add(frame: PieceFrame, x: number, y: number, o: ThingOptions = {}): Thing {
     const size = o.size ?? 1;
     const k = size / frame.body.scale;
-    const img = this.scene.add.image(x, projectY(y, o.z ?? 0), frame.body.texture, frame.body.frame).setOrigin(0.5, 1).setScale(k).setFlipX(o.flip ?? false).setDepth(this.depths.upright + y + (o.lift ?? 0));
+    const img = this.scene.add.image(x, projectY(y, o.z ?? 0), frame.body.texture, frame.body.frame).setOrigin(0.5, 1).setScale(k, k * (o.stretch ?? 1)).setFlipX(o.flip ?? false).setDepth(this.depths.upright + y + (o.lift ?? 0));
     let shadow: Phaser.GameObjects.Image | null = null;
     if (frame.shadow && o.shadow !== false) {
       shadow = this.scene.add.image(x, y * TILT, frame.shadow.texture, frame.shadow.frame)
