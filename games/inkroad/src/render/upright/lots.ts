@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import { facedKind, FOOTPRINTS, GARDEN_KIND, GROUND_KINDS, PLOT_KINDS, VARIANTS } from '../../art/manifest';
 import { lotRect } from '../../city/geometry';
 import { CELL } from '../../sim/constants';
-import { halfWidth, sidewalkWidth } from '../../sim/roadGeom';
+import { GATED } from '../../city/desert/driveApron';
 import { gardenPlan, gardenVariant, isGarden } from '../gardenLayout';
 import type { CarPark, CityView, Id, Lot } from '../../sim/types';
 import type { Thing, Things } from './things';
@@ -20,12 +20,11 @@ export interface PlotSpot { readonly x: number; readonly y: number; readonly siz
  * row (its street runs on that row's vertices): its south fence and gate stand on the street's north kerb (the owner,
  * November 29: the road passes the gate, it never runs into the port).
  */
-const STREET = { type: 'street' as const, oneWay: false };
-const FRONT_REACH: Readonly<Record<string, number>> = { portworks: CELL - halfWidth(STREET) - sidewalkWidth(STREET) };
+const FRONT_REACH = (look: string): number => GATED[look]?.reach ?? 0;
 
 /** A lot's rectangle with its picture's reach past its south edge. */
 const withFront = (r: { x: number; y: number; w: number; h: number }, look: string): { x: number; y: number; w: number; h: number } =>
-  ({ ...r, h: r.h + (FRONT_REACH[look] ?? 0) });
+  ({ ...r, h: r.h + FRONT_REACH(look) });
 
 /** Where a lot's buildings stand (the middle of each footprint's south edge). */
 export function plotSpots(l: Pick<Lot, 'id' | 'kind' | 'gx' | 'gy' | 'w' | 'h' | 'variant' | 'garden' | 'look' | 'face'>): PlotSpot[] {

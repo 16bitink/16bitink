@@ -1,6 +1,7 @@
 import { CELL } from '../../sim/constants';
 import type { Pt, TrackCell } from '../../sim/types';
 import type { City } from '../state';
+import { apronsOf, markOnApron, type Apron } from './driveApron';
 import { footprintOf, markOnRoad } from './trackFoot';
 
 /**
@@ -28,6 +29,7 @@ const tracksOf = (c: City): Map<string, Wear> => (c.tracks ??= new Map());
 export function wearLine(c: City, line: readonly Pt[]): void {
   const map = tracksOf(c);
   const foot = footprintOf(c.net);
+  const aprons = apronsHere(c);
   const seen = new Set<string>();
   for (let i = 1; i < line.length; i++) {
     const a = line[i - 1]!, b = line[i]!;
@@ -42,11 +44,14 @@ export function wearLine(c: City, line: readonly Pt[]): void {
     const at = nearestOn(line, i, gx * CELL, gy * CELL);
     const x = was ? was.x + (at.x - was.x) / w : at.x, y = was ? was.y + (at.y - was.y) / w : at.y;
     // Wheels leaving or joining a road leave no rut that would be drawn over its paving, kerb or sidewalk.
-    if (markOnRoad(foot, x, y, heading)) continue;
+    if (markOnRoad(foot, x, y, heading) || markOnApron(aprons, x, y, heading)) continue;
     map.set(k, { w, a: heading, x, y });
   }
   c.tracksView = undefined;
 }
+
+/** The paved aprons of the city's gated lots: ruts keep off them as off a road. */
+const apronsHere = (c: City): Apron[] => apronsOf(c.lots, footprintOf(c.net), c.net.roads);
 
 /** A vertex on a block (its yard is not sand): the site's gate is driven into, not worn. */
 const onBlock = (c: City, gx: number, gy: number): boolean => c.lots.some((l) => l.level > 0 && gx >= l.gx && gx <= l.gx + l.w && gy >= l.gy && gy <= l.gy + l.h);
@@ -76,7 +81,8 @@ export function fadeTracks(c: City): void {
 export function paveTracks(c: City): void {
   if (!c.tracks || c.tracks.size === 0) return;
   const foot = footprintOf(c.net);
-  for (const [k, t] of [...c.tracks]) if (markOnRoad(foot, t.x, t.y, t.a)) c.tracks.delete(k);
+  const aprons = apronsHere(c);
+  for (const [k, t] of [...c.tracks]) if (markOnRoad(foot, t.x, t.y, t.a) || markOnApron(aprons, t.x, t.y, t.a)) c.tracks.delete(k);
   c.tracksView = undefined;
 }
 

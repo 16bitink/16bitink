@@ -2,6 +2,8 @@ import type { TextureName } from '../../art/manifest';
 import { LANE } from '../../sim/constants';
 import { closedForWorks } from '../../sim/roadGeom';
 import { boxesMeet, offsetLine, type Box } from '../geom';
+import type { Pt } from '../../sim/types';
+import { DROP, type Apron } from '../../city/desert/driveApron';
 import { linePath, wobble } from '../pen';
 import { INK, SHADOW, WATER_DEEP } from '../style';
 import { markJoin, markRoad } from './markings';
@@ -68,6 +70,7 @@ export function paintRoads(b: Brush, scene: RoadScene, box: Box): void {
   for (const r of roads) if (closedForWorks(r.road)) paintWorks(b, r);
   sketch(g, roads);
   for (const r of roads) paintMouth(b, r);
+  for (const a of scene.aprons) if (boxesMeet(a.box, box)) paintApron(b, a.apron);
   for (const r of all) {
     if (r.road.level === 1) paintDeckShadow(g, r.road);
     if (r.road.level === -1 && r.road.flyover) paintTrench(b, r);
@@ -213,4 +216,30 @@ function sketch(g: CanvasRenderingContext2D, roads: readonly RoadShape[]): void 
   }
   g.setLineDash([]);
   g.globalAlpha = 1;
+}
+
+/** A gated lot's driveway apron: road asphalt between the sidewalk's two kerb lines, open at the road's end (a dropped kerb). */
+function paintApron(b: Brush, a: Apron): void {
+  const { g } = b;
+  const way = linePath([a.gate, a.join]);
+  g.save();
+  g.lineCap = 'butt';
+  g.lineJoin = 'miter';
+  // The kerbs stop at the road's own kerb; only the asphalt runs on over it, so no kerb line crosses the mouth.
+  const kerbEnd = linePath([a.gate, pointToward(a, -DROP)]);
+  for (const [grow, style] of [[2.2, 'rgba(58,50,43,0.6)'], [1.6, KERB_STONE], [0.5, INK]] as const) {
+    g.strokeStyle = style;
+    g.lineWidth = 2 * (a.half + grow);
+    g.stroke(kerbEnd);
+  }
+  g.strokeStyle = b.pattern('asphalt');
+  g.lineWidth = 2 * a.half;
+  g.stroke(way);
+  g.restore();
+}
+
+/** The point `by` px along the apron from its join (negative: back toward the gate). */
+function pointToward(a: Apron, by: number): Pt {
+  const len = Math.hypot(a.join.x - a.gate.x, a.join.y - a.gate.y);
+  return { x: a.join.x + ((a.join.x - a.gate.x) / len) * by, y: a.join.y + ((a.join.y - a.gate.y) / len) * by };
 }

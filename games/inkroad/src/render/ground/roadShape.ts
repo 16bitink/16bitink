@@ -8,6 +8,8 @@ import { boxOf, lineLength, offsetLine, pointAt, subLine, type Box } from '../ge
 import { linePath } from '../pen';
 import { APRON, fieldAt } from './terrain';
 import { splitTunnel } from './tunnels';
+import { apronsOf, type Apron } from '../../city/desert/driveApron';
+import { buildFootprint } from '../../city/desert/trackFoot';
 import { bucket } from './wornRoads';
 
 /**
@@ -73,7 +75,8 @@ export interface RoadShape {
   readonly shut?: readonly Pt[];
 }
 
-export interface RoadScene { readonly roads: readonly RoadShape[]; readonly joins: readonly JunctionShape[] }
+export interface ApronShape { readonly apron: Apron; readonly box: Box; readonly sig: string }
+export interface RoadScene { readonly roads: readonly RoadShape[]; readonly joins: readonly JunctionShape[]; readonly aprons: readonly ApronShape[] }
 
 export const kerbOf = sidewalkWidth;
 
@@ -314,12 +317,21 @@ function groundPath(road: Road): Path2D {
 
 const fmt = (p: Pt): string => `${Math.round(p.x)},${Math.round(p.y)};`;
 
-export function roadScene(city: Pick<CityView, 'roads' | 'links' | 'junctions' | 'def'>): RoadScene {
+export function roadScene(city: Pick<CityView, 'roads' | 'links' | 'junctions' | 'def'> & { readonly lots?: CityView['lots'] }): RoadScene {
   const roads = new Map(city.roads.map((r) => [r.id, r]));
   const links = new Map(city.links.map((l) => [l.id, l]));
   const joins = city.junctions.map((j) => joinShape(j, roads)).filter((s): s is JunctionShape => s !== null);
   const byNode = new Map(joins.map((s) => [s.j.id, s]));
-  return { roads: city.roads.flatMap((r) => shapesOf(r, links, byNode, city.def.map)), joins };
+  return { roads: city.roads.flatMap((r) => shapesOf(r, links, byNode, city.def.map)), joins, aprons: apronShapes(city) };
+}
+
+/** The gated lots' driveway aprons as shapes (a box to cull by, a signature to rebake on). */
+export function apronShapes(city: Pick<CityView, 'roads' | 'junctions'> & { readonly lots?: CityView['lots'] }): ApronShape[] {
+  return apronsOf(city.lots ?? [], buildFootprint(city), city.roads).map((apron) => ({
+    apron,
+    box: boxOf([apron.gate, apron.join], apron.half + KERB_W + 6),
+    sig: `A${apron.lot}:${Math.round(apron.gate.x)},${Math.round(apron.gate.y)}:${Math.round(apron.join.x)},${Math.round(apron.join.y)}`,
+  }));
 }
 
 /** A road's shape; a tunnel is two (its dry ends) with the hidden stretch noted on the first. */
