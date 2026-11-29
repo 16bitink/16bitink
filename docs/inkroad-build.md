@@ -657,6 +657,28 @@ A site is drawn from its part slots (src/city/build/yard.ts `partSlots`) and its
 | crane | the mast (taller sites get lattice sections cropped from its own picture between its base and its top), the jib in plan at its seat turning to the slot's `jib` at a crane's slewing speed, the hook on its cable under the trolley |
 | (yard ground) | the compacted-yard decal along the yard row; dirt over the lot once work starts |
 
-Draw order follows the camera: uprights sort by their foot's plan y with the buildings; the jib and hook sort in front of the whole site (they are high above it); decals lie on the flat layer under the cars. A level on an open block draws only what stands off its lot: nothing on or over its picture. A finished site keeps its parts until its lot's level changes (it opens with its own picture at the next dawn), then they are cleared. Sand lots (the desert start's camp and market) have no slots (view.ts), so they keep their own pictures.
+Draw order follows the camera: uprights sort by their foot's plan y with the buildings; the jib and hook sort in front of the whole site (they are high above it); decals lie on the flat layer under the cars. A level on an open block draws only what stands off its lot: nothing on or over its picture. A finished site keeps its parts until its lot's level changes (it opens with its own picture at the next dawn), then they are cleared. 
 
-**Motions (not drawn yet).** The vehicle and worker parts are cut, but `SandCarView` carries no load or handling, so the render cannot yet tell a tipper from a mixer or how far its handling has gone. Needed from the sim, per vehicle: its load kind, its handler (`tip`, `pour`, `lift`, `walk`) and `handled` (0 to 1 of its time at the stand, from the mover's `handleS`). Then: the tipper's bed steps through its three poses and the pile grows; the mixer's drum cycles its frames while the current floor fills; the flatbed swaps to empty as the loader carries its load to the stack; workers walk from the bus to the gate.
+**Motions**: see "Construction (part B): motions and drawn deliveries" below. Sand lots now get slots too.
+
+## Construction (part B): motions and drawn deliveries (November 29, round 2)
+
+**Every site is drawn from slots, sand lots too.** `view.ts` gives every site but the port's works its yard and slots, on a street or on the sand (the desert's camp, Pepper Market, camp services and shops, the mosque); `lifecycle.ts` `yardsOf` counts the sand lots' yards too, so growth builds on none of them, and `scenery.ts` keeps plants off every site's lot and yard. The karak van is parked, not built. Test: `test/siteGame.test.ts` (seed 1, every site of year 1 has slots and draws parts, none over an open lot).
+
+**Works vehicles carry their work** (`src/city/desert/worksLoad.ts` `workOf`, spread into `SandCarView`): a lorry's `load` (its delivery's material), its `handler` (`tip`, `pour`, `lift`) and `handled`, 0 until it stands and its handler starts, then the share of the handler's game time gone, 1 once handed over (`SandMover.carried` keeps the kind for the drive home); a bus its `crew`, the `gate` its crew walks to (the works' yard gate), `stoodS` and `leavesS`. The stock is added only when a lorry drives off its stand (`finishHandling`), never before.
+
+**Drawn by kind** (`src/render/site/vehicleKit.ts`, drawn by `src/render/cars/sandCars.ts` in a plan box squashed by the camera's tilt and turned to the heading; all at one sheet scale, the empty flatbed a lorry's body long): aggregate and asphalt by tipper, concrete by mixer, steel, blocks, cement and cabins by flatbed (steel bars or block pallets), the crew by the existing bus.
+
+**Motions** (each over the handler's game time at the stand):
+- *Tip*: the bed steps flat, half up, full up and down again (`bedPose`); the load goes into stock when it is done.
+- *Pour*: the drum turns all the time, three times faster while it pours (`drumFrame`); the frame's floor going up fills cell by cell as it is cast (`PartSlot.filled`, `sitePieces` `poured`; test "a pour fills the floor going up cell by cell").
+- *Lift*: the flatbed is drawn loaded, then empty from half the lift (`LIFTED`).
+- *Walk* (`src/render/site/crewWalk.ts`): one figure for five workers steps off at the bus's kerb-side door, one every 0.35 s, walks over the sand to the gate at 1.3 m/s (played at the cars' pace, up to twice it when the stand is short) and goes in there; before the bus leaves they come back out of the gate and board. A figure appears only at the door and goes only through the door or the gate. Tests: "a crew steps off at the door…" and "crews step off their buses…" (none appears or vanishes in the open).
+
+**Open.**
+- *Crews at the bus line stay aboard.* The bus line's stands lie up to 85 m from the yard gate; a bus stands about 37 s of clock (06:00–14:00), and a walk of 85 m at 1.3 m/s takes about 59 s at the cars' pace. Even at twice the pace no crew of seed 1's first day reaches the gate before its bus leaves, so the figures stay aboard. The fix is in the sim: buses set their crews down at the yard gate (south of the band) and then park.
+- *Loader, forklift and crane* for the lift (from their slot to the flatbed, to the stack and back; the jib turning to the flatbed): not drawn yet; the port's delivery spot has no slots to drive between.
+- *Drawn deliveries to every site* (part B item 5): still timed on the roads, not drawn; only the port's lorries are drawn.
+- *Art*: a tipper drives home with its full bed picture (no empty bed was cut); a lorry's picture changes from the car atlas's lorry to the kit's at the road's edge. The kit lorries are top-down and read thinner than the atlas's vehicles, which show their sides.
+
+Screenshots from a real game (dev clock, desktop and phone 844×390): `scratchpad/construction-c/` camp, tip, pour, lift, souk-1, souk-2 (and `-phone`).

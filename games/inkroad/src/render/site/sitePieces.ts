@@ -60,7 +60,7 @@ function piecesOf(v: SiteView, l: LotBox, p: PartSlot, i: number): Piece[] {
     case 'gate': return gate(id, p);
     case 'cabin': return cabin(id, v, l, p);
     case 'stockpile': case 'stack': return [];
-    case 'frame': return frame(id, v, p);
+    case 'frame': return frame(id, v, l, p);
     case 'scaffold': return scaffold(id, v, l, p);
     case 'crane': return crane(id, v, l, p);
   }
@@ -182,19 +182,28 @@ function stackRow(lot: number, f: Front, stacks: readonly { s: PartSlot; i: numb
 export const storeyRise = (floors: number): number => Math.min(partHeight('bay', CELL) * BAY_STOREY, FRAME_TOP / Math.max(1, floors));
 
 /** A frame cell: a bay per floor standing; on the floor going up its rebar and formwork; foundations' cages at ground. */
-function frame(id: string, v: SiteView, p: PartSlot): Piece[] {
+function frame(id: string, v: SiteView, l: LotBox, p: PartSlot): Piece[] {
   const built = p.built ?? 0, floors = p.floors ?? 1;
   const foot = { x: p.at.x, y: p.at.y + CELL / 2 };
   const z = (k: number): number => (k * storeyRise(floors)) / RISE;
   const out: Piece[] = Array.from({ length: built }, (_, k): Piece => ({ id: `${id}.${k}`, part: 'bay', x: foot.x, y: foot.y, w: CELL, z: z(k), sort: foot.y + k * 0.01 }));
   const working = v.stage === 'foundations' || (v.stage === 'frame' && built < floors);
   if (!working) return out;
-  // The floor going up: alternate cells show a rebar cage or formwork on the slab below (the pour fills them).
+  // The floor going up fills cell by cell as it is poured (front row first, west to east).
+  if (poured(l, p)) return [...out, { id: `${id}.${built}`, part: 'bay', x: foot.x, y: foot.y, w: CELL, z: z(built), sort: foot.y + built * 0.01 }];
+  // The rest of it: alternate cells show a rebar cage or formwork on the slab below (the pour fills them).
   const cell = Math.round(p.at.x / CELL) + Math.round(p.at.y / CELL);
   const part: PartName = cell % 2 === 0 ? 'rebar' : 'formwork';
   const w = part === 'rebar' ? PART_W.rebar : PART_W.formwork;
   out.push({ id: `${id}.w`, part, x: foot.x, y: foot.y - CELL * 0.3, w, z: z(built), sort: foot.y + built * 0.01 });
   return out;
+}
+
+/** Is this frame cell's share of the floor going up poured already (cells in order from the lot's corner)? */
+function poured(l: LotBox, p: PartSlot): boolean {
+  const gx = Math.floor(p.at.x / CELL) - l.gx, gy = Math.floor(p.at.y / CELL) - l.gy;
+  const rank = (l.h - 1 - gy) * l.w + gx;
+  return rank < Math.floor((p.filled ?? 0) * l.w * l.h);
 }
 
 /** The frame's floors from the slots (all frame cells share them). */

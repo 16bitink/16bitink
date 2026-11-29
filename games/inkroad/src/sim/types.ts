@@ -203,7 +203,20 @@ export interface SandCarView {
   /** Inside a site: the plan y of its lot's south edge, drawn above the lot's picture (never hidden under it). */
   readonly above?: number;
   readonly speed: number;
+  /** What it carries (a material or a crew), how its site takes it in, and how far that has gone (0..1 at its stand). */
+  readonly load?: WorksLoad;
+  readonly handler?: WorksHandler;
+  readonly handled?: number;
+  /** A bus: real workers it brought, the gate its crew walks to (and back from), seconds since it pulled up and till it leaves. */
+  readonly crew?: number;
+  readonly gate?: Pt;
+  readonly stoodS?: number;
+  readonly leavesS?: number;
 }
+
+/** A works vehicle's load and its handler (src/city/build/cargo.ts `Cargo`, `Handler`). */
+export type WorksLoad = 'concrete' | 'steel' | 'blocks' | 'aggregate' | 'cement' | 'cabins' | 'asphalt' | 'crew';
+export type WorksHandler = 'tip' | 'pour' | 'lift' | 'walk';
 
 export type CarParkKind = 'lot' | 'multi' | 'under' | 'ride';
 export interface CarPark {

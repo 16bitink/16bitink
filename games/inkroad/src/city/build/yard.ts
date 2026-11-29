@@ -38,6 +38,8 @@ export interface PartSlot {
   /** Frame cells: floors standing of `floors`. */
   readonly built?: number;
   readonly floors?: number;
+  /** Frame cells: the share (0..1) of the floor going up already poured. */
+  readonly filled?: number;
   /** Scaffold: shown while the envelope goes up. Crane: the jib's target angle. */
   readonly shown?: boolean;
   readonly jib?: number;
@@ -117,9 +119,12 @@ function frameGrid(l: Pick<Lot, 'gx' | 'gy' | 'w' | 'h'>, s: SiteState): PartSlo
   const st = stageAt(s);
   const i = STAGES.indexOf(st), frameAt = STAGES.indexOf('frame');
   const share = s.recipe.shares, before = share.fenced + share.foundations;
-  const built = i < frameAt ? 0 : i > frameAt ? floors : Math.floor(floors * Math.min(1, (s.progress - before) / Math.max(1e-6, share.frame)));
+  const exact = i < frameAt ? 0 : i > frameAt ? floors : floors * Math.min(1, (s.progress - before) / Math.max(1e-6, share.frame));
+  const built = Math.floor(exact);
+  // The floor going up fills as it is poured: the share of its slab cast so far.
+  const filled = built < floors ? exact - built : 0;
   const out: PartSlot[] = [];
-  for (let gy = l.gy; gy < l.gy + l.h; gy++) for (let gx = l.gx; gx < l.gx + l.w; gx++) out.push({ kind: 'frame', at: { x: (gx + 0.5) * CELL, y: (gy + 0.5) * CELL }, a: 0, built, floors });
+  for (let gy = l.gy; gy < l.gy + l.h; gy++) for (let gx = l.gx; gx < l.gx + l.w; gx++) out.push({ kind: 'frame', at: { x: (gx + 0.5) * CELL, y: (gy + 0.5) * CELL }, a: 0, built, floors, filled });
   return out;
 }
 

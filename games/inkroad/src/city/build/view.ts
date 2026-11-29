@@ -23,7 +23,7 @@ export interface SiteView {
   readonly grows: boolean;
   /** A way reaches it from the gate (else the panel says no road does). */
   readonly reached: boolean;
-  /** The yard and the part slots (part B draws them); none for the port, whose yard is the works' lines. */
+  /** The yard and the part slots (drawn from the kit), sand lots too; none for the port, whose yard is the works' lines. */
   readonly yard?: Yard;
   readonly slots: readonly PartSlot[];
 }
@@ -37,7 +37,8 @@ function viewOf(c: City, s: SiteState): SiteView | null {
   const l = c.lots.find((x) => x.id === s.lot);
   if (!l) return null;
   const at = expectedOpen(c, s);
-  const laid = l.look !== 'portworks' && !l.sand;
+  // Every site is drawn from its slots, on a street or on the sand; the port's yard is the works' lines.
+  const laid = l.look !== 'portworks';
   return {
     lot: s.lot, name: l.name, recipe: s.recipe.name, stage: stageAt(s), progress: s.progress, stock: stockLine(s), today: todayOf(c, s.lot),
     late: s.late, starved: s.starved, opens: whenText(at), behind: at > s.target + SEASON_END / 3, grows: !!s.grows, reached: reachable(c, s),

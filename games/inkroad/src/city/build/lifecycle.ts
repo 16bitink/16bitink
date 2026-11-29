@@ -117,6 +117,6 @@ export function leadSeconds(r: Recipe): number {
 export function yardsOf(c: City): Yard[] {
   return (c.build?.sites ?? []).flatMap((s) => {
     const l = c.lots.find((x) => x.id === s.lot);
-    return l && !l.sand && l.look !== 'portworks' ? [yardOf(l, s.recipe.area)] : [];
+    return l && l.look !== 'portworks' ? [yardOf(l, s.recipe.area)] : [];
   });
 }

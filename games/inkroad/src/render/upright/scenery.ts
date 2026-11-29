@@ -203,6 +203,15 @@ const shore = (rows: readonly string[], p: Pt): boolean => {
 /** Px either side of a works way's centre kept clear of plants: its two ways (8 out), a bus's half width, a margin. */
 const WAY_CLEAR = 24;
 
+/** Every site's lot and yard as plan rects (plants keep off them while they are built). */
+function siteGround(city: CityView): { x: number; y: number; w: number; h: number }[] {
+  return (city.sites ?? []).flatMap((v) => {
+    const l = city.lots.find((x) => x.id === v.lot);
+    const g = v.yard?.ground;
+    return [...(l ? [lotRect(l)] : []), ...(g ? [{ x: g.gx * CELL, y: g.gy * CELL, w: g.w * CELL, h: g.h * CELL }] : [])];
+  });
+}
+
 /** Is a spot under a road, a building lot, a car park or a works way over the sand? */
 function takenBy(city: CityView, scene: RoadScene): (p: Pt, gap?: number, ignore?: RoadShape) => boolean {
   const roads = scene.roads.map((r) => ({ r, box: boxOf(r.line, r.half + kerbOf(r.road) + ROAD_GAP + 4) }));
@@ -210,6 +219,8 @@ function takenBy(city: CityView, scene: RoadScene): (p: Pt, gap?: number, ignore
   const blocks: Box[] = [
     ...city.lots.filter((l) => l.level > 0 || planned(l, city.year)).map((l) => lotRect(l)),
     ...city.carParks.map((p) => lotRect(p)),
+    // A site and its yard are worked ground: no plant stands where its parts are drawn.
+    ...siteGround(city),
   ].map((r) => ({ x0: r.x - LOT_GAP, y0: r.y - LOT_GAP, x1: r.x + r.w + LOT_GAP, y1: r.y + r.h + LOT_GAP }));
   const ways = (city.sandWays ?? []).map((pts) => ({ pts: [...pts], box: boxOf([...pts], WAY_CLEAR) }));
   // A dead end's turning head is paving (src/sim/turningHead.ts): no plant stands in its circle.

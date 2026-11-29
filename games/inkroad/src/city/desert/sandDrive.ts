@@ -14,6 +14,7 @@ import { bayExit, laneAt, lineIn, lineOut, LEAD, LEAD_IN, sandOf, wayTo, worksGa
 import { wearLine } from './tracks';
 import { aheadClear, bayOf, drawnAbove, lineIn as yardIn, outOf, standFor, type Bay, type Stand } from './siteYard';
 import { clockAt } from '../clock';
+import { workOf } from './worksLoad';
 
 /**
  * The works' vehicles off the road: a car from the gate drives the road in the traffic as far as it helps, stops
@@ -427,6 +428,7 @@ function handleOn(c: City, m: SandMover): number {
 function handedOver(c: City, m: SandMover): void {
   if (m.cargo === undefined) return;
   finishHandling(c, m.cargo, m.workAt === Infinity ? 0 : c.clock - m.workAt, m.handleS ?? 0);
+  m.carried = workOf(c, m).load;
   m.cargo = undefined;
 }
 
@@ -783,7 +785,7 @@ export function sandView(c: City): readonly SandCarView[] {
   if (c.sandView) return c.sandView;
   const out = (c.sand?.movers ?? []).map((m): SandCarView => {
     const above = INSIDE.has(m.phase) ? drawnAbove(c, m.site) : undefined;
-    return { uid: m.uid, kind: m.kind, tint: m.tint, x: m.x, y: m.y, a: m.a, x0: m.x0, y0: m.y0, a0: m.a0, speed: m.v, ...(above !== undefined ? { above } : {}) };
+    return { uid: m.uid, kind: m.kind, tint: m.tint, x: m.x, y: m.y, a: m.a, x0: m.x0, y0: m.y0, a0: m.a0, speed: m.v, ...(above !== undefined ? { above } : {}), ...workOf(c, m) };
   });
   c.sandView = out;
   return out;

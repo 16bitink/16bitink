@@ -57,6 +57,8 @@ export interface SandMover {
   /** A lorry's delivery (src/city/build/cargo.ts) and the seconds its handler takes at the stand. */
   cargo?: number;
   handleS?: number;
+  /** What it brought, once handed over (it drives home empty, drawn as the lorry that brought it). */
+  carried?: import('../../sim/types').WorksLoad;
   /** Clock since which it waits at a street's edge to pull out (drivers see it waiting; the longer, the smaller the gap it takes). */
   edgeSince?: number;
   /** It waits in its line to turn up across the track while that is busy (one of another line behind lets it out first). */

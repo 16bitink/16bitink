@@ -5,14 +5,13 @@ import { DEPTH } from '../depths';
 import { projectY, TILT } from '../projection';
 import { JIB_PIVOT, partKey, PART_PX, type PartName } from '../site/kit';
 import { sitePieces, type Piece } from '../site/sitePieces';
+import { kitTexture } from '../site/kitTexture';
 
 /**
  * Construction sites painted from the kit of parts (src/render/site/sitePieces.ts): upright parts sorted with the
  * buildings by their foot, ground decals flat under the cars, the crane's jib in plan at its seat, easing round to its
  * target. A site's parts stay until its lot opens with its own picture (lots.ts pops it), then they are cleared.
  */
-/** Image px per plan px the kit's pictures are loaded at (they are sized by plan width anyway). */
-const ART = 2;
 /** Rebuild the pieces at most this often (frames): stock and progress change slowly. */
 const EVERY = 20;
 /** Radians a jib turns per second at most (a tower crane slews about a turn a minute of city time). */
@@ -130,12 +129,7 @@ export class SiteParts {
 
   /** Load a part's picture as a texture once; false while there is none (that part is not drawn). */
   private texture(part: PartName): boolean {
-    const tex = partKey(part);
-    if (this.scene.textures.exists(tex)) return true;
-    const pic = this.pics.painted(tex, ART);
-    if (!pic || !(pic.img instanceof HTMLImageElement)) return false;
-    this.scene.textures.addImage(tex, pic.img);
-    return true;
+    return kitTexture(this.scene, this.pics, partKey(part));
   }
 
   clear(): void {

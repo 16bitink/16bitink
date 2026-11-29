@@ -88,6 +88,18 @@ describe('site parts', () => {
     expect(Math.max(...top.map((p) => p.z ?? 0))).toBeGreaterThan(0);
   });
 
+  it('a pour fills the floor going up cell by cell', () => {
+    const l = mallLot;
+    const r = RECIPES.apartments;
+    const start = r.shares.fenced + r.shares.foundations, floor = r.shares.frame / 7;
+    // Within the third floor: the bays standing grow as more of its slab is cast.
+    const bays = (k: number): number => count(sitePieces(viewOf(l, state(r, start + floor * (2 + k), 0.5, 3)), l), 'bay');
+    const steps = [0.05, 0.3, 0.6, 0.95].map(bays);
+    for (let i = 1; i < steps.length; i++) expect(steps[i]!).toBeGreaterThan(steps[i - 1]!);
+    expect(steps[0]!).toBeGreaterThanOrEqual(2 * l.w * l.h);
+    expect(steps[3]!).toBeLessThan(3 * l.w * l.h + 1);
+  });
+
   it('scaffold only while the envelope goes up, the crane only on a big site', () => {
     const l = villaLot();
     expect(count(sitePieces(viewOf(l, state(RECIPES.villa, mid(RECIPES.villa, 'frame'))), l), 'scaffold')).toBe(0);

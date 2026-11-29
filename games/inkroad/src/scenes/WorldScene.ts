@@ -173,7 +173,7 @@ export class WorldScene extends Phaser.Scene {
     this.ferries = new Ferries(this, this.pics, DEPTH.shadow + 2);
     this.parked = new ParkedCars(this, this.cars, DEPTH.cars - 1);
     this.moves = new Manoeuvres(this, this.cars, this.parked, DEPTH.cars - 1);
-    this.sandCars = new SandCars(this, this.cars, DEPTH.cars);
+    this.sandCars = new SandCars(this, this.cars, DEPTH.cars, this.pics);
     this.desert = new DesertMarks(this, this.pics, DEPTH.ground + 1, DEPTH.upright);
     this.siteParts = new SiteParts(this, this.pics);
     this.flow = new FlowLayer(this, DEPTH.flat);
