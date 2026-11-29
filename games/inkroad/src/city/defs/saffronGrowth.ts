@@ -9,8 +9,8 @@ import { CAPITAL_GATE, PORT_WORKS } from './saffronMap';
 const step = (s: Omit<NeedStep, 'district'> & { readonly district?: string }): NeedStep => ({ district: 'Saffron Bay', ...s });
 
 const CHAIN: readonly NeedStep[] = [
-  step({ id: 'camp', name: "Contractors' Camp", kind: 'port', w: 4, h: 2, look: 'camp', maxLevel: 1, builder: 'contractors', who: 'The port contractors', measure: 'start', at: 0, year: 1, near: 'gate', sand: true, opposite: true, district: 'Port',
-    why: 'Opened because the port works need {n} workers on site every day', basis: "Jebel Ali contractors' village, 1977; the Duqm camps" }),
+  step({ id: 'camp', name: "Contractors' Camp", kind: 'port', w: 4, h: 2, look: 'camp', maxLevel: 1, builder: 'contractors', who: 'The port contractors', measure: 'workers', at: 400, year: 1, near: 'gate', sand: true, opposite: true, district: 'Port',
+    why: 'Opened because {n} workers ride two hours each way from the capital', basis: "Jebel Ali contractors' village, 1977; the Duqm camps" }),
   step({ id: 'karak', name: 'Karak Van', kind: 'food', w: 2, h: 2, look: 'karak', maxLevel: 1, builder: 'owner', who: 'An owner-driver with a tea van', measure: 'workers', at: 150, year: 1, near: 'gate', sand: true, district: 'Port',
     why: 'Opened because {n} workers pass the site gate every morning', basis: 'Gulf roadside cafeterias' }),
   step({ id: 'petrol', name: 'Port Road Petrol', kind: 'fuel', w: 4, h: 2, level: 2, maxLevel: 2, builder: 'business', who: 'A fuel company', measure: 'vehicles', at: 300, year: 1, near: 'road', linked: true, replaces: 'karak', district: 'Port',
@@ -91,9 +91,13 @@ export const SAFFRON_GROWTH: GrowthDef = {
     lot: PORT_WORKS.name,
     opens: 2,
     routine: {
-      buses: { kind: 'bus', count: 5, arrive: [5.6, 6.6], leave: [17, 18.2] }, seats: 45,
-      lorries: { perHour: 1.6, hours: [7, 16], stay: [0.4, 1.2] },
+      // The desert takes about four hours each way at the sand's pace: the shift ends before three and the last lorry
+      // unloads by half past one, so everything is back on the highway by the evening and nothing stands there at night.
+      buses: { kind: 'bus', count: 5, arrive: [5.6, 6.6], leave: [14.4, 15] }, seats: 45,
+      lorries: { perHour: 1.6, hours: [7, 12.4], stay: [0.4, 1] },
     },
+    // The works grow through the first year; the camp (step 1a) opens once about 400 ride in daily, then fills.
+    crew: [225, 400, 900, 1300],
     camp: [0, 300, 700, 1100],
   },
   needs: CHAIN,

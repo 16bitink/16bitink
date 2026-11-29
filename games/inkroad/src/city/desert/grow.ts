@@ -100,7 +100,7 @@ function gateOfWorks(c: City, g: GrowthDef): Pt | null {
 function trackKeep(c: City, g: GrowthDef): ReadonlySet<string> {
   const port = portOf(c, g);
   const way = port ? wayTo(c, port.id) : null;
-  const out = new Set<string>();
+  const out = new Set<string>(campSiteKeep(c, g));
   // The port's own frontage stays open too: a street must be able to reach its gates.
   if (port) for (const g of siteRing(port)) out.add(`${g.gx},${g.gy}`);
   const pts = way?.sand ?? [];
@@ -109,6 +109,17 @@ function trackKeep(c: City, g: GrowthDef): ReadonlySet<string> {
     const n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / (CELL / 2));
     for (let k = 0; k <= n; k++) out.add(`${Math.round((a.x + ((b.x - a.x) * k) / n) / CELL)},${Math.round((a.y + ((b.y - a.y) * k) / n) / CELL)}`);
   }
+  return out;
+}
+
+/** The camp's site across from the port's gate, kept for it until it opens (step 1a opens later in the year). */
+function campSiteKeep(c: City, g: GrowthDef): string[] {
+  const s = g.needs.find((x) => x.opposite);
+  const port = portOf(c, g);
+  if (!s || !port || c.lots.some((l) => l.need === s.id)) return [];
+  const x0 = Math.round(port.gx + port.w / 2 - s.w / 2), y0 = g.grid.origin[1] + YARD;
+  const out: string[] = [];
+  for (let gx = x0; gx <= x0 + s.w; gx++) for (let gy = y0; gy <= y0 + s.h; gy++) out.push(`${gx},${gy}`);
   return out;
 }
 

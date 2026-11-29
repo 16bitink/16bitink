@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { createCity, REBUILT } from '../src/city/city';
 import { SAFFRON } from '../src/city/defs/saffron';
 import { SAFFRON_SURVEY } from '../src/city/defs/saffronSurvey';
-import { CAPITAL_GATE, PORT_WORKS, WORKS_YARD } from '../src/city/defs/saffronMap';
+import { BUS_LINE, CAPITAL_GATE, DELIVERY_SPOT, PORT_WORKS } from '../src/city/defs/saffronMap';
 import { freeOf, trackNear, traceTrack, trackStreet } from '../src/city/desert/trackLine';
 import { lotRect, vertexInBlock } from '../src/city/geometry';
 import { roadMeetsBox } from '../src/city/validateRoadRoom';
@@ -35,7 +35,7 @@ const fingerprint = (city: CityView): string => city.lots.map((l) => `${l.name}@
 describe('the desert start', () => {
   it('has only the port under construction, its works yard on the sand and the highway from the capital', () => {
     const city = createCity(SAFFRON, 1);
-    expect(city.lots.map((l) => [l.name, l.kind, l.look])).toEqual([[PORT_WORKS.name, 'port', 'portworks'], [WORKS_YARD.name, 'square', 'worksyard']]);
+    expect(city.lots.map((l) => [l.name, l.kind, l.look])).toEqual([[PORT_WORKS.name, 'port', 'portworks'], [BUS_LINE.name, 'square', 'worksyard'], [DELIVERY_SPOT.name, 'square', 'worksyard']]);
     expect(city.roads).toHaveLength(1);
     expect(city.roads[0]!).toMatchObject({ type: 'avenue', fixed: true });
     expect(city.junctions.filter((j) => j.gate).map((j) => j.gate)).toEqual([CAPITAL_GATE.id]);
@@ -176,10 +176,11 @@ describe('the port, its camp and its yard (the owner, November 29)', () => {
     expect(new Set(city.tracks!.map((t) => t.gy))).toEqual(new Set([7]));
   });
 
-  it('works vehicles park on the sand of the works yard beside the port, never over the works\' picture, and never vanish', () => {
+  it('works vehicles stand in the lines beside the port\'s gate, never over the works\' picture, and never vanish', () => {
     const city = createCity(SAFFRON, 1);
     city.apply({ t: 'next' });
-    const yard = city.lots.find((l) => l.name === WORKS_YARD.name)!;
+    const lines = city.lots.filter((l) => l.name === BUS_LINE.name || l.name === DELIVERY_SPOT.name);
+    const yard = { gx: Math.min(...lines.map((l) => l.gx)), gy: lines[0]!.gy, w: 16, h: 1 };
     const port = city.lots.find((l) => l.name === PORT_WORKS.name)!;
     // Standing or going round: in the yard (or its gate, half a cell of sand north of it), never in the port's picture.
     const inside = (x: number, y: number): boolean => x >= yard.gx * 40 && x <= (yard.gx + yard.w) * 40 && y >= (yard.gy - 0.5) * 40 && y <= (yard.gy + yard.h) * 40;

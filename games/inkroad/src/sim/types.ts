@@ -962,7 +962,13 @@ export interface GrowthDef {
   /** The gate the works' traffic and the builders come in by (the highway from the capital). */
   readonly gate: string;
   /** The fixed lot under construction at the start (by name) and its routine; it opens in `opens` (a year number). */
-  readonly works: { readonly lot: string; readonly opens: number; readonly routine: WorksRoutine; /** Workers who live at the camp, by season of the first year. */ readonly camp: readonly number[] };
+  readonly works: {
+    readonly lot: string; readonly opens: number; readonly routine: WorksRoutine;
+    /** Workers the works need on site each day, by season of the first year (the buses bring those the camp does not house). */
+    readonly crew: readonly number[];
+    /** Beds at the contractors' camp, by season of the first year, once it stands (step 1a). */
+    readonly camp: readonly number[];
+  };
   readonly needs: readonly NeedStep[];
   readonly people: PeopleDef;
   readonly visitors: VisitorsDef;
