@@ -246,6 +246,7 @@ export function createCity(def: CityDef, seed: number, save?: unknown): CityView
 export const REBUILT = 'Saffron Bay was rebuilt: a new start in the desert';
 function rebuiltSave(def: CityDef, save: unknown): boolean {
   if (!def.growth || typeof save !== 'object' || save === null) return false;
-  const s = save as { readonly city?: unknown; readonly lots?: unknown };
-  return s.city === def.id && Array.isArray(s.lots) && s.lots.length !== def.lots.length;
+  const s = save as { readonly city?: unknown; readonly lots?: unknown; readonly layout?: unknown };
+  // An older map, or the desert's start moved since (its layout edition): the saved roads no longer fit the land.
+  return s.city === def.id && ((Array.isArray(s.lots) && s.lots.length !== def.lots.length) || s.layout !== def.growth.layout);
 }

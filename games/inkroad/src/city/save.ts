@@ -45,7 +45,7 @@ function restoreLot(def: CityDef, base: Lot, s: LotSave | undefined): Lot {
 }
 const MAX_CELL = 128;
 export interface CitySave {
-  readonly v: number; readonly city: string; readonly seed: number; readonly dice: number;
+  readonly v: number; readonly city: string; readonly layout?: number; readonly seed: number; readonly dice: number;
   readonly year: number; readonly season: City['season']; readonly month: City['month']; readonly phase: City['phase'];
   readonly net: Pick<Network, 'version' | 'roads' | 'links' | 'junctions' | 'nextId'>;
   readonly nextId: number; readonly lots: readonly LotSave[]; readonly extraLots: readonly Lot[];
@@ -72,7 +72,7 @@ export function saveCity(c: City): CitySave {
   const inDay = c.phase === 'day';
   const { version, roads, links, junctions, nextId } = c.net;
   return {
-    v: SAVE_VERSION, city: c.def.id, seed: c.seed, dice: c.dice.state(), year: c.year, season: c.season, month: c.month, phase: c.phase,
+    v: SAVE_VERSION, city: c.def.id, ...(c.def.growth ? { layout: c.def.growth.layout } : {}), seed: c.seed, dice: c.dice.state(), year: c.year, season: c.season, month: c.month, phase: c.phase,
     net: { version, roads, links, junctions, ...(nextId !== undefined ? { nextId } : {}) },
     nextId: c.nextId, lots: c.lots.slice(0, c.def.lots.length).map((l) => saveLot(c.def, l)), extraLots: c.lots.slice(c.def.lots.length),
     parks: c.parks, lines: c.lines, projects: c.projects, jobs: c.jobs ?? [],
@@ -103,6 +103,7 @@ export function saveProblem(def: CityDef, x: unknown): string | null {
   if (x.v !== SAVE_VERSION) return 'another version';
   if (![0, 1, 2].includes(x.month as number)) return 'bad month';
   if (x.city !== def.id) return 'another city';
+  if (def.growth && x.layout !== def.growth.layout) return 'another layout';
   if (!isNum(x.seed) || !isNum(x.dice) || !isNum(x.money) || !isNum(x.approval) || !isNum(x.nextId) || !isNum(x.ownership)) return 'bad numbers';
   if (!Number.isInteger(x.year) || (x.year as number) < 1 || (x.year as number) > def.years.length) return 'bad year';
   if (![0, 1, 2, 3].includes(x.season as number) || !PHASES.includes(x.phase as string)) return 'bad season';

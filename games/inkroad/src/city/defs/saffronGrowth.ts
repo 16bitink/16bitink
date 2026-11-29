@@ -92,6 +92,8 @@ const VISITORS: VisitorsDef = {
 };
 
 export const SAFFRON_GROWTH: GrowthDef = {
+  // 2: the highway and the port gate on row 11, clear of the beach (November 29). Raise it whenever the start moves.
+  layout: 2,
   gate: CAPITAL_GATE.id,
   works: {
     lot: PORT_WORKS.name,

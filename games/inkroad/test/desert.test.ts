@@ -331,4 +331,11 @@ describe('saves', () => {
     expect(city.drainEvents().some((e) => e.t === 'toast' && e.text === REBUILT)).toBe(true);
     expect(SAFFRON_STREETS.length).toBeGreaterThan(2);
   });
+
+  it('a desert save from an older layout (the highway or the port moved since) restarts the city with one line', () => {
+    const saved = { ...JSON.parse(JSON.stringify(createCity(SAFFRON, 1).save())), layout: 1 };
+    const city = createCity(SAFFRON, 1, saved);
+    expect(city.drainEvents().some((e) => e.t === 'toast' && e.text === REBUILT)).toBe(true);
+    expect(city.year).toBe(1);
+  });
 });

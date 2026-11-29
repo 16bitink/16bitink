@@ -961,6 +961,8 @@ export interface VisitorsDef {
   readonly throughFull: number;
 }
 export interface GrowthDef {
+  /** The desert layout's edition: a save from another edition restarts the city (the highway or the port moved). */
+  readonly layout: number;
   /** The gate the works' traffic and the builders come in by (the highway from the capital). */
   readonly gate: string;
   /** The fixed lot under construction at the start (by name) and its routine; it opens in `opens` (a year number). */
