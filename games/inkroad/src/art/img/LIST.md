@@ -485,3 +485,48 @@ Missing on purpose: night `-lit` pictures; `tex-deck` (use `tex-concrete`); hosp
 | part-port-barrier | 96x17 | ~1.2 cells long | closed barrier arm, horizontal, post at the left end: pivot at the post (left edge, centre); code rotates it to open |
 | part-port-island | 240x21 | 3 cells long | lane kerb island, yellow-black ends, plan, whole image |
 | part-port-holding | 320x119 | 4x1.5 cells | lorry holding-area gravel decal, feathered alpha edge, plan, whole image |
+| part-site-hoarding | 265x40 | sized in code | hoarding panel E-W (3 bays), front strip; foot bottom centre, drawn 1 cell long (`raw/gulf-site-parts.png`, `build_site_parts.py`, November 29) |
+| part-site-hoarding-ns | 11x93 | sized in code | hoarding panel N-S (top edge seen), foot bottom centre, drawn 1 cell deep (`raw/gulf-site-parts.png`, `build_site_parts.py`, November 29) |
+| part-site-post | 20x42 | sized in code | hoarding corner post, foot bottom centre (`raw/gulf-site-parts.png`, `build_site_parts.py`, November 29) |
+| part-site-gate | 292x65 | sized in code | site gate (2 mesh leaves between hoarding bays), foot bottom centre (`raw/gulf-site-parts.png`, `build_site_parts.py`, November 29) |
+| part-site-cabin | 118x97 | sized in code | site office cabin, door south, foot bottom centre (`raw/gulf-site-parts.png`, `build_site_parts.py`, November 29) |
+| part-site-cabin2 | 179x133 | sized in code | two cabins stacked with stair, foot bottom centre (`raw/gulf-site-parts.png`, `build_site_parts.py`, November 29) |
+| part-site-toilet | 46x82 | sized in code | portable toilet, foot bottom centre (`raw/gulf-site-parts.png`, `build_site_parts.py`, November 29) |
+| part-site-tank | 53x101 | sized in code | water tank on stand, foot bottom centre (`raw/gulf-site-parts.png`, `build_site_parts.py`, November 29) |
+| part-site-sand-1 | 71x39 | sized in code | sand stockpile small (`raw/gulf-site-parts.png`, `build_site_parts.py`, November 29) |
+| part-site-sand-2 | 113x62 | sized in code | sand stockpile medium (`raw/gulf-site-parts.png`, `build_site_parts.py`, November 29) |
+| part-site-sand-3 | 157x86 | sized in code | sand stockpile large (`raw/gulf-site-parts.png`, `build_site_parts.py`, November 29) |
+| part-site-gravel-1 | 75x39 | sized in code | gravel stockpile small (`raw/gulf-site-parts.png`, `build_site_parts.py`, November 29) |
+| part-site-gravel-2 | 119x60 | sized in code | gravel stockpile medium (`raw/gulf-site-parts.png`, `build_site_parts.py`, November 29) |
+| part-site-gravel-3 | 151x79 | sized in code | gravel stockpile large (`raw/gulf-site-parts.png`, `build_site_parts.py`, November 29) |
+| part-site-steel | 185x59 | sized in code | steel bar stack on bearers (`raw/gulf-site-parts.png`, `build_site_parts.py`, November 29) |
+| part-site-blocks | 85x80 | sized in code | block pallet (`raw/gulf-site-parts.png`, `build_site_parts.py`, November 29) |
+| part-site-cement | 86x75 | sized in code | cement bag pallet (no writing) (`raw/gulf-site-parts.png`, `build_site_parts.py`, November 29) |
+| part-site-rebar | 109x77 | sized in code | rebar cage (`raw/gulf-site-parts.png`, `build_site_parts.py`, November 29) |
+| part-site-formwork | 126x82 | sized in code | plywood formwork stack (`raw/gulf-site-parts.png`, `build_site_parts.py`, November 29) |
+| part-site-bay | 140x138 | sized in code | concrete frame bay, one floor (slab top ~48% of height; a floor rises ~50% of the height); stack floors (`raw/gulf-site-parts.png`, `build_site_parts.py`, November 29) |
+| part-site-scaffold | 118x105 | sized in code | scaffold section, seen from the south, 1 cell wide (`raw/gulf-site-parts.png`, `build_site_parts.py`, November 29) |
+| part-site-crane-mast | 64x145 | sized in code | tower crane mast + slewing top + cab, foot bottom centre (`raw/gulf-site-parts.png`, `build_site_parts.py`, November 29) |
+| part-site-crane-jib | 324x40 | sized in code | tower crane jib + counter-jib, plan from above, points right; pivot at 29% of its width (code rotates it) (`raw/gulf-site-parts.png`, `build_site_parts.py`, November 29) |
+| part-site-crane-hook | 23x73 | sized in code | hook block on a short cable; hangs from its top centre (`raw/gulf-site-parts.png`, `build_site_parts.py`, November 29) |
+| part-site-dirt | 206x102 | sized in code | dirt ground decal, plan, elliptic feathered alpha (no edge) (`raw/gulf-site-parts.png`, `build_site_parts.py`, November 29) |
+| part-site-yard | 227x111 | sized in code | compacted yard decal with tyre marks, plan, elliptic feathered alpha (no edge) (`raw/gulf-site-parts.png`, `build_site_parts.py`, November 29) |
+| part-site-tipper | 287x92 | sized in code (one sheet scale) | tipper lorry chassis + cab, no bed, top-down nose right (`raw/gulf-site-vehicles.png`, `build_site_vehicles.py`, November 29) |
+| part-site-tipper-bed-0 | 194x97 | sized in code (one sheet scale) | tipper bed full of sand, flat (`raw/gulf-site-vehicles.png`, `build_site_vehicles.py`, November 29) |
+| part-site-tipper-bed-1 | 193x133 | sized in code (one sheet scale) | tipper bed half raised (hinge at its left/rear) (`raw/gulf-site-vehicles.png`, `build_site_vehicles.py`, November 29) |
+| part-site-tipper-bed-2 | 103x143 | sized in code (one sheet scale) | tipper bed fully raised (`raw/gulf-site-vehicles.png`, `build_site_vehicles.py`, November 29) |
+| part-site-mixer | 288x91 | sized in code (one sheet scale) | mixer lorry chassis + cab, no drum (`raw/gulf-site-vehicles.png`, `build_site_vehicles.py`, November 29) |
+| part-site-mixer-drum-0 | 208x80 | sized in code (one sheet scale) | mixer drum (frame 1 of 3, the stripe moves) (`raw/gulf-site-vehicles.png`, `build_site_vehicles.py`, November 29) |
+| part-site-mixer-drum-1 | 191x79 | sized in code (one sheet scale) | mixer drum frame 2 (`raw/gulf-site-vehicles.png`, `build_site_vehicles.py`, November 29) |
+| part-site-mixer-drum-2 | 193x80 | sized in code (one sheet scale) | mixer drum frame 3 (`raw/gulf-site-vehicles.png`, `build_site_vehicles.py`, November 29) |
+| part-site-flatbed-steel | 352x98 | sized in code (one sheet scale) | flatbed lorry loaded with steel bars (`raw/gulf-site-vehicles.png`, `build_site_vehicles.py`, November 29) |
+| part-site-flatbed-blocks | 331x99 | sized in code (one sheet scale) | flatbed lorry loaded with block pallets (`raw/gulf-site-vehicles.png`, `build_site_vehicles.py`, November 29) |
+| part-site-flatbed | 336x99 | sized in code (one sheet scale) | flatbed lorry empty (`raw/gulf-site-vehicles.png`, `build_site_vehicles.py`, November 29) |
+| part-site-loader | 275x107 | sized in code (one sheet scale) | wheel loader, bucket right (`raw/gulf-site-vehicles.png`, `build_site_vehicles.py`, November 29) |
+| part-site-forklift-load | 158x73 | sized in code (one sheet scale) | forklift with a block pallet (`raw/gulf-site-vehicles.png`, `build_site_vehicles.py`, November 29) |
+| part-site-forklift | 160x72 | sized in code (one sheet scale) | forklift, empty forks (`raw/gulf-site-vehicles.png`, `build_site_vehicles.py`, November 29) |
+| part-site-worker-walk-0 | 56x70 | sized in code (one sheet scale) | worker in hard hat and hi-vis walking right, frame 1 of 4 (upright, foot bottom centre) (`raw/gulf-site-vehicles.png`, `build_site_vehicles.py`, November 29) |
+| part-site-worker-walk-1 | 54x73 | sized in code (one sheet scale) | worker walk frame 2 (`raw/gulf-site-vehicles.png`, `build_site_vehicles.py`, November 29) |
+| part-site-worker-walk-2 | 52x74 | sized in code (one sheet scale) | worker walk frame 3 (`raw/gulf-site-vehicles.png`, `build_site_vehicles.py`, November 29) |
+| part-site-worker-walk-3 | 56x72 | sized in code (one sheet scale) | worker walk frame 4 (`raw/gulf-site-vehicles.png`, `build_site_vehicles.py`, November 29) |
+| part-site-worker-stand | 45x75 | sized in code (one sheet scale) | worker standing, facing the viewer (`raw/gulf-site-vehicles.png`, `build_site_vehicles.py`, November 29) |

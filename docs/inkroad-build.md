@@ -635,3 +635,26 @@ Port with only the port road: `test/construction.test.ts` "with only the port ro
 **Unreachable sites** (planner, seed 1, year 2–3): the Small Mosque (46,13, on the sand) got nothing from Y2S1 on, stuck at 96%: the Council's Saffron School site (44,15) covered the last open gate of its ring (north the delivery spot, west the karak van, east the creek), so no way over the sand reached it. A new block never shuts a lot reached over the sand off from its last gate (`sites.ts` `sealsSandLot`). A site no way reaches says "No road reaches this site" in its panel (`SiteView.reached`), counts its days cut off (`SiteState.cut`) and its builders say so on the first and every tenth (`deliveries.ts` `noteCut`).
 
 **Open (before round 2).** The undrawn deliveries (every site but the port) are for part B or C to draw; at the busiest days they are many (the mall's 700 drawn lorries over 13.5 game months).
+
+## Construction (part B, November 29): the kit of parts
+
+A site is drawn from its part slots (src/city/build/yard.ts `partSlots`) and its state, never from one picture. The pure mapping is src/render/site/sitePieces.ts (`sitePieces(view, lot)`: pieces with a plan foot, a plan width, a height, a sort y); src/render/upright/siteParts.ts turns them into images (mounted in WorldScene; it replaced the `?sites` dev overlay). Tests: test/siteParts.test.ts.
+
+**The kit** (src/art/img/part-site-*, dev/art/build_site_parts.py and build_site_vehicles.py; sizes in src/render/site/kit.ts). Two ElevenLabs sheets, one generation each: `raw/gulf-site-parts.png` (hoarding east-west and north-south, corner post, gate, office cabin and a stack of two, portable toilet, water tank, sand and gravel piles at three sizes, steel bars, block and cement pallets, rebar cage, formwork, a one-floor frame bay, a scaffold section, a tower crane's mast, jib and hook, dirt and compacted-yard decals) and `raw/gulf-site-vehicles.png` (tipper chassis with three bed poses, mixer chassis with three drum frames, flatbed loaded with steel, with blocks and empty, wheel loader, forklift with and without a pallet, a worker in four walk frames and standing). Parts are saved at the sheet's own resolution and drawn at a plan width, always evenly scaled. Decals keep a feathered elliptic alpha, so they blend into the map's sand with no edge.
+
+**Slots to parts:**
+| slot | drawn as |
+|---|---|
+| fence | a hoarding panel a cell long: the front strip east-west, its top edge north-south |
+| gate | the gate in the front's gap (two posts on an east or west front) |
+| cabin | the office just inside the hoarding by the walk gate (two stacked on a crane site), a toilet and a water tank beside it |
+| stockpile | a sand heap (gravel for asphalt's stone) whose size step and width follow its fill; none when empty |
+| stack | one to four steel bundles, block pallets, cement pallets or prefab cabins side by side, by fill |
+| frame | a bay per floor built, each floor raised a storey (storeys squeeze on tall buildings so the frame tops out near the finished picture's height); on the floor going up a rebar cage or formwork |
+| scaffold | while shown (envelope, fit-out): sections along the lot's south front, stacked as high as the frame |
+| crane | the mast (taller sites get lattice sections cropped from its own picture between its base and its top), the jib in plan at its seat turning to the slot's `jib` at a crane's slewing speed, the hook on its cable under the trolley |
+| (yard ground) | the compacted-yard decal along the yard row; dirt over the lot once work starts |
+
+Draw order follows the camera: uprights sort by their foot's plan y with the buildings; the jib and hook sort in front of the whole site (they are high above it); decals lie on the flat layer under the cars. A level on an open block draws only what stands off its lot: nothing on or over its picture. A finished site keeps its parts until its lot's level changes (it opens with its own picture at the next dawn), then they are cleared. Sand lots (the desert start's camp and market) have no slots (view.ts), so they keep their own pictures.
+
+**Motions (not drawn yet).** The vehicle and worker parts are cut, but `SandCarView` carries no load or handling, so the render cannot yet tell a tipper from a mixer or how far its handling has gone. Needed from the sim, per vehicle: its load kind, its handler (`tip`, `pour`, `lift`, `walk`) and `handled` (0 to 1 of its time at the stand, from the mover's `handleS`). Then: the tipper's bed steps through its three poses and the pile grows; the mixer's drum cycles its frames while the current floor fills; the flatbed swaps to empty as the loader carries its load to the stack; workers walk from the bus to the gate.

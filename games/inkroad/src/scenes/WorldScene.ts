@@ -17,7 +17,7 @@ import { Fx } from '../render/overlay/fx';
 import { JamLayer } from '../render/overlay/jams';
 import { GhostLayer } from '../render/overlay/ghostLayer';
 import { FootprintLayer } from '../render/overlay/footprints';
-import { SitesDevLayer } from '../render/overlay/sitesDev';
+import { SiteParts } from '../render/upright/siteParts';
 import { Glows } from '../render/overlay/glows';
 import { Lights } from '../render/overlay/lights';
 import { nightOf } from '../render/daylight';
@@ -91,7 +91,7 @@ export class WorldScene extends Phaser.Scene {
   arrows!: Arrows;
   ghosts!: GhostLayer;
   private footprints!: FootprintLayer;
-  private sitesDev!: SitesDevLayer;
+  private siteParts!: SiteParts;
   fx!: Fx;
   jams!: JamLayer;
   overlay: Overlay = 'none';
@@ -148,7 +148,6 @@ export class WorldScene extends Phaser.Scene {
     this.arrows = new Arrows(this, DEPTH.marks);
     this.ghosts = new GhostLayer(this, DEPTH.ghost);
     this.footprints = new FootprintLayer(this, DEPTH.marks);
-    this.sitesDev = new SitesDevLayer(this, DEPTH.marks);
     this.jams = new JamLayer(this, DEPTH.flat + 4);
     this.fx = new Fx(this, DEPTH.fx, {
       wave: (node) => this.jams.wave(node),
@@ -179,6 +178,7 @@ export class WorldScene extends Phaser.Scene {
     this.sandCars = new SandCars(this, this.cars, DEPTH.cars);
     this.desert = new DesertMarks(this, this.pics, DEPTH.ground + 1, DEPTH.upright);
     this.portGate = new PortGate(this, this.pics, DEPTH.flat + 1, DEPTH.upright);
+    this.siteParts = new SiteParts(this, this.pics);
     this.flow = new FlowLayer(this, DEPTH.flat);
     this.version = -1;
     this.groundLots = null;
@@ -206,6 +206,7 @@ export class WorldScene extends Phaser.Scene {
     this.sandCars.clear();
     this.desert.clear();
     this.portGate.clear();
+    this.siteParts.clear();
     this.things.clear();
     this.flow.destroy();
     for (const key of this.textures.getTextureKeys()) if (key.startsWith(`up-${old}-`)) this.textures.remove(key);
@@ -280,6 +281,7 @@ export class WorldScene extends Phaser.Scene {
     this.sandCars.update(this.city, dt, 1 - far);
     this.desert.update(this.city);
     this.portGate.update(this.city);
+    this.siteParts.update(this.city, dt, this.sink);
     const day = this.dayStep();
     this.jams.update(day, dt, this.city, view);
     this.flow.update(dt, this.city, this.ground.roads, this.overlay, far, view);
@@ -337,7 +339,6 @@ export class WorldScene extends Phaser.Scene {
     if (Math.abs(goal - this.sink) < 0.004) this.sink = goal;
     this.things.setFade(this.sink);
     this.footprints.update(this.city, this.sink);
-    this.sitesDev.update(this.city);
   }
 
   /** A car's roof in CSS px, while it is on screen. */
