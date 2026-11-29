@@ -12,6 +12,7 @@ import { throughShare } from './rules/freeway';
 import { throughShare as cityThrough, visitorsOf } from './desert/people';
 import type { City } from './state';
 import { createDice, mixSeed } from './rng';
+import { isBay } from './desert/siteYard';
 import { has } from './state';
 import { AM, DRAWS_IN, GATE, GRAVITY, HOME_TOURS, JOBS, LEVEL_PULL, LORRIES, MID, NIGHT_LORRIES, HOME_BY, OUT_OF_TOWN, PM, PURPOSE, SHOPPING, STAY, VALUE_PER_SECOND, WEEKEND_GATES, WEEKEND_STAY } from './tune';
 
@@ -20,8 +21,9 @@ export interface Target { readonly place: Place; readonly lot: Lot; readonly wei
 
 const pullOf = (l: Lot, pull: Pull): number => (pull[l.kind] ?? 0) * builtArea(l) * (LEVEL_PULL[l.level] ?? 0);
 
+/** Where people may go: an open lot by a road, never the works' bus line or delivery spot (sand kept clear for the works). */
 export const targetsFor = (c: City, pull: Pull): readonly Target[] =>
-  c.lots.filter((l) => l.level > 0 && l.access).map((lot) => ({ place: { lot: lot.id }, lot, weight: pullOf(lot, pull) })).filter((t) => t.weight > 0);
+  c.lots.filter((l) => l.level > 0 && l.access && !isBay(l)).map((lot) => ({ place: { lot: lot.id }, lot, weight: pullOf(lot, pull) })).filter((t) => t.weight > 0);
 
 /** Choose a destination: bigger pulls more, farther pulls less. */
 export function pickTarget(c: City, from: { x: number; y: number }, list: readonly Target[]): Target | null {

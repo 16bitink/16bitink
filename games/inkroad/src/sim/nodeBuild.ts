@@ -15,6 +15,7 @@ import { buildRing } from './ringBuild';
 import { pathOf, poseAlong } from './drivePath';
 import { A_LAT_PLAYED, R_MIN, REVERSE_PLAYED } from './kinematics';
 import { turnRound } from './turnRound';
+import { isHead } from './turningHead';
 import { addTrack, type LinkRt, type NodeRt, type OutOpt, type World } from './world';
 
 const SHARP = 2.1;
@@ -100,12 +101,12 @@ const ROUND_STEP = 0.05;
 
 /**
  * Turning round at a dead end as a real car does (docs/inkroad-build.md "Car motion rules"): a forward U on R_MIN
- * arcs where the lanes lie far enough apart, else a three-point turn at walking pace. The track's heading is the
- * body's, so its reverse leg is drawn backing up.
+ * arcs where the lanes lie far enough apart or round a street's turning head, else a three-point turn at walking pace.
+ * The track's heading is the body's, so its reverse leg is drawn backing up.
  */
-function roundTrack(o: OutOpt, a: Track, b: Track, lane: number): Track {
+function roundTrack(o: OutOpt, a: Track, b: Track, lane: number, head: boolean): Track {
   const p0 = a.end(), p1 = b.start();
-  const { segs, three } = turnRound({ x: p0.x, y: p0.y, a: a.h1 }, { x: p1.x, y: p1.y, a: b.h0 });
+  const { segs, three } = turnRound({ x: p0.x, y: p0.y, a: a.h1 }, { x: p1.x, y: p1.y, a: b.h0 }, head);
   const path = pathOf(segs);
   const at = { x: 0, y: 0, a: 0, dir: 1 as 1 | -1 };
   const n = Math.max(2, Math.ceil(path.len / ROUND_STEP));
@@ -116,7 +117,7 @@ function roundTrack(o: OutOpt, a: Track, b: Track, lane: number): Track {
     poseAlong(path, (path.len * i) / t.n, at);
     t.hs[i] = i === 0 ? at.a : t.hs[i - 1]! + angleDiff(t.hs[i - 1]!, at.a);
   }
-  t.turnRound = three ? 'three' : 'u';
+  t.turnRound = three ? 'three' : head ? 'head' : 'u';
   t.cusps = cuspsOf(segs, t.len / Math.max(path.len, 1e-6));
   return t;
 }
@@ -138,7 +139,8 @@ const MANOEUVRE_PACE = Math.sqrt(A_LAT_PLAYED * R_MIN);
 function connect(w: World, n: NodeRt, o: OutOpt, lane: number): Track {
   const a = o.from.lanes[lane]!, b = o.to.lanes[outLane(o, lane)]!;
   if (o.uTurn) {
-    const t = roundTrack(o, a, b, lane);
+    // A street's dead end is a turning head: round it forwards (src/sim/turningHead.ts).
+    const t = roundTrack(o, a, b, lane, isHead(n.j, o.from.road));
     t.node = n.i; t.from = a; t.to = b; t.left = true;
     o.conn[lane] = t;
     n.turns.push(t);

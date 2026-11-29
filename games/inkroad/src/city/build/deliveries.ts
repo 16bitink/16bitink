@@ -2,6 +2,7 @@ import type { Id } from '../../sim/types';
 import { clockAt, cityTime, dayKindAt } from '../clock';
 import { createDice, mixSeed } from '../rng';
 import type { City } from '../state';
+import { emit } from '../state';
 import { travelSeconds, wayTo } from '../desert/sandWay';
 import { handleSeconds, handlerOf, loadsFor, sourceFor, spreadOver, type Delivery, type Load } from './cargo';
 import { MATERIALS } from './recipes';
@@ -51,7 +52,22 @@ export function planBuild(c: City): void {
   st.last = undefined;
   if (dayKindAt(c.clock) !== 'work' && c.clock > 0) return;
   const d = createDice(mixSeed(c.seed, KIN, c.year * 4 + c.season));
-  for (const s of st.sites.filter((x) => x.done === undefined)) planSite(c, s, () => d.next());
+  for (const s of st.sites.filter((x) => x.done === undefined)) { noteCut(c, s); planSite(c, s, () => d.next()); }
+}
+
+/** Can its lorries and crews get to it: a way from the gate by road and over the sand (the port's come by the works' lines)? */
+export const reachable = (c: City, s: SiteState): boolean => isPortSite(c, s) || wayTo(c, s.lot) !== null;
+
+/** Workdays between a cut-off site's builders' complaints (the first is on its first day cut off). */
+const CUT_SAY_EVERY = 10;
+
+/** A site no road reaches: its days cut off are counted and its builders say so (the panel says it too). */
+function noteCut(c: City, s: SiteState): void {
+  if (reachable(c, s)) { s.cut = undefined; return; }
+  s.cut = (s.cut ?? 0) + 1;
+  if ((s.cut - 1) % CUT_SAY_EVERY !== 0) return;
+  const l = c.lots.find((x) => x.id === s.lot);
+  emit(c, { t: 'toast', who: 'sulo', text: `${l?.name ?? 'A site'}'s builders: no road reaches this site. Nothing can be delivered and no crew can get in.` });
 }
 
 /** One site's day: its crew (walking or by van) and its lorries spread over the delivery hours. */

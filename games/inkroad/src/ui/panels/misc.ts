@@ -42,7 +42,7 @@ function sitePanel(s: NonNullable<PanelCtx['city']['sites']>[number]): string {
   const stock = s.stock.map((x) => kv(UNITS[x.m] ?? x.m, `${num(Math.round(x.have))} on hand, ${num(Math.round(x.brought))} of ${num(Math.round(x.need))}`)).join('');
   return `${kv(s.grows ? 'Building a level' : 'Building', esc(s.recipe))}${kv('Stage', STAGE_NAMES[s.stage] ?? s.stage)}${kv('Done', pct(s.progress))}${meter(s.progress, false)}
     ${stock}${kv('Deliveries today', `${s.today.done} of ${s.today.planned}`)}${kv('Late deliveries', num(s.late))}
-    ${kv('Opens', esc(s.opens))}${s.behind ? '<p class="warn small">Behind: its lorries are not getting through.</p>' : ''}${s.starved >= 1 ? `<p class="warn small">Stood ${num(Math.round(s.starved))} days without materials.</p>` : ''}`;
+    ${kv('Opens', esc(s.opens))}${s.reached ? '' : '<p class="warn small">No road reaches this site.</p>'}${s.behind ? '<p class="warn small">Behind: its lorries are not getting through.</p>' : ''}${s.starved >= 1 ? `<p class="warn small">Stood ${num(Math.round(s.starved))} days without materials.</p>` : ''}`;
 }
 
 export function linePanel(c: PanelCtx, id: number): string {

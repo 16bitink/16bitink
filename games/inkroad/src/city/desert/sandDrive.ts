@@ -85,9 +85,10 @@ export function placeOnSand(c: City, trip: WorksTrip, late: number): boolean {
   const st = sandOf(c);
   const s = Math.min(line.len, late * SAND_SPEED);
   poseOn(line, s, SEEN);
-  // Nobody of any site within two lengths of where it would stand (the lines share the track): else it comes next step.
-  const room = sizeOf(trip.kind).len * 2 + GAP;
-  if (st.movers.some((o) => Math.hypot(o.x - SEEN.x, o.y - SEEN.y) < room)) return false;
+  // Nobody of any site within two lengths of where it would stand (the lines share the track): else it comes next
+  // step; one that would stand at the gate, taken, is still on the road behind them and drives in by the gate (seed 1:
+  // a dozen waiting to be set down at the port's gate held the whole timetable).
+  if (st.movers.some((o) => Math.hypot(o.x - SEEN.x, o.y - SEEN.y) < sizeOf(trip.kind).len * 2 + GAP)) return s >= line.len ? sendIn(c, trip) : false;
   const id = st.nextId++;
   st.movers.push({
     id, uid: SAND_UID + id, kind: trip.kind, tint: trip.tint, site: trip.site, phase: 'in', line, s, v: s < line.len ? capOn(line, s) : 0,
@@ -161,10 +162,22 @@ function roomAhead(c: City, m: SandMover): number {
     if (o === m || o.site !== m.site || wayKind(o) !== mine) continue;
     // Ways in all end at the site's gate; ways out all end in the road's lane (lorries start from their own stands).
     const d = (m.line!.len - m.s) - (o.line!.len - o.s);
-    if (d > 0) room = Math.min(room, d - half - sizeOf(o.kind).len / 2 - GAP);
+    if (d > 0 || (d === 0 && o.id < m.id)) room = Math.min(room, d - half - sizeOf(o.kind).len / 2 - GAP);
   }
   return room;
 }
+
+/**
+ * Two of a site's vehicles on its way in: when each is in the other's way, the queue's order decides (roomAhead, by
+ * the way left to the gate), never the trip's age as well (the two orders held each other: lorries stood all night, seed 3).
+ */
+const queuedIn = (m: SandMover, o: SandMover): boolean => m.phase === 'in' && o.phase === 'in' && o.site === m.site;
+
+/** Is m ahead of o in their site's queue in (less way left to the gate; the older trip on a tie)? */
+const nearerGate = (m: SandMover, o: SandMover): boolean => {
+  const d = (m.line!.len - m.s) - (o.line!.len - o.s);
+  return d < 0 || (d === 0 && m.id < o.id);
+};
 
 /** The first px along m's line (within PROBE) where its body would touch `body`, or Infinity. */
 function touchAlong(m: SandMover, body: ReturnType<typeof bodyAt>, slack = GAP / 2): number {
@@ -196,7 +209,8 @@ function roomCrossing(c: City, m: SandMover): number {
     if (d === Infinity) continue;
     // Both in each other's way: the one the other is already in front of (it would touch it sooner) waits.
     const back = touchAlong(o, bodyAt(m.kind, m.x, m.y, m.a), slack);
-    if (back < d || (back === d && m.id < o.id)) continue;
+    // Two of a site's on the way in go in the queue's order (roomAhead), so neither holds the other (seed 3's night).
+    if (queuedIn(m, o) ? back < Infinity && nearerGate(m, o) : back < d || (back === d && m.id < o.id)) continue;
     room = Math.min(room, Math.max(0, d - PROBE_STEP - GAP / 2));
   }
   return room;
@@ -423,20 +437,23 @@ function exitLine(pts: readonly { x: number; y: number }[], onAt: { x: number; y
 /** Out: over the sand to the road's edge; with the lane clear it drives on, holds the lane and turns on; else it waits. */
 function stepOut(c: City, m: SandMover): void {
   const line = m.line!;
+  // At a road's dead end nobody comes along the lane it joins: it follows the one before a length behind, unheld; at a
+  // street's turning head cars go round where it joins, so it waits off the head and goes next (endClear).
+  const open = atRoadEnd(c, m.way!);
+  const head = open && atHead(c, m.way!);
   // Out of a site on its street it waits in its gate (the road's edge is a few metres on, where those turning in pass).
-  const edge = m.way?.linked ? 0 : Math.max(0, line.len - LEAD - sizeOf(m.kind).len);
+  const edge = m.way?.linked ? 0 : Math.max(0, line.len - LEAD - sizeOf(m.kind).len - (head ? END_WAIT : 0));
   if (m.phase === 'out') {
     const near = m.s >= edge - Math.max(4, (m.v * m.v) / (2 * BRAKE * 0.6) + m.v * STEP);
-    // At a road's dead end nobody comes along the lane it joins: it follows the one before a length behind, unheld.
-    const open = atRoadEnd(c, m.way!);
     const turning = near && !open && !convoy(c, m) && sandOf(c).movers.some((o) => o !== m && sameRoadSpot(c, o.site, m.site) && o.phase === 'edge');
-    const go = near && !turning && !outAhead(c, m) && (open || atEdgeClear(c, m));
+    const go = near && !turning && !outAhead(c, m) && (head ? endClear(c, m) : open || atEdgeClear(c, m));
     if (!go) { roll(c, m, pastDrop(c, m, edge)); return; }
     m.phase = 'edge';
     m.edgeSince = undefined;
     wearLine(c, pointsOf(line));
     holdNear(c, m);
-    if (!open) m.block = c.traffic.block(m.way!.leave, TURN_HOLD, 4, m.kind);
+    // Its stand-in holds where it joins (at a turning head too: nobody going round is let into that lane until it is in).
+    if (!open || head) m.block = c.traffic.block(m.way!.leave, head ? END_HOLD : TURN_HOLD, 4, m.kind);
   }
   roll(c, m, line.len + ROLL_ON);
   if (m.s < line.len - 0.5) return;
@@ -452,6 +469,26 @@ function outAhead(c: City, m: SandMover): boolean {
   return !!b && sandOf(c).movers.some((o) => o !== m && o.site === m.site && o.phase === 'out' && (o.x - m.x) * b.dir > 1);
 }
 
+/** Px more it waits back from a street's dead end than from a road's edge: clear of the paving cars turn round on. */
+const END_WAIT = 24;
+/** Seconds its stand-in holds the lane at a dead end: its roll on from off the street's end, at a crawl. */
+const END_HOLD = 10;
+/** Px of lane past where it joins that must be free of bodies at a dead end (a lorry's length and a gap). */
+const END_AHEAD = 40;
+
+/**
+ * At a street's dead end: nobody turning round there or let into its lane from the turn, nobody standing where it
+ * joins, and its stand-in could take the spot (it rolls on only then, as a lorry at a cul-de-sac's gate waits).
+ */
+function endClear(c: City, m: SandMover): boolean {
+  const way = m.way!;
+  if (!spotFree(c, m)) return false;
+  // Ready at the end: the next one round the head waits for it (as a driver going round lets a lorry out of a gate).
+  c.traffic.shutTurn(way.leave, END_HOLD);
+  if (c.traffic.turningAt(way.leave)) return false;
+  return c.traffic.laneClear(way.leave, crossingOf(c, m).a, 0, END_AHEAD, LANE_GAP);
+}
+
 /** Px from a road's end within which its works vehicles turn off and on straight off its end. */
 const END_REACH = CELL * 1.5 + LEAD + 4;
 
@@ -463,6 +500,9 @@ function atRoadEnd(c: City, w: SandWay): boolean {
   const deadEnd = (end: 0 | 1): boolean => !c.net.roads.some((o) => o.id !== r.id && (end === 0 ? [o.a, o.b].includes(r.a) : [o.a, o.b].includes(r.b)));
   return (w.leave.s > len - END_REACH && deadEnd(1)) || (w.leave.s < END_REACH && deadEnd(0));
 }
+
+/** Does the way join a street at its dead end, a turning head (src/sim/turningHead.ts)? */
+const atHead = (c: City, w: SandWay): boolean => atRoadEnd(c, w) && c.net.roads.find((x) => x.id === w.leave.road)?.type === 'street';
 
 /** Do two sites' works vehicles turn off and on the road at the same place (the port's two lines share the port's way)? */
 const sameRoadSpot = (c: City, a: number, b: number): boolean => a === b || (bayOf(c, a) !== null && bayOf(c, b) !== null);
@@ -566,7 +606,8 @@ function joinTraffic(c: City, m: SandMover): void {
   const rear = rearOf(p, m.x, m.y, m.a);
   const rolling = { x: rear.x, y: rear.y, th: m.a, u: Math.max(MERGE_V, m.v), dir: 1 as const, delta: 0, a: 0 };
   const uid = gate === null ? -1 : c.traffic.spawn({ from: m.way!.leave, to: { gate }, kind: m.kind, tint: m.tint, value: 1, tag: SAND_TAG, pose: { x: m.x, y: m.y, a: m.a }, hold: STEP, mergeEnd: rolling });
-  if (uid < 0) { m.v = 0; if (!atRoadEnd(c, m.way!) && spotFree(c, m)) m.block = c.traffic.block(m.way!.leave, TURN_HOLD, 4, m.kind); return; }
+  // Not in yet: it stands at the lane's edge, its stand-in holding the spot again (at a turning head too: see endClear).
+  if (uid < 0) { m.v = 0; if ((!atRoadEnd(c, m.way!) || atHead(c, m.way!)) && spotFree(c, m)) m.block = c.traffic.block(m.way!.leave, TURN_HOLD, 4, m.kind); return; }
   const st = sandOf(c);
   st.movers = st.movers.filter((o) => o !== m);
 }

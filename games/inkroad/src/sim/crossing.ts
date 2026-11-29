@@ -194,3 +194,24 @@ export function laneClear(sim: Sim, at: Access, heading: number, back: number, a
   }
   return true;
 }
+
+/**
+ * Someone is turning round at the dead end the lanes at `at` start from (on the turn, or let onto it), or is let into
+ * those lanes from it: a vehicle joining the street's end waits, as a driver at a cul-de-sac's gate waits for one going round.
+ */
+export function turningAt(sim: Sim, at: Access): boolean {
+  if ('gate' in at) return false;
+  for (const { l } of startLinks(sim.world, at)) {
+    if (l.lanes.some((t) => t.incoming > 0)) return true;
+    for (const o of l.preds) if (o.uTurn && o.conn.some((k) => !!k && k.occ.length > 0)) return true;
+  }
+  return false;
+}
+
+/** Nobody new is let onto the turn round at the dead end the lanes at `at` start from, for `seconds` (a lorry joins there). */
+export function shutTurn(sim: Sim, at: Access, seconds: number): void {
+  if ('gate' in at) return;
+  for (const { l } of startLinks(sim.world, at)) for (const o of l.preds) {
+    if (o.uTurn) for (const k of o.conn) if (k) k.shutUntil = Math.max(k.shutUntil, sim.time + seconds);
+  }
+}

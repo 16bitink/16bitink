@@ -27,6 +27,8 @@ export interface SiteState {
   /** Workdays in a row it stood for want of stock; deliveries late in all. */
   starved: number;
   late: number;
+  /** Workdays in a row no road reached it (nothing could be delivered); unset while one does. */
+  cut?: number;
   /** City time the work was done (it opens at the next dawn). */
   done?: number;
   /** A level-up: the lot stands open meanwhile. */

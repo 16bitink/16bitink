@@ -138,6 +138,10 @@ export interface Traffic {
   onTurnPath?(b: Body): boolean;
   /** Its own lanes at `at`: clear of bodies from `back` px behind to `ahead` px past, nobody arriving within `seconds` (a pull-out's lane time). */
   laneClear(at: Access, heading: number, back: number, ahead: number, seconds: number, waiter?: number, waited?: number): boolean;
+  /** Someone turning round at the dead end its lanes at `at` start from, or let into them from there (a join at a street's end waits). */
+  turningAt(at: Access): boolean;
+  /** Let nobody new onto the turn round there for `seconds` (a lorry joining the street's end goes next). */
+  shutTurn(at: Access, seconds: number): void;
   /**
    * A car waits to come out at `at` (heading `heading`, crossing the far lanes or not) and has waited `waited` s: a
    * courteous driver coming stops for it; its gap may ask firmer braking of the others the longer it waits (src/sim/courtesy.ts).

@@ -5,9 +5,10 @@ import { blocksMeet, centreOf, lotRect, type Block } from '../geometry';
 import { holdsGround } from '../standing';
 import type { City } from '../state';
 import { mixSeed } from '../rng';
-import { roadMeetsBox } from '../validateRoadRoom';
+import { headMeetsBox, roadMeetsBox } from '../validateRoadRoom';
 import { blockAccess } from '../net';
 import { FACE_REACH } from '../places';
+import { gateRing } from './sandGround';
 
 /**
  * Free land beside the player's streets (the owner: "The city will be built around the streets you make"). A site is
@@ -110,17 +111,36 @@ function takenBlocks(c: City): Block[] {
   return [...c.lots.filter((l) => holdsGround(l, c.year)), ...c.parks, ...(c.def.beaches ?? []), ...yardsOf(c).map((y) => y.ground)];
 }
 
-/** Open, unreserved ground with no road, road room or block on it. */
+/** Does a vertex lie on a block (its edges included, as the ground checks count them)? */
+const onBlock = (b: Block, g: { gx: number; gy: number }): boolean => g.gx >= b.gx && g.gx <= b.gx + b.w && g.gy >= b.gy && g.gy <= b.gy + b.h;
+
+/**
+ * Would a new block shut a site reached over the sand off from its lorries: cover every gate of it still open (seed 1's
+ * Saffron School closed the small mosque's last one, its other sides the delivery spot, the karak van and the creek)?
+ */
+function sealsSandLot(c: City, b: Block, taken: readonly Block[]): boolean {
+  const { terrain } = c.net;
+  const free = (g: { gx: number; gy: number }): boolean => (terrain[g.gy]?.[g.gx] === '.' || terrain[g.gy]?.[g.gx] === 'h') && !taken.some((o) => onBlock(o, g));
+  const building = new Set((c.build?.sites ?? []).filter((s) => s.done === undefined).map((s) => s.lot));
+  return c.lots.some((l) => building.has(l.id) && !l.access && l.look !== 'portworks' && (() => {
+    const open = gateRing(l).filter((g) => !onBlock(l, g) && free(g));
+    return open.length > 0 && open.every((g) => onBlock(b, g));
+  })());
+}
+
+/** Open, unreserved ground with no road, road room or block on it, that leaves every site on the sand a way in. */
 function freeGround(c: City, b: Block, taken: readonly Block[], keep: ReadonlySet<string> | undefined): boolean {
   const { width, height, terrain } = c.net;
   if (b.gx < 1 || b.gy < 1 || b.gx + b.w > width - 2 || b.gy + b.h > height - 2) return false;
+  if (sealsSandLot(c, b, taken)) return false;
   for (let gy = b.gy; gy <= b.gy + b.h; gy++) for (let gx = b.gx; gx <= b.gx + b.w; gx++) {
     const t = terrain[gy]?.[gx];
     if ((t !== '.' && t !== 'h') || c.reserve?.has(key(gx, gy)) || keep?.has(key(gx, gy))) return false;
   }
   if (taken.some((o) => blocksMeet(o, b))) return false;
   const r = lotRect(b);
-  return !c.net.roads.some((road) => !road.flyover && (road.cells.some((x) => x.gx >= b.gx && x.gx <= b.gx + b.w && x.gy >= b.gy && x.gy <= b.gy + b.h) || roadMeetsBox(r, road.line, road)));
+  // Never on a road's paving, a street's turning head included.
+  return !headMeetsBox(r, c.net) && !c.net.roads.some((road) => !road.flyover && (road.cells.some((x) => x.gx >= b.gx && x.gx <= b.gx + b.w && x.gy >= b.gy && x.gy <= b.gy + b.h) || roadMeetsBox(r, road.line, road)));
 }
 
 /** The best free site for a need, or null. */

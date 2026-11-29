@@ -56,9 +56,35 @@ function kTurnTo(from: Pose, d: number): Seg[] {
   return legs((lo + hi) / 2);
 }
 
-/** Turning round where a road ends, from the end of one lane to the start of the lane back. `three` says which. */
-export function turnRound(from: Pose, to: Pose): { segs: Seg[]; three: boolean } {
+/**
+ * Round a cul-de-sac's turning head, all forward on R_MIN arcs: a little away from the lane back, a loop towards it,
+ * and a little away again to land in it (right, left, right in right-hand traffic). Lanes under 2 R_MIN apart only.
+ */
+export function headLoop(from: Pose, d: number): Seg[] {
+  const way = d < 0 ? -1 : 1;
+  const reach = Math.abs(d) / 2 + R_MIN;
+  // The loop's centre lies 2 R_MIN from the centres of the two swings away (they touch it).
+  const alpha = Math.atan2(Math.sqrt(Math.max(0, 4 * R_MIN * R_MIN - reach * reach)), reach);
+  const out: Seg[] = [];
+  let p: Pose = from;
+  for (const turn of [-way * alpha, way * (Math.PI + 2 * alpha), -way * alpha]) {
+    const s = arc(p.x, p.y, p.a, turn, R_MIN, 1);
+    out.push(s);
+    p = endOf([s], p);
+  }
+  return out;
+}
+
+/**
+ * Turning round where a road ends, from the end of one lane to the start of the lane back. `three` says which. At a
+ * turning head (`head`, a street's dead end: src/sim/turningHead.ts) it loops round forwards, as real culs-de-sac let.
+ */
+export function turnRound(from: Pose, to: Pose, head = false): { segs: Seg[]; three: boolean } {
   const d = sideOf(from, from.a, to);
+  if (head && Math.abs(d) < 2 * R_MIN) {
+    const loop = headLoop(from, d);
+    return { segs: [...loop, ...onto(endOf(loop, from), to)], three: false };
+  }
   if (Math.abs(d) >= 2 * R_MIN) {
     const u = csc(from, to, R_MIN, 1);
     if (turning(u) <= Math.PI + SKEW_SLACK) return { segs: u, three: false };

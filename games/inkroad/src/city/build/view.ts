@@ -1,7 +1,7 @@
 import { MONTHS } from '../../sim/constants';
 import { monthAt, SEASON_END } from '../clock';
 import type { City } from '../state';
-import { stockLine, todayOf } from './deliveries';
+import { reachable, stockLine, todayOf } from './deliveries';
 import { stageAt, expectedOpen, type SiteState } from './site';
 import { partSlots, yardOf, type PartSlot, type Yard } from './yard';
 
@@ -21,6 +21,8 @@ export interface SiteView {
   readonly behind: boolean;
   /** A level on an open block (its picture stays). */
   readonly grows: boolean;
+  /** A way reaches it from the gate (else the panel says no road does). */
+  readonly reached: boolean;
   /** The yard and the part slots (part B draws them); none for the port, whose yard is the works' lines. */
   readonly yard?: Yard;
   readonly slots: readonly PartSlot[];
@@ -38,7 +40,7 @@ function viewOf(c: City, s: SiteState): SiteView | null {
   const laid = l.look !== 'portworks' && !l.sand;
   return {
     lot: s.lot, name: l.name, recipe: s.recipe.name, stage: stageAt(s), progress: s.progress, stock: stockLine(s), today: todayOf(c, s.lot),
-    late: s.late, starved: s.starved, opens: whenText(at), behind: at > s.target + SEASON_END / 3, grows: !!s.grows,
+    late: s.late, starved: s.starved, opens: whenText(at), behind: at > s.target + SEASON_END / 3, grows: !!s.grows, reached: reachable(c, s),
     ...(laid ? { yard: yardOf(l, s.recipe.area) } : {}), slots: laid ? partSlots(l, s) : [],
   };
 }

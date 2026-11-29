@@ -1,4 +1,5 @@
 import { MOTION_SWITCHES } from '../../sim/switches';
+import { headDisc, isHead } from '../../sim/turningHead';
 import type { CityView, Id, Junction, Link, Pt, Road } from '../../sim/types';
 import { sidewalkWidth, halfWidth, lanesPerLink, MEDIAN } from '../../sim/roadGeom';
 import { CELL, LANE } from '../../sim/constants';
@@ -23,6 +24,7 @@ const FLARE = 17;
 const FLARE_TURN = 0.42;
 const END_PAD = 2;
 const END_ROUND = 12;
+const TAU = Math.PI * 2;
 
 export interface Arm {
   readonly road: Road;
@@ -169,6 +171,28 @@ function endPath(c: Pt, arm: Arm): Path2D {
   return p;
 }
 
+/**
+ * A street's turning head (src/sim/turningHead.ts): the street's edges open into the circle, round its far side and
+ * back, closed across the street behind it (the street's own paint covers that line).
+ */
+function headPath(c: Pt, arm: Arm): { path: Path2D; pts: Pt[] } {
+  const d = headDisc(c, arm.a + Math.PI);
+  const nx = -Math.sin(arm.a), ny = Math.cos(arm.a);
+  // Where the circle crosses the street's edges, on the street's side of its centre.
+  const back = Math.sqrt(Math.max(0, d.r * d.r - arm.half * arm.half));
+  const ux = Math.cos(arm.a), uy = Math.sin(arm.a);
+  const edge = (side: number): Pt => ({ x: d.x + ux * back + nx * arm.half * side, y: d.y + uy * back + ny * arm.half * side });
+  const p1 = edge(1), p2 = edge(-1);
+  const t1 = Math.atan2(p1.y - d.y, p1.x - d.x), t2 = Math.atan2(p2.y - d.y, p2.x - d.x), far = arm.a + Math.PI;
+  // Round the far side (away from the street), whichever way that is from p1.
+  const cw = ((((far - t1) % TAU) + TAU) % TAU) < ((((t2 - t1) % TAU) + TAU) % TAU);
+  const path = new Path2D();
+  path.moveTo(p1.x, p1.y);
+  path.arc(d.x, d.y, d.r, t1, t2, !cw);
+  path.closePath();
+  return { path, pts: [{ x: d.x - d.r, y: d.y - d.r }, { x: d.x + d.r, y: d.y + d.r }] };
+}
+
 /** A road that narrows: from the wide arm's edges to the narrow arm's. */
 function taperPath(c: Pt, p: Arm, q: Arm): { path: Path2D; pts: Pt[] } {
   const [wide, slim] = p.half >= q.half ? [p, q] : [q, p];
@@ -204,6 +228,7 @@ function joinShape(j: Junction, roads: ReadonlyMap<Id, Road>): JunctionShape | n
   let path: Path2D;
   let pts: Pt[] = [];
   if (kind === 'ring') path = ringPath(c, j.radius, arms);
+  else if (kind === 'end' && isHead(j, arms[0]!.road)) ({ path, pts } = headPath(c, arms[0]!));
   else if (kind === 'end') path = endPath(c, arms[0]!);
   else if (kind === 'gate') path = new Path2D();
   else if (narrows(arms)) ({ path, pts } = taperPath(c, arms[0]!, arms[1]!));

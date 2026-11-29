@@ -68,8 +68,11 @@ export function askWay(sim: Sim, i: number): boolean {
     if (conn.kind !== ENTRY_T && hasRoom(sim, i, lane, false)) keepClaims(sim, i, conn);
     return false;
   }
-  // A turn-round folds back on itself: one car in it at a time.
-  if (conn.turnRound && conn.occ.length > 0) return false;
+  // A turn-round folds back on itself: one car in it at a time (round a turning head's circle they follow one another,
+  // its ways in and out side by side, as round a roundabout).
+  if (conn.turnRound && conn.turnRound !== 'head' && conn.occ.length > 0) return false;
+  // A works lorry joining at the dead end has asked for the turn to be kept clear while it pulls on.
+  if (conn.turnRound && conn.shutUntil > sim.time) return false;
   const n = sim.world.nodes[conn.node]!;
   const ok = conn.free || (n.kind === 'ring' ? ringClear(sim, i, conn, exit!, n, d) : turnClear(sim, i, conn, n, d));
   if (ok) {

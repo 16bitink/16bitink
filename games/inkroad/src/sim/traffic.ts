@@ -2,7 +2,7 @@ import type { VehicleKind } from './types';
 import type { Track } from './track';
 
 /** The Traffic contract: cars on a network, one step at a time. */
-import { gapAcross, holdAcross, laneClear } from './crossing';
+import { gapAcross, holdAcross, laneClear, shutTurn, turningAt } from './crossing';
 import { STEP } from './constants';
 import { considerLane, think } from './drive';
 import { feel, move, plan, pose, stopHere } from './motion';
@@ -341,6 +341,8 @@ export function createTraffic(net: Network, seed: number, preserveCars = false, 
     sweeps: sweepsOf(sim),
     holdAcross: (at, heading, seconds) => holdAcross(sim, at, heading, seconds),
     laneClear: (at, heading, back, ahead, seconds, waiter, waited) => laneClear(sim, at, heading, back, ahead, seconds, waiter, waited),
+    turningAt: (at) => turningAt(sim, at),
+    shutTurn: (at, seconds) => shutTurn(sim, at, seconds),
     setParked: (f) => { sim.parked = f; },
     // Every junction track: turns, and a roundabout's ring, entries and exits (nobody stands on them).
     onTurnPath: (b) => onTurnPaths(sim.world.nodes.flatMap((n) => (n.ring ? [...n.turns, ...n.ring.tracks] : n.turns)), b),
