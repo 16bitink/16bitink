@@ -26,7 +26,8 @@ export interface SandWay {
   readonly roadPx: number;
 }
 
-export type MoverPhase = 'in' | 'site' | 'out' | 'edge';
+/** in: over the sand to the gate; yard: through the gate to its stand (or to its next work spot); site: at its stand; back: from its stand to the gate; out, edge: over the sand to the road. */
+export type MoverPhase = 'in' | 'yard' | 'site' | 'back' | 'out' | 'edge';
 
 /** One vehicle of the works, from the gate to the site and back. */
 export interface SandMover {
@@ -46,6 +47,11 @@ export interface SandMover {
   block: number;
   /** The way it came, for the way back. */
   way: SandWay | null;
+  /** Its stand inside the site (siteYard.ts), -1 none; the clock of its next move to another work spot. */
+  stand: number;
+  workAt: number;
+  /** Seconds it has stood still inside the yard (a yard never locks: past a few it edges on through). */
+  stall?: number;
 }
 
 /** One trip of today's works timetable: in by the gate at `at`, out of the site at `leave`. */

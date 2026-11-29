@@ -2,10 +2,11 @@ import type { JunctionStats, YearGoal } from '../sim/types';
 import { junctionAt } from '../sim/network';
 import { mean } from './day';
 import { RULE_METRICS } from './rules/metrics';
+import { portLinked } from './desert/census';
 import type { City } from './state';
 import { yearDef } from './state';
 
-/** Targets are small strings: 'wait@22,18', 'found@market', 'bar:trips', 'riders', 'share', 'lost', 'double', 'worstWait', 'approval'. */
+/** Targets are small strings: 'wait@22,18', 'found@market', 'bar:trips', 'riders', 'share', 'lost', 'double', 'worstWait', 'portThenWait', 'approval'. */
 interface Metric { readonly unit: string; readonly low: boolean; readonly read: (c: City, now: Numbers, arg: string) => number }
 
 /** What targets are read from: the last day's report, or today so far. */
@@ -56,11 +57,16 @@ function worstWait(c: City, now: Numbers): number {
   return Math.max(0, ...all);
 }
 
+/** Year 1 in the desert: until the port is on a street the goal reads as far from met (the port road comes first). */
+export const NO_ROAD_YET = 99;
+const portThenWait = (c: City, now: Numbers): number => (portLinked(c) ? worstWait(c, now) : NO_ROAD_YET);
+
 const PC = 100;
 const METRICS: Readonly<Record<string, Metric>> = {
   ...RULE_METRICS,
   wait: { unit: 's', low: true, read: waitAt },
   worstWait: { unit: 's', low: true, read: worstWait },
+  portThenWait: { unit: 's', low: true, read: portThenWait },
   found: { unit: '%', low: false, read: (_, now, arg) => PC * now.found(`kind:${arg}`) },
   foundIn: { unit: '%', low: false, read: (_, now, arg) => PC * now.found(`district:${arg}`) },
   double: { unit: 'cars', low: true, read: (_, now) => now.doubled },

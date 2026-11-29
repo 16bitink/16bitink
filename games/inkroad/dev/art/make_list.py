@@ -4,7 +4,8 @@ import artlib as A
 
 FP = {"home": "2x2", "shops": "2x2", "office": "2x2", "market": "4x3", "fuel": "2x2", "nursery": "2x2", "food": "2x2", "fun": "3x2", "school": "4x3", "hospital": "4x3",
       "landmark": "4x3", "mall": "6x4", "stadium": "6x5", "port": "6x3", "fair": "6x5",
-      "park-multi": "2x2", "park-under": "2x2", "garden": "2x2"}
+      "park-multi": "2x2", "park-under": "2x2", "garden": "2x2", "mosque": "2x2",
+      **{f"{k}-{f}": "2x2" for k in ("home", "shops", "office") for f in "new"}}
 L = ["# InkRoad art files (src/art/img)", "",
      "Name = key with `/` as `-`, webp with alpha, 2x. Pixel size is the saved size.",
      "Buildings `b-<set>-<key>`: footprint in cells; the footprint's south edge is the **bottom row** of the image, anchored at the bottom centre; the picture rises above it (and a little beside it, palms and walls overlap the plot width by a few px). Sets: `gulf`, `oldtown`.",

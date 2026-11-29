@@ -11,7 +11,7 @@ import { inner } from './city-helpers';
 interface Street { readonly year: number; readonly season: number; readonly cells: readonly (readonly [number, number])[]; readonly type?: RoadType }
 
 /** The port road along the works' track (the ghost a player is offered), the street a player draws first. */
-export const PORT_ROAD: Street = { year: 1, season: 0, cells: [[16, 20], [30, 6], [38, 6]] };
+export const PORT_ROAD: Street = { year: 1, season: 0, cells: [[16, 7], [40, 7]] };
 
 /**
  * The surveyed Council streets of the fixed map (defs/saffronMap.ts), each in its old year: a network of the size
@@ -21,7 +21,7 @@ export const SURVEY_STREETS: readonly Street[] = ROADS_DEF.filter((r) => r.type 
   .map((r) => ({ year: r.opensYear ?? 1, season: 0, cells: r.cells, type: r.type }));
 
 /** The highway's second way into town: south from its end to the survey's main street (row 28). */
-export const HIGHWAY_LINK: Street = { year: 1, season: 0, cells: [[16, 20], [16, 28]] };
+export const HIGHWAY_LINK: Street = { year: 1, season: 0, cells: [[16, 7], [16, 28]] };
 
 export const SAFFRON_STREETS: readonly Street[] = [PORT_ROAD, HIGHWAY_LINK, ...SURVEY_STREETS];
 
@@ -31,9 +31,9 @@ export const SAFFRON_STREETS: readonly Street[] = [PORT_ROAD, HIGHWAY_LINK, ...S
  */
 export const GUARD_STREETS: readonly Street[] = [
   PORT_ROAD,
-  { year: 2, season: 0, cells: [[16, 20], [36, 20], [36, 6]] },
-  { year: 2, season: 2, cells: [[23, 13], [36, 13]] },
-  { year: 3, season: 0, cells: [[30, 6], [30, 20]] },
+  { year: 2, season: 0, cells: [[23, 7], [23, 23]] },
+  { year: 2, season: 2, cells: [[23, 15], [39, 15]] },
+  { year: 3, season: 0, cells: [[31, 7], [31, 23]] },
 ];
 
 /** How the scripted player builds: reserving the streets to come, and borrowing what the purse lacks (tests of growth). */

@@ -10,6 +10,7 @@ import type { RuleDay, RuleState } from './rules/state';
 import type { Wear } from './desert/tracks';
 import type { SandState } from './desert/sandTypes';
 import type { Census } from './desert/census';
+import type { Wanted } from './desert/people';
 
 export interface Mood { readonly trips: number; readonly parking: number; readonly cool: number; readonly bad: number }
 
@@ -124,6 +125,8 @@ export interface City {
   sandView?: readonly SandCarView[];
   /** The last day's counts the chain of needs reads (workers, residents, vehicles), saved. */
   census?: Census;
+  /** What the chain asks for at the last dawn (residents of homes, shop and office cells): the lab and tests read it. */
+  wanted?: Wanted;
 }
 
 export const emptyLedger = (): Ledger => ({

@@ -4,7 +4,9 @@
  * cuts become joins where the road changes width (docs/inkroad-build.md "Selecting and rebuilding part of a road").
  */
 import { addRoad, planRoad, setRoad } from '../../sim/network';
-import { coveredBy, cutAt, healCuts, healJoins, originOf, runsOf, snapEnds, type Run } from '../../sim/netRebuild';
+import { coveredBy, cutAt, healCuts, healJoins, originOf, runsOf, snapEnds, tooShortToMerge, type Run } from '../../sim/netRebuild';
+import { lanesPerLink } from '../../sim/roadGeom';
+import { ROADS } from '../../sim/constants';
 import { expandCells } from '../../sim/netPlan';
 import { cellPt, smoothLine } from '../../sim/geom';
 import type { Network } from '../../sim/trafficTypes';
@@ -19,6 +21,7 @@ import { jobWorks, noiseWarn, rebuildSum, type Rebuilt } from './widen';
 import { freshPrice } from './fresh';
 
 type RoadCmd = Extract<Command, { t: 'road' }>;
+const ARTICLE: Readonly<Record<RoadType, string>> = { street: 'a street', avenue: 'an avenue', boulevard: 'a boulevard', highway: 'a highway' };
 
 /** What a drawing over built roads would do: the cut network, the pieces to rebuild, the new runs. */
 export interface OverPlan {
@@ -29,6 +32,8 @@ export interface OverPlan {
   /** Cells inside the runs along built roads: joins there heal once both sides are rebuilt alike. */
   readonly inside: readonly Cell[];
   readonly line: readonly Pt[];
+  /** Is a widened run too short for its lanes to merge back at a join? */
+  readonly short: boolean;
 }
 
 /** The two end cells of each run along a built road: where the old road is cut. */
@@ -45,7 +50,8 @@ export function overPlan(c: City, cmd: RoadCmd): OverPlan | null {
   const rebuilt = coveredBy(cut, runs).flatMap((piece) => { const origin = originOf(c.net, piece); return origin ? [{ piece, origin }] : []; });
   const fresh = runs.filter((r) => !r.along && r.cells.length > 1).map((r) => r.cells);
   const inside = runs.filter((r) => r.along).flatMap((r) => r.cells.slice(1, -1));
-  return { cut, rebuilt, fresh, cuts, inside, line: smoothLine(cells.map(cellPt)) };
+  const short = tooShortToMerge(c.net.roads, runs, lanesPerLink, ROADS[cmd.type].lanes * (cmd.oneWay ? 2 : 1));
+  return { cut, rebuilt, fresh, cuts, inside, line: smoothLine(cells.map(cellPt)), short };
 }
 
 /** The quote for the whole drawing: rebuilt part plus new part, one price, one set of works. */
@@ -54,6 +60,7 @@ export function overQuote(c: City, cmd: RoadCmd, plan: OverPlan): Quote {
   if (closed) return { ...no(closed), line: plan.line };
   const changes = plan.rebuilt.some((x) => x.piece.type !== cmd.type);
   if (!changes && plan.fresh.length === 0) return { ...no('It is one already'), line: plan.line };
+  if (plan.short) return { ...no(`Too short: ${ARTICLE[cmd.type]} needs room to merge back`), line: plan.line };
   const sum = rebuildSum(c, plan.cut, plan.rebuilt, cmd.type);
   if ('ok' in sum) return { ...sum, line: plan.line };
   let building = sum.building, land = sum.land, note: string | undefined;

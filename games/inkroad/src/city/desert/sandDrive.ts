@@ -9,6 +9,7 @@ import { capOn, pointsOf, poseOn, SAND_SPEED } from './sandLine';
 import { SAND_TAG, SAND_UID, type SandMover, type SandWay, type WorksTrip } from './sandTypes';
 import { laneAt, lineIn, lineOut, LEAD, LEAD_IN, sandOf, wayTo, worksGate } from './sandWay';
 import { wearLine } from './tracks';
+import { drawnAbove, moveLine, standFor, yardLine, yardOf } from './siteYard';
 
 /**
  * The works' vehicles off the road: a car from the gate drives the road in the traffic as far as it helps, stops
@@ -36,6 +37,10 @@ const ROLL_ON = 30;
 const GATE_CLEAR = 45;
 /** Px from where it turns off within which a vehicle turning off keeps the edge busy for one turning on. */
 const TURN_ROOM = 90;
+/** Seconds of clock a lorry stays at least before it moves to another work spot. */
+const WORK_MOVE = 1.5;
+/** Seconds a vehicle in a yard waits for another before it edges on. */
+const YARD_PATIENCE = 3;
 
 /** Today's works trip goes on the road at the gate; false when the gate has no room yet (it tries again). */
 export function sendIn(c: City, trip: WorksTrip): boolean {
@@ -64,8 +69,9 @@ export function placeOnSand(c: City, trip: WorksTrip, late: number): boolean {
   const id = st.nextId++;
   st.movers.push({
     id, uid: SAND_UID + id, kind: trip.kind, tint: trip.tint, site: trip.site, phase: 'in', line, s, v: s < line.len ? capOn(line, s) : 0,
-    x: SEEN.x, y: SEEN.y, a: SEEN.a, x0: SEEN.x, y0: SEEN.y, a0: SEEN.a, leaveAt: trip.leave, block: -1, way,
+    x: SEEN.x, y: SEEN.y, a: SEEN.a, x0: SEEN.x, y0: SEEN.y, a0: SEEN.a, leaveAt: trip.leave, block: -1, way, stand: -1, workAt: Infinity,
   });
+  if (s >= line.len) enterYard(c, st.movers[st.movers.length - 1]!);
   return true;
 }
 
@@ -83,14 +89,16 @@ export function sandArrive(c: City, a: Arrival): boolean {
   // A site on its street: the vehicle turns in at its gate and is inside (no sand to cross, no lane held).
   if (way.linked) {
     count(c, trip.kind);
-    st.movers.push({ id, uid: SAND_UID + id, kind: trip.kind, tint: trip.tint, site: trip.site, phase: 'site', line: null, s: 0, v: 0, x: pose.x, y: pose.y, a: pose.a, x0: pose.x, y0: pose.y, a0: pose.a, leaveAt: trip.leave, block: -1, way });
+    const m: SandMover = { id, uid: SAND_UID + id, kind: trip.kind, tint: trip.tint, site: trip.site, phase: 'site', line: null, s: 0, v: 0, x: pose.x, y: pose.y, a: pose.a, x0: pose.x, y0: pose.y, a0: pose.a, leaveAt: trip.leave, block: -1, way, stand: -1, workAt: Infinity };
+    st.movers.push(m);
+    enterYard(c, m);
     return true;
   }
   const line = lineIn(way, pose);
   st.movers.push({
     id, uid: SAND_UID + id, kind: trip.kind, tint: trip.tint, site: trip.site, phase: 'in', line, s: 0, v: Math.max(0, pose.v ?? 0),
     x: pose.x, y: pose.y, a: pose.a, x0: pose.x, y0: pose.y, a0: pose.a, leaveAt: trip.leave,
-    block: c.traffic.block(way.arrive, TURN_HOLD, 4, trip.kind), way,
+    block: c.traffic.block(way.arrive, TURN_HOLD, 4, trip.kind), way, stand: -1, workAt: Infinity,
   });
   return true;
 }
@@ -149,7 +157,9 @@ function roomCrossing(c: City, m: SandMover): number {
 /** The speed it may have now: the sand's, the corner's, the room ahead's, and a stop at the line's end. */
 function speedFor(c: City, m: SandMover, stopAt: number): number {
   const line = m.line!;
-  const ahead = Math.max(0, Math.min(roomAhead(c, m), roomCrossing(c, m)));
+  // Inside the yard nobody waits for ever: one that has stood a few seconds edges on (the others make way).
+  const yard = (m.phase === 'yard' || m.phase === 'back') && (m.stall ?? 0) > YARD_PATIENCE;
+  const ahead = yard ? Infinity : Math.max(0, Math.min(roomAhead(c, m), roomCrossing(c, m)));
   const toStop = Math.max(0, stopAt - m.s);
   const look = Math.min(line.len, m.s + Math.max(8, m.v * 1.5));
   const want = Math.min(capOn(line, m.s), capOn(line, look), Math.sqrt(2 * BRAKE * 0.6 * toStop), Math.sqrt(2 * BRAKE * 0.6 * ahead), ahead / 1);
@@ -161,6 +171,7 @@ function roll(c: City, m: SandMover, stopAt: number): void {
   const line = m.line!;
   m.x0 = m.x; m.y0 = m.y; m.a0 = m.a;
   m.v = speedFor(c, m, stopAt);
+  m.stall = m.v < 0.5 && m.s < Math.min(stopAt, line.len) - 1 ? (m.stall ?? 0) + STEP : 0;
   m.s = Math.min(stopAt, line.len, m.s + m.v * STEP);
   poseOn(line, m.s, SEEN);
   m.x = SEEN.x; m.y = SEEN.y; m.a = SEEN.a;
@@ -175,11 +186,59 @@ function freeLane(c: City, m: SandMover): void {
 function stepIn(c: City, m: SandMover): void {
   roll(c, m, m.line!.len);
   freeLane(c, m);
-  if (m.s < m.line!.len - 0.5) return;
+  if (m.s < m.line!.len - 0.5 || !standFree(c, m)) return;
   wearLine(c, pointsOf(m.line!));
   count(c, m.kind);
   if (m.block >= 0) { c.traffic.remove(m.block); m.block = -1; }
+  enterYard(c, m);
+}
+
+/** Is a stand free for it inside its site (else it waits at the gate, seen, until one is)? */
+function standFree(c: City, m: SandMover): boolean {
+  const y = yardOf(c, m.site, { x: m.x, y: m.y });
+  return !y || standFor(c, m, y) >= 0;
+}
+
+/** Through the site's gate along its way to a free stand (a bus to the bay, a lorry to a stand by the stacks). */
+function enterYard(c: City, m: SandMover): void {
+  const y = yardOf(c, m.site, { x: m.x, y: m.y });
+  const i = y ? standFor(c, m, y) : -1;
+  // Nowhere free: it waits just inside the gate, seen (the stand nearest it frees soon).
+  const stand = y ? y.stands[i >= 0 ? i : 0] : undefined;
+  m.stand = i;
+  // On its street with every stand taken: it drops its crew at the gate and drives on (seen on the road, never hidden).
+  if (i < 0 && m.way?.linked) { m.leaveAt = c.clock; leaveSite(c, m); return; }
+  if (!y || !stand) { m.phase = 'site'; return; }
+  Object.assign(m, { phase: 'yard', line: yardLine(y, { x: m.x, y: m.y }, i >= 0 ? stand : { at: y.inside, a: stand.a, bus: stand.bus }, m.kind, false), s: 0 });
+}
+
+/** Along the yard to its stand; there it stands (a lorry moves to another work spot later in its stay). */
+function stepYard(c: City, m: SandMover): void {
+  roll(c, m, m.line!.len);
+  if (m.s < m.line!.len - 0.5) return;
   m.phase = 'site';
+  m.v = 0;
+  if (m.kind !== 'bus' && m.workAt === Infinity && m.leaveAt - c.clock > WORK_MOVE * 2) m.workAt = c.clock + (m.leaveAt - c.clock) / 2;
+}
+
+/** A lorry's next work spot: from its stand to a free one, during its stay. */
+function workMove(c: City, m: SandMover): boolean {
+  if (c.clock < m.workAt || m.stand < 0) return false;
+  m.workAt = -1;
+  const y = yardOf(c, m.site, { x: m.x, y: m.y });
+  const i = y ? standFor(c, m, y, m.stand) : -1;
+  if (!y || i < 0) return false;
+  const line = moveLine(y, y.stands[m.stand]!, y.stands[i]!, m.kind);
+  Object.assign(m, { phase: 'yard', line, s: 0, stand: i });
+  return true;
+}
+
+/** From its stand back to the gate, at its hour; then out as before. */
+function stepBack(c: City, m: SandMover): void {
+  roll(c, m, m.line!.len);
+  if (m.s < m.line!.len - 0.5) return;
+  m.stand = -1;
+  leaveSite(c, m);
 }
 
 /** One more vehicle reached its site today, with its workers. */
@@ -198,9 +257,19 @@ function outOfGate(c: City, m: SandMover, way: SandWay): void {
   st.movers = st.movers.filter((o) => o !== m);
 }
 
-/** Out of the site at its hour, when nobody is just behind its gate on the way out. */
+/** At its stand: a lorry's work move, then at its hour back to the gate along the yard. */
 function stepSite(c: City, m: SandMover): void {
-  if (c.clock < m.leaveAt) return;
+  if (c.clock < m.leaveAt) { workMove(c, m); return; }
+  const way = wayTo(c, m.site) ?? m.way;
+  const y = yardOf(c, m.site, way?.sand[way.sand.length - 1] ?? { x: m.x, y: m.y });
+  const stand = y && m.stand >= 0 ? y.stands[m.stand] : undefined;
+  const to = way && !way.linked ? way.sand[way.sand.length - 1] : undefined;
+  if (y && stand && to) { Object.assign(m, { phase: 'back', line: yardLine(y, to, stand, m.kind, true), s: 0, v: 0 }); return; }
+  leaveSite(c, m);
+}
+
+/** Out of the site's gate, when nobody is just behind its gate on the way out. */
+function leaveSite(c: City, m: SandMover): void {
   const way = wayTo(c, m.site) ?? m.way;
   if (!way) return;
   if (way.linked) { outOfGate(c, m, way); return; }
@@ -208,8 +277,10 @@ function stepSite(c: City, m: SandMover): void {
   const to = lane ?? { x: way.onAt.x, y: way.onAt.y, a: 0 };
   const line = lineOut(way, to);
   // Nobody just out of the gate ahead of it, and nobody just turning in (the two ways meet at the gate).
+  // One already in the gate on its way out (from its stand) goes first: those coming in wait for it.
+  const inGate = m.phase === 'back';
   const busy = sandOf(c).movers.some((o) => o.site === m.site && ((o.phase === 'out' && o.s < sizeOf(o.kind).len + GAP * 2)
-    || (o.phase === 'in' && o.line !== null && o.line.len - o.s < GATE_CLEAR)));
+    || (!inGate && o.phase === 'in' && o.line !== null && o.line.len - o.s < GATE_CLEAR)));
   if (busy) return;
   Object.assign(m, { phase: 'out', line, s: 0, v: 0, way });
   poseOn(line, 0, SEEN);
@@ -283,18 +354,24 @@ export function stepSand(c: City): void {
   if (!st) return;
   for (const m of [...st.movers]) {
     if (m.phase === 'in') stepIn(c, m);
+    else if (m.phase === 'yard') stepYard(c, m);
     else if (m.phase === 'site') stepSite(c, m);
+    else if (m.phase === 'back') stepBack(c, m);
     else stepOut(c, m);
   }
   c.sandView = undefined;
 }
 
-/** What the view draws: the vehicles on the sand now (not those inside a site). */
+/** Inside a site: drawn above its picture. */
+const INSIDE = new Set<SandMover['phase']>(['yard', 'site', 'back']);
+
+/** What the view draws: every works vehicle, on the sand and inside its site (never hidden under a picture). */
 export function sandView(c: City): readonly SandCarView[] {
   if (c.sandView) return c.sandView;
-  const out = (c.sand?.movers ?? []).filter((m) => m.phase !== 'site').map((m): SandCarView => ({
-    uid: m.uid, kind: m.kind, tint: m.tint, x: m.x, y: m.y, a: m.a, x0: m.x0, y0: m.y0, a0: m.a0, speed: m.v,
-  }));
+  const out = (c.sand?.movers ?? []).map((m): SandCarView => {
+    const above = INSIDE.has(m.phase) ? drawnAbove(c, m.site) : undefined;
+    return { uid: m.uid, kind: m.kind, tint: m.tint, x: m.x, y: m.y, a: m.a, x0: m.x0, y0: m.y0, a0: m.a0, speed: m.v, ...(above !== undefined ? { above } : {}) };
+  });
   c.sandView = out;
   return out;
 }

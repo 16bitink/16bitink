@@ -14,6 +14,8 @@ import { priceLimits } from './commands/desk';
 import { emptyDay } from './day';
 import { yearGoal } from './goals';
 import { moodOf, population } from './growth';
+import { portLinked } from './desert/census';
+import { chainView } from './desert/people';
 import { lastMonth } from './money';
 import { lotFullness } from './parking';
 import { createDice, mixSeed } from './rng';
@@ -161,6 +163,8 @@ class CityGame implements CityView {
   get tracks() { return trackView(this.c); }
   get reserve() { return this.c.reserve ?? NO_RESERVE; }
   get sandCars() { return sandView(this.c); }
+  get portLinked() { return this.c.def.growth ? portLinked(this.c) : undefined; }
+  get chain() { return chainView(this.c); }
 
   quote(cmd: Command): Quote { return quote(this.c, cmd); }
   apply(cmd: Command): Quote { return apply(this.c, cmd); }

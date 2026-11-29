@@ -44,7 +44,7 @@ export function growLots(c: City): void {
     if (l.level === 0 || !GROWS.has(l.kind) || l.opensYear === c.year) return l;
     const m = moodOf(c, l.id);
     const dead = deadParking(c, l);
-    if (l.level < l.maxLevel && m.cool === 0 && !dead && m.trips >= GROW.at && m.parking >= GROW.parkingAt && c.dice.chance(GROW.chance * (m.trips / 75))) {
+    if (l.level < l.maxLevel && m.cool === 0 && !dead && roomFor(c, l) && m.trips >= GROW.at && m.parking >= GROW.parkingAt && c.dice.chance(GROW.chance * (m.trips / 75))) {
       moods.set(l.id, { ...m, cool: GROW.cooldown });
       return changed(c, l, l.level + 1, 'grew');
     }
@@ -56,6 +56,15 @@ export function growLots(c: City): void {
   });
   c.moods = moods;
   buildSpots(c);
+}
+
+/** Homes in a growing city rise a level only while the chain has people for them (a little over is a full house). */
+const FULL_HOUSE = 1.1;
+function roomFor(c: City, l: Lot): boolean {
+  const g = c.def.growth;
+  if (!g || l.kind !== 'home' || !c.wanted) return true;
+  const more = builtArea(l) * ((PEOPLE_PER_CELL[l.level + 1] ?? 0) - (PEOPLE_PER_CELL[l.level] ?? 0)) * 10 * g.scale;
+  return population(c) * g.scale + more <= c.wanted.homes * FULL_HOUSE;
 }
 
 function changed(c: City, l: Lot, level: number, t: 'grew' | 'shrank'): Lot {

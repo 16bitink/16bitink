@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { PAID_CITIES } from '../content/paid';
 import { SAFFRON_SURVEY as SAFFRON } from '../src/city/defs/saffronSurvey';
+import { SAFFRON as SAFFRON_DESERT } from '../src/city/defs/saffron';
+import { createCity } from '../src/city/city';
 import { cellGraph, findDetour } from '../src/guide/detour';
 import { mainJunction } from '../src/guide/places';
 import { GUIDE_KEY, parseProgress } from '../src/guide/progress';
@@ -59,6 +61,38 @@ describe('year 1 for a newcomer', () => {
       expect(s).not.toMatch(/[–—]/);
     }
   });
+});
+
+describe('year 1 in the desert (Saffron Bay grows on your streets)', () => {
+  const store = new MemoryStore();
+  const runner = new Runner(book(store));
+  runner.load(scriptFor(SAFFRON_DESERT, 1), true);
+  const hand = new Hand(createCity(SAFFRON_DESERT, 1), runner);
+  hand.city.apply({ t: 'next' });
+  play(hand, (c) => c.phase === 'review');
+
+  it('the port needs its road: watch the lorries, see the track, draw the street on it', () => {
+    expect(hand.seen.slice(0, 3)).toEqual(['welcome', 'watch', 'track']);
+    expect(hand.seen).toEqual(expect.arrayContaining(['pick-street', 'draw', 'build-street', 'port-road', 'approval', 'letters']));
+    expect(hand.city.portLinked).toBe(true);
+    expect(hand.city.goal.value).toBeLessThan(99);
+  });
+  it('then the karak van, the petrol station and the reserve', () => {
+    play(hand, (c) => c.season === 2 && c.phase === 'day');
+    expect(hand.seen).toEqual(expect.arrayContaining(['go-summer', 'reserve-why', 'reserve-pick', 'reserve-paint']));
+    // The karak van came first; with the port road built it moved into the petrol station's cafe.
+    expect(hand.seen.some((s) => s === 'karak' || s === 'petrol')).toBe(true);
+    expect(hand.city.reserve!.size).toBeGreaterThan(0);
+  });
+  it('reaches the year\'s end, naming no fixed place', () => {
+    play(hand, (c) => c.phase === 'yearStart' && c.year === 2);
+    expect(hand.seen).toEqual(expect.arrayContaining(['goal', 'plan', 'advisor', 'plates']));
+    expect(hand.seen).toEqual(expect.arrayContaining(['side-why', 'side-build', 'camp-grows']));
+    for (const s of hand.said) {
+      expect(s.split(/\s+/).length, s).toBeLessThanOrEqual(MAX_WORDS);
+      expect(s).not.toMatch(/crossroads|Cedar|Carpet|Moonball|Great Mall/);
+    }
+  }, 120_000);
 });
 
 describe('the runner', () => {

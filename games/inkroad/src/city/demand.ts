@@ -9,6 +9,7 @@ import { habitOf } from './flows';
 import { gateNodes, pointOf } from './places';
 import { beachDraws } from './rules/beachDay';
 import { throughShare } from './rules/freeway';
+import { throughShare as cityThrough, visitorsOf } from './desert/people';
 import type { City } from './state';
 import { createDice, mixSeed } from './rng';
 import { has } from './state';
@@ -144,16 +145,20 @@ function gateDraws(c: City, scale: GateScale = ALL_GATES): Draw[] {
   const weight = gates.reduce((n, g) => n + g.weight, 0);
   const drawn = outsiders(c);
   const freight = lorries(c);
+  // A growing city draws by what it has (the souk, the free zone, hotels); a fixed map by the ministry's count.
+  const growing = !!c.def.growth;
+  const visitors = growing ? visitorsOf(c) : 0;
+  const passing = growing ? cityThrough(c) : 1;
   gates.forEach((g, k) => {
     const at = pointOf(c, g.place);
     const share = g.weight / Math.max(1, weight);
-    each(WHO.commuter, k, (GATE.commuters * g.weight * grow + drawn * share) * scale.commuters, () => {
+    each(WHO.commuter, k, ((growing ? visitors * share : GATE.commuters * g.weight * grow) + drawn * share) * scale.commuters, () => {
       const isWork = c.dice.chance(0.6);
       const t = pickTarget(c, at, isWork ? work : shop);
       return isWork ? commute(c, g.place, t, 'work') : shopping(c, g.place, t);
     });
     const others = gates.filter((o) => o !== g);
-    each(WHO.through, k, others.length ? GATE.through * g.weight * grow * scale.through : 0, () =>
+    each(WHO.through, k, others.length ? GATE.through * g.weight * grow * passing * scale.through : 0, () =>
       ({ from: g.place, to: c.dice.pick(others).place, purpose: 'through', leave: flat(c, { from: -14, to: 104 }) }));
     each(WHO.lorry, k, (GATE.trucks * g.weight * grow + freight * share) * scale.lorries, () => lorry(c, g.place, pickTarget(c, at, heavy)));
   });
@@ -174,7 +179,8 @@ function crowdDraws(c: City, crowd: Crowd): Draw[] {
   const gates = c.def.gates.filter((g) => (g.opensYear ?? 1) <= c.year && nodes.has(g.id));
   const out: Draw[] = [];
   for (let i = 0; i < crowd.tours; i++) {
-    const outside = gates.length > 0 && c.dice.chance(0.4);
+    if (homes.length === 0 && gates.length === 0) break;
+    const outside = gates.length > 0 && (homes.length === 0 || c.dice.chance(0.4));
     const from: Place = outside ? { gate: nodes.get(c.dice.pick(gates).id)! } : { lot: c.dice.pick(homes).id };
     out.push({ from, to: crowd.place, purpose: 'event', leave: flat(c, crowd), stay: c.dice.range(STAY.event[0], STAY.event[1]), ...(outside ? { owns: true } : {}) });
   }

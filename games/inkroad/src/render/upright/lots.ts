@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { FOOTPRINTS, GARDEN_KIND, GROUND_KINDS, PLOT_KINDS, VARIANTS } from '../../art/manifest';
+import { facedKind, FOOTPRINTS, GARDEN_KIND, GROUND_KINDS, PLOT_KINDS, VARIANTS } from '../../art/manifest';
 import { lotRect } from '../../city/geometry';
 import { CELL } from '../../sim/constants';
 import { gardenPlan, gardenVariant, isGarden } from '../gardenLayout';
@@ -15,7 +15,7 @@ const PLOT = 2; // cells
 export interface PlotSpot { readonly x: number; readonly y: number; readonly size: number; readonly kind: string; readonly variant: number }
 
 /** Where a lot's buildings stand (the middle of each footprint's south edge). */
-export function plotSpots(l: Pick<Lot, 'id' | 'kind' | 'gx' | 'gy' | 'w' | 'h' | 'variant' | 'garden' | 'look'>): PlotSpot[] {
+export function plotSpots(l: Pick<Lot, 'id' | 'kind' | 'gx' | 'gy' | 'w' | 'h' | 'variant' | 'garden' | 'look' | 'face'>): PlotSpot[] {
   if (GROUND_KINDS.includes(l.kind)) return [];
   // A lot with its own picture (the port works, the camp, the karak van) is one picture, whatever its kind.
   if (l.look) {
@@ -40,7 +40,7 @@ export function plotSpots(l: Pick<Lot, 'id' | 'kind' | 'gx' | 'gy' | 'w' | 'h' |
   const out: PlotSpot[] = [];
   for (let j = 0; j < rows; j++) {
     for (let i = 0; i < cols; i++) {
-      out.push({ x: r.x + cw * (i + 0.5), y: r.y + ch * (j + 0.5) + (PLOT * CELL * size) / 2, size, kind: l.kind, variant: l.variant + l.id + i + j * 2 });
+      out.push({ x: r.x + cw * (i + 0.5), y: r.y + ch * (j + 0.5) + (PLOT * CELL * size) / 2, size, kind: isGarden(l) ? l.kind : facedKind(l.kind, l.face), variant: l.variant + l.id + i + j * 2 });
     }
   }
   return out;
@@ -77,7 +77,7 @@ export class LotsView {
     for (const l of lots) {
       seen.add(l.id);
       const s = this.lots.get(l.id);
-      if (s && s.lot.level === l.level && s.lot.gx === l.gx && s.lot.gy === l.gy && s.lot.w === l.w && s.lot.h === l.h && s.lot.variant === l.variant && s.lot.garden === l.garden && s.lot.kind === l.kind && s.lot.look === l.look) continue;
+      if (s && s.lot.level === l.level && s.lot.gx === l.gx && s.lot.gy === l.gy && s.lot.w === l.w && s.lot.h === l.h && s.lot.variant === l.variant && s.lot.garden === l.garden && s.lot.kind === l.kind && s.lot.look === l.look && s.lot.face === l.face) continue;
       s?.things.forEach((t) => this.things.remove(t));
       const things = l.level === 0 ? [] : [...plotSpots(l), ...gardenSpots(l)].map((p) => this.things.add(this.things.atlas.building(p.kind, p.kind === GARDEN_KIND ? 1 : l.level, p.variant), p.x, p.y, { size: p.size }));
       this.lots.set(l.id, { lot: l, things });

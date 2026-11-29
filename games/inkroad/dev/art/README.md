@@ -8,3 +8,9 @@ Painted with the ElevenLabs image models (no PixelLab). Flow `pxhCJTx7cUrBkOKUGk
 
 Worked examples in `raw/`: vehicles.png, gulf-homes-1-2.png (4 villas, 4 apartments), gulf-textures.png (sand, asphalt, paving, deck / grass, shallow, deep, bus lane).
 A plot's front wall bottom edge is the footprint's south edge. Never call a generation twice to retry a pending one; poll `creative_get_flow_run_status`.
+
+**Exception (the owner, November 29, 2026): Saffron Bay's small mosque.** "Draw a small mosque": a plain, respectful neighbourhood mosque with a small minaret, as in any Gulf neighbourhood (`raw/gulf-mosque.png` -> `b-gulf-mosque1-0`). For this one picture the prompt drops "no religious buildings" and says instead "modest and calm, not grand ... no text, no writing or calligraphy". Every other InkRoad prompt keeps the rule.
+
+Plots facing their street (November 29): one image edit per kind from a sheet of its level 1-4 pictures (`raw/gulf-faced-{home,shops,office}.png`, 3 rows = gate north, east, west), cut by `build_faced.py`.
+
+The port (November 29): `raw/gulf-port-north.png` (the works and the open port, the quay and the sea along the NORTH edge, the land gate in the middle of the south fence) replaces the south-quay pictures; `build_faced.py` saves `b-gulf-portworks1-0` and `b-gulf-port1-0` 450 px wide so the quay line falls on the lot's north edge at the game's tilt. No painted water belongs to a lot: `no_sea` cuts the sea strip (the teal joined to the picture's top, and any seen through a crane above the quay line) to transparent, so the map's own sea shows and the cranes reach out over it. The camp `raw/gulf-camp-north.png` -> `b-gulf-camp1-0`: its gate in the north fence, facing the port's gate across the first street. Older scripts (`build_desert.py`, `build_buildings.py`, `build_rest.py`) still cut the old south-quay sheets: run `build_faced.py` after them.

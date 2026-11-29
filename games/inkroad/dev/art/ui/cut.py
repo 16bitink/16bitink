@@ -132,6 +132,9 @@ def icons():
           "bar_cost", "bar_streets"]
     for i, n in enumerate(nb):
         save(fit_square(b[(i // 4, i % 4)], 96), "tools", n)
+    # The Reserve tool (survey peg and chalk line, November 29): one icon on its own sheet.
+    r = grid_items(load("tool_reserve"), 1, 1)
+    save(fit_square(r[(0, 0)], 96), "tools", "reserve")
     t = grid_items(load("tech"), 3, 5)
     nt = ["smart_signals", "scan_car", "parking_app", "tow_trucks", "staggered_hours", "school_buses",
           "night_works", "traffic_forecast", "express_bus", "quiet_asphalt", "resident_permits",

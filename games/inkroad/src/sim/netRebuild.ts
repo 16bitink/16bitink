@@ -116,3 +116,22 @@ export function healCuts(net: Network, at: readonly Cell[]): Network {
   }
   return changed ? finish(net, d) : net;
 }
+
+/** Cells of wider road a lane that ends needs to merge back before a join (src/sim/nodeBuild.ts dropsLanes: 80 px). */
+export const DROP_CELLS = 2;
+
+/**
+ * A run along a road rebuilt wider that ends in the middle of the old road (a join where the width changes) and is
+ * too short for its ending lanes to merge back: the rebuild is refused (nobody wants an avenue of one block's length).
+ */
+export function tooShortToMerge(roads: readonly Road[], runs: readonly Run[], lanes: (r: Road) => number, newLanes: number): boolean {
+  const edges = builtEdges(roads);
+  const mid = (c: Cell): boolean => ground(roads).some((r) => r.cells.slice(1, -1).some((x) => sameCell(x, c)));
+  return runs.some((run) => {
+    if (!run.along || run.cells.length < 2) return false;
+    const under = run.cells.slice(1).map((c, i) => edges.get(edgeKey(run.cells[i]!, c))).filter((r): r is Road => !!r);
+    const drop = newLanes - Math.min(...under.map(lanes));
+    const joins = [run.cells[0]!, run.cells[run.cells.length - 1]!].some(mid);
+    return drop > 0 && joins && cellsLength(run.cells) < DROP_CELLS * drop;
+  });
+}

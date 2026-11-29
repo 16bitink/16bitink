@@ -1,16 +1,15 @@
-import type { GrowthDef, GrowthTargets, LotDef, NeedStep } from '../../sim/types';
-import { CAPITAL_GATE, LOTS, PORT_WORKS } from './saffronMap';
+import type { GrowthDef, NeedStep, PeopleDef, VisitorsDef } from '../../sim/types';
+import { CAPITAL_GATE, PORT_WORKS } from './saffronMap';
 
 /**
  * Saffron Bay's chain of needs (docs/inkroad-design.md "Why each building is here", sources in
  * docs/inkroad-growth-research.md). Each step: what appears, who builds it, the count that opens it, its real basis.
- * Counts are real people or vehicles a day; *est.* in the design are our estimates. Part 1 builds steps 1 to 8; the
- * rest are data part 2 tunes. The yearly landmarks keep the survey's years (the Council announces each a year ahead).
+ * Counts are real people or vehicles a day; *est.* in the design are our estimates. The yearly landmarks keep the survey's years (the Council announces each a year ahead).
  */
 const step = (s: Omit<NeedStep, 'district'> & { readonly district?: string }): NeedStep => ({ district: 'Saffron Bay', ...s });
 
 const CHAIN: readonly NeedStep[] = [
-  step({ id: 'camp', name: "Contractors' Camp", kind: 'port', w: 4, h: 2, look: 'camp', maxLevel: 1, builder: 'contractors', who: 'The port contractors', measure: 'start', at: 0, year: 1, near: 'gate', sand: true, district: 'Port',
+  step({ id: 'camp', name: "Contractors' Camp", kind: 'port', w: 4, h: 2, look: 'camp', maxLevel: 1, builder: 'contractors', who: 'The port contractors', measure: 'start', at: 0, year: 1, near: 'gate', sand: true, opposite: true, district: 'Port',
     why: 'Opened because the port works need {n} workers on site every day', basis: "Jebel Ali contractors' village, 1977; the Duqm camps" }),
   step({ id: 'karak', name: 'Karak Van', kind: 'food', w: 2, h: 2, look: 'karak', maxLevel: 1, builder: 'owner', who: 'An owner-driver with a tea van', measure: 'workers', at: 150, year: 1, near: 'gate', sand: true, district: 'Port',
     why: 'Opened because {n} workers pass the site gate every morning', basis: 'Gulf roadside cafeterias' }),
@@ -20,13 +19,13 @@ const CHAIN: readonly NeedStep[] = [
     why: 'Opened because the camp sleeps {n}: water, power, a first-aid post and a prayer room', basis: 'Jubail, Duqm' }),
   step({ id: 'campShops', name: 'Camp Corner Shops', kind: 'shops', w: 2, h: 2, maxLevel: 2, builder: 'owner', who: 'Small owners', measure: 'camp', at: 1000, year: 1, near: 'camp', sand: true, district: 'Port',
     why: 'Opened because {n} people live at the camp: cafeterias, a grocery, a laundry and a phone shop', basis: 'Abu Dhabi standards: a neighbourhood shop for 1,000 to 2,000 residents' }),
-  step({ id: 'mosque', name: 'Small Mosque', kind: 'landmark', w: 2, h: 2, maxLevel: 1, builder: 'council', who: 'The Council', measure: 'residents', at: 1000, year: 1, near: 'homes',
+  step({ id: 'mosque', name: 'Small Mosque', kind: 'landmark', w: 2, h: 2, maxLevel: 1, look: 'mosque', builder: 'council', who: 'The Council', measure: 'residents', at: 1000, year: 1, near: 'homes',
     why: 'Opened because {n} people live here: every home within 350 m of a mosque', basis: 'Abu Dhabi mosque rules' }),
   step({ id: 'staff', name: 'Port Staff Housing', kind: 'home', w: 4, h: 2, maxLevel: 3, builder: 'port', who: 'The port company', measure: 'timetable', at: 0, year: 1, near: 'road', linked: true, district: 'Port',
     why: 'Opened because the port opens next year and its permanent staff need homes near it', basis: 'Ruwais, 1980: housing a year before the plant' }),
   step({ id: 'warehouses', name: 'Port Warehouses', kind: 'office', w: 4, h: 2, level: 2, maxLevel: 4, builder: 'port', who: 'The port and the Council', measure: 'timetable', at: 0, year: 2, near: 'port', district: 'Port',
     why: 'Opened because the port opened: container yard, customs, warehouses and workshops', basis: 'Jebel Ali, 1979' }),
-  // Later steps: data for part 2 to tune.
+  // Later steps: each opens when its count is reached (or on its year).
   step({ id: 'supermarket', name: 'Saffron Supermarket', kind: 'shops', w: 4, h: 2, maxLevel: 3, builder: 'business', who: 'A shop owner', measure: 'residents', at: 3000, year: 2, near: 'homes',
     why: 'Opened because {n} people live here now', basis: 'Abu Dhabi standards' }),
   step({ id: 'cafe', name: 'Cardamom Kitchen', kind: 'food', w: 2, h: 2, maxLevel: 1, builder: 'business', who: 'A restaurant owner', measure: 'residents', at: 3000, year: 2, near: 'homes',
@@ -59,15 +58,32 @@ const CHAIN: readonly NeedStep[] = [
     why: 'Opened because the city has many shops and hotels: the shopping festival', basis: 'Dubai Shopping Festival, 1996' }),
 ];
 
-const areaOf = (l: LotDef): number => (l.garden ? (l.w * l.h) / 2 : l.w * l.h);
-const sumBy = (year: number, kind: string): number => LOTS.filter((l) => l.kind === kind && l.opensYear <= year).reduce((n, l) => n + areaOf(l), 0);
-/** Year 1 is the desert: the port's staff and the first villas only. */
-const FIRST_YEAR: GrowthTargets = { homes: 16, shops: 0, offices: 0 };
+/**
+ * The people the port brings, by year (real numbers; *est.* where docs/inkroad-growth-research.md found no source).
+ * The port's jobs: about 700 staff hired the year before it opens (Ruwais housed its staff a year ahead), then the
+ * port and its logistics grow (a few hundred to about 2,000 direct jobs, two to three times that in trucking and
+ * warehouses). Free-zone firms from year 4 (Jebel Ali's opened with 19), about 80 jobs each. Single workers first, 1.3
+ * residents a job, then families (2 a job by year 7); residents make a fifth of a job each for one another.
+ */
+const PEOPLE: PeopleDef = {
+  portJobs: [700, 2600, 3600, 3900, 4800, 5600, 6900, 9100, 11200, 13500],
+  firms: [0, 0, 0, 14, 20, 28, 30, 32, 36, 38], jobsPerFirm: 80,
+  perJob: [1.3, 1.4, 1.6, 1.7, 1.8, 1.9, 2, 2, 2, 2],
+  service: 0.2,
+  crewHomes: 0.4,
+  shopCells: 4.5,
+  cellsPerFirm: 2,
+};
 
-/** Cells of homes, shops and offices by year, as the survey opened them (so each year's demand stays about the same). */
-const TARGETS: readonly GrowthTargets[] = Array.from({ length: 10 }, (_, i) => (i === 0 ? FIRST_YEAR : {
-  homes: sumBy(i + 1, 'home'), shops: sumBy(i + 1, 'shops'), offices: sumBy(i + 1, 'office'),
-}));
+/**
+ * Who comes in by the gates for what the city has: shoppers from the capital for the souk (the Deira re-export
+ * trade), the free zone's commuters, the port's visitors and hotel guests. A desert with a building site draws a few.
+ */
+const VISITORS: VisitorsDef = {
+  perCell: { market: 0.35, office: 0.08, port: 0.1, fun: 0.3, mall: 0.25, stadium: 0.04, fair: 0.2 },
+  perNeed: { hotel: 0.3, beachHotel: 0.3 },
+  throughFull: 14,
+};
 
 export const SAFFRON_GROWTH: GrowthDef = {
   gate: CAPITAL_GATE.id,
@@ -81,6 +97,8 @@ export const SAFFRON_GROWTH: GrowthDef = {
     camp: [0, 300, 700, 1100],
   },
   needs: CHAIN,
-  targets: TARGETS,
+  people: PEOPLE,
+  grid: { origin: [PORT_WORKS.gx + 1, PORT_WORKS.gy + PORT_WORKS.h + 1], module: 2, streets: 8 },
+  visitors: VISITORS,
   scale: 0.8,
 };

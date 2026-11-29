@@ -121,7 +121,18 @@ export const FOOTPRINTS: Readonly<Record<string, readonly [number, number]>> = {
   garden: [2, 2],
   /** Saffron Bay's desert start: the port under construction, the contractors' camp, the karak van (Lot.look). */
   portworks: [6, 3], camp: [4, 2], karak: [2, 2],
+  /** Saffron Bay's small mosque (the owner, November 29: an exception to the no-religious-buildings rule). */
+  mosque: [2, 2],
+  /** Plots whose gate is in the north, east or west wall (a block facing its street on that side; south is the plain kind). */
+  'home-n': [2, 2], 'home-e': [2, 2], 'home-w': [2, 2], 'shops-n': [2, 2], 'shops-e': [2, 2], 'shops-w': [2, 2],
+  'office-n': [2, 2], 'office-e': [2, 2], 'office-w': [2, 2],
 };
+/** Kinds painted with their gate on each side: the picture of a block facing north is `<kind>-n`. */
+export const FACED_KINDS: readonly string[] = ['home', 'shops', 'office'];
+const FACED = /^(.+)-([new])$/;
+/** The picture kind of a plot facing this way (the plain kind faces south). */
+export const facedKind = (kind: string, face: string | undefined): string =>
+  FACED_KINDS.includes(kind) && face && face !== 's' ? `${kind}-${face}` : kind;
 /** Kinds that repeat their picture over the lot. */
 export const PLOT_KINDS: readonly string[] = ['home', 'shops', 'office', 'food'];
 /** Kinds with no building: painted ground. */
@@ -136,6 +147,9 @@ export const buildingKey = (style: string, kind: string, level: number, variant:
 
 /** The keys to try for a building, best first: lower variants, lower levels, then the gulf set. */
 export function buildingFallbacks(style: string, kind: string, level: number, variant: number): string[] {
+  // A plot facing another way: its own pictures in this set, else the plain kind (a set's own south gate before another set's).
+  const faced = FACED.exec(kind);
+  if (faced) return [...Array.from({ length: level }, (_, i) => buildingKey(style, kind, level - i, 0)), ...buildingFallbacks(style, faced[1]!, level, variant)];
   const out: string[] = [];
   for (const s of style === FALLBACK_STYLE ? [style] : [style, FALLBACK_STYLE]) {
     for (let l = level; l >= 1; l--) {

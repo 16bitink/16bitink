@@ -1,5 +1,5 @@
 import { CELL } from '../../sim/constants';
-import type { GrowthDef, GrowthTargets, Lot, NeedStep, Pt } from '../../sim/types';
+import type { GrowthDef, Lot, NeedStep, Pt } from '../../sim/types';
 import { builtArea, centreOf, lotRect } from '../geometry';
 import { roadMeetsBox } from '../validateRoadRoom';
 import { refreshAccess } from '../places';
@@ -13,6 +13,8 @@ import { wayTo } from './sandWay';
 import { siteRing } from './sandGround';
 import { plotName } from './names';
 import { clearUnderLots } from './tracks';
+import { cellsOf, homeResidents, wantedNow } from './people';
+import { PEOPLE_PER_CELL } from '../tune';
 
 /**
  * Saffron Bay grows on the player's streets (docs/inkroad-design.md "Saffron Bay grows on your streets"). At every
@@ -20,7 +22,6 @@ import { clearUnderLots } from './tracks';
  * customers are, and homes, shops and offices rise beside the streets towards the year's targets. The Council
  * announces what it builds a year ahead, on free land beside a street (or, with none, the best open land).
  */
-const SEASONS = 4;
 const VARIANTS = 7919;
 /** Cells from its need a building may stand, at most: a business close by, the Council within its standard. */
 const REACH = { near: 8, wide: 22, any: 60 } as const;
@@ -30,6 +31,8 @@ const PLOTS_A_DAWN = 10;
 const ANNOUNCE_SEASON = 1;
 const SALT = { step: 41, plot: 43 } as const;
 const COUNCIL = new Set(['council', 'ministry']);
+/** Rows between a street's line and the blocks facing it (sites.ts DEPTHS). */
+const YARD = 2;
 /** Kinds built of 2 x 2 plots: they may stand turned. */
 const TURNS = new Set<Lot['kind']>(['home', 'shops', 'office']);
 
@@ -111,6 +114,7 @@ function trackKeep(c: City, g: GrowthDef): ReadonlySet<string> {
 
 /** Find the step's site: beside a street near its need; on the sand when it may stand there, or for the Council. */
 function siteFor(c: City, g: GrowthDef, s: NeedStep): Site | null {
+  if (s.opposite) return oppositeGate(c, g, s);
   const near = anchorOf(c, g, s);
   const keep = trackKeep(c, g);
   const ask = { w: s.w, h: s.h, near, keep, turns: TURNS.has(s.kind) && !s.look, salt: mixSeed(SALT.step, s.id.length, s.id.charCodeAt(0)) };
@@ -119,6 +123,18 @@ function siteFor(c: City, g: GrowthDef, s: NeedStep): Site | null {
   if (street && !s.sand) return street;
   if (s.sand) return findSite(c, { ...ask, street: false, reach: REACH.near }) ?? street;
   return COUNCIL.has(s.builder) ? findSite(c, { ...ask, street: false, reach: REACH.any }) : null;
+}
+
+/**
+ * Across the street from the port's land gate (the middle of its south fence), on the same axis, a front yard back
+ * from the street's row: the camp, its own gate facing the port's (the owner, November 29).
+ */
+function oppositeGate(c: City, g: GrowthDef, s: NeedStep): Site | null {
+  const port = portOf(c, g);
+  if (!port) return null;
+  const at = { x: (port.gx + port.w / 2) * CELL, y: (g.grid.origin[1] + YARD + s.h / 2) * CELL };
+  const site = findSite(c, { w: s.w, h: s.h, near: at, street: false, reach: Math.max(s.w, s.h), salt: 1 });
+  return site ? { ...site, face: 'n' } : null;
 }
 
 function tryStep(c: City, g: GrowthDef, s: NeedStep, n: Census): void {
@@ -142,36 +158,46 @@ function makeLot(c: City, s: NeedStep, site: Site, opensYear: number, why: strin
   return {
     id, name: s.name, kind: s.kind, gx: site.gx, gy: site.gy, w: site.w, h: site.h, level: open ? s.level ?? 1 : 0, opensYear,
     maxLevel: s.maxLevel ?? 4, access: null, district: s.district, variant: mixSeed(c.seed, id) % VARIANTS,
-    face, why, builder: s.builder, need: s.id, ...(s.look ? { look: s.look } : {}), ...(site.face ? {} : { sand: true }),
+    face, why, builder: s.builder, need: s.id, ...(s.look ? { look: s.look } : {}), ...(site.face && !s.opposite ? {} : { sand: true }),
   };
 }
 
 // ---------------------------------------------------------------- homes, shops and offices beside the streets
 
 type PlotKind = 'home' | 'shops' | 'office';
-const PLOT_KINDS: readonly { readonly kind: PlotKind; readonly of: keyof GrowthTargets; readonly w: number; readonly h: number }[] = [
-  { kind: 'home', of: 'homes', w: 4, h: 2 }, { kind: 'shops', of: 'shops', w: 2, h: 2 }, { kind: 'office', of: 'offices', w: 4, h: 2 },
+const PLOT_KINDS: readonly { readonly kind: PlotKind; readonly w: number; readonly h: number }[] = [
+  { kind: 'home', w: 4, h: 2 }, { kind: 'shops', w: 2, h: 2 }, { kind: 'office', w: 4, h: 2 },
 ];
 
-/** Cells of a kind the year's target asks for by this dawn: last year's, and this year's share by season. */
-function wanted(g: GrowthDef, year: number, season: number, of: keyof GrowthTargets): number {
-  const was = year > 1 ? g.targets[year - 2]?.[of] ?? 0 : 0;
-  const now = g.targets[year - 1]?.[of] ?? was;
-  return was + ((now - was) * (season + 1)) / SEASONS;
+/** What a kind has now, in the chain's own units: residents for homes, cells for shops and offices. */
+function haveOf(c: City, kind: PlotKind): number {
+  return kind === 'home' ? homeResidents(c) : cellsOf(c, kind);
 }
 
+/** What one new plot adds, in the same units. */
+function addsOf(c: City, lot: Lot): number {
+  return lot.kind === 'home' ? builtArea(lot) * (PEOPLE_PER_CELL[lot.level] ?? 0) * 10 * (c.def.growth?.scale ?? 1) : builtArea(lot);
+}
+
+/** Homes, shops and offices rise beside the streets until the chain's people are housed and served: in turn, a plot each. */
 function growPlots(c: City, g: GrowthDef, n: Census): void {
-  let left = PLOTS_A_DAWN;
-  for (const p of PLOT_KINDS) {
-    const want = wanted(g, c.year, c.season, p.of);
-    let have = c.lots.filter((l) => l.kind === p.kind && l.level > 0).reduce((s, l) => s + builtArea(l), 0);
-    while (have < want && left > 0) {
+  const want = wantedNow(c, n);
+  c.wanted = want;
+  const goal = (k: PlotKind): number => (k === 'home' ? want.homes : k === 'shops' ? want.shops : want.offices);
+  const have = new Map(PLOT_KINDS.map((p) => [p.kind, haveOf(c, p.kind)] as const));
+  let open = PLOT_KINDS.filter((p) => have.get(p.kind)! < goal(p.kind));
+  for (let left = PLOTS_A_DAWN; left > 0 && open.length > 0;) {
+    const next: (typeof PLOT_KINDS)[number][] = [];
+    for (const p of open) {
+      if (left <= 0) break;
       const lot = plotLot(c, g, p, n);
-      if (!lot) break;
+      if (!lot) continue;
       c.lots = [...c.lots, lot];
-      have += builtArea(lot);
+      have.set(p.kind, have.get(p.kind)! + addsOf(c, lot));
       left -= 1;
+      if (have.get(p.kind)! < goal(p.kind)) next.push(p);
     }
+    open = next;
   }
 }
 

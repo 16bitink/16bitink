@@ -32,7 +32,7 @@ export function tripAccess(c: City, b: Lot | CarPark): Access | null {
 }
 
 /** Cells from a lot's front edge to its street's line, at most (a boulevard's lot stands two cells back). */
-const FACE_REACH = 2.6;
+export const FACE_REACH = 2.6;
 
 export function pointOf(c: City, p: Place): Pt {
   if ('gate' in p) {
@@ -73,7 +73,7 @@ export function lotAccess(c: City, l: Lot): Lot['access'] {
   // A block of a city that grows on the player's streets faces its own street, on any side.
   if (l.face) return l.sand ? null : blockAccess(c.net, l, FACE_REACH, true, false, l.face);
   const reach = reachOf(l);
-  return blockAccess(c.net, l, reach ?? wideFrontageReach(c), c.def.frontStreets === true && reach === undefined);
+  return blockAccess(c.net, l, reach ?? wideFrontageReach(c), c.def.frontStreets === true && reach === undefined, false, undefined, !c.def.growth);
 }
 
 /** Give every open block and car park its driveway again (after a network change). */

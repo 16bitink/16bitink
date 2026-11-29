@@ -20,6 +20,8 @@ const ROADS: Readonly<Record<string, readonly Idea[]>> = {
 };
 
 export function roadIdeas(city: CityView): readonly Idea[] {
+  // A city that grows on the player's streets has no fixed map: its streets come from the live city (growthStreets.ts).
+  if (city.def.growth) return [];
   const ideas = ROADS[city.def.id] ?? [];
   return city.def.id === 'saffron' && city.def.wideRoadGrid
     ? ideas.map((r) => ({ ...r, cells: r.cells.map(({ gx, gy }) => cell(...saffronCell(gx, gy))) }))

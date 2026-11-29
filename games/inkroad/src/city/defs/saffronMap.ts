@@ -281,23 +281,27 @@ export const LEGACY_SAFFRON_LAYOUT = {
 // ---------------------------------------------------------------- the desert start (the owner, November 28)
 
 /**
- * Saffron Bay grows on the player's streets: the game starts with the new port under construction on the coast west
- * of the creek (where the survey put Anchor Port) and the ministry's highway from the capital coming in from the west
- * edge. The highway's end and the port's west gate are about 26 cells apart across open sand, on a diagonal: the first
- * street is a short job that still asks how to run it (a diagonal and a straight, or two straights), and the year's
- * capital pays for it.
+ * Saffron Bay grows on the player's streets: the game starts with the new port under construction on the north coast
+ * west of the creek, its quay on the shoreline (row 3, the sea to its north), and the ministry's link road from the
+ * capital coming in from the west edge along row 7, the row of the port's land gate (the owner, November 29: straight
+ * streets). The lorries' track from the road's end to the gate is one straight line: the first street is one street.
  */
-export const CAPITAL_GATE: GateDef = { id: 'capital', name: 'Capital Highway', cell: [0, 20], weight: 1 };
-export const CAPITAL_HIGHWAY: RoadDef = { cells: [[0, 20], [16, 20]], type: 'highway', fixed: true };
-export const PORT_WORKS: LotDef = { name: 'Saffron Port', kind: 'port', gx: 39, gy: 4, w: 6, h: 3, opensYear: 1, level: 1, maxLevel: 3, district: 'Port', look: 'portworks' };
+export const CAPITAL_GATE: GateDef = { id: 'capital', name: 'Capital Highway', cell: [0, 7], weight: 1 };
+/**
+ * The ministry's new link road from the capital, built modestly (the owner, November 29): two lanes each way, an
+ * avenue's section. Its lanes drop to the street's one at its end (src/sim/nodeBuild.ts dropsLanes). The ministry
+ * widens it to a motorway later, when the port's freight grows (`widens`, data for the freight round).
+ */
+export const CAPITAL_HIGHWAY: RoadDef = { cells: [[0, 7], [16, 7]], type: 'avenue', fixed: true, widens: { to: 'highway', why: 'The ministry widens its link road when the port\'s lorries fill it' } };
+export const PORT_WORKS: LotDef = { name: 'Saffron Port', kind: 'port', gx: 39, gy: 3, w: 6, h: 3, opensYear: 1, level: 1, maxLevel: 3, district: 'Port', look: 'portworks' };
 /** The other ways out of town open later, each a stub of the ministry's highway from its map edge. */
 export const LATER_GATES: readonly GateDef[] = [
   { id: 'south', name: 'South Road', cell: [31, 64], weight: 1.1, opensYear: 2 },
-  { id: 'north', name: 'Airfield Road', cell: [0, 6], weight: 1.2, opensYear: 4 },
+  { id: 'north', name: 'Airfield Road', cell: [0, 30], weight: 1.2, opensYear: 4 },
   { id: 'east', name: 'Far Shore Road', cell: [71, 28], weight: 0.8, opensYear: 7 },
 ];
 export const LATER_HIGHWAYS: readonly RoadDef[] = [
   { cells: [[31, 62], [31, 64]], type: 'highway', fixed: true, opensYear: 2 },
-  { cells: [[0, 6], [2, 6]], type: 'highway', fixed: true, opensYear: 4 },
+  { cells: [[0, 30], [2, 30]], type: 'highway', fixed: true, opensYear: 4 },
   { cells: [[69, 28], [71, 28]], type: 'highway', fixed: true, opensYear: 7 },
 ];

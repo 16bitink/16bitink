@@ -3,6 +3,7 @@ import type { CityView, SandCarView } from '../../sim/types';
 import { STEP } from '../../sim/constants';
 import { dressCar } from './carDress';
 import type { CarLayer } from './carLayer';
+import { DEPTH } from '../depths';
 
 /**
  * Vehicles driving over the sand (src/city/desert/sandDrive.ts): drawn with the car pictures between the pose at the
@@ -10,6 +11,8 @@ import type { CarLayer } from './carLayer';
  */
 const EASE = 0.2;
 const MAX_STEP_S = 0.14;
+/** Just above the site's picture (sorted by its foot, the lot's south edge). */
+const ABOVE = 0.5;
 
 export class SandCars {
   private readonly imgs = new Map<number, Phaser.GameObjects.Image>();
@@ -34,7 +37,9 @@ export class SandCars {
 
   private draw(v: SandCarView, t: number, alpha: number): void {
     let img = this.imgs.get(v.uid);
-    if (!img) { img = this.scene.add.image(0, 0, '__DEFAULT').setDepth(this.depth); this.imgs.set(v.uid, img); }
+    if (!img) { img = this.scene.add.image(0, 0, '__DEFAULT'); this.imgs.set(v.uid, img); }
+    // Inside a site it is drawn above the site's picture (never hidden under it), else with the cars.
+    img.setDepth(v.above !== undefined ? DEPTH.upright + v.above + ABOVE : this.depth);
     const a = v.a0 + (v.a - v.a0) * t;
     dressCar(img, this.cars, v.kind, v.tint, v.x0 + (v.x - v.x0) * t, v.y0 + (v.y - v.y0) * t, a);
     img.setAlpha(alpha);

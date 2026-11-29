@@ -4,6 +4,7 @@ import { specialYearEnd } from '../rules/botMoves';
 import type { Family, Move } from './moves';
 import { costOf, follow, stepsOf } from './playbook';
 import { mendBusy, tryIt, type Bot } from './tools';
+import { growStreets } from './growthStreets';
 
 /**
  * A good player by rule: it looks at the bar that hurts, takes the answers that help that bar in the
@@ -58,11 +59,16 @@ function think(city: CityView): void {
   follow(city, steps.filter((m) => costOf(city, m) <= city.money), CHANGES, RESERVE);
 }
 
+/** Side streets a planner adds a night where the chain is short of room. */
+const GROW_STREETS = 2;
+
 export const planner: Bot = {
   name: 'planner',
   act(city, moment) {
     if (moment === 'yearEnd') { pickTech(city); specialYearEnd(city); return; }
-    if (moment === 'review') { desk(city); think(city); return; }
+    if (moment === 'review') { desk(city); think(city); growStreets(city, GROW_STREETS, RESERVE); return; }
+    // The port road goes in on the first morning, once the lorries have worn their track.
+    if (moment === 'noon' && city.year === 1 && city.season === 0) growStreets(city, 0, RESERVE);
     if (moment === 'evening' && city.year === 1 && city.season === 0) think(city);
     if (moment === 'yearStart' && city.year > 1) think(city);
   },

@@ -1,5 +1,6 @@
 import type { CityView, Command } from '../../sim/types';
 import { METROS, roadIdeas } from './atlas';
+import { growStreets } from './growthStreets';
 import { kerbNear, liftWorst, mendBusy, parkNear, sickest, tryIt, lineThrough, worstMovement, type Bot } from './tools';
 
 /** Does nothing but close cards. */
@@ -57,6 +58,8 @@ export const beginner: Bot = {
   act(city, moment, attempt) {
     if (moment === 'yearEnd') { const t = city.techChoices[0]; if (t) city.apply({ t: 'tech', id: t.id }); return; }
     if (moment === 'yearStart' || moment === 'dawn') return;
+    // In a growing city a beginner draws the street the coach shows (the port road), then a street a season where homes are wanted.
+    growStreets(city, moment === 'review' ? 1 : 0, BEGINNER_RESERVE);
     followCoach(city, attempt);
     for (const s of sickest(city, RED_WAIT).slice(0, 1 + attempt)) fixJunction(city, s.node.id);
     // Dewy names the worst busy worn road: a beginner mends it when the purse allows.

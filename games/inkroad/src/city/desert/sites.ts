@@ -5,11 +5,14 @@ import { holdsGround } from '../standing';
 import type { City } from '../state';
 import { mixSeed } from '../rng';
 import { roadMeetsBox } from '../validateRoadRoom';
+import { blockAccess } from '../net';
+import { FACE_REACH } from '../places';
 
 /**
  * Free land beside the player's streets (the owner: "The city will be built around the streets you make"). A site is
  * on open ground (never water, beach, rocks, road room, reserve or another block), within a block's depth of a street
- * and facing it, so its driveway is on that street. Deterministic: the city's seed and the streets decide.
+ * and facing it, so its driveway is on that street: along a straight street's whole front, or by a short driveway to a
+ * diagonal street passing in front. Deterministic: the city's seed and the streets decide.
  */
 export interface Site extends Block { readonly face: Face | null }
 
@@ -31,16 +34,21 @@ export interface SiteAsk {
 }
 
 const FACES: readonly Face[] = ['s', 'n', 'e', 'w'];
-/** Rows from a lot's edge to its street's vertices: one (a street, an avenue) or two (a boulevard). */
-const DEPTHS = [1, 2] as const;
+/**
+ * Rows from a lot's edge to its street's vertices: two, a front yard's row between the kerb and the gate, so a car
+ * backs out of its space onto the yard and joins the lane in one short move (one row left the whole manoeuvre in the
+ * lane: holds of 10 to 17 s, November 29). A diagonal street passes two or three rows out, never one.
+ */
+const DEPTHS = [2] as const;
+const DIAGONAL_DEPTHS = [2, 3] as const;
 const key = (gx: number, gy: number): string => `${gx},${gy}`;
 const BUSY_PUSH = 3;
 
-/** Street vertices a lot may face: ground streets, avenues and boulevards (no highway, bridge or deck). */
+/** Street vertices a lot may face: the player's ground streets, avenues and boulevards (no ministry road, bridge or deck). */
 function frontRoads(c: City): Map<string, Road> {
   const out = new Map<string, Road>();
   for (const r of c.net.roads) {
-    if (r.flyover || r.bridge || r.tunnel || r.type === 'highway' || r.level !== 0) continue;
+    if (r.flyover || r.bridge || r.tunnel || r.type === 'highway' || r.fixed || r.level !== 0) continue;
     for (const x of r.cells) out.set(key(x.gx, x.gy), r);
   }
   return out;
@@ -67,6 +75,35 @@ function faceOf(b: Block, roads: ReadonlyMap<string, Road>): { face: Face; road:
   return null;
 }
 
+/** Vertices of the player's diagonal streets (a 45 degree step on either side), for blocks that face one. */
+function diagonalVertices(roads: ReadonlyMap<string, Road>): Set<string> {
+  const out = new Set<string>();
+  const seen = new Set<number>();
+  for (const r of roads.values()) {
+    if (seen.has(r.id)) continue;
+    seen.add(r.id);
+    r.cells.forEach((x, i) => {
+      const diag = (o: { gx: number; gy: number } | undefined): boolean => !!o && o.gx !== x.gx && o.gy !== x.gy;
+      if (diag(r.cells[i - 1]) || diag(r.cells[i + 1])) out.add(key(x.gx, x.gy));
+    });
+  }
+  return out;
+}
+
+/**
+ * A block square to the grid beside a diagonal street: it faces the side the street passes, a row or two out, and its
+ * short drawn driveway joins the street at a legal access point (never at a junction's mouth).
+ */
+function diagonalFace(c: City, b: Block, diagonals: ReadonlySet<string>): Face | null {
+  for (const face of FACES) {
+    const near = DIAGONAL_DEPTHS.some((d) => frontage(b, face, d).some((x) => diagonals.has(key(x.gx, x.gy))));
+    const tight = frontage(b, face, 1).some((x) => diagonals.has(key(x.gx, x.gy)));
+    if (tight) continue;
+    if (near && blockAccess(c.net, b, FACE_REACH, true, false, face)) return face;
+  }
+  return null;
+}
+
 /** Ground that holds a block now: open lots, plots drawn on the map, car parks, beaches. */
 function takenBlocks(c: City): Block[] {
   return [...c.lots.filter((l) => holdsGround(l, c.year)), ...c.parks, ...(c.def.beaches ?? [])];
@@ -89,6 +126,7 @@ function freeGround(c: City, b: Block, taken: readonly Block[], keep: ReadonlySe
 export function findSite(c: City, ask: SiteAsk): Site | null {
   const roads = frontRoads(c);
   const taken = takenBlocks(c);
+  const diagonals = diagonalVertices(roads);
   const gx0 = Math.max(1, Math.floor(ask.near.x / CELL - ask.reach)), gx1 = Math.min(c.net.width - 2, Math.ceil(ask.near.x / CELL + ask.reach));
   const gy0 = Math.max(1, Math.floor(ask.near.y / CELL - ask.reach)), gy1 = Math.min(c.net.height - 2, Math.ceil(ask.near.y / CELL + ask.reach));
   let best: { site: Site; score: number } | null = null;
@@ -98,16 +136,42 @@ export function findSite(c: City, ask: SiteAsk): Site | null {
       const m = centreOf(b);
       const d = Math.hypot(m.x - ask.near.x, m.y - ask.near.y) / CELL;
       if (d > ask.reach || (best && d > best.score + 1)) continue;
-      const front = faceOf(b, roads);
-      if (ask.street && !front) continue;
+      if (!onGrid(c, b, null)) continue;
+      const straight = faceOf(b, roads);
+      if (ask.street && !straight && !nearDiagonal(b, diagonals)) continue;
       if (!freeGround(c, b, taken, ask.keep)) continue;
+      const slant = straight || !ask.street ? null : diagonalFace(c, b, diagonals);
+      const front = straight ?? (slant ? { face: slant, road: null } : null);
+      if (ask.street && !front) continue;
+      if (!onGrid(c, b, front ? front.face : 'sand')) continue;
       // Ties go by the seed (every game's city is its own), quiet streets a little before busy ones.
-      const score = d + (mixSeed(c.seed, ask.salt, gx, gy) % 997) / 2000 + (ask.quiet && front && front.road.type !== 'street' ? BUSY_PUSH : 0);
+      const score = d + (mixSeed(c.seed, ask.salt, gx, gy) % 997) / 2000 + (ask.quiet && front?.road && front.road.type !== 'street' ? BUSY_PUSH : 0);
       if (!best || score < best.score) best = { site: { ...b, face: front?.face ?? null }, score };
     }
   }
   return best?.site ?? null;
 }
+
+/**
+ * On the city's grid (aligned to the port): a block's edge along its street falls on the module, so the blocks of a
+ * street line up and cross streets meet them square. A block facing nothing (on the sand) is on the module both ways.
+ * `null` face: the quick test before the face is known (either way may still fit).
+ */
+function onGrid(c: City, b: Block, face: Face | null | 'sand'): boolean {
+  const g = c.def.growth?.grid;
+  if (!g) return true;
+  const along = (v: number, o: number): boolean => (((v - o) % g.module) + g.module) % g.module === 0;
+  const x = along(b.gx, g.origin[0]), y = along(b.gy, g.origin[1]);
+  if (face === null) return x || y;
+  return face === 'n' || face === 's' ? x : face === 'e' || face === 'w' ? y : x && y;
+}
+
+/** Is a diagonal street's vertex within two rows of the block (a quick test before the driveway's)? */
+const nearDiagonal = (b: Block, diagonals: ReadonlySet<string>): boolean => {
+  if (diagonals.size === 0) return false;
+  for (let gy = b.gy - 2; gy <= b.gy + b.h + 2; gy++) for (let gx = b.gx - 2; gx <= b.gx + b.w + 2; gx++) if (diagonals.has(key(gx, gy))) return true;
+  return false;
+};
 
 /** The face of a sand lot: towards the point its people come from. */
 export function faceTowards(b: Block, p: Pt): Face {

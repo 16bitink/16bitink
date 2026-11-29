@@ -11,12 +11,15 @@ import { planner } from '../src/city/bots/planner';
 import { PAID_CITIES } from '../content/paid';
 import type { CityDef } from '../src/sim/types';
 import { describeLock, locksIn } from './deadlocks';
-import { withStreets } from './saffronStreets';
 import type { Bot } from '../src/city/bots/tools';
 
 const HARBOUR = PAID_CITIES.find((d) => d.id === 'harbour')!;
-/** Saffron Bay grows on the player's streets: the planner plays it on scripted streets (test/saffronStreets.ts). */
-const CASES: readonly (readonly [string, CityDef, number, Bot])[] = [['Saffron Bay', SAFFRON, 3, withStreets(planner)], ['Old Harbour', HARBOUR, 2, planner]];
+/**
+ * Saffron Bay grows on the player's streets: the planner draws its own (the port road on the track, then side streets
+ * where the chain of needs is short of room, their land reserved ahead: src/city/bots/growthStreets.ts), a denser grid
+ * than the old scripted one (November 29).
+ */
+const CASES: readonly (readonly [string, CityDef, number, Bot])[] = [['Saffron Bay', SAFFRON, 3, planner], ['Old Harbour', HARBOUR, 2, planner]];
 const SEEDS = [1, 2, 3];
 
 for (const [name, def, years, bot] of CASES) {

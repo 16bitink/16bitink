@@ -26,8 +26,8 @@ def put(img, name, size):
 
 # ---- works + camp
 w = comps("raw/gulf-desert-works.png", [2])
-print(A.save(w[0]["img"], "b-gulf-portworks1-0", width=480))
-print(A.save(w[1]["img"], "b-gulf-camp1-0", width=320))
+# The port works picture is build_faced.py's now (quay on the north edge, November 29).
+# The camp picture is build_faced.py's now (its gate in the north fence, facing the port's, November 29).
 
 # ---- tea van + fuel 2
 f = comps("raw/gulf-desert-fuel.png", [2])

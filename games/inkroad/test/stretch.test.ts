@@ -117,6 +117,17 @@ describe('drawing a road over part of another rebuilds just that part', () => {
     expect(spanOf(v, through(v, 14).id)).toEqual([12, 16]);
   });
 
+  it('refuses a rebuild too short for its lanes to merge back (about 2 cells a lane that ends)', () => {
+    const v = town([[1, 28]]);
+    expect(v.quote(avenue([c(13, 10), c(14, 10)])).why).toBe('Too short: an avenue needs room to merge back');
+    expect(v.quote(avenue([c(12, 10), c(14, 10)])).ok).toBe(true);
+    const boulevard = (cells: Cell[]): Command => ({ t: 'road', cells, type: 'boulevard', over: true });
+    expect(v.quote(boulevard([c(11, 10), c(14, 10)])).why).toBe('Too short: a boulevard needs room to merge back');
+    expect(v.quote(boulevard([c(10, 10), c(14, 10)])).ok).toBe(true);
+    // Junction to junction there is no join to merge at.
+    expect(v.quote(avenue([c(8, 10), c(20, 10)])).ok).toBe(true);
+  });
+
   it('costs what widening only the overlapped cells costs', () => {
     const v = town([[1, 28]]);
     const over = v.quote(avenue([c(12, 10), c(16, 10)]));

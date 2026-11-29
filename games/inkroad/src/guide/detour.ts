@@ -8,11 +8,13 @@ import type { RoadPlanHint } from './types';
  * junction. Works on the cells of the roads: straight rays out of corners and
  * dead ends, judged by the seconds they save for what they cost.
  */
-const DIRS = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]] as const;
-/** The owner: suggest straight streets; a diagonal or a bend only where nothing straight fits (open desert rarely needs one). */
-type Shape = 'square' | 'diagonal' | 'bent';
-const SHAPES: readonly Shape[] = ['square', 'diagonal', 'bent'];
-const isSquare = (d: readonly [number, number]): boolean => d[0] === 0 || d[1] === 0;
+const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]] as const;
+/**
+ * The owner: suggest straight streets on the grid; a right-angle bend only where nothing straight fits, never a
+ * diagonal (November 29: "it will be hard to construct a city around it").
+ */
+type Shape = 'square' | 'bent';
+const SHAPES: readonly Shape[] = ['square', 'bent'];
 const MIN_LEN = 3;
 const MAX_LEN = 9;
 const MIN_SAVED_S = 5;
@@ -82,7 +84,7 @@ const stepLen = (d: readonly [number, number]): number => Math.hypot(d[0], d[1])
 
 interface Ray { readonly cells: readonly Cell[]; readonly newS: number }
 
-/** Straight lines from a corner over open ground to the next road: along the grid, diagonal, or with one bend. */
+/** Straight lines from a corner over open ground to the next road: along the grid, or with one right-angle bend. */
 function rays(from: Cell, g: CellGraph, ground: (c: Cell) => boolean, shape: Shape): readonly Ray[] {
   const out: Ray[] = [];
   const isNext = (c: Cell): boolean => (g.get(key(from)) ?? []).some((e) => e.to === key(c));
@@ -98,17 +100,14 @@ function rays(from: Cell, g: CellGraph, ground: (c: Cell) => boolean, shape: Sha
     }
     if (!ground(c)) return;
     walk(line, d, total, bent);
-    if (shape === 'bent' && !bent && cells.length >= 2) for (const e of DIRS) if (gentle(d, e)) walk(line, e, total, true);
+    if (shape === 'bent' && !bent && cells.length >= 2) for (const e of DIRS) if (square(d, e)) walk(line, e, total, true);
   };
-  for (const d of DIRS) if (shape !== 'square' || isSquare(d)) walk([from], d, 0, false);
+  for (const d of DIRS) walk([from], d, 0, false);
   return out;
 }
 
-/** A bend of 45 degrees. */
-const gentle = (a: readonly [number, number], b: readonly [number, number]): boolean => {
-  const dot = (a[0] * b[0] + a[1] * b[1]) / (stepLen(a) * stepLen(b));
-  return dot > 0.5 && dot < 0.99;
-};
+/** A right-angle bend. */
+const square = (a: readonly [number, number], b: readonly [number, number]): boolean => a[0] * b[0] + a[1] * b[1] === 0;
 
 /** The best short street past a junction, or null. `budget` = what may be spent. Straight along the grid first. */
 export function findDetour(city: CityView, node: Id, budget = Infinity): RoadPlanHint | null {

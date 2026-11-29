@@ -142,18 +142,147 @@ export const SURVEY_YEARS: readonly YearDef[] = [
 ];
 
 /**
- * Stand-ins for what named a fixed place, until part 2 writes the desert year 1 (the city grows on the player's
- * streets, so 22,18 and Cedar Court may not exist): the busiest junction, a home by kind. Year 1 also opens the
- * road reserve brush.
+ * Saffron Bay as played (it grows on the player's streets, November 28 and 29): no line names a fixed place. Places
+ * are named by kind ('kind:market', the busiest junction) or by their step of the chain of needs (the port, the souk,
+ * the free zone), so every line reads true in a generated city.
  */
-const STAND_INS: Readonly<Record<string, string>> = { 'wait@22,18': 'worstWait' };
-/** Events at a place the desert does not have yet: year 1's wedding at Cedar Court (a crowd of forty on the one new street). */
-const DROPPED_EVENTS: ReadonlySet<string> = new Set(['Cedar Court']);
-const standIn = (y: YearDef): YearDef => ({
-  ...y,
-  ...(y.year === 1 ? { tools: [...y.tools, 'reserve' as const], goal: { ...y.goal, kind: STAND_INS[y.goal.kind] ?? y.goal.kind, text: 'Mean wait at the busiest junction under 12 s' } } : {}),
-  events: y.events.filter((e) => !e.at || !DROPPED_EVENTS.has(e.at)),
-});
-
-/** Saffron Bay as played: the survey's years with their stand-ins. */
-export const SAFFRON_YEARS: readonly YearDef[] = SURVEY_YEARS.map(standIn);
+export const SAFFRON_YEARS: readonly YearDef[] = [
+  {
+    year: 1, name: 'The Port Road', cannotLose: true,
+    intro: [
+      { who: 'sulo', text: 'Welcome, Director. The new port is being built, and its lorries cross the sand.' },
+      { who: 'sulo', text: 'They crawl. The works run late. I get phone calls.' },
+      { who: 'dewy', text: 'Watch where their wheels go. That is where your first street goes.' },
+    ],
+    tools: ['street', 'remove', 'junction', 'reserve'], controls: ['yield', 'roundabout'], parks: [], policies: [],
+    coach: [
+      { text: 'Watch the lorries from the highway. Their wheels wear a track.', until: 'wait' },
+      { text: 'Draw a street on the track, from the highway to the port.', tool: 'street', until: 'built' },
+      { text: 'Keep land beside your street for an avenue later: the Reserve brush.', tool: 'reserve', until: 'toolPicked:reserve' },
+      { text: 'A junction of yours is getting busy. Tap it and build a roundabout.', at: 'worstJunction', until: 'controlChanged' },
+    ],
+    goal: { kind: 'portThenWait', target: 12, text: 'Port road, then the busiest junction under 12 s' },
+    events: [],
+    plan: ['Year 2: the port opens, and a souk with it', 'Year 3: families come, and the first school'],
+  },
+  {
+    year: 2, name: 'No Space at the Market', cannotLose: true,
+    intro: [
+      { who: 'sulo', text: 'The port is open. Cheap goods come in, and shoppers come by the highway to buy them.' },
+      { who: 'miko', text: 'Miko, head of parking. Two carpets for every space at the souk.' },
+      { who: 'miko', text: 'A price that leaves a few spaces free is a good price. About 85 in 100 full.' },
+    ],
+    tools: ['kerb', 'parking', 'avenue'], parks: ['lot'], policies: ['permits'],
+    coach: [
+      { text: 'Drivers at the souk cannot find a space. Add kerb bays or a car park near it.', at: 'market', tool: 'parking', until: 'toolPicked:parking' },
+      { text: 'Open the parking view. You want it nearly full, not full.', until: 'wait' },
+      { text: 'Open the Office to change the price, one step a month.', until: 'review' },
+    ],
+    goal: { kind: 'found@market', target: 90, text: '90 of 100 drivers find a space at the souk' },
+    events: [{ season: 2, kind: 'festival', at: 'kind:market' }],
+    plan: ['Year 3: families come, and the first school', 'Year 4: the free zone opens by the port'],
+  },
+  {
+    year: 3, name: 'The Fine Print',
+    intro: [
+      { who: 'miko', text: 'Families are here now. People park wherever they like, sometimes on other people.' },
+      { who: 'pim', text: 'Fines! Lovely fines! But not too many, or they will call us a cash machine. They already do.' },
+    ],
+    tools: ['oneway'], policies: ['inspectors'],
+    coach: [{ text: 'Hire an inspector or two in the Office. Then look at double parking.', until: 'review' }],
+    goal: { kind: 'double', target: 5, text: 'At most 5 double-parked cars a day' },
+    events: [{ season: 1, kind: 'breakdown' }, { season: 2, kind: 'sandstorm' }],
+    commissions: ['quiet-fines'],
+    plan: ['Year 4: the free zone opens by the port', 'Year 5: a hospital, and the beach hotels'],
+  },
+  {
+    year: 4, name: 'Office Hours',
+    intro: [
+      { who: 'sulo', text: 'The free zone is open. Every firm in it starts at nine. Nobody asked the roads.' },
+      { who: 'dewy', text: 'A signal can give the busy road more green. Good when one side is heavier.' },
+      { who: 'pim', text: 'Or the lorries could come at night. They are all bringing paperclips anyway.' },
+    ],
+    tools: [], controls: ['signal'], policies: ['truckHours', 'taxis'],
+    coach: [{ text: 'Tap a junction and choose signals. Slide the green time to the busy road.', at: 'worstJunction', tool: 'junction', until: 'controlChanged' }],
+    goal: { kind: 'bar:trips', target: 56, text: 'Trips at 56 or more' },
+    events: [{ season: 2, kind: 'term' }],
+    commissions: ['office-run'],
+    plan: ['Year 5: a hospital, and the beach hotels', 'Year 6: a stadium for the new team'],
+  },
+  {
+    year: 5, name: 'The Red Lane',
+    intro: [
+      { who: 'juma', text: 'Juma, buses. I carry everyone and I do not complain. My knees do.' },
+      { who: 'juma', text: 'Tap the stops, choose how many buses. A red lane keeps them out of the jam.' },
+    ],
+    tools: ['bus', 'buslane'],
+    coach: [{ text: 'Draw a bus line from the homes to the free zone.', tool: 'bus', until: 'toolPicked:bus' }],
+    goal: { kind: 'riders', target: 400, text: '400 riders in a season' },
+    events: [{ season: 1, kind: 'rain' }],
+    commissions: ['bus-habit'],
+    plan: ['Year 6: a stadium for the new team', 'Year 7: the far shore'],
+  },
+  {
+    year: 6, name: 'Over the Top',
+    intro: [
+      { who: 'dewy', text: "Sometimes one left turn ruins everybody's morning. Lift it over the top." },
+      { who: 'pim', text: 'Flyovers cost real money. And two seasons of dust. I have already sneezed.' },
+    ],
+    tools: ['flyover'], policies: ['nightWorks'],
+    coach: [{ text: 'Tap the worst junction, then drag along its reddest arrow to lift that movement.', at: 'worstJunction', tool: 'flyover', until: 'toolPicked:flyover' }],
+    goal: { kind: 'worstWait', target: 14, text: 'No busy junction over 14 s' },
+    events: [{ season: 0, kind: 'football', at: 'kind:stadium' }, { season: 2, kind: 'football', at: 'kind:stadium' }],
+    commissions: ['port-run'],
+    plan: ['Year 7: the far shore', 'Year 8: the mall'],
+  },
+  {
+    year: 7, name: 'The Second Bridge',
+    intro: [
+      { who: 'sulo', text: 'The far shore road is open. Half the city wants to cross the creek at once.' },
+      { who: 'pim', text: 'The Council pays 60 of every 100 notes of a bridge. A toll on it brings the rest. Leave a free way round.' },
+    ],
+    tools: ['toll', 'boulevard'],
+    coach: [{ text: 'Build a bridge: drag a road straight over the creek. Then try a toll gate on it.', tool: 'toll', until: 'toolPicked:toll' }],
+    goal: { kind: 'lost', target: 3, text: 'At most 3 of 100 trips lost' },
+    events: [{ season: 1, kind: 'breakdown', at: 'bridge' }, { season: 2, kind: 'festival', at: 'kind:market' }],
+    commissions: ['two-bridges'],
+    plan: ['Year 8: the mall', 'Year 9: the metro'],
+  },
+  {
+    year: 8, name: 'Mall Season',
+    intro: [
+      { who: 'miko', text: 'The mall opens. It has a ski slope, a whale, and not enough parking.' },
+      { who: 'dewy', text: 'Remember our first roundabout? It is about to remember us.' },
+    ],
+    tools: ['underpass'], parks: ['multi', 'under'],
+    coach: [{ text: 'Multi-storey car parks hold far more cars on the same sand.', tool: 'parking', until: 'toolPicked:parking' }],
+    goal: { kind: 'bar:parking', target: 66, text: 'Parking at 66 or more' },
+    events: [{ season: 0, kind: 'sale', at: 'kind:mall' }, { season: 1, kind: 'pipe' }, { season: 2, kind: 'sale', at: 'kind:mall' }],
+    commissions: ['mall-calm'],
+    plan: ['Year 9: the metro', 'Year 10: the Grand Fair, with twice the visitors'],
+  },
+  {
+    year: 9, name: 'The Green Line',
+    intro: [
+      { who: 'juma', text: 'A train. Under the ground. No knees at all.' },
+      { who: 'sulo', text: 'The Council pays 60 of every 100 notes. Please do not ask which 60.' },
+    ],
+    tools: ['metro'], parks: ['ride'],
+    coach: [{ text: 'Draw the metro where the most people go. It takes three seasons to dig.', tool: 'metro', until: 'toolPicked:metro' }],
+    goal: { kind: 'share', target: 12, text: '12 of 100 trips by bus or metro' },
+    events: [{ season: 1, kind: 'rain' }, { season: 2, kind: 'football', at: 'kind:stadium' }],
+    commissions: ['green-share'],
+    plan: ['Year 10: the Grand Fair, with twice the visitors'],
+  },
+  {
+    year: 10, name: 'The Grand Fair',
+    intro: [
+      { who: 'sulo', text: 'The whole world is coming to the Fair. I left home last week to be on time.' },
+      { who: 'dewy', text: 'Everything you built, all at once. My ears are ready.' },
+    ],
+    tools: [],
+    goal: { kind: 'approval', target: 48, text: 'Approval at 48 or more' },
+    events: [{ season: 0, kind: 'fair', at: 'kind:fair' }, { season: 1, kind: 'fair', at: 'kind:fair' }, { season: 2, kind: 'fair', at: 'kind:fair' }, { season: 3, kind: 'fair', at: 'kind:fair' }],
+    plan: [],
+  },
+];

@@ -200,6 +200,8 @@ export interface SandCarView {
   /** The body's middle and heading now, and at the step before (the view plays between them). */
   readonly x: number; readonly y: number; readonly a: number;
   readonly x0: number; readonly y0: number; readonly a0: number;
+  /** Inside a site: the plan y of its lot's south edge, drawn above the lot's picture (never hidden under it). */
+  readonly above?: number;
   readonly speed: number;
 }
 
@@ -523,6 +525,10 @@ export interface CityView {
   readonly reserve?: ReadonlySet<string>;
   /** Vehicles driving over the sand now (live, replaced each step). */
   readonly sandCars?: readonly SandCarView[];
+  /** A growing city: is its port on a street from the highway yet (year 1's first goal)? */
+  readonly portLinked?: boolean;
+  /** A growing city: what the chain of needs asks for at the last dawn and what stands (residents of homes, shop and office cells). */
+  readonly chain?: ChainView;
 
   quote(cmd: Command): Quote;
   apply(cmd: Command): Quote;
@@ -734,6 +740,8 @@ export interface RoadDef {
   readonly tunnel?: boolean;
   /** Cross Rivers: how worn it is at the start, 0..1. */
   readonly condition?: number;
+  /** A ministry road built modestly that the ministry widens later (data for the freight round; nothing reads it yet). */
+  readonly widens?: { readonly to: RoadType; readonly why: string };
 }
 
 export interface GateDef { readonly id: string; readonly name: string; readonly cell: readonly [number, number]; readonly weight: number; readonly opensYear?: number }
@@ -914,22 +922,60 @@ export interface NeedStep {
   readonly replaces?: string;
   /** May stand on the sand with no street (the van on the lorries' track, the camp by the works). */
   readonly sand?: boolean;
+  /** Stands right across the street from the port's land gate, on its axis, its own gate facing it (the camp). */
+  readonly opposite?: boolean;
   /** The district name its lot carries. */
   readonly district: string;
 }
-/** Homes, shops and offices that rise beside the streets: cells by year (the years' targets, kept from the fixed map). */
-export interface GrowthTargets { readonly homes: number; readonly shops: number; readonly offices: number }
+/**
+ * The chain's people by year (index 0 = year 1), in real numbers (src/city/desert/people.ts): the port's timetable
+ * gives the jobs, the jobs bring the households, the households bring the needs. A slow player's city is smaller.
+ */
+export interface PeopleDef {
+  /** The port's own staff and its trade's jobs: hired the year before it opens, then growing. Counted once the port is on a street. */
+  readonly portJobs: readonly number[];
+  /** Free-zone firms (0 before it opens) and the jobs one brings. */
+  readonly firms: readonly number[]; readonly jobsPerFirm: number;
+  /** People who come to live in the city's homes for each job: single workers first, families later. */
+  readonly perJob: readonly number[];
+  /** Jobs the residents make for each other (shops, schools, the Council), per resident. */
+  readonly service: number;
+  /** Works crews: the share who bring a household into a villa (the rest sleep at the camp or ride the buses). */
+  readonly crewHomes: number;
+  /** Shop cells for a thousand residents; more grow with the square root (the markets and the mall take the rest). */
+  readonly shopCells: number;
+  /** Office cells a firm takes. */
+  readonly cellsPerFirm: number;
+}
+/** Who comes in by the gates, for what the city has (a growing city: a desert brings nobody). */
+export interface VisitorsDef {
+  /** Commuters, shoppers and guests a day per open cell of these kinds (the souk, the free zone, the port, hotels). */
+  readonly perCell: Readonly<Partial<Record<LotKind, number>>>;
+  /** The same by a chain step's id (the Gateway Hotel is an office to the engine, a hotel to its guests). */
+  readonly perNeed: Readonly<Record<string, number>>;
+  /** Visitors a day at which through traffic is the full ministry count (a city worth driving through). */
+  readonly throughFull: number;
+}
 export interface GrowthDef {
   /** The gate the works' traffic and the builders come in by (the highway from the capital). */
   readonly gate: string;
   /** The fixed lot under construction at the start (by name) and its routine; it opens in `opens` (a year number). */
   readonly works: { readonly lot: string; readonly opens: number; readonly routine: WorksRoutine; /** Workers who live at the camp, by season of the first year. */ readonly camp: readonly number[] };
   readonly needs: readonly NeedStep[];
-  /** By year (index 0 = year 1). */
-  readonly targets: readonly GrowthTargets[];
+  readonly people: PeopleDef;
+  readonly visitors: VisitorsDef;
+  /**
+   * The city's grid, aligned to the port (the owner, November 29): every block's edges along its street fall on the
+   * module from the origin (the port's west edge, its street's row), so blocks line up and a straight grid can form;
+   * streets a planner lays every `streets` cells.
+   */
+  readonly grid: { readonly origin: readonly [number, number]; readonly module: number; readonly streets: number };
   /** Real residents one drawn person stands for (Saffron Bay reaches 60 to 80 thousand in year 10). */
   readonly scale: number;
 }
+
+/** The chain's people against what stands (src/city/desert/people.ts): the bots grow streets where it is short. */
+export interface ChainView { readonly homes: number; readonly homesNow: number; readonly shops: number; readonly shopsNow: number; readonly offices: number; readonly officesNow: number }
 
 /** What drivers pay, per stream: parking, fines, tolls, fares, the zone charge. */
 export type MoneyStream = 'parking' | 'fines' | 'tolls' | 'fares' | 'zone';

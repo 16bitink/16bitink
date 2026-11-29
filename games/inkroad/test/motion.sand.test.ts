@@ -57,7 +57,7 @@ describe('every vehicle on the sand moves like a real one', () => {
   it('with the port road built they turn in at the gate, and those still out drive home over the sand', () => {
     const city = createCity(SAFFRON, 2);
     city.apply({ t: 'next' });
-    city.apply({ t: 'road', cells: [{ gx: 16, gy: 20 }, { gx: 30, gy: 6 }, { gx: 38, gy: 6 }], type: 'street', over: true });
+    city.apply({ t: 'road', cells: [{ gx: 16, gy: 7 }, { gx: 40, gy: 7 }], type: 'street', over: true });
     while (city.phase === 'day') city.advance(20);
     const b = day(city);
     expect({ slip: b.slip, pivot: b.pivot, tight: b.tight, fast: b.fast, overlap: b.overlap }).toEqual({ slip: 0, pivot: 0, tight: 0, fast: 0, overlap: 0 });

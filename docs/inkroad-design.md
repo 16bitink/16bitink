@@ -261,10 +261,10 @@ The real basis of cities 2–5 needs its own fact check before any public text.
 
 | Year | Name | Opens | Teaches |
 |---|---|---|---|
-| 1 | The Port Road | The port works, worker villas, then the market | Follow the desert tracks, draw your first street, reserve land; a roundabout when the market opens. You can't lose this year |
-| 2 | No Space at the Market | Kerb bays, car park | Parking prices and the 85% rule |
+| 1 | The Port Road | The port works and its camp, the karak van then the petrol station, the first villas | Watch the lorries wear a track, draw the port road on it, reserve land for an avenue; a roundabout when a junction of your own gets busy. Goal: the port road, then the busiest junction under 12 s. You can't lose this year |
+| 2 | No Space at the Market | The port opens; the souk and its shoppers from the capital; kerb bays, car park | Parking prices and the 85% rule |
 | 3 | The Fine Print | Inspectors | Double parking, fines, and the cash-machine trap |
-| 4 | Office Hours | Office district | Signals; the first commission |
+| 4 | Office Hours | The free zone's firms by the port | Signals; the first commission |
 | 5 | The Red Lane | Buses | Routes, frequency, the bus lane's price now and payback later |
 | 6 | Over the Top | Flyovers | The one-movement flyover; works by night |
 | 7 | The Second Bridge | The far shore | The toll gate, peak prices, a free way round |
@@ -287,7 +287,7 @@ The owner: "you don't relate yourself to the city at all when you play." Today S
 **How the city grows.**
 - **Homes, shops and workplaces** appear only on free land beside your streets (within a block's depth of a street, never on beach, water, reserved land or a road's room). Which kind depends on the place: villas near the beach and quiet streets, shops at the busy junctions, warehouses and workshops near the port, apartments where trips are short. Blocks then grow in levels by the density rule above.
 - **Landmarks keep the ten-year story.** The market, the school, the office district, the mall, the far shore and the rest come in their years as now. **The Council picks each landmark's site a year ahead**, on free land beside your streets (well reached, near the homes it serves), and draws it on the map ("Carpet Market opens here in year 2"), so you can plan for it.
-- How much grows each season follows the year's targets (homes, jobs) as now, so the years still teach what they teach; *where* it grows is yours.
+- How much grows follows the chain of needs (November 29): the port's timetable gives the jobs, the jobs bring the households, the households bring the shops, and only once the port is on your street. A slow player's city is smaller and quieter, not jammed; the gates bring visitors for what the city has (the souk, the free zone, hotels). *Where* it grows is yours.
 
 **Reserving land.** A brush paints cells as **road reserve** (a pale hatch): nothing is built there, so you keep room to widen a street into an avenue later, or for a future road, junction or car park. Real road authorities do the same (a protected road reserve or right-of-way). It is free and you can clear it any time; land you hold back is land the city can't grow on, so it is its own limit.
 

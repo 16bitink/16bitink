@@ -34,14 +34,16 @@ function inFront(r: CellRect, p: Pt, face: Face = 's'): boolean {
 
 /**
  * A block's driveway: the best road point within `reach`; with `front`, only on the road along its front edge (south,
- * or `face`); with `open`, not on a road under works.
+ * or `face`); with `open`, not on a road under works. A block facing its own street (`face`) never takes the
+ * ministry's road (Saffron Bay's link road from the capital is an avenue, but nobody's gate opens onto it); nor
+ * does any block of a city that grows on the player's streets (`ministry` false).
  */
-export function nearestAccess(net: Network, rect: CellRect, reach = REACH, front = false, open = false, face?: Face): { road: Id; s: number } | null {
+export function nearestAccess(net: Network, rect: CellRect, reach = REACH, front = false, open = false, face?: Face, ministry = true): { road: Id; s: number } | null {
   const centre = { x: (rect.gx + rect.w / 2) * CELL, y: (rect.gy + rect.h / 2) * CELL };
   let best: { road: Id; s: number } | null = null;
   let bestScore = Infinity;
   for (const r of net.roads) {
-    if (r.flyover || r.bridge || r.type === 'highway' || r.level !== 0 || (open && closedForWorks(r))) continue;
+    if (r.flyover || r.bridge || r.type === 'highway' || r.level !== 0 || (open && closedForWorks(r)) || ((face || !ministry) && r.fixed)) continue;
     const len = lineLength(r.line);
     const clear = Math.min(len * 0.45, JUNCTION_CLEAR);
     const pts = resample(r.line, SAMPLE);

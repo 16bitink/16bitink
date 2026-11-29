@@ -1,4 +1,5 @@
 import type { CityView, Pt } from '../sim/types';
+import { NO_ROAD_YET } from '../city/goals';
 import { byPain, fullLots, goalParts, junctionOf, mainJunction, mid, nearestLot } from './places';
 
 /** The year's goal in plain words, and where on the map it is decided. Pure. */
@@ -7,6 +8,7 @@ export interface GoalInfo { readonly text: string; readonly how: string; readonl
 const HOW: Readonly<Record<string, string>> = {
   wait: 'How long each car waits there. Build a better junction, or lead cars round it.',
   worstWait: 'The slowest junction that is busy. Fix the reddest tag first.',
+  portThenWait: 'Join the highway to the port first. Then keep your busiest junction moving.',
   double: 'Cars that stop in the lane. Give them spaces, and hire inspectors.',
   fined: 'Fines written in a day. More spaces, fewer fines.',
   riders: 'People on your buses and trains. Join many homes to many jobs.',
@@ -34,7 +36,8 @@ export function goalInfo(city: CityView): GoalInfo {
 
 function where(city: CityView, head: string, arg: string): { readonly at: Pt | null; readonly r: number } {
   if (head === 'wait') { const j = mainJunction(city); return j ? { at: { x: j.x, y: j.y }, r: j.radius + 10 } : { at: null, r: 0 }; }
-  if (head === 'worstWait' || head === 'onTime' || head === 'lost') { const s = byPain(city)[0]; const j = s ? junctionOf(city, s.j.id) : undefined; return j ? { at: { x: j.x, y: j.y }, r: j.radius + 10 } : { at: null, r: 0 }; }
+  if (head === 'portThenWait' && city.goal.value >= NO_ROAD_YET) { const p = city.lots.find((l) => l.kind === 'port'); return p ? { at: mid(p), r: p.w * 24 } : { at: null, r: 0 }; }
+  if (head === 'worstWait' || head === 'portThenWait' || head === 'onTime' || head === 'lost') { const s = byPain(city)[0]; const j = s ? junctionOf(city, s.j.id) : undefined; return j ? { at: { x: j.x, y: j.y }, r: j.radius + 10 } : { at: null, r: 0 }; }
   if (head === 'found') { const l = fullLots(city).find((x) => x.kind === arg) ?? city.lots.find((x) => x.kind === arg && x.level > 0); return l ? { at: mid(l), r: l.w * 24 } : { at: null, r: 0 }; }
   if (head === 'foundIn') { const l = fullLots(city).find((x) => x.district === arg) ?? city.lots.find((x) => x.district === arg && x.level > 0); return l ? { at: mid(l), r: l.w * 24 } : { at: null, r: 0 }; }
   if (head === 'bar') { const c = city.complaints.find((x) => x.bar === arg); return { at: c?.at ?? null, r: 50 }; }

@@ -59,18 +59,17 @@ function run(a: Cell, b: Cell): Cell[] {
 
 const join = (legs: readonly Cell[][]): Cell[] => legs.reduce<Cell[]>((out, leg) => [...out, ...(out.length ? leg.slice(1) : leg)], []);
 
-/** Every legal shape from a to b with at most one bend: two straights, or a straight and a diagonal either way. */
+/**
+ * Every shape from a to b the city can build a grid on (the owner, November 29: "it will be hard to construct a city
+ * around it"): one straight run, or an L of two straights with a right-angle corner when it truly must bend. Never a
+ * diagonal.
+ */
 function shapes(a: Cell, b: Cell): { cells: Cell[]; bends: number }[] {
   const dx = b.gx - a.gx, dy = b.gy - a.gy;
-  if (dx === 0 || dy === 0 || Math.abs(dx) === Math.abs(dy)) return [{ cells: run(a, b), bends: Math.abs(dx) === Math.abs(dy) && dx !== 0 ? 1 : 0 }];
-  const diag = Math.min(Math.abs(dx), Math.abs(dy));
-  const d = { gx: a.gx + Math.sign(dx) * diag, gy: a.gy + Math.sign(dy) * diag };
-  const e = { gx: b.gx - Math.sign(dx) * diag, gy: b.gy - Math.sign(dy) * diag };
+  if (dx === 0 || dy === 0) return [{ cells: run(a, b), bends: 0 }];
   return [
-    { cells: join([run(a, { gx: b.gx, gy: a.gy }), run({ gx: b.gx, gy: a.gy }, b)]), bends: 0 },
-    { cells: join([run(a, { gx: a.gx, gy: b.gy }), run({ gx: a.gx, gy: b.gy }, b)]), bends: 0 },
-    { cells: join([run(a, d), run(d, b)]), bends: 1 },
-    { cells: join([run(a, e), run(e, b)]), bends: 1 },
+    { cells: join([run(a, { gx: b.gx, gy: a.gy }), run({ gx: b.gx, gy: a.gy }, b)]), bends: 1 },
+    { cells: join([run(a, { gx: a.gx, gy: b.gy }), run({ gx: a.gx, gy: b.gy }, b)]), bends: 1 },
   ];
 }
 

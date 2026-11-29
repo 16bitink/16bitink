@@ -24,6 +24,24 @@ const wide = (v: GuideView, tap: boolean): Target | null => { const t = atJuncti
 const tapMain = (v: GuideView): Target | null => wide(v, true);
 const seeMain = (v: GuideView) => { const t = atJunction(v.city, main(v), false); return t?.t === 'spot' ? [t.at] : null; };
 
+/** Approval, the Council's letters and the speed buttons: the first day's screen, for any year 1 script. */
+export const FIRST_SCREEN: readonly Step[] = [
+  {
+    id: 'approval', stage: 0, pause: true, ok: 'Next', why: 'This dial is approval: how happy people are.', say: 'Four things move it:', reveals: ['approval'], target: () => look('.appr'),
+    bullets: [
+      { icon: 'bar-trips', text: 'Trips: people arrive on time' }, { icon: 'bar-parking', text: 'Parking: they find a space' },
+      { icon: 'bar-cost', text: 'Cost: prices feel fair' }, { icon: 'bar-streets', text: 'Streets: quiet, no road works' },
+    ],
+  },
+  {
+    id: 'letters', stage: 0, pause: true, ok: 'Understood', who: 'sulo', why: 'Under 40 at night: a Council letter.', say: 'Three letters and you are out. Not this year, though.', target: () => look('.appr'),
+  },
+  {
+    id: 'speed', stage: 0, why: 'The morning is saved.', say: 'Press 4x to reach the night.', reveals: ['speed'], target: () => ui('[data-k=sp4]'),
+    until: (v) => v.speed >= 4 || clockOf(v) > DAY_END, skipIf: (v) => clockOf(v) > DAY_END,
+  },
+];
+
 const SPRING: readonly Step[] = [
   { id: 'welcome', stage: 0, pause: true, ok: 'Let us go', why: 'You run the roads of Saffron Bay.', say: 'Keep people moving, and they keep you.', look: seeMain },
   {
@@ -47,20 +65,7 @@ const SPRING: readonly Step[] = [
     target: (v) => atJunction(v.city, main(v), false), until: (v) => clockOf(v) > DAY_END || isCalm(v.city.junctionStats(main(v)).grade),
     reward: (v, m) => wonWait(v, m, main(v)),
   },
-  {
-    id: 'approval', stage: 0, pause: true, ok: 'Next', why: 'This dial is approval: how happy people are.', say: 'Four things move it:', reveals: ['approval'], target: () => look('.appr'),
-    bullets: [
-      { icon: 'bar-trips', text: 'Trips: people arrive on time' }, { icon: 'bar-parking', text: 'Parking: they find a space' },
-      { icon: 'bar-cost', text: 'Cost: prices feel fair' }, { icon: 'bar-streets', text: 'Streets: quiet, no road works' },
-    ],
-  },
-  {
-    id: 'letters', stage: 0, pause: true, ok: 'Understood', who: 'sulo', why: 'Under 40 at night: a Council letter.', say: 'Three letters and you are out. Not this year, though.', target: () => look('.appr'),
-  },
-  {
-    id: 'speed', stage: 0, why: 'The morning is saved.', say: 'Press 4x to reach the night.', reveals: ['speed'], target: () => ui('[data-k=sp4]'),
-    until: (v) => v.speed >= 4 || clockOf(v) > DAY_END, skipIf: (v) => clockOf(v) > DAY_END,
-  },
+  ...FIRST_SCREEN,
 ];
 
 function wonWait(v: GuideView, m: Memo, id: number): string {
@@ -69,7 +74,7 @@ function wonWait(v: GuideView, m: Memo, id: number): string {
   return after < before - 1 ? `Cleared! The wait fell from ${secs(before)} to ${secs(after)}.` : 'Done. Look at the cars: everyone gets a turn now.';
 }
 
-const NIGHT_ONE: readonly Step[] = [
+export const NIGHT_ONE: readonly Step[] = [
   { id: 'books', stage: 1, ok: 'Next', who: 'pim', why: 'Every night we count the money.', say: 'Keep Running green. The grant pays for Works.', target: () => look('[data-pane=books]') },
   {
     id: 'todo', stage: 1, ok: 'Next', why: 'Complaints are your to-do list.', say: 'Loudest first. Each is a real place on your map.',
@@ -162,7 +167,7 @@ const WINTER: readonly Step[] = [
   },
 ];
 
-const YEAR_END: readonly Step[] = [
+export const YEAR_END: readonly Step[] = [
   { id: 'plates', stage: 8, ok: 'Next', who: 'sulo', why: 'The Council judges each year: you survived, approval 60, the year\'s goal.', say: 'Meet all three and the verdict is Splendid.', target: () => look('.plates') },
   {
     id: 'tech', stage: 8, why: 'One new technology. It works for good.', say: 'Pick one.', target: () => ({ t: 'ui', sel: ['.techs', '[data-act=tab][data-tab=tech]'], tap: false }),

@@ -67,7 +67,9 @@ function lotProblems(def: CityDef, l: LotDef): string[] {
   if (size && (l.w !== size[0] || l.h !== size[1])) out.push(`${l.name} must be ${size[0]} x ${size[1]}`);
   if (PLOTS.has(l.kind) && (l.w % 2 !== 0 || l.h % 2 !== 0)) out.push(`${l.name} must be whole plots of 2 x 2`);
   if (l.garden && (l.kind !== 'home' || l.h !== 4 || l.w % 2 !== 0)) out.push(`${l.name} is a garden lot: it must be a home 4 deep and a whole number of plots wide`);
-  for (let y = l.gy; y <= l.gy + l.h; y++) for (let x = l.gx; x <= l.gx + l.w; x++) if ('~#pb'.includes(def.map[y]?.[x] ?? '~')) out.push(`${l.name} stands on '${def.map[y]?.[x]}' at ${x},${y}`);
+  // A port's quay stands on the shore: its north row may be beach (the sea beyond it), the rest dry land.
+  const wet = (x: number, y: number): boolean => '~#pb'.includes(def.map[y]?.[x] ?? '~') && !(l.kind === 'port' && y === l.gy && def.map[y]?.[x] === 'b');
+  for (let y = l.gy; y <= l.gy + l.h; y++) for (let x = l.gx; x <= l.gx + l.w; x++) if (wet(x, y)) out.push(`${l.name} stands on '${def.map[y]?.[x]}' at ${x},${y}`);
   for (const r of def.roads) for (const c of expandCells(r.cells.map(([gx, gy]) => ({ gx, gy })))) if (vertexInBlock(l, c)) out.push(`a road runs through ${l.name} at ${c.gx},${c.gy}`);
   return out;
 }

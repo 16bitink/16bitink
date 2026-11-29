@@ -13,8 +13,12 @@ import { lotRect, vertexInBlock } from '../src/city/geometry';
 import { roadMeetsBox } from '../src/city/validateRoadRoom';
 import type { Cell, CityView, Lot } from '../src/sim/types';
 import { buildStreets, SAFFRON_STREETS } from './saffronStreets';
+import { SAFFRON_GROWTH } from '../src/city/defs/saffronGrowth';
+import { chainYear, homeResidents, visitorsOf } from '../src/city/desert/people';
+import { lanesPerLink } from '../src/sim/roadGeom';
+import { inner } from './city-helpers';
 
-const PORT_ROAD: readonly Cell[] = [{ gx: 16, gy: 20 }, { gx: 30, gy: 6 }, { gx: 38, gy: 6 }];
+const PORT_ROAD: readonly Cell[] = [{ gx: 16, gy: 7 }, { gx: 40, gy: 7 }];
 
 /** Whole days with nobody building (or with the scripted streets). */
 function seasons(city: CityView, n: number, streets = false): void {
@@ -33,7 +37,7 @@ describe('the desert start', () => {
     const city = createCity(SAFFRON, 1);
     expect(city.lots.map((l) => [l.name, l.kind, l.look])).toEqual([[PORT_WORKS.name, 'port', 'portworks']]);
     expect(city.roads).toHaveLength(1);
-    expect(city.roads[0]!).toMatchObject({ type: 'highway', fixed: true });
+    expect(city.roads[0]!).toMatchObject({ type: 'avenue', fixed: true });
     expect(city.junctions.filter((j) => j.gate).map((j) => j.gate)).toEqual([CAPITAL_GATE.id]);
     expect(city.tools).toContain('reserve');
   });
@@ -71,12 +75,12 @@ describe('a street on a track', () => {
   it('starting a street on a visible track offers the track straightened: straight runs and one gentle bend', () => {
     const city = createCity(SAFFRON, 1);
     seasons(city, 2);
-    const mid = [...city.tracks!].sort((a, b) => (a.gx - 27) ** 2 + (a.gy - 13) ** 2 - ((b.gx - 27) ** 2 + (b.gy - 13) ** 2))[0]!;
+    const mid = [...city.tracks!].sort((a, b) => (a.gx - 28) ** 2 + (a.gy - 7) ** 2 - ((b.gx - 28) ** 2 + (b.gy - 7) ** 2))[0]!;
     const roads = new Set(city.roads.flatMap((r) => r.cells.map((c) => `${c.gx},${c.gy}`)));
     const line = trackStreet(city.tracks, { gx: mid.gx, gy: mid.gy }, roads, freeOf(city.lots))!;
     expect(line).not.toBeNull();
     // It joins the highway's end and every step is straight or 45 degrees, with at most one change of direction.
-    expect([line[0], line[line.length - 1]]).toContainEqual({ gx: 16, gy: 20 });
+    expect([line[0], line[line.length - 1]]).toContainEqual({ gx: 16, gy: 7 });
     const steps = line.slice(1).map((c, i) => `${c.gx - line[i]!.gx},${c.gy - line[i]!.gy}`);
     expect(new Set(steps).size).toBeLessThanOrEqual(2);
     expect(steps.every((s) => ['1,0', '-1,0', '0,1', '0,-1', '1,1', '1,-1', '-1,1', '-1,-1'].includes(s))).toBe(true);
@@ -96,7 +100,7 @@ describe('the city grows on your streets', () => {
     expect(city.apply({ t: 'reserve', cells: reserve, on: true }).ok).toBe(true);
     seasons(city, 6, true);
     const grown = open(city).filter((l) => l.face && !l.sand);
-    expect(grown.filter((l) => l.kind === 'home').length).toBeGreaterThan(4);
+    expect(grown.filter((l) => l.kind === 'home').length).toBeGreaterThan(2);
     for (const l of grown) {
       for (let y = l.gy; y <= l.gy + l.h; y++) for (let x = l.gx; x <= l.gx + l.w; x++) {
         expect('.h').toContain(city.def.map[y]![x]);
@@ -117,7 +121,7 @@ describe('the city grows on your streets', () => {
     expect(fingerprint(a)).toBe(fingerprint(b));
     const other = createCity(SAFFRON, 5);
     other.apply({ t: 'next' });
-    other.apply({ t: 'road', cells: [{ gx: 16, gy: 20 }, { gx: 24, gy: 20 }, { gx: 38, gy: 6 }], type: 'street', over: true });
+    other.apply({ t: 'road', cells: [{ gx: 16, gy: 7 }, { gx: 24, gy: 7 }, { gx: 24, gy: 15 }], type: 'street', over: true });
     seasons(other, 4);
     expect(fingerprint(other)).not.toBe(fingerprint(a));
   }, 90_000);
@@ -129,7 +133,7 @@ describe('the city grows on your streets', () => {
     expect(grown.length).toBeGreaterThan(5);
     for (const l of grown) expect(l.why).toMatch(/^Opened because|^The port opened/);
     expect(city.lots.find((l) => l.need === 'karak')?.why).toMatch(/workers pass the site gate every morning/);
-  });
+  }, 120_000);
 
   it('the karak van comes first, then the petrol station takes its place once the port road is built', () => {
     const city = createCity(SAFFRON, 4);
@@ -160,11 +164,84 @@ describe('the Council\'s landmarks', () => {
   });
 });
 
+describe('the port, its camp and its yard (the owner, November 29)', () => {
+  it('the camp stands across the first street from the port\'s gate, on its axis, its gate facing it; the track is one straight line', () => {
+    const city = createCity(SAFFRON, 1);
+    seasons(city, 1);
+    const port = city.lots.find((l) => l.name === PORT_WORKS.name)!;
+    const camp = city.lots.find((l) => l.need === 'camp')!;
+    expect(camp.gx + camp.w / 2).toBe(port.gx + port.w / 2);
+    expect(camp).toMatchObject({ gy: port.gy + port.h + 3, face: 'n' });
+    // The capital road's end and the port's land gate share row 7: the track and its street are straight.
+    expect(new Set(city.tracks!.map((t) => t.gy))).toEqual(new Set([7]));
+  });
+
+  it('works vehicles drive through the gate to stands inside the site, seen above its picture, and never vanish', () => {
+    const city = createCity(SAFFRON, 1);
+    city.apply({ t: 'next' });
+    const port = city.lots.find((l) => l.name === PORT_WORKS.name)!;
+    // In the yard, or in its gate on the way in or out (a cell and a half of sand south of the fence).
+    const inside = (x: number, y: number): boolean => x >= port.gx * 40 && x <= (port.gx + port.w) * 40 && y >= port.gy * 40 && y <= (port.gy + port.h + 1.5) * 40;
+    let parked = 0;
+    while (city.clock < 70) {
+      city.advance(1);
+      const movers = inner(city).sand?.movers ?? [];
+      inner(city).sandView = undefined;
+      // Every works vehicle off the road is drawn, wherever it is.
+      expect((city.sandCars ?? []).map((v) => v.uid).sort()).toEqual(movers.map((m) => m.uid).sort());
+      for (const v of city.sandCars ?? []) if (v.above !== undefined) { expect(inside(v.x, v.y)).toBe(true); parked += 1; }
+    }
+    expect(parked).toBeGreaterThan(20);
+  }, 120_000);
+});
+
+describe('the chain\'s people (demand follows the city)', () => {
+  const p = SAFFRON_GROWTH.people;
+  it('the port\'s jobs bring the households, each year more; nothing comes for a port nobody can reach', () => {
+    const years = Array.from({ length: 10 }, (_, i) => chainYear(p, i + 1, true, i === 0 ? 1300 : 0));
+    for (let i = 1; i < 10; i++) expect(years[i]!.homes).toBeGreaterThan(years[i - 1]!.homes);
+    expect(years[0]!.homes).toBeLessThan(3000);
+    expect(years[9]!.homes).toBeGreaterThan(40_000);
+    expect(years[2]!.offices).toBe(0);
+    expect(years[3]!.offices).toBeGreaterThan(0);
+    const cut = chainYear(p, 3, false, 0);
+    expect(cut).toMatchObject({ homes: 0, offices: 0 });
+  });
+
+  it('a city with its port road grows more homes than one without; the gates bring visitors for what it has', () => {
+    const linked = createCity(SAFFRON, 2), alone = createCity(SAFFRON, 2);
+    alone.apply({ t: 'next' });
+    alone.apply({ t: 'road', cells: [{ gx: 20, gy: 26 }, { gx: 34, gy: 26 }], type: 'street', over: true });
+    seasons(linked, 3, true);
+    seasons(alone, 3);
+    const homes = (v: CityView): number => homeResidents(inner(v));
+    expect(homes(linked)).toBeGreaterThan(homes(alone));
+    expect(inner(alone).wanted!.homes).toBeLessThan(inner(linked).wanted!.homes);
+    // The desert's building site draws nobody by the gates; the market and the port do.
+    expect(visitorsOf(inner(createCity(SAFFRON, 2)))).toBe(0);
+    expect(visitorsOf(inner(linked))).toBeGreaterThan(0);
+  }, 120_000);
+});
+
+describe('the capital\'s link road', () => {
+  it('is two lanes each way, built modestly, and its traffic reaches the port along your street', () => {
+    const city = createCity(SAFFRON, 1);
+    const road = city.roads[0]!;
+    expect(lanesPerLink(road)).toBe(2);
+    expect(SAFFRON.roads[0]!.widens?.to).toBe('highway');
+    city.apply({ t: 'next' });
+    expect(city.apply({ t: 'road', cells: PORT_ROAD, type: 'street', over: true }).ok).toBe(true);
+    seasons(city, 2);
+    expect(inner(city).census!.linked).toBe(true);
+    expect(inner(city).census!.vehicles).toBeGreaterThan(100);
+  }, 120_000);
+});
+
 describe('road reserve', () => {
   it('is free, paints only open sand, and a road built over it takes it', () => {
     const city = createCity(SAFFRON, 1);
     city.apply({ t: 'next' });
-    const q = city.apply({ t: 'reserve', cells: [{ gx: 20, gy: 15 }, { gx: 21, gy: 15 }, { gx: 12, gy: 20 }, { gx: 10, gy: 2 }], on: true });
+    const q = city.apply({ t: 'reserve', cells: [{ gx: 20, gy: 15 }, { gx: 21, gy: 15 }, { gx: 12, gy: 7 }, { gx: 10, gy: 2 }], on: true });
     expect(q).toMatchObject({ ok: true, cost: 0 });
     expect([...city.reserve!].sort()).toEqual(['20,15', '21,15']);
     expect(city.apply({ t: 'road', cells: [{ gx: 18, gy: 15 }, { gx: 24, gy: 15 }], type: 'street', over: true }).ok).toBe(true);

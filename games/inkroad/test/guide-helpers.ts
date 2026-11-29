@@ -67,6 +67,7 @@ export class Hand {
       if (j) { this.selection = { kind: 'junction', id: j.id }; return; }
     }
     if (t?.t === 'tool') { this.tool = t.tool; return; }
+    if (t?.t === 'drag' && this.tool === 'reserve') { this.city.apply({ t: 'reserve', cells: t.line.map((p) => ({ gx: Math.round(p.x / 40), gy: Math.round(p.y / 40) })), on: true }); return; }
     if (t?.t === 'drag') { this.propose({ t: 'road', type: 'street', cells: t.line.map((p) => ({ gx: p.x / 40, gy: p.y / 40 })) }); return; }
     if (t?.t === 'ui' && t.tap) return this.press(t.sel[0]!, f);
     if (f.ok) return this.runner.ok(this.now, this.view());

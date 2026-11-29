@@ -13,7 +13,7 @@ All webp. Made by `games/inkroad/dev/art/ui/cut.py` from `dev/art/ui/raw/` (Elev
 | hedgehog, gazelle, owl, flamingo, oryx, sandcat, gecko, pelican, jerboa2, badger, otter, goose, seal, stork | Residents (one mood, 320 px max). Otter, goose, seal, stork, badger = northern town |
 
 ## tools/ (96 x 96)
-Build tools: street, avenue, boulevard, highway, remove, junction, flyover, underpass, kerb, parking, toll, bus, buslane, tram, metro, boat, oneway, square, zone.
+Build tools: street, avenue, boulevard, highway, remove, junction, flyover, underpass, kerb, parking, toll, bus, buslane, tram, metro, boat, oneway, square, zone, reserve (survey peg and chalk line, its own sheet `raw/tool_reserve.png`, November 29).
 Groups: group_roads, group_junctions, group_parking, group_prices, group_transit.
 Overlays: ov_flow, ov_parking, ov_anger, ov_money.
 Stat bars: bar_trips, bar_parking, bar_cost, bar_streets.
