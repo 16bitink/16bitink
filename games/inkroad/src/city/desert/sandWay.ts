@@ -130,14 +130,15 @@ function spotAt(c: City, road: Id, p: Pt, dir: 1 | -1, px: number): RoadSpot | n
  * port's track to the road (it waits there for its gap); where a street runs past the line's front it turns up
  * straight onto the street's lane, waiting at the front for both lanes to be clear (`linked`).
  */
-export function bayExit(c: City, site: Id, way: SandWay, stand?: Stand): { readonly way: SandWay; readonly pts: Pt[] } | null {
+export function bayExit(c: City, site: Id, way: SandWay, stand?: Stand, pickAt?: Pt): { readonly way: SandWay; readonly pts: Pt[] } | null {
   const b = bayOf(c, site);
   const r = c.net.roads.find((x) => x.id === way.leave.road);
   if (!b || !r) return null;
-  // A lorry pulls out from its own stand; a bus from the line's front.
-  const o = outOf(b, stand), up = (y: number): Pt[] => [o.from, { x: o.x, y: b.laneY }, { x: o.x, y }];
+  // A lorry pulls out from its own stand; a bus from the evening's pick-up by the gate (or the line's front).
+  const pick = pickAt !== undefined;
+  const o = outOf(b, stand, pick), up = (y: number): Pt[] => [pickAt ?? o.from, { x: o.x, y: o.y }, { x: o.x, y }];
   const turnUp = { x: o.x, y: b.trackY };
-  const onStreet = project(r.line, turnUp).d < CELL / 3 && way.onAt.x > o.x - LEAD;
+  const onStreet = project(r.line, turnUp).d < CELL / 3 && (pick || way.onAt.x > o.x - LEAD);
   if (!onStreet) {
     const west = onTrack(way.sand, b.trackY, o.x - CELL).map((q) => ({ x: q.x, y: q.y - KEEP })).reverse();
     return { way, pts: [...up(b.trackY - KEEP), ...west] };

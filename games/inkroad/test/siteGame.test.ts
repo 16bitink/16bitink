@@ -101,11 +101,13 @@ describe('sites in a game', () => {
     expect(boarding.every((w) => w.id.includes(':o') && Math.hypot(w.x - 130, w.y - 100) < WALK_PX_S * 0.21)).toBe(true);
   });
 
-  it('buses drop their crews at the yard gate; they walk back out to board; walkers come and go only by the door or the gate', () => {
+  it('buses drop their crews at the yard gate and collect every one there in the evening; walkers come and go only by the door or the gate', () => {
     const city = createCity(SAFFRON, 1);
     while (city.phase !== 'day') city.apply({ t: 'next' });
     const last = new Map<string, { w: Walker; ends: { x: number; y: number }[] }>();
     let ins = 0, outs = 0, inGate = 0, boarded = 0;
+    const wentIn = new Map<number, number>(), cameOut = new Map<number, number>();
+    const bump = (m: Map<number, number>, k: number): void => { m.set(k, (m.get(k) ?? 0) + 1); };
     const tol = WALK_PX_S * 0.1 + 1;
     const near = (w: Walker, ps: readonly { x: number; y: number }[]): boolean => ps.some((p) => Math.hypot(p.x - w.x, p.y - w.y) < tol);
     while (city.phase === 'day') {
@@ -113,15 +115,16 @@ describe('sites in a game', () => {
       const now = new Map<string, { w: Walker; ends: { x: number; y: number }[] }>();
       for (const v of city.sandCars ?? []) for (const w of crewWalkers(v)) {
         const ends = [v.walk!.gate, v.walk!.door];
-        // The morning's drop is beside the gate: a short walk in, never across the bus line.
-        if (!v.walk!.out) expect(Math.hypot(ends[0]!.x - ends[1]!.x, ends[0]!.y - ends[1]!.y)).toBeLessThan(80);
+        // The morning's drop and the evening's pick-up are beside the gate: a short walk, never across the bus line.
+        expect(Math.hypot(ends[0]!.x - ends[1]!.x, ends[0]!.y - ends[1]!.y)).toBeLessThan(80);
         if (!last.has(w.id)) expect(near(w, ends), `${w.id} appears at ${w.x},${w.y}`).toBe(true);
         now.set(w.id, { w, ends });
         if (w.id.includes(':i')) ins += 1; else outs += 1;
       }
       for (const [id, o] of last) if (!now.has(id)) {
         expect(near(o.w, o.ends), `${id} vanishes at ${o.w.x},${o.w.y}`).toBe(true);
-        if (near(o.w, [o.ends[0]!])) inGate += 1; else boarded += 1;
+        const bus = Number(id.split(':')[0]);
+        if (id.includes(':i')) { inGate += 1; bump(wentIn, bus); } else { boarded += 1; bump(cameOut, bus); }
       }
       last.clear();
       for (const [id, o] of now) last.set(id, o);
@@ -130,5 +133,7 @@ describe('sites in a game', () => {
     expect(outs).toBeGreaterThan(0);
     expect(inGate).toBeGreaterThan(0);
     expect(boarded).toBeGreaterThan(0);
+    // Nobody stays out of sight: every figure that walked in through the gate walked out and boarded its bus.
+    for (const [bus, n] of wentIn) expect(cameOut.get(bus) ?? 0, `bus ${bus}`).toBe(n);
   }, 300_000);
 });

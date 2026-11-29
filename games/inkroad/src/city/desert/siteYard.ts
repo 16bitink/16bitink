@@ -152,6 +152,44 @@ const STOP_SHORT = 2;
 /** The morning's crew stop: in the bus line's lane just round the turn, beside the yard gate, heading along the line. */
 export const dropOf = (b: Bay): Pt => ({ x: b.turnX - R - sizeOf('bus').len / 2 - STOP_SHORT, y: b.laneY });
 
+/**
+ * The evening's pick-up (docs/inkroad-build.md "Construction (round E)"): a lane on the open sand between the bus line
+ * and the track, two arcs north of the line's lane, past the yard gate. A bus pulls forwards off its stand, swings round
+ * at the line's front into it and pulls up nose to tail facing east (the way out), the first with its door by the gate.
+ */
+export const pickY = (b: Bay): number => b.laneY - 2 * R;
+
+/** Plan px west of the gate's axis the first bus at the pick-up stands (its door a step from the gate). */
+const PICK_BACK = 16;
+
+/** The pick-up's front: where the first bus stands, facing east. */
+export const pickFront = (b: Bay): Pt => ({ x: b.gate.x - PICK_BACK, y: pickY(b) });
+
+/** Plan px where a bus leaving the pick-up turns up to the track (just past the front bus's nose and an arc). */
+export const pickOutX = (b: Bay): number => pickFront(b).x + sizeOf('bus').len / 2 + R + 2;
+
+/** Px a bus pulls forwards off the front stand before it swings round into the pick-up lane. */
+const SWING = R + 1;
+
+/** Where the buses swing round into the pick-up lane: just ahead of the line's front stand (they follow one another). */
+const pickTurnX = (b: Bay): number => (b.stands[0]?.at.x ?? b.exitX + R + 1) - SWING;
+
+/** From its stand forwards along the line, round into the pick-up lane, and east along it to the front. */
+export function pickLine(b: Bay, from: Pt): SandLine {
+  const x = Math.min(pickTurnX(b), from.x - SWING);
+  return line([from, { x, y: b.laneY }, { x, y: pickY(b) }, pickFront(b)]);
+}
+
+/** Px between two buses' middles standing nose to tail at the pick-up. */
+const PICK_PITCH = 36;
+
+/** Buses the pick-up's drop-off holds nose to tail (their crews walk out to each); those behind wait in line on the sand. */
+export const PICK_STOPS = 3;
+
+/** Is a bus standing here within the drop-off (its middle no further back than the last of the stops)? */
+export const atPickStop = (b: Bay, x: number, y: number): boolean =>
+  Math.abs(y - pickY(b)) < 2 && x >= pickFront(b).x - (PICK_STOPS - 1) * PICK_PITCH - 2;
+
 /** Out of the line: forwards from its stand to the line's front, where it turns up to the track (lineUp). */
 export function lineBack(b: Bay, s: Stand): SandLine {
   return line([s.at, frontOf(b)]);
@@ -164,21 +202,24 @@ export const frontOf = (b: Bay): Pt => ({ x: b.exitX - b.dir * (R + 1), y: b.lan
  * Where a vehicle leaving starts and where it turns up to the track: from its own stand, a lorry just ahead of it, a bus
  * at the line's front (straight on through the empty stands ahead, never stopping there: the buses leave in a convoy).
  */
-export function outOf(b: Bay, s?: Stand): { readonly from: Pt; readonly x: number } {
-  if (!s) return { from: frontOf(b), x: b.exitX };
-  return { from: s.at, x: b.pull ? s.at.x + b.dir * PULL_OUT : b.exitX };
+export function outOf(b: Bay, s?: Stand, pick = false): { readonly from: Pt; readonly x: number; readonly y: number } {
+  if (pick) return { from: pickFront(b), x: pickOutX(b), y: pickY(b) };
+  if (!s) return { from: frontOf(b), x: b.exitX, y: b.laneY };
+  return { from: s.at, x: b.pull ? s.at.x + b.dir * PULL_OUT : b.exitX, y: b.laneY };
 }
 
 /** From the line's front up onto the track's westbound side, heading west (then on as the way home goes). */
-export function lineUp(b: Bay, s?: Stand): Pt[] {
-  const y = b.trackY - KEEP, o = outOf(b, s);
-  return rounded([o.from, { x: o.x, y: b.laneY }, { x: o.x, y }, { x: o.x - R - 16, y }], false, ARC_LEAST, R);
+export function lineUp(b: Bay, s?: Stand, pick = false): Pt[] {
+  const y = b.trackY - KEEP, o = outOf(b, s, pick);
+  return rounded([o.from, { x: o.x, y: o.y }, { x: o.x, y }, { x: o.x - R - 16, y }], false, ARC_LEAST, R);
 }
 
 /** Today's lines of a bay as centre lines (scenery keeps off them). */
 export function bayLines(b: Bay): Pt[][] {
   const s = b.pull ? b.stands[0] : b.stands[b.stands.length - 1];
-  const ups = b.pull ? b.stands.filter((x) => !x.wait).map((x) => lineUp(b, x)) : [lineUp(b)];
+  // The buses leave by the evening's pick-up: round into its lane at the line's west end and up past the gate.
+  const ups = b.pull ? b.stands.filter((x) => !x.wait).map((x) => lineUp(b, x))
+    : s ? [[s.at, { x: b.stands[0]!.at.x, y: b.laneY }, { x: b.stands[0]!.at.x, y: pickY(b) }, pickFront(b)], lineUp(b, undefined, true)] : [];
   const hold = b.inY === undefined || b.holdTurnX === undefined ? []
     : [[{ x: b.entryX, y: b.trackY }, { x: b.entryX + R + OFF_RUN, y: b.inY }, { x: b.holdTurnX, y: b.inY }, { x: b.holdTurnX, y: b.laneY }, { x: b.turnX, y: b.laneY }]];
   return s ? [[{ x: b.entryX, y: b.trackY }, { x: b.turnX, y: b.trackY }, { x: b.turnX, y: b.laneY }, s.at], ...hold, ...ups] : [];

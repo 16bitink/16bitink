@@ -65,6 +65,8 @@ export interface SandMover {
   /** A bus: where along its line in it stops by the yard gate to drop its crew, and its crew's walk at the stop (crewStop.ts). */
   dropLineS?: number;
   walk?: import('../../sim/types').CrewWalk;
+  /** A bus on its way round to the evening's pick-up by the yard gate, and on from there (siteYard.ts pickLine). */
+  pick?: boolean;
   /** It waits in its line to turn up across the track while that is busy (one of another line behind lets it out first). */
   crossWaiting?: boolean;
 }

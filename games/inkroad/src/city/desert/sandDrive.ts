@@ -5,7 +5,7 @@ import { GAME_PACE, PX_PER_M } from '../../sim/kinematics';
 import { bodiesOverlap, bodyAt, sizeOf } from '../../sim/vehicleSize';
 import { paramsOf, rearOf } from '../../sim/vehicle/params';
 import type { Arrival } from '../../sim/trafficTypes';
-import type { CrewWalk, Pt, SandCarView } from '../../sim/types';
+import type { Pt, SandCarView } from '../../sim/types';
 import { lotById, type City } from '../state';
 import { polyLength } from '../geometry';
 import { project } from '../../sim/geom';
@@ -13,8 +13,8 @@ import { capOn, KEEP, pointsOf, poseOn, rounded, sampleLine, SAND_SPEED } from '
 import { SAND_TAG, SAND_UID, type SandLine, type SandMover, type SandWay, type WorksTrip } from './sandTypes';
 import { bayExit, laneAt, lineIn, lineOut, LEAD, LEAD_IN, sandOf, wayTo, worksGate } from './sandWay';
 import { wearLine } from './tracks';
-import { aheadClear, bayOf, drawnAbove, dropOf, lineIn as yardIn, outOf, standFor, type Bay, type Stand } from './siteYard';
-import { boardedAt, BRISK, doorToward, dropSeconds, figuresOf, onFoot, STAGGER, walkSeconds } from './crewStop';
+import { aheadClear, atPickStop, bayOf, drawnAbove, dropOf, lineIn as yardIn, outOf, pickLine, pickY, standFor, type Bay, type Stand } from './siteYard';
+import { boardedAt, BRISK, doorToward, dropSeconds, onFoot } from './crewStop';
 import { clockAt } from '../clock';
 import { workOf } from './worksLoad';
 
@@ -187,7 +187,7 @@ function roomAhead(c: City, m: SandMover): number {
   if (!mine) return room;
   for (const o of sandOf(c).movers) {
     // One just gone on into the yard from the way's end is still ahead of those coming in behind it.
-    if (mine === 'in' && o !== m && o.site === m.site && o.phase === 'yard' && o.line && !o.movingUp) room = Math.min(room, m.line!.len - m.s + o.s - half - sizeOf(o.kind).len / 2 - GAP);
+    if (mine === 'in' && o !== m && o.site === m.site && o.phase === 'yard' && o.line && !o.movingUp && !o.pick) room = Math.min(room, m.line!.len - m.s + o.s - half - sizeOf(o.kind).len / 2 - GAP);
     if (o === m || o.site !== m.site || wayKind(o) !== mine) continue;
     // A newer one off the road's end beside it lets it merge first (roomCrossing): it is not ahead (both stood, seed 1).
     if (mergingAbreast(m, o) && m.id < o.id && sideOff(m, o) > LANE_SIDE) continue;
@@ -451,6 +451,7 @@ const EASE_SAMPLES = 6;
 
 /** Round the loop to its stand in one move (a bus's crew get off there, never in the band); it works until its hour. */
 function stepYard(c: City, m: SandMover): void {
+  if (m.pick) { stepPick(c, m); return; }
   if (!m.movingUp && dropping(c, m)) return;
   roll(c, m, m.line!.len);
   if (m.s < m.line!.len - 0.5) return;
@@ -525,8 +526,8 @@ function stepSite(c: City, m: SandMover): void {
   const b = bayFor(c, m);
   const stand = b && m.stand >= 0 ? b.stands[m.stand] : undefined;
   if (stand?.wait) { if (!giveUp(c, m, stand)) moveUp(c, m, b!); return; }
-  if (stand) crewBack(c, m);
-  if (c.clock >= m.leaveAt && !boarding(c, m) && leaves(c, m, b, stand)) return;
+  if (b?.bus && stand) { if (pickNow(c, m)) startPick(c, m, b); return; }
+  if (c.clock >= m.leaveAt && leaves(c, m, b, stand)) return;
   if (b?.pull && moveUp(c, m, b)) return;
 }
 
@@ -546,30 +547,49 @@ function leaves(c: City, m: SandMover, b: Bay | null, stand: Stand | undefined):
   return m.phase === 'out';
 }
 
-/** A bus waits at its stand until its crew, out of the yard gate, has walked to it and boarded (stepSite). */
-const boarding = (c: City, m: SandMover): boolean => m.kind === 'bus' && !!m.walk?.out && c.clock < boardedAt(m.walk);
+/** Clock seconds before its hour a bus leaves its stand for the pick-up by the gate (15 game minutes at the shift's end). */
+const pickEarly = (c: City): number => {
+  const h = c.def.growth?.works.routine.buses.leave[0] ?? 14;
+  return clockAt(h, 'work') - clockAt(h - PICK_MINUTES / 60, 'work');
+};
+/** Game minutes before its hour a bus pulls out of the line to collect its crew at the gate. */
+const PICK_MINUTES = 15;
 
-/**
- * At its stand once its crew is in, a bus has them walk back out of the gate to its door at the shift's end: they set
- * off to reach it at its hour, briskly (up to twice a walker's pace) when the stand is far or the hour near.
- */
-function crewBack(c: City, m: SandMover): void {
-  const b = bayFor(c, m);
-  if (m.kind !== 'bus' || !b?.bus || m.walk?.out || (m.walk && onFoot(m.walk, c.clock))) return;
-  const door = doorToward(m.x, m.y, m.a, b.gate);
-  const w: CrewWalk = { door, gate: b.gate, since: c.clock, out: true, crew: c.def.growth?.works.routine.seats ?? 0, boardAt: c.clock };
-  const left = m.leaveAt + HOLD_FOR_CREW - c.clock - figuresOf(w.crew) * STAGGER - DOORS_SHUT;
-  const pace = Math.max(1, walkSeconds(w) / Math.max(1e-6, left));
-  // Too far for the time left even briskly: the bus keeps its hour and they stay out of sight (nobody vanishes in the open).
-  if (left <= 0 || pace > BRISK) return;
-  m.walk = { ...w, pace, since: Math.max(c.clock, m.leaveAt - DOORS_SHUT - walkSeconds({ ...w, pace }) - figuresOf(w.crew) * STAGGER) };
+/** Time to go round to the pick-up: its hour is near, its crew is in (none still on foot), and nobody stands ahead of it. */
+const pickNow = (c: City, m: SandMover): boolean =>
+  c.clock >= m.leaveAt - pickEarly(c) && !(m.walk && onFoot(m.walk, c.clock)) && aheadClear(c, m);
+
+/** Off its stand forwards, round at the line's west end into the pick-up lane, east to the drop-off by the gate. */
+function startPick(c: City, m: SandMover, b: Bay): void {
+  const line = facing(pickLine(b, { x: m.x, y: m.y }), m.a);
+  Object.assign(m, { phase: 'yard', pick: true, line, s: 0, v: 0, stand: -1, movingUp: false, dropLineS: undefined });
 }
 
-/** Clock seconds past its hour a bus waits for its crew walking out to it, at most. */
-const HOLD_FOR_CREW = 8;
+/**
+ * At the pick-up a bus pulls up behind the one ahead; within the drop-off it stands while its crew walks out of the
+ * gate to its door and boards (every figure that walked in), then it rolls on to the front and leaves up to the track.
+ */
+function stepPick(c: City, m: SandMover): void {
+  const b = bayFor(c, m);
+  if (!b) { leaveSite(c, m); return; }
+  if (m.walk?.out && c.clock < boardedAt(m.walk)) { roll(c, m, m.s); return; }
+  // Its crew aboard, it sets off from where it stands, behind any still ahead of it (they leave in the lane's order).
+  if (m.walk?.out) { leaveSite(c, m); return; }
+  roll(c, m, m.line!.len);
+  if (m.v < STANDING && atPickStop(b, m.x, m.y)) pickUp(c, m, b);
+}
 
-/** Clock seconds after the last figure boards before a bus pulls away. */
-const DOORS_SHUT = 0.5;
+/** Px from the gate to a door beyond which its crew walks out faster than a stroll. */
+const BRISK_FROM = 30;
+
+/** The crew comes out of the gate and walks to the bus's door as it stands (they board one after another). */
+function pickUp(c: City, m: SandMover, b: Bay): void {
+  m.v = 0;
+  const door = doorToward(m.x, m.y, m.a, b.gate);
+  // To a bus further back they walk briskly (up to twice the pace): the drop-off's buses board at once.
+  const pace = Math.min(BRISK, Math.max(1, Math.hypot(door.x - b.gate.x, door.y - b.gate.y) / BRISK_FROM));
+  m.walk = { door, gate: b.gate, since: c.clock, out: true, crew: c.def.growth?.works.routine.seats ?? 0, boardAt: c.clock, pace };
+}
 
 /** The one ahead drove off: it moves up a stand along the line, next to the one before (the line keeps its front full). */
 function moveUp(c: City, m: SandMover, b: Bay): boolean {
@@ -586,7 +606,7 @@ const lineTo = (m: SandMover, p: { x: number; y: number }): ReturnType<typeof sa
 /** Out of the site's gate over the sand (or the few metres to its street), when nobody is just out ahead of it. */
 function leaveSite(c: City, m: SandMover, stand?: Stand): void {
   const found = wayTo(c, m.site) ?? m.way;
-  const exit = found ? bayExit(c, m.site, found, stand) : null;
+  const exit = found ? bayExit(c, m.site, found, stand, m.pick ? { x: m.x, y: m.y } : undefined) : null;
   const way = exit?.way ?? found;
   if (!way) return;
   const lane = c.traffic.entryPose({ from: way.leave, to: { gate: worksGate(c) ?? -1 }, kind: m.kind, value: 1, tag: SAND_TAG });
@@ -594,7 +614,7 @@ function leaveSite(c: City, m: SandMover, stand?: Stand): void {
   const line = exit ? exitLine(exit.pts, way.onAt, to) : lineOut(way, to);
   // Nobody just out ahead of it (the way in keeps to its own side of the track).
   // From a stand it starts behind those ahead on the shared way and follows them (the room ahead keeps it back).
-  const busy = !stand && sandOf(c).movers.some((o) => o.site === m.site && o.phase === 'out' && o.s < sizeOf(o.kind).len + GAP * 2);
+  const busy = !stand && !m.pick && sandOf(c).movers.some((o) => o.site === m.site && o.phase === 'out' && o.s < sizeOf(o.kind).len + GAP * 2);
   if (busy) return;
   handedOver(c, m);
   Object.assign(m, { phase: 'out', line: facing(line, m.a), s: 0, v: 0, way, stand: -1 });
@@ -609,6 +629,13 @@ function exitLine(pts: readonly { x: number; y: number }[], onAt: { x: number; y
   return sampleLine(rounded(all));
 }
 
+/**
+ * A lorry pulling out lets a works bus waiting at the pick-up by the gate go first (they join the street side by side):
+ * the lorries' evening stream took every gap and held the buses past eight.
+ */
+const busFirst = (c: City, m: SandMover): boolean =>
+  !m.pick && sandOf(c).movers.some((o) => o.pick === true && o.phase === 'out' && crossNear(m, o));
+
 /** Out: over the sand to the road's edge; with the lane clear it drives on, holds the lane and turns on; else it waits. */
 function stepOut(c: City, m: SandMover): void {
   const line = m.line!;
@@ -620,8 +647,9 @@ function stepOut(c: City, m: SandMover): void {
   const edge = m.way?.linked ? linkedEdge(c, m) : Math.max(0, line.len - LEAD - sizeOf(m.kind).len - (head ? END_WAIT : 0));
   if (m.phase === 'out') {
     const near = m.s >= edge - Math.max(4, (m.v * m.v) / (2 * BRAKE * 0.6) + m.v * STEP);
-    const turning = near && !open && !convoy(c, m) && sandOf(c).movers.some((o) => o !== m && sameRoadSpot(c, o.site, m.site) && o.phase === 'edge' && crossNear(m, o));
+    const turning = near && !open && !convoy(c, m) && (sandOf(c).movers.some((o) => o !== m && sameRoadSpot(c, o.site, m.site) && o.phase === 'edge' && crossNear(m, o)) || busFirst(c, m));
     const go = near && !turning && !outAhead(c, m) && (head ? endClear(c, m) : open || atEdgeClear(c, m));
+    (globalThis as { __dbg?: (...a: unknown[]) => void }).__dbg?.('out', m.uid, near, turning, outAhead(c, m), head, open, near && atEdgeClear(c, m), spotFree(c, m), turningOff(c, m), kerbOut(c, m));
     if (!go) { roll(c, m, Math.min(edge, crossWait(c, m))); return; }
     m.phase = 'edge';
     m.edgeSince = undefined;
@@ -643,7 +671,9 @@ function stepOut(c: City, m: SandMover): void {
  */
 function outAhead(c: City, m: SandMover): boolean {
   const b = bayFor(c, m);
-  return !!b && sandOf(c).movers.some((o) => o !== m && o.site === m.site && o.phase === 'out' && (o.x - m.x) * b.dir > 1);
+  // Out of the pick-up the buses head east to their turn up; out of a line, west.
+  const dir = m.pick ? 1 : b?.dir ?? 1;
+  return !!b && sandOf(c).movers.some((o) => o !== m && o.site === m.site && o.phase === 'out' && (o.x - m.x) * dir > 1);
 }
 
 /** Px more it waits back from a street's dead end than from a road's edge: clear of the paving cars turn round on. */
@@ -739,7 +769,8 @@ function linkedEdge(c: City, m: SandMover): number {
   const b = bayFor(c, m), l = m.line;
   if (!b || !l) return 0;
   const n = l.xs.length;
-  for (let k = 0; k < n; k++) if (Math.abs(l.ys[k]! - b.laneY) > 1) return Math.max(0, (k / (n - 1)) * l.len - TURN_UP_BACK);
+  const y = m.pick ? pickY(b) : b.laneY;
+  for (let k = 0; k < n; k++) if (Math.abs(l.ys[k]! - y) > 1) return Math.max(0, (k / (n - 1)) * l.len - TURN_UP_BACK);
   return 0;
 }
 
@@ -841,6 +872,7 @@ function joinTraffic(c: City, m: SandMover): void {
   const rolling = { x: rear.x, y: rear.y, th: m.a, u: Math.max(MERGE_V, m.v), dir: 1 as const, delta: 0, a: 0 };
   const uid = gate === null ? -1 : c.traffic.spawn({ from: m.way!.leave, to: { gate }, kind: m.kind, tint: m.tint, value: 1, tag: SAND_TAG, pose: { x: m.x, y: m.y, a: m.a }, hold: STEP, mergeEnd: rolling });
   // Not in yet: it stands at the lane's edge, its stand-in holding the spot again (at a turning head too: see endClear).
+  (globalThis as { __dbg?: (...a: unknown[]) => void }).__dbg?.('join', m.uid, uid);
   if (uid < 0) { m.v = 0; if (kerb && m.block < 0) m.block = c.traffic.block(behindJoin(m), TURN_HOLD, 4, m.kind); if (!kerb && (!atRoadEnd(c, m.way!) || atHead(c, m.way!)) && spotFree(c, m)) m.block = c.traffic.block(m.way!.leave, TURN_HOLD, 4, m.kind); return; }
   if (kerb && m.block >= 0) handOverHold(c, m);
   const st = sandOf(c);

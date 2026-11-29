@@ -103,7 +103,7 @@ export const SAFFRON_GROWTH: GrowthDef = {
     routine: {
       // The shift ends about five; deliveries come through the day once the buses are in, the last by three, each
       // unloaded in 20 to 40 minutes: everything is off the map by eight, and nothing stands on the sand at night.
-      buses: { kind: 'bus', count: 5, arrive: [5.6, 6.6], leave: [14, 14.5] }, seats: 45,
+      buses: { kind: 'bus', count: 5, arrive: [5.6, 6.6], leave: [11.75, 12.25] }, seats: 45,
       lorries: { perHour: 1.2, hours: [5.5, 10.5], stay: [0.33, 0.67] },
       // The open port before its street: a trickle of cars set down at its gate over the sand (it works slower: its
       // jobs bring nobody to live here until a street reaches it), all gone by dusk.
