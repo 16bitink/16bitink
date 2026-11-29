@@ -210,6 +210,15 @@ Date order. Each entry: saw, why, fix, owner's words, angle, commits.
 - Fix: the coordinator split the work into narrow rounds. Parallel agents disturbed each other's measurements (so numbers were taken in frozen copies). The coordinator once sent a stray "ignore" message to an agent that had already finished.
 - Angle: the AI team had its own bad days.
 
+### 23. The port that grew (fixes stacking up)
+- Date: 2026-11-29.
+- Saw: the port works became a huge 6×8 block with a stretched picture. Then the highway still ran straight into it.
+- Why: two of the owner's requests, each right on its own, stacked up. First, move the port north so no beach shows in front of it. Then, move the highway south, 4 cells clear of the beach, for beach parking. The coordinator told the build agent to make the port lot deeper so its gate stayed on the highway's row, and wrote "its picture may stretch". On top of that, the owner's saved game still held the old highway, so the road ran through the port's new position even after the fix.
+- Fix: saves now carry a layout edition; a save from an older desert layout restarts the city (fb63775d). The port goes back to its natural size on the water, and the gap becomes its landside entrance (access road, gatehouse, lorry holding area), as at Jebel Ali and Khalifa Port.
+- Owner: "why port became so big at some point?" / "the road is still going right into construction".
+- Angle: two good fixes make one bad port. And the bug that wasn't in the code but in the save.
+- Commits: 3a34a8e6, fb63775d.
+
 ## Progress worth showing
 
 ### The chain of needs (real city order)
