@@ -50,6 +50,8 @@ export interface SandMover {
   /** Its stand inside the site (siteYard.ts), -1 none; the clock of its next move to another work spot. */
   stand: number;
   workAt: number;
+  /** Its yard line is a move up the line from one place to the next (not the way in from the track). */
+  movingUp?: boolean;
   /** Seconds it has stood still. */
   stall?: number;
   /** A bus's stop at the port's gate on its line (px along it), dropping its crew or picking them up, and until when. */

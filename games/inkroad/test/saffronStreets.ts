@@ -11,7 +11,7 @@ import { inner } from './city-helpers';
 interface Street { readonly year: number; readonly season: number; readonly cells: readonly (readonly [number, number])[]; readonly type?: RoadType }
 
 /** The port road along the works' track (the ghost a player is offered), the street a player draws first. */
-export const PORT_ROAD: Street = { year: 1, season: 0, cells: [[16, 11], [40, 11]] };
+export const PORT_ROAD: Street = { year: 1, season: 0, cells: [[16, 11], [42, 11]] };
 
 /**
  * The surveyed Council streets of the fixed map (defs/saffronMap.ts), each in its old year: a network of the size

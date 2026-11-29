@@ -481,3 +481,7 @@ Missing on purpose: night `-lit` pictures; `tex-deck` (use `tex-concrete`); hosp
 | b-gulf-shops-w3-0 | 160x151 | 2x2 | bottom row |
 | b-gulf-shops-w4-0 | 160x153 | 2x2 | bottom row |
 | b-gulf-mosque1-0 | 160x144 | 2x2 | bottom row |
+| part-port-gatehouse | 320x97 | 4 cells wide | white canopy over ~4 check-in lanes, tilted view; anchor bottom centre (`raw/gulf-port-gate.png`, `build_port_gate.py`, November 29) |
+| part-port-barrier | 96x17 | ~1.2 cells long | closed barrier arm, horizontal, post at the left end: pivot at the post (left edge, centre); code rotates it to open |
+| part-port-island | 240x21 | 3 cells long | lane kerb island, yellow-black ends, plan, whole image |
+| part-port-holding | 320x119 | 4x1.5 cells | lorry holding-area gravel decal, feathered alpha edge, plan, whole image |

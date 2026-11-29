@@ -28,7 +28,9 @@ const needLot = (c: CityView, need: string): Lot | undefined => c.lots.find((l) 
 /** The end of the ministry's road from the capital, nearest the port. */
 function highwayEnd(c: CityView): Pt | null {
   const port = portOf(c);
-  const ends = c.roads.filter((r) => r.fixed && !r.flyover).flatMap((r) => [r.cells[0]!, r.cells[r.cells.length - 1]!]);
+  // The ministry's highway from a map gate (the Port Authority's own fixed roads by the port are not it).
+  const fromGate = (r: CityView['roads'][number]): boolean => c.def.gates.some((g) => r.cells.some((q) => q.gx === g.cell[0] && q.gy === g.cell[1]));
+  const ends = c.roads.filter((r) => r.fixed && !r.flyover && fromGate(r)).flatMap((r) => [r.cells[0]!, r.cells[r.cells.length - 1]!]);
   if (!port || ends.length === 0) return null;
   const p = mid(port);
   return ptOf([...ends].sort((a, b) => Math.hypot(ptOf(a).x - p.x, ptOf(a).y - p.y) - Math.hypot(ptOf(b).x - p.x, ptOf(b).y - p.y))[0]!);
@@ -47,7 +49,21 @@ function trackPlan(c: CityView): readonly Cell[] | null {
   const start = trackNear(c.tracks, half);
   if (!start) return null;
   const roads = new Set(c.roads.flatMap((r) => r.cells.map((x) => `${x.gx},${x.gy}`)));
-  return trackStreet(c.tracks, { gx: start.gx, gy: start.gy }, roads, freeOf(c.lots));
+  const plan = trackStreet(c.tracks, { gx: start.gx, gy: start.gy }, roads, freeOf(c.lots));
+  return plan ? toEntrance(c, plan) : null;
+}
+
+/** The track's street runs on along its row to the port's entrance (the access road's foot), worn that far or not yet. */
+function toEntrance(c: CityView, plan: readonly Cell[]): readonly Cell[] {
+  const e = c.def.growth?.works.entrance;
+  if (!e) return plan;
+  const [ex, ey] = e;
+  const near = [plan[0]!, plan[plan.length - 1]!].sort((a, b) => Math.abs(a.gx - ex) - Math.abs(b.gx - ex))[0]!;
+  if (near.gy !== ey || near.gx === ex) return plan;
+  const step = Math.sign(ex - near.gx);
+  const more: Cell[] = [];
+  for (let gx = near.gx + step; gx !== ex + step; gx += step) more.push({ gx, gy: ey });
+  return near === plan[0] ? [...more.reverse(), ...plan] : [...plan, ...more];
 }
 
 const both = (c: CityView): Pt[] | null => { const port = portOf(c); const end = highwayEnd(c); return port && end ? [mid(port), end] : null; };

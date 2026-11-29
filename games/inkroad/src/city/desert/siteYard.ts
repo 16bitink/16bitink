@@ -15,7 +15,11 @@ import type { SandLine, SandMover } from './sandTypes';
  * (the way out); a vehicle leaves once nobody stands ahead of it. Every arc is 24 px (6.8 m), wider than
  * any vehicle's least circle; nobody laps a yard, reverses or turns in place. The lots are BUS_LINE and DELIVERY_SPOT.
  */
-export interface Stand { readonly at: Pt; readonly a: number; readonly rank: number }
+export interface Stand {
+  readonly at: Pt; readonly a: number; readonly rank: number;
+  /** A place in the lorry holding area: it waits there for a stand and unloads nothing (it moves up when one frees). */
+  readonly wait?: boolean;
+}
 export interface Bay {
   readonly site: number; readonly bus: boolean; readonly stands: readonly Stand[];
   /** The way the line faces along x: west, towards the highway, for both lines. */
@@ -24,6 +28,10 @@ export interface Bay {
   readonly pull: boolean;
   /** Plan x on the track by the gate where a lorry waits while every stand and the place by the swing round are taken. */
   readonly holdX?: number;
+  /** Plan y of the lorries' way in on the open sand south of the street (off its lane at once, clear of the entrance's junction). */
+  readonly inY?: number;
+  /** Plan x where the way to a holding-area place swings round into the lane (the area's east end). */
+  readonly holdTurnX?: number;
   /** Plan px: the track's middle, the line's lane, where the way in ends, the way in's corner, the way out's corner. */
   readonly trackY: number; readonly laneY: number; readonly entryX: number; readonly turnX: number; readonly exitX: number;
   readonly gate: Pt;
@@ -43,6 +51,12 @@ const SPOT_TURN = 12;
 const WAIT_RUN = 4;
 /** Px between the line's rear stand and the gate's axis (a lorry leaving swings up there). */
 const REAR_CLEAR = 40;
+/** Cells at the delivery spot's east end that are the entrance's lorry holding area (across from the access road's foot). */
+export const HOLD_CELLS = 5;
+/** Px a waiting lorry takes in the holding area: nose to tail, a lorry's length and a gap (nobody pulls out from there). */
+const HOLD_PITCH = 32;
+/** Px between where the way in leaves the street's lane and where it is down on the open sand (one gentle diagonal). */
+const OFF_RUN = 48;
 
 /** Is this lot one of the works' lines beside the port's gate? */
 export const isBay = (l: Lot | undefined): boolean => l?.look === 'worksyard';
@@ -89,15 +103,17 @@ function busLine(site: number, l: Lot, gate: Pt, trackY: number): Bay {
  */
 function deliverySpot(site: number, l: Lot, gate: Pt, trackY: number): Bay {
   const x0 = l.gx * CELL, x1 = (l.gx + l.w) * CELL;
+  const spotEnd = x1 - HOLD_CELLS * CELL;
   const laneY = (l.gy + 0.5) * CELL;
-  const turnX = x1 - SPOT_TURN;
+  const turnX = spotEnd - SPOT_TURN, holdTurnX = x1 - SPOT_TURN;
   const half = sizeOf('truck').len / 2;
   const stands: Stand[] = [];
   for (let k = 0, x = x0 + SPOT_FRONT; x + half + 2 <= turnX - R; k++, x += PITCH.lorry) stands.push({ at: { x, y: laneY }, a: Math.PI, rank: k });
-  // A lorry waits for a stand just short of the swing round, east of every way out (nobody leaving waits for it); a
-  // second one waits by the gate, short of them all.
+  // Behind them, in the same lane, the holding area's places: a lorry with no stand waits there, off the street.
+  for (let x = spotEnd + half + 4; x + half + 2 <= holdTurnX - R; x += HOLD_PITCH) stands.push({ at: { x, y: laneY }, a: Math.PI, rank: stands.length, wait: true });
+  // A lorry waits for a place just short of the swing round, east of every way out (nobody leaving waits for it).
   const entryX = turnX - R - WAIT_RUN;
-  return { site, bus: false, dir: -1, pull: true, holdX: gate.x - 12, stands, trackY, laneY, entryX, turnX, exitX: x0 + SPOT_FRONT - PULL_OUT, gate };
+  return { site, bus: false, dir: -1, pull: true, inY: laneY - 2 * R, holdTurnX, stands, trackY, laneY, entryX, turnX, exitX: x0 + SPOT_FRONT - PULL_OUT, gate };
 }
 
 /** Vehicles of this line holding a stand (driving to it or standing at it; not those already leaving). */
@@ -122,6 +138,11 @@ const line = (pts: readonly Pt[]): SandLine => sampleLine(rounded(pts, false, AR
 export function lineIn(b: Bay, from: Pt, s: Stand): SandLine {
   // Off the street's lane it keeps the lane's line to the turn (the track's side is a few px off it).
   const y = Math.abs(from.y - (b.trackY + KEEP)) < KEEP ? from.y : b.trackY + KEEP;
+  // To a holding-area place: a few px on along the lane (it sets off on its heading), down onto the open sand south
+  // of the entrance's junction, east to the area's end and round into the lane (a stand: round at the spot's end).
+  if (s.wait && b.inY !== undefined && b.holdTurnX !== undefined) {
+    return line([from, { x: from.x + R, y: from.y }, { x: from.x + R + OFF_RUN, y: b.inY }, { x: b.holdTurnX, y: b.inY }, { x: b.holdTurnX, y: b.laneY }, s.at]);
+  }
   return line([from, { x: b.turnX, y }, { x: b.turnX, y: b.laneY }, s.at]);
 }
 
@@ -159,8 +180,10 @@ export function dropOn(b: Bay, l: SandLine): number | undefined {
 /** Today's lines of a bay as centre lines (scenery keeps off them). */
 export function bayLines(b: Bay): Pt[][] {
   const s = b.pull ? b.stands[0] : b.stands[b.stands.length - 1];
-  const ups = b.pull ? b.stands.map((x) => lineUp(b, x)) : [lineUp(b)];
-  return s ? [[{ x: b.entryX, y: b.trackY }, { x: b.turnX, y: b.trackY }, { x: b.turnX, y: b.laneY }, s.at], ...ups] : [];
+  const ups = b.pull ? b.stands.filter((x) => !x.wait).map((x) => lineUp(b, x)) : [lineUp(b)];
+  const hold = b.inY === undefined || b.holdTurnX === undefined ? []
+    : [[{ x: b.entryX, y: b.trackY }, { x: b.entryX + R + OFF_RUN, y: b.inY }, { x: b.holdTurnX, y: b.inY }, { x: b.holdTurnX, y: b.laneY }, { x: b.turnX, y: b.laneY }]];
+  return s ? [[{ x: b.entryX, y: b.trackY }, { x: b.turnX, y: b.trackY }, { x: b.turnX, y: b.laneY }, s.at], ...hold, ...ups] : [];
 }
 
 /** The plan y over which a vehicle in a line is drawn: the lot's south edge. */

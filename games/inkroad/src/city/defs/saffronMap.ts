@@ -319,11 +319,13 @@ export const PORT_ROADS: readonly RoadDef[] = [
  * junction). Buses drop their crews by the entrance, swing round on
  * the open sand and pull up in the line west of its axis, nose to tail towards the highway; lorries swing round at the
  * delivery spot's east end and stand in a loose line along it, facing the highway, each with room to pull out on its
- * own (a pull-through: they leave in any order). Both are open sand kept clear (nothing drawn, no growth, no scenery:
+ * own (a pull-through: they leave in any order). The spot's east five cells, across the street from the access road's
+ * foot, are the entrance's lorry holding area: a lorry with no free stand waits there, off the street, nose to tail in
+ * the same lane, and moves up into a stand as one frees (never in a street's lane or on the band's sand). Both are open sand kept clear (nothing drawn, no growth, no scenery:
  * src/city/desert/siteYard.ts). Row 13, past the reserve band (rows 10-12) round the track (row 11).
  */
 export const BUS_LINE: LotDef = { name: 'Works Bus Line', kind: 'square', gx: 24, gy: 13, w: 11, h: 1, opensYear: 1, level: 1, maxLevel: 1, district: 'Port', look: 'worksyard' };
-export const DELIVERY_SPOT: LotDef = { name: 'Works Delivery Spot', kind: 'square', gx: 35, gy: 13, w: 6, h: 1, opensYear: 1, level: 1, maxLevel: 1, district: 'Port', look: 'worksyard' };
+export const DELIVERY_SPOT: LotDef = { name: 'Works Delivery Spot', kind: 'square', gx: 35, gy: 13, w: 11, h: 1, opensYear: 1, level: 1, maxLevel: 1, district: 'Port', look: 'worksyard' };
 /** The other ways out of town open later, each a stub of the ministry's highway from its map edge. */
 export const LATER_GATES: readonly GateDef[] = [
   { id: 'south', name: 'South Road', cell: [31, 64], weight: 1.1, opensYear: 2 },

@@ -117,8 +117,9 @@ export function sandArrive(c: City, a: Arrival): boolean {
   st.movers.push({
     id, uid: SAND_UID + id, kind: trip.kind, tint: trip.tint, site: trip.site, phase: 'in', line, s: 0, v: Math.max(0, pose.v ?? 0),
     x: pose.x, y: pose.y, a: pose.a, x0: pose.x, y0: pose.y, a0: pose.a, leaveAt: trip.leave,
-    // Off a road's dead end it drives straight on off the end: nobody behind needs holding back while it turns.
-    block: atRoadEnd(c, way) ? -1 : c.traffic.block(way.arrive, TURN_HOLD, 4, trip.kind), way, stand: -1, workAt: Infinity,
+    // Its stand-in holds the lane until its body is off it: off a road's dead end too, where one behind would arrive
+    // on top of it while it waits to merge beside another (seed 1's first workday).
+    block: c.traffic.block(way.arrive, TURN_HOLD, 4, trip.kind), way, stand: -1, workAt: Infinity,
     ...(trip.cargo !== undefined ? { cargo: trip.cargo } : {}),
   });
   return true;
@@ -158,8 +159,10 @@ function roomAhead(c: City, m: SandMover): number {
   if (!mine) return room;
   for (const o of sandOf(c).movers) {
     // One just gone on into the yard from the way's end is still ahead of those coming in behind it.
-    if (mine === 'in' && o !== m && o.site === m.site && o.phase === 'yard' && o.line) room = Math.min(room, m.line!.len - m.s + o.s - half - sizeOf(o.kind).len / 2 - GAP);
+    if (mine === 'in' && o !== m && o.site === m.site && o.phase === 'yard' && o.line && !o.movingUp) room = Math.min(room, m.line!.len - m.s + o.s - half - sizeOf(o.kind).len / 2 - GAP);
     if (o === m || o.site !== m.site || wayKind(o) !== mine) continue;
+    // A newer one off the road's end beside it lets it merge first (roomCrossing): it is not ahead (both stood, seed 1).
+    if (mergingAbreast(m, o) && m.id < o.id && sideOff(m, o) > LANE_SIDE) continue;
     // Ways in all end at the site's gate; ways out all end in the road's lane (lorries start from their own stands).
     const d = (m.line!.len - m.s) - (o.line!.len - o.s);
     if (d > 0 || (d === 0 && o.id < m.id)) room = Math.min(room, d - half - sizeOf(o.kind).len / 2 - GAP);
@@ -207,15 +210,31 @@ function roomCrossing(c: City, m: SandMover): number {
     // A body still turning swings its tail as it straightens: keep clear of it as in a yard.
     const turning = Math.abs(Math.atan2(Math.sin(o.a - m.a), Math.cos(o.a - m.a))) > TURNING;
     const slack = byGate(m) || byGate(o) ? YARD_SLACK : turning ? TURN_SLACK : GAP / 2;
-    const d = touchAlong(m, bodyAt(o.kind, o.x, o.y, o.a), slack);
+    const d = Math.min(touchAlong(m, bodyAt(o.kind, o.x, o.y, o.a), slack), sweepTouch(m, o, turning, slack));
     if (d === Infinity) continue;
     // Both in each other's way: the one the other is already in front of (it would touch it sooner) waits.
-    const back = touchAlong(o, bodyAt(m.kind, m.x, m.y, m.a), slack);
+    const back = Math.min(touchAlong(o, bodyAt(m.kind, m.x, m.y, m.a), slack), sweepTouch(o, m, turning, slack));
     // Two of a site's on the way in go in the queue's order (roomAhead), so neither holds the other (seed 3's night).
     if (queuedIn(m, o) ? back < Infinity && nearerGate(m, o) : back < d || (back === d && m.id < o.id)) continue;
     room = Math.min(room, Math.max(0, d - PROBE_STEP - GAP / 2));
   }
   return room;
+}
+
+/** Px along a vehicle's way out ahead of it whose body one coming in keeps clear of (its swing up across the track), in steps of. */
+const SWEEP = 72;
+const SWEEP_STEP = 12;
+const SWEEP_AT = { x: 0, y: 0, a: 0 };
+
+/** One coming in stops short of where a vehicle turning up across its way will swing, not just where it is now. */
+function sweepTouch(m: SandMover, o: SandMover, turning: boolean, slack: number): number {
+  if (!turning || m.phase !== 'in' || o.phase !== 'out' || !o.line) return Infinity;
+  let d = Infinity;
+  for (let k = SWEEP_STEP; k <= SWEEP; k += SWEEP_STEP) {
+    poseOn(o.line, Math.min(o.line.len, o.s + k), SWEEP_AT);
+    d = Math.min(d, touchAlong(m, bodyAt(o.kind, SWEEP_AT.x, SWEEP_AT.y, SWEEP_AT.a), slack));
+  }
+  return d;
 }
 
 /** Px of its way in from the road within which a vehicle is still merging onto the track. */
@@ -229,6 +248,9 @@ function mergingAbreast(m: SandMover, o: SandMover): boolean {
   const a = sizeOf(m.kind), b = sizeOf(o.kind);
   return Math.abs(along) < (a.len + b.len) / 2 + GAP && side < (a.wid + b.wid) / 2 + LANE_SIDE;
 }
+/** Px sideways between two bodies' middles, across m's heading (one behind the other in a lane: about 0). */
+const sideOff = (m: SandMover, o: SandMover): number => Math.abs((o.x - m.x) * Math.sin(m.a) - (o.y - m.y) * Math.cos(m.a));
+
 /** Px beyond touching sideways within which two vehicles count as abreast in neighbouring lanes. */
 const LANE_SIDE = 6;
 
@@ -317,7 +339,7 @@ function enterYard(c: City, m: SandMover): void {
   // No line for its site: it stands where it is, seen, and leaves from there.
   if (!b || !stand) { Object.assign(m, { phase: 'site', stand: -1, v: 0 }); return; }
   const line = facing(yardIn(b, { x: m.x, y: m.y }, stand), m.a);
-  Object.assign(m, { phase: 'yard', line, s: 0, stand: i, drop: dropOn(b, line), dropUntil: undefined });
+  Object.assign(m, { phase: 'yard', line, s: 0, stand: i, drop: dropOn(b, line), dropUntil: undefined, movingUp: false });
 }
 
 /** The line's headings a whole turn up or down so it starts on the heading the vehicle has (no spin as it sets off). */
@@ -339,10 +361,15 @@ function stepYard(c: City, m: SandMover): void {
   if (m.s < m.line!.len - 0.5) return;
   m.phase = 'site';
   m.v = 0;
+  // In the holding area it only waits for a stand: its load is handled once it pulls up at one.
+  if (waiting(c, m)) return;
   // A while at least once it first pulls up, however late it came (moving up the line later adds nothing).
   // A lorry stays until its load is handled, however late it came (a few minutes); a bus leaves by the works day's end.
   if (m.workAt === Infinity) { m.workAt = c.clock; m.leaveAt = Math.min(standUntil(c, m), m.cargo !== undefined ? clockAt(LORRIES_OFF, 'work') : lastLeave(c)); }
 }
+
+/** Standing in the holding area (a place that is not a stand): it waits to move up. */
+const waiting = (c: City, m: SandMover): boolean => m.stand >= 0 && bayFor(c, m)?.stands[m.stand]?.wait === true;
 
 /** Until when it stands: a lorry while its load is handled, a bus until its hour (a while at least, however late). */
 const standUntil = (c: City, m: SandMover): number =>
@@ -399,6 +426,7 @@ function count(c: City, kind: SandMover['kind']): void {
 function stepSite(c: City, m: SandMover): void {
   const b = bayFor(c, m);
   const stand = b && m.stand >= 0 ? b.stands[m.stand] : undefined;
+  if (stand?.wait) { moveUp(c, m, b!); return; }
   if (c.clock >= m.leaveAt && leaves(c, m, b, stand)) return;
   if (b?.pull && moveUp(c, m, b)) return;
 }
@@ -417,7 +445,7 @@ function moveUp(c: City, m: SandMover, b: Bay): boolean {
   const to = b.stands[m.stand - 1];
   const held = (o: SandMover): boolean => o !== m && o.site === m.site && (o.phase === 'yard' || o.phase === 'site') && o.stand === m.stand - 1;
   if (!to || sandOf(c).movers.some(held)) return false;
-  Object.assign(m, { phase: 'yard', line: facing(lineTo(m, to.at), m.a), s: 0, stand: m.stand - 1, drop: undefined });
+  Object.assign(m, { phase: 'yard', line: facing(lineTo(m, to.at), m.a), s: 0, stand: m.stand - 1, drop: undefined, movingUp: true });
   return true;
 }
 

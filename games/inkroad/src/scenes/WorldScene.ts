@@ -6,6 +6,7 @@ import { Manoeuvres } from '../render/cars/manoeuvres';
 import { ParkedCars } from '../render/cars/parkedCars';
 import { SandCars } from '../render/cars/sandCars';
 import { DesertMarks } from '../render/ground/desertMarks';
+import { PortGate } from '../render/upright/portGate';
 import { DEPTH } from '../render/depths';
 import { smooth } from '../render/geom';
 import { Ground, type GroundScale } from '../render/ground/chunks';
@@ -106,6 +107,7 @@ export class WorldScene extends Phaser.Scene {
   private parked!: ParkedCars;
   private sandCars!: SandCars;
   private desert!: DesertMarks;
+  private portGate!: PortGate;
   private moves!: Manoeuvres;
   private flow!: FlowLayer;
   private nightfall!: Lights;
@@ -176,6 +178,7 @@ export class WorldScene extends Phaser.Scene {
     this.moves = new Manoeuvres(this, this.cars, this.parked, DEPTH.cars - 1);
     this.sandCars = new SandCars(this, this.cars, DEPTH.cars);
     this.desert = new DesertMarks(this, this.pics, DEPTH.ground + 1, DEPTH.upright);
+    this.portGate = new PortGate(this, this.pics, DEPTH.flat + 1, DEPTH.upright);
     this.flow = new FlowLayer(this, DEPTH.flat);
     this.version = -1;
     this.groundLots = null;
@@ -202,6 +205,7 @@ export class WorldScene extends Phaser.Scene {
     this.parked.clear();
     this.sandCars.clear();
     this.desert.clear();
+    this.portGate.clear();
     this.things.clear();
     this.flow.destroy();
     for (const key of this.textures.getTextureKeys()) if (key.startsWith(`up-${old}-`)) this.textures.remove(key);
@@ -275,6 +279,7 @@ export class WorldScene extends Phaser.Scene {
     this.cars.update(this.city.cars, this.city.clock, dt, view, 1 - far);
     this.sandCars.update(this.city, dt, 1 - far);
     this.desert.update(this.city);
+    this.portGate.update(this.city);
     const day = this.dayStep();
     this.jams.update(day, dt, this.city, view);
     this.flow.update(dt, this.city, this.ground.roads, this.overlay, far, view);
