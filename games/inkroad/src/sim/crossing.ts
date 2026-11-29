@@ -43,13 +43,41 @@ function farLanes(sim: Sim, at: Access, heading: number): { t: Track; s: number 
 
 interface Arrival { readonly at: number; readonly gone: number; readonly q: number; readonly d: number; readonly v: number }
 
+/** Below this speed (px/s) a car gaining speed is setting off: it clears a point far sooner than at its speed now. */
+const SETTING_OFF = 10;
+/** Is the car setting off (slow, and gaining speed)? */
+const settingOff = (v: number, acc: number): boolean => v < SETTING_OFF && acc > 0;
+/** Seconds to cover px from v px/s gaining acc px/s² (at most the IDM's own acceleration): a car setting off. */
+const coverTime = (px: number, v: number, acc: number): number => {
+  const a = Math.min(acc, IDM.accel);
+  return (-v + Math.sqrt(v * v + 2 * a * Math.max(0, px))) / a;
+};
+
+/**
+ * A car standing over the crossing point on a known hold (state 4) is past it soon after the hold ends: one with no
+ * trip left (parking into its space, or a hidden stand-in) is gone then (src/sim/traffic.ts release); one pulling out
+ * with an open lane ahead sets off from rest and clears it. Taken as crawling at SLOWEST instead, a van pulling out of
+ * the driveway across the street looked to block the point for its body length in seconds (12 s for a 1.7 s hold).
+ * One short of the point, or pulling out behind another car, keeps the old reading.
+ */
+function heldArrival(sim: Sim, q: number, d: number): { at: number; gone: number } | null {
+  const c = sim.cars;
+  if (d > c.half[q]! || c.state[q] !== 4 || !Number.isFinite(c.until[q]!)) return null;
+  const hold = Math.max(0, c.until[q]! - sim.time);
+  const tripLeft = c.destRoad[q]! >= 0 || c.destNode[q]! >= 0;
+  if (!tripLeft) return { at: 0, gone: hold };
+  return c.ahead[q]! < 0 ? { at: 0, gone: hold + coverTime(d + 2 * c.half[q]!, 0, IDM.accel) } : null;
+}
+
 /** When each car in these lanes reaches the crossing point, and when it is past it (seconds from now), who, how far, how fast. */
 function arrivals(sim: Sim, lanes: readonly { t: Track; s: number }[]): Arrival[] {
   const c = sim.cars;
   const out: Arrival[] = [];
   const add = (q: number, d: number): void => {
     const v = Math.max(SLOWEST, c.v[q]!);
-    out.push({ at: Math.max(0, (d - c.half[q]!) / v), gone: Math.max(0, (d + c.half[q]!) / v + c.half[q]! / v), q, d: d - c.half[q]!, v: c.v[q]! });
+    const held = heldArrival(sim, q, d);
+    const gone = settingOff(c.v[q]!, c.acc[q]!) ? coverTime(d + 2 * c.half[q]!, c.v[q]!, c.acc[q]!) : (d + 2 * c.half[q]!) / v;
+    out.push({ at: held?.at ?? Math.max(0, (d - c.half[q]!) / v), gone: held?.gone ?? Math.max(0, gone), q, d: d - c.half[q]!, v: c.v[q]! });
   };
   for (const { t, s } of lanes) {
     for (let q = t.head; q >= 0; q = c.behind[q]!) {

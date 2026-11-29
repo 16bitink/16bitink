@@ -243,8 +243,12 @@ describe('the chain\'s people (demand follows the city)', () => {
     const homes = (v: CityView): number => homeResidents(inner(v));
     expect(homes(linked)).toBeGreaterThan(homes(alone));
     expect(inner(alone).wanted!.homes).toBeLessThan(inner(linked).wanted!.homes);
-    // The desert's building site draws nobody by the gates; the market and the port do.
+    // The desert's building site and the contractors' camp draw nobody by the gates; the market and the port do,
+    // and both open in year 2 (design chain steps 8 and 10), so the linked city is played on into it.
     expect(visitorsOf(inner(createCity(SAFFRON, 2)))).toBe(0);
+    expect(visitorsOf(inner(linked))).toBe(0);
+    seasons(linked, 2, true);
+    expect(inner(linked).year).toBe(2);
     expect(visitorsOf(inner(linked))).toBeGreaterThan(0);
   }, 120_000);
 });
@@ -259,7 +263,8 @@ describe('the capital\'s link road', () => {
     expect(city.apply({ t: 'road', cells: PORT_ROAD, type: 'street', over: true }).ok).toBe(true);
     seasons(city, 2);
     expect(inner(city).census!.linked).toBe(true);
-    expect(inner(city).census!.vehicles).toBeGreaterThan(100);
+    // At least the petrol station's trigger (design chain step 3): a young works road's traffic.
+    expect(inner(city).census!.vehicles).toBeGreaterThanOrEqual(SAFFRON_GROWTH.needs.find((s) => s.id === 'petrol')!.at);
   }, 120_000);
 });
 

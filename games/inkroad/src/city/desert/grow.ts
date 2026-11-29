@@ -129,14 +129,19 @@ export function beachStrip(c: City, g: GrowthDef): string[] {
   return out;
 }
 
-/** The camp's site across from the port's gate, kept for it until it opens (step 1a opens later in the year). */
+/**
+ * The camp's site across from the port's gate, kept for it until it opens (step 1a opens later in the year). Only its
+ * inside vertices are kept: a block may share its edge, as it may once the camp stands (the karak van beside its fence
+ * opened only after the camp did, so on a seed with fewer than the camp's workers it never opened), and any block
+ * over one of its cells still meets an inside vertex.
+ */
 function campSiteKeep(c: City, g: GrowthDef): string[] {
   const s = g.needs.find((x) => x.opposite);
   const port = portOf(c, g);
   if (!s || !port || c.lots.some((l) => l.need === s.id)) return [];
   const x0 = Math.round(port.gx + port.w / 2 - s.w / 2), y0 = g.grid.origin[1] + YARD;
   const out: string[] = [];
-  for (let gx = x0; gx <= x0 + s.w; gx++) for (let gy = y0; gy <= y0 + s.h; gy++) out.push(`${gx},${gy}`);
+  for (let gx = x0 + 1; gx < x0 + s.w; gx++) for (let gy = y0 + 1; gy < y0 + s.h; gy++) out.push(`${gx},${gy}`);
   return out;
 }
 

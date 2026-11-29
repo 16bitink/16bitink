@@ -19,7 +19,7 @@ const CHAIN: readonly NeedStep[] = [
     why: 'Opened because {n} workers ride two hours each way from the capital', basis: "Jebel Ali contractors' village, 1977; the Duqm camps" }),
   step({ id: 'karak', name: 'Karak Van', kind: 'food', w: 2, h: 2, look: 'karak', maxLevel: 1, builder: 'owner', who: 'An owner-driver with a tea van', measure: 'workers', at: 150, year: 1, near: 'gate', sand: true, district: 'Port',
     why: 'Opened because {n} workers pass the site gate every morning', basis: 'Gulf roadside cafeterias' }),
-  step({ id: 'petrol', name: 'Port Road Petrol', kind: 'fuel', w: 4, h: 2, level: 2, maxLevel: 2, builder: 'business', who: 'A fuel company', measure: 'vehicles', at: 300, year: 1, near: 'road', linked: true, replaces: 'karak', district: 'Port',
+  step({ id: 'petrol', name: 'Port Road Petrol', kind: 'fuel', w: 4, h: 2, level: 2, maxLevel: 2, builder: 'business', who: 'A fuel company', measure: 'vehicles', at: 60, year: 1, near: 'road', linked: true, replaces: 'karak', district: 'Port',
     why: 'Opened because {n} vehicles a day pass on your port road; the karak van moved into its cafeteria', basis: 'Abu Dhabi planning standards; ADNOC and ENOC highway stations' }),
   step({ id: 'campServices', name: 'Camp Services', kind: 'office', w: 2, h: 2, look: 'camp', maxLevel: 1, builder: 'council', who: 'The Council', measure: 'camp', at: 500, year: 1, near: 'camp', sand: true, district: 'Port',
     why: 'Opened because the camp sleeps {n}: water, power, a first-aid post and a prayer room', basis: 'Jubail, Duqm' }),

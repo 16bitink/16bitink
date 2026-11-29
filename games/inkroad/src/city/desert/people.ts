@@ -60,12 +60,15 @@ export function cellsOf(c: City, kind: LotKind): number {
   return c.lots.filter((l) => l.kind === kind && l.level > 0 && (kind !== 'office' || !l.need)).reduce((s, l) => s + builtArea(l), 0);
 }
 
+/** The works and the contractors' camp draw nobody by the gates (the souk, the port, the free zone and hotels do). */
+const DRAWS_NOBODY = new Set(['portworks', 'camp']);
+
 /** Visitors a day the city draws in by its gates, for what it has (drawn people, all gates together). */
 export function visitorsOf(c: City): number {
   const v = c.def.growth?.visitors;
   if (!v) return 0;
   return c.lots.reduce((n, l) => {
-    if (l.level === 0 || l.look === 'portworks') return n;
+    if (l.level === 0 || (l.look && DRAWS_NOBODY.has(l.look))) return n;
     const per = (l.need ? v.perNeed[l.need] : undefined) ?? v.perCell[l.kind] ?? 0;
     return n + per * builtArea(l) * (LEVEL_PULL[l.level] ?? 1);
   }, 0);
