@@ -297,7 +297,8 @@ The owner: "you don't relate yourself to the city at all when you play." Today S
 
 | # | Appears | Who builds it | When (trigger) | Real basis | Year |
 |---|---|---|---|---|---|
-| 1 | Contractors' camp beside the port works; worker buses and works lorries on the highway | Contractors (start) | Game start | Jebel Ali contractors' village 1977; Duqm camps | 1 |
+| 1 | Works buses bring the crews from the capital every morning and take them back every evening; works lorries come and go the same day | Contractors (start) | Game start | Gulf practice: crews bussed daily from their accommodation | 1 |
+| 1a | Contractors' camp right across the street from the port gate; its crews walk to work and fewer buses come | Contractors | Enough crews ride in daily (about 400, two hours each way *est.*) | Jebel Ali contractors' village 1977; Duqm camps | 1 |
 | 2 | **Karak chai van** parked on the lorries' track at the site gate | An owner-driver | About 150–300 workers a day *est.* | Gulf roadside cafeterias | 1 |
 | 3 | **Petrol station with a cafeteria and a kiosk** on the port road | Fuel company | Your port road is built and about 300 vehicles a day pass *est.*; highway stations are "as required" | Abu Dhabi standards; ADNOC/ENOC stations | 1 |
 | 4 | Water and power, a first-aid post, a prayer room at the camp | Council | Camp over 500 beds *est.* | Jubail, Duqm | 1 |
