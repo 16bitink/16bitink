@@ -333,6 +333,19 @@ The years' story stays (the market in year 2, offices in year 4, the mall in yea
 - **Progress is earned:** each day the crew turns materials on hand into progress. The picture moves through its stages, and the stockpiles shrink. No materials, no progress: a site whose lorries are stuck in a jam stops, and its opening slips. Your roads decide how fast the city can grow.
 - **It loads your network:** tippers and mixers on home streets bring complaints, so truck routes, delivery hours and truck bans become real tools. Big sites make peaks of their own.
 - **Two scales keep it playable and true to the ratios.** *Time:* a site takes half its real duration in game months (a villa about 6, the port and a mall about 12–14, a prefab camp about 2), so the port opens at the end of year 1 for a fair player. *Trips:* one drawn lorry stands for about five real loads, the same factor everywhere, so a mall still brings about 50 times a villa's lorries. Real figures per kind and site practice: [inkroad-construction-research.md](inkroad-construction-research.md) (most quantities are estimates from cited ratios, and say so).
+- **A site is built from parts, not one picture (the owner, November 29).** "Ideally construction should be built from small moving parts, not a single image." A site is laid out from a kit of separate painted parts, placed by the site's layout and changed by its state:
+  - hoarding and fence panels with a gate;
+  - site office cabins;
+  - stockpiles that grow and shrink (sand, gravel);
+  - stacks of steel bars, block pallets and cement bags;
+  - rebar cages and formwork;
+  - the frame rising floor by floor;
+  - scaffolding;
+  - a tower crane whose jib turns and whose hook lifts;
+  - and moving around it the people, the tipper whose bed tips, the mixer whose drum turns, the flatbed and the loader.
+
+  Each part is one small sprite, so any building kind, size or facing is a new arrangement, never a new picture. The finished building is its own painted picture.
+- **Lots stand on the map's own ground.** A picture never brings its own sand or a ground rectangle that ends in a hard edge. Its parts sit on transparent backgrounds, and any worked ground (a dirt patch, a compacted yard) is a soft-edged decal blended into the map's sand. The same holds for every lot: no sharp seams between a picture and the land around it.
 - **Gulf site rules are part of it:** no outdoor work 12:30–15:00 from 15 June to 15 September (pours exempt), mixers wash their tyres at the gate, crews come by company bus from the camps, and lorries obey the city's truck-ban hours.
 - **One model for everything:** the port works, every chain building, every block's growth (villa to apartments), and later the player's own road works (asphalt and kerb deliveries, a paver crew). Each new kind is a new recipe and a picture per stage, never new code.
 
