@@ -29,12 +29,37 @@ Never title a page as if our game were the classic ("Play Zuma online"). Name th
 | Battle City (also "Tank 1990", the multicart hack; official re-releases: Arcade Archives, Namco Museum Archives) | InkTanks | Built Nov 15, 2026 |
 | Tank Trouble (honest that ours is single-player; couch and online tank games for friends) | InkTanks | Built Nov 15, 2026 |
 | diep.io (tank upgrades without other players; .io and online tank games) | InkTanks | Built Nov 15, 2026 |
+| Breakout (the h1 leads with "block breaker", the name people type; Arkanoid, DX-Ball, BlackBerry BrickBreaker, Google's Block Breaker and Idle Breakout as sections, not pages of their own) | InkBrick | Built Nov 29, 2026 |
 
 Each page: an opening answer of 60 words at most naming our game and the classic, ours first with a Play button, 3+ honest alternatives with official links (competitors too), a comparison table with an **Ads** row, the classic's history and where to play it now, an FAQ, and sources. Tests in `apps/web/test/gamesLike.test.ts` hold these rules.
 
 ## Flash games roundup
 
 `/flash-games` (data in `apps/web/src/data/flashGames.ts`): 12 well-known Flash games, each with a legal way to play it today (the maker's site, an official remaster, the Flashpoint Archive; never "unblocked" portals, and no Newgrounds links until someone checks they play). Games ours plays like (Motherload, Fishy) link to their "games like" page and back. It's the page to post where Flash fans gather (r/flashgames). Built Oct 27, 2026.
+
+## Games without ads hub
+
+`/games-without-ads` (data in `apps/web/src/data/noAdsGames.ts`, page in `apps/web/src/pages/games-without-ads.astro`): our games straight from the catalog, each linking to its "games like" pages, then other places with no ads (Apple Arcade, Netflix Games, Google Play Pass, Lichess), each in its maker's own words. Why free games have ads, how to tell before you play, kids. Linked from every page's footer. Built Nov 29, 2026. Only list a place whose own page (or a solid source) says it has no ads: itch.io allows developer ads and NYT Games shows ads, so neither is on it. Tests in `apps/web/test/noAdsGames.test.ts`.
+
+## Candidate pages
+
+From keyword research on Nov 29, 2026 with the free-seo tools: Google autocomplete for the phrases, Google Trends (US, 12 months) for interest, and Bing Webmaster keyword data for real counts. The keywords are saved in the free-seo store (project `16bitink`, `en`; load with `keywords_load`; tier: high ≥1,000, mid 100–999, low 1–99, zero). Every candidate still goes through "Adding a page" below.
+
+**Reading the Bing numbers.** They are Bing US exact-match searches, Oct 30 to Nov 29, 2026. Bing is a small share of US search, so Google volumes are several times bigger, but the order holds. Bing reports counts down to 1, and almost every long phrase is 0: Bing searchers type short head terms. "games like motherload" (a page we built) is 0 too, so a 0 means "too small for Bing", not "nobody searches it on Google". Judge a page by its cluster of head terms, not by its long phrases.
+
+| # | Page | Our game | Target phrases (Bing searches / 30 days) | Notes |
+|---|---|---|---|---|
+| 1 ✅ built Nov 29 | Breakout, the block breaker (Atari 1976 → Arkanoid → DX-Ball → BlackBerry BrickBreaker → Google's versions) | InkBrick | block breaker 4,540; atari breakout 1,173; brick breaker 634; breakout game 413; breakout games 409; arkanoid 163; brick breaker game 144; block breaker game 116; dx ball 51. About 7,600 a month | The biggest cluster, and InkBrick is out. Interest follows the school year: "block breaker" ran ~340 a week in June, ~210 in July and ~1,090 in November. Lead with the name people type ("block breaker", "brick breaker"), not "games like Breakout": that results page is full of Arena Breakout. Since Jan 2025 a Google search for "block breaker" shows Google's own playable game, so on Google the head term mostly ends there; list it honestly in "where to play it now", next to the removed 2013 Atari Breakout image-search egg. Another ~3,500 searches a month look for Google's game by name ("google block breaker" 1,438, "block breaker google" 691, "google games block breaker" 298, "google doodle block breaker" 207 and smaller variants); don't target them. |
+| 2 ✅ built Nov 29 | Games without ads (a hub, not a "games like" page) | All | games no ads 306; games with no ads 235; free games no ads 233; free games with no ads 205; no ads games 192; ad free games 190; no ad games 154; free games without ads 118; games without ads 96; online games no ads 65. About 1,800 a month | Steady all year (~60–80 a week on "games no ads"). Use the short phrases: the long ones from autocomplete ("browser games no ads", "for kids", "no download") are all 0 on Bing. Many searchers want solitaire, mahjong or phone apps, so the page answers "browser games, no download" in its first line. One honest page, not one per game (scaled content policy). Skip "free online games no download" (8,521): Arkadium and MSN card games own it. |
+| 3 | Mini Motorways (and Mini Metro) | InkRoad | mini metro 225; mini motorways 194; traffic game 54; mini motorways free 15. Every "games like mini motorways" phrase is 0 | Small and flat (~50 a week). Both head terms are people looking for the game itself. Build last; hide with `coming: 'InkRoad'` until InkRoad is in the catalog, as with HoMM3. |
+
+Dropped:
+- **Idle Breakout as its own page.** "idle breakout" has 3,144 searches, but its related searches are "idle breakout codes" (238), "unblocked" (128), "hooda math" (64) and "cheats" (28): players looking for that idle game, at school. "games like idle breakout" is 0 on Bing. Bing also lists Idle Breakout among the top related searches for "brick breaker", so two InkBrick pages would compete for the same searches. Give it a section on the Breakout page instead (what it is, where to play it, and that InkBrick isn't an idle game).
+- **The long brick breaker phrases** ("with power ups", "with bosses", "from early 2000s", "blackberry", "windows xp", "what is the original"): all 0 on Bing. Keep them as headings and FAQ questions on the Breakout page; they cost nothing there.
+
+Not new pages:
+- **InkFish** (done Nov 29: h1 and two FAQ entries on the Fishy page): add the short forms to the Fishy page's headings and FAQ: "fish eat fish" (403), "fishy game" (167), "fish eat fish game" (97), "fish eat getting big" (58), "fish eating game" (32). The long descriptions from autocomplete ("fish game where you eat fish to get bigger", "fish eat fish game no ads") are 0 on Bing. Steady all year, ~80–125 a week. Skip "fish eat fish 3 player" (96): a specific multiplayer game.
+- **InkCrab:** skip "hermit crab game". It is 0 on Bing, near zero on Trends, and its results are about Another Crab's Treasure.
 
 ## Adding a page
 

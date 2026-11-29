@@ -1,0 +1,123 @@
+---
+import GameTitle from '../components/GameTitle.astro';
+import Base from '../layouts/Base.astro';
+import { isPurchasable, listedGames } from '../data/games';
+import { gamesLikeFor, listedGamesLike } from '../data/gamesLike';
+import { AD_FREE_ELSEWHERE, NO_ADS_PAGE } from '../data/noAdsGames';
+import { coverVariant } from '../lib/covers';
+import { faqJsonLd, noAdsJsonLd, noAdsTitle } from '../lib/seo';
+
+// Rendered per request, so a new game joins the list on its release day without a deploy.
+export const prerender = false;
+Astro.response.headers.set('cache-control', 'public, max-age=3600');
+
+const site = Astro.site ?? Astro.url;
+const now = new Date();
+const games = listedGames(now);
+const pages = listedGamesLike(now);
+const offer = (game: (typeof games)[number]): string =>
+  isPurchasable(game) ? `${game.demo ?? 'Free demo'} · full game ${game.price} one-time` : (game.demo ?? 'Free demo');
+const longDate = (day: string): string =>
+  new Date(`${day}T00:00:00Z`).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
+---
+<Base title={noAdsTitle()} description={NO_ADS_PAGE.description} jsonLd={[...noAdsJsonLd(site, games), faqJsonLd(NO_ADS_PAGE.faq)]}>
+  <article class="noads">
+    <header>
+      <p class="pixel-label">Games without ads</p>
+      <h1>{NO_ADS_PAGE.heading}</h1>
+      <p class="answer">{NO_ADS_PAGE.answer}</p>
+      <p class="byline">By {NO_ADS_PAGE.author}, who makes the games at 16bit.ink · Updated <time datetime={NO_ADS_PAGE.updated}>{longDate(NO_ADS_PAGE.updated)}</time></p>
+    </header>
+
+    <section aria-labelledby="ours-title">
+      <h2 id="ours-title">{games.length} free browser games with no ads</h2>
+      <p>{NO_ADS_PAGE.oursIntro}</p>
+      <ol class="games">
+        {games.map((game) => {
+          const likes = gamesLikeFor(game.slug, pages);
+          return (
+            <li>
+              <a class="thumb paper-card" href={`/play/${game.slug}`} aria-label={`Play ${game.title} free`}>
+                <img src={coverVariant(game.cover ?? '/covers/inkfish.png', 640, 'webp')} alt={`${game.title} gameplay`} width="640" height="360" loading="lazy" />
+              </a>
+              <div>
+                <h3><a href={`/games/${game.slug}`}><GameTitle game={game} /></a></h3>
+                <p class="meta">{game.kind ? `A ${game.kind}` : game.tagline} · {offer(game)}</p>
+                <p>{game.tagline}</p>
+                <p class="play">
+                  <a href={`/play/${game.slug}`}>Play {game.title} free</a>
+                  {likes.length > 0 && <> · for fans of {likes.map((p, i) => <>{i > 0 && ', '}<a href={`/games-like/${p.slug}`}>{p.classic}</a></>)}</>}
+                </p>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+
+    {NO_ADS_PAGE.sections.map((s) => (
+      <section>
+        <h2>{s.heading}</h2>
+        {s.paragraphs.map((p) => <p>{p}</p>)}
+      </section>
+    ))}
+
+    <section aria-labelledby="else-title">
+      <h2 id="else-title">Other ways to play games without ads</h2>
+      <ol class="others">
+        {AD_FREE_ELSEWHERE.map((o) => (
+          <li>
+            <h3><a href={o.url} rel="noopener" target="_blank">{o.name}</a></h3>
+            <p class="meta">{o.platforms} · {o.price}</p>
+            <p>{o.why}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    <section class="faq" aria-labelledby="faq-title">
+      <h2 id="faq-title">Questions</h2>
+      <dl>
+        {NO_ADS_PAGE.faq.map((f) => (
+          <>
+            <dt>{f.q}</dt>
+            <dd>{f.a}</dd>
+          </>
+        ))}
+      </dl>
+    </section>
+
+    <section class="sources" aria-labelledby="sources-title">
+      <h2 id="sources-title">Sources</h2>
+      <ol>{NO_ADS_PAGE.sources.map((s) => <li><a href={s.url} rel="noopener" target="_blank">{s.label}</a></li>)}</ol>
+      <p>The services and games named here belong to their makers. Our own games are not connected to them.</p>
+    </section>
+  </article>
+</Base>
+
+<style>
+  .noads { max-width: 820px; margin-inline: auto; padding-top: 24px; }
+  .noads section { margin-top: 56px; }
+  h1 { margin: 6px 0 14px; line-height: 1.1; }
+  .answer { font-size: 1.2rem; }
+  .byline { color: var(--ink-soft); font-size: 0.95rem; }
+  h2 { font-family: var(--font-hand); font-size: 2.3rem; line-height: 1.05; color: var(--blue-ink); margin: 0 0 12px; }
+  h3 { font-family: var(--font-hand); font-size: 1.8rem; line-height: 1.1; margin: 0; }
+  h3 a { color: inherit; text-decoration: none; }
+  .meta { color: var(--ink-soft); font-size: 0.95rem; margin: 2px 0 8px; }
+  .games { list-style: none; padding: 0; margin: 20px 0 0; }
+  .games li { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 20px; align-items: start; margin-bottom: 28px; }
+  @media (max-width: 600px) { .games li { grid-template-columns: 1fr; gap: 10px; } }
+  .thumb { display: block; padding: 6px; background-image: none; }
+  .thumb img { display: block; width: 100%; height: auto; border-radius: 2px; }
+  .games p { margin: 4px 0 0; }
+  .play { font-weight: 600; }
+  .others { padding-left: 1.6em; margin: 0; }
+  .others li { margin-bottom: 26px; }
+  .others li::marker { font-family: var(--font-hand); font-size: 1.6rem; color: var(--ink-faint); }
+  .faq dl { margin: 0; }
+  .faq dt { font-family: var(--font-hand); font-size: 1.6rem; font-weight: 700; color: var(--blue-ink); margin-top: 18px; }
+  .faq dd { margin: 2px 0 0; }
+  .sources { font-size: 0.95rem; color: var(--ink-soft); }
+  .sources ol { padding-left: 1.4em; }
+</style>

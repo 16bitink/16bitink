@@ -9,6 +9,7 @@ import { COMPANY } from '../data/company';
 import { findGame, isPurchasable, listedGames, type CatalogGame } from '../data/games';
 import { FLASH_GAMES, FLASH_PAGE } from '../data/flashGames';
 import { listedGamesLike, ourTitle, type GamesLikePage } from '../data/gamesLike';
+import { AD_FREE_ELSEWHERE, NO_ADS_PAGE } from '../data/noAdsGames';
 
 /** Pages that are private, per player or for machines: nothing to find in a search. */
 const PRIVATE_PATHS = ['/admin', '/api/', '/account', '/redeem', '/purchase/', '/auth/', '/unsubscribe'] as const;
@@ -46,6 +47,7 @@ export function sitemapXml(
     ...(gamesLike.length ? [urlEntry(new URL('/games-like', site), gamesLike.map((p) => p.updated).sort().at(-1))] : []),
     ...gamesLike.map((p) => urlEntry(new URL(`/games-like/${p.slug}`, site), p.updated)),
     urlEntry(new URL('/flash-games', site), FLASH_PAGE.updated),
+    urlEntry(new URL('/games-without-ads', site), NO_ADS_PAGE.updated),
     ...INFO_PATHS.map((p) => urlEntry(new URL(p, site))),
   ];
   return ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">', ...entries, '</urlset>', ''].join('\n');
@@ -251,6 +253,36 @@ export function flashJsonLd(site: URL): readonly Record<string, unknown>[] {
       '@type': 'ItemList',
       name: FLASH_PAGE.heading,
       itemListElement: FLASH_GAMES.map((g, i) => ({ '@type': 'ListItem', position: i + 1, name: g.name, url: g.playNow[0]?.url })),
+    },
+  ];
+}
+
+export const noAdsTitle = (): string => 'Free Games With No Ads, in Your Browser | 16bit.ink';
+
+/** An Article (who wrote it and when) and the list it recommends: our games first, then the other ad-free places. */
+export function noAdsJsonLd(site: URL, games: readonly CatalogGame[] = listedGames(new Date())): readonly Record<string, unknown>[] {
+  const url = new URL('/games-without-ads', site).href;
+  const items = [
+    ...games.map((g) => ({ name: g.title, url: new URL(`/games/${g.slug}`, site).href })),
+    ...AD_FREE_ELSEWHERE.map((o) => ({ name: o.name, url: o.url })),
+  ];
+  return [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'Article',
+      headline: NO_ADS_PAGE.heading,
+      description: NO_ADS_PAGE.description,
+      url,
+      datePublished: NO_ADS_PAGE.published,
+      dateModified: NO_ADS_PAGE.updated,
+      author: { '@type': 'Person', name: NO_ADS_PAGE.author, url: new URL('/about', site).href },
+      publisher: publisher(site),
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'ItemList',
+      name: NO_ADS_PAGE.heading,
+      itemListElement: items.map((item, i) => ({ '@type': 'ListItem', position: i + 1, ...item })),
     },
   ];
 }

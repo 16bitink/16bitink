@@ -22,11 +22,12 @@ import { wiiTanks } from './pages/wii-tanks';
 import { battleCity } from './pages/battle-city';
 import { tankTrouble } from './pages/tank-trouble';
 import { diepIo } from './pages/diep-io';
+import { breakout } from './pages/breakout';
 
 export type * from './types';
 
 /** One file per page in ./pages, in the order they were published. */
-export const GAMES_LIKE: readonly GamesLikePage[] = [motherload, feedingFrenzy, zuma, fishy, snake, heroesOfMightAndMagic3, slitherIo, agarIo, pullThePin, wiiTanks, battleCity, tankTrouble, diepIo];
+export const GAMES_LIKE: readonly GamesLikePage[] = [motherload, feedingFrenzy, zuma, fishy, snake, heroesOfMightAndMagic3, slitherIo, agarIo, pullThePin, wiiTanks, battleCity, tankTrouble, diepIo, breakout];
 
 /** Our game's name on the page: from the catalog, or from `coming` while it is still being made. */
 export const ourTitle = (page: GamesLikePage): string => findGame(page.game)?.title ?? page.coming ?? page.game;

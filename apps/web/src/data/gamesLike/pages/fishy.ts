@@ -4,7 +4,7 @@ export const fishy: GamesLikePage = {
   slug: 'fishy',
   classic: 'Fishy',
   game: 'inkfish',
-  heading: 'Games like Fishy you can play today',
+  heading: 'Games like Fishy: fish eat fish games you can play today',
   description:
     'Miss Fishy, XGen’s Flash fish-eat-fish game? Play InkFish free in your browser with no ads, or play the original again. Plus Agar.io, flOw, Feeding Frenzy and more.',
   answer:
@@ -85,6 +85,14 @@ export const fishy: GamesLikePage = {
       a: 'No. Both have you eat smaller fish to grow, but Fishy is a free Flash game by XGen Studios from 2003, and Feeding Frenzy is a Sprout Games and PopCap game from 2004, sold for PC and later Xbox.',
     },
     {
+      q: 'What is the fish game where you eat fish to get bigger called?',
+      a: 'Most often Fishy, the free XGen Studios Flash game from 2003, where you eat smaller fish and avoid bigger ones until you are the biggest in the pond. If you remember it on a PC (2004) or an Xbox 360, it may be Feeding Frenzy. If you were a cell rather than a fish, it was Agar.io.',
+    },
+    {
+      q: 'Is there a fish eat fish game with no ads?',
+      a: 'InkFish has none: it plays in any browser, the first ten levels are free and the rest is a one-time $4.99. Feeding Frenzy and Spore are sold as paid games. Agar.io is free with ads.',
+    },
+    {
       q: 'What games are like Fishy?',
       a: 'InkFish, which you can play free in a browser, plus Agar.io, flOw, Feeding Frenzy and the first stage of Spore.',
     },
@@ -101,5 +109,5 @@ export const fishy: GamesLikePage = {
   ],
   author: 'Hayk',
   published: '2026-10-27',
-  updated: '2026-10-27',
+  updated: '2026-11-29',
 };
