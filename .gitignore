@@ -23,3 +23,8 @@ games/inkfish/dev/promo/devstory/art/screen/raw/
 games/inkfish/dev/promo/devstory/art/dewy/mouth/src/
 games/inkfish/dev/promo/devstory/art/*.png
 games/inkfish/dev/promo/devstory/art/screen/demo-*.png
+
+# InkRoad: raw generated sheets and takes (200 MB); the cut pictures and sounds ship from src
+games/inkroad/dev/art/raw
+games/inkroad/dev/art/ui/raw
+games/inkroad/dev/audio/raw
