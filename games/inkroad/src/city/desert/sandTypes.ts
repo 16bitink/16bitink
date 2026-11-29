@@ -50,8 +50,11 @@ export interface SandMover {
   /** Its stand inside the site (siteYard.ts), -1 none; the clock of its next move to another work spot. */
   stand: number;
   workAt: number;
-  /** Seconds it has stood still inside the yard (a yard never locks: past a few it edges on through). */
+  /** Seconds it has stood still. */
   stall?: number;
+  /** A bus's stop at the port's gate on its line (px along it), dropping its crew or picking them up, and until when. */
+  drop?: number;
+  dropUntil?: number;
 }
 
 /** One trip of today's works timetable: in by the gate at `at`, out of the site at `leave`. */
@@ -62,6 +65,8 @@ export interface SandState {
   /** Traffic uids of works vehicles driving in on the road, to their mover-to-be. */
   coming: Map<number, WorksTrip>;
   plan: WorksTrip[];
+  /** The clock when today's plan was made (trips due before it are already under way as the day opens). */
+  dawn?: number;
   next: number;
   nextId: number;
   /** Ways by site, for the network version they were found on. */

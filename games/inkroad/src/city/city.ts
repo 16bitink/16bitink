@@ -37,6 +37,7 @@ import { traceRoad } from './voices';
 import { beginYear, freshTraffic } from './years';
 import { migrateSaffronSave } from './saffronSave';
 import { trackView } from './desert/tracks';
+import { sandWaysView } from './desert/worksTraffic';
 import { sandView } from './desert/sandDrive';
 
 const NO_RESERVE: ReadonlySet<string> = new Set();
@@ -163,6 +164,7 @@ class CityGame implements CityView {
   get tracks() { return trackView(this.c); }
   get reserve() { return this.c.reserve ?? NO_RESERVE; }
   get sandCars() { return sandView(this.c); }
+  get sandWays() { return sandWaysView(this.c); }
   get portLinked() { return this.c.def.growth ? portLinked(this.c) : undefined; }
   get chain() { return chainView(this.c); }
 

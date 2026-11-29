@@ -89,6 +89,8 @@ function openLot(b: Brush, s: LotScene, l: Lot): void {
   if (l.access) driveway(b, s, r, l.access);
   // A garden lot's front garden is its painted garden pictures (upright/lots.ts); the ground stays bare under them.
   if (isGarden(l)) return;
+  // The works' vehicles park on the open sand beside the port (the owner, November 29): nothing painted there.
+  if (l.look === 'worksyard') return;
   if (GROUND_KINDS.includes(l.kind)) garden(b, l, r);
 }
 

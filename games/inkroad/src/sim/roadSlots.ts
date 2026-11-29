@@ -71,7 +71,12 @@ function hashSlot(x: number, y: number, seed: number): number {
   return (h >>> 0) / 4294967296;
 }
 
-/** The skew and sideways offset of a street slot: fixed by (road, slot), so they never change. */
-export function streetLoose(roadId: number, slot: number): { readonly turn: number; readonly shove: number } {
-  return { turn: (hashSlot(roadId, slot, 13) - 0.5) * 2 * STREET_ASKEW, shove: SHOVE_MIN + hashSlot(roadId, slot, 11) * STREET_SHOVE };
+/**
+ * The skew and sideways offset of a street slot: fixed by (road, slot), so they never change. The nose is turned in
+ * toward the kerb (`kerbRight`: the kerb is on the car's right), as a driver who pulled over forward leaves it: a car
+ * left nose out had to shuffle into it, holding its lane 17 s (a van, November 29), not 8.
+ */
+export function streetLoose(roadId: number, slot: number, kerbRight = true): { readonly turn: number; readonly shove: number } {
+  const turn = hashSlot(roadId, slot, 13) * STREET_ASKEW * (kerbRight ? 1 : -1);
+  return { turn, shove: SHOVE_MIN + hashSlot(roadId, slot, 11) * STREET_SHOVE };
 }

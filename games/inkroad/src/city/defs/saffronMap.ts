@@ -294,6 +294,15 @@ export const CAPITAL_GATE: GateDef = { id: 'capital', name: 'Capital Highway', c
  */
 export const CAPITAL_HIGHWAY: RoadDef = { cells: [[0, 7], [16, 7]], type: 'avenue', fixed: true, widens: { to: 'highway', why: 'The ministry widens its link road when the port\'s lorries fill it' } };
 export const PORT_WORKS: LotDef = { name: 'Saffron Port', kind: 'port', gx: 39, gy: 3, w: 6, h: 3, opensYear: 1, level: 1, maxLevel: 3, district: 'Port', look: 'portworks' };
+/**
+ * Where the works' vehicles park (the owner, November 29: "they can just park on sand near the construction", never
+ * over the works' picture): a patch of open sand across the port road from the works, beside the contractors' camp,
+ * reserved and cleared of scenery, nothing painted on it, its gate on the road's side. Buses drop the crews at the
+ * port's gate and park here in a tidy row until the evening; lorries come round, stand, and drive out forwards
+ * (src/city/desert/siteYard.ts). Its wheels wear the usual tracks. On the grid (origin 40,7, module 2), 4 cells
+ * from the creek's bank.
+ */
+export const WORKS_YARD: LotDef = { name: 'Port Works Yard', kind: 'square', gx: 44, gy: 9, w: 4, h: 3, opensYear: 1, level: 1, maxLevel: 1, district: 'Port', look: 'worksyard' };
 /** The other ways out of town open later, each a stub of the ministry's highway from its map edge. */
 export const LATER_GATES: readonly GateDef[] = [
   { id: 'south', name: 'South Road', cell: [31, 64], weight: 1.1, opensYear: 2 },

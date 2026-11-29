@@ -27,7 +27,7 @@ export function streetsScore(c: City): number {
   const works = c.net.roads.filter((r) => r.works > 0);
   const digging = works.reduce((n, r) => n + (r.nightWorks ? STREETS.nightWorks : STREETS.works), 0) + c.projects.length * (c.policies.nightWorks ? STREETS.nightWorks : STREETS.project);
   const s = c.day.stats;
-  const calm = c.lots.reduce((n, l) => n + (l.level > 0 && (l.kind === 'park' || l.kind === 'square') ? STREETS.landscape : 0), 0);
+  const calm = c.lots.reduce((n, l) => n + (l.level > 0 && (l.kind === 'park' || l.kind === 'square') && !l.look ? STREETS.landscape : 0), 0);
   return clamp(STREETS.base + calm - digging - noise(c) - fumes(c) - s.crashes * STREETS.crash - s.doubled * STREETS.double, 0, 100);
 }
 

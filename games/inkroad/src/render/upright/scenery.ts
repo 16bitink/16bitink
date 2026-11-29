@@ -107,7 +107,7 @@ export class Scenery {
     for (const l of city.lots) {
       if (l.level === 0) continue;
       const r = lotRect(l);
-      if (l.kind === 'park' || l.kind === 'square') this.inGarden(r, greens, l.id);
+      if ((l.kind === 'park' || l.kind === 'square') && !l.look) this.inGarden(r, greens, l.id);
       if (KIOSK_KINDS.includes(l.kind)) this.prop('prop/kiosk', { x: r.x + r.w + 9, y: r.y + r.h - 4 }, 0.95);
       if (l.kind === 'fuel') this.prop('prop/fuel-sign', { x: r.x + r.w + 6, y: r.y + r.h - 2 }, 0.8);
       if (l.kind === 'park') this.prop('prop/sunshade', { x: r.x + r.w * 0.5 + 20, y: r.y + r.h * 0.5 + 4 }, 0.85);
@@ -199,7 +199,10 @@ const shore = (rows: readonly string[], p: Pt): boolean => {
   return f > 0.4 && f < 0.62 && fbm(p.x / 130, p.y / 130, 2, 17) > 0.5;
 };
 
-/** Is a spot under a road, a building lot or a car park? */
+/** Px either side of a works way's centre kept clear of plants: its two ways (8 out), a bus's half width, a margin. */
+const WAY_CLEAR = 24;
+
+/** Is a spot under a road, a building lot, a car park or a works way over the sand? */
 function takenBy(city: CityView, scene: RoadScene): (p: Pt, gap?: number, ignore?: RoadShape) => boolean {
   const roads = scene.roads.map((r) => ({ r, box: boxOf(r.line, r.half + kerbOf(r.road) + ROAD_GAP + 4) }));
   const joins = scene.joins.filter((j) => j.kind !== 'ramp');
@@ -207,9 +210,12 @@ function takenBy(city: CityView, scene: RoadScene): (p: Pt, gap?: number, ignore
     ...city.lots.filter((l) => l.level > 0 || planned(l, city.year)).map((l) => lotRect(l)),
     ...city.carParks.map((p) => lotRect(p)),
   ].map((r) => ({ x0: r.x - LOT_GAP, y0: r.y - LOT_GAP, x1: r.x + r.w + LOT_GAP, y1: r.y + r.h + LOT_GAP }));
+  const ways = (city.sandWays ?? []).map((pts) => ({ pts: [...pts], box: boxOf([...pts], WAY_CLEAR) }));
   return (p, gap = ROAD_GAP, ignore) => {
     const b = { x0: p.x, y0: p.y, x1: p.x + 0.1, y1: p.y + 0.1 };
     if (blocks.some((k) => boxesMeet(k, b))) return true;
+    // The works' ways over the sand: nothing stands where their vehicles drive (both ways and a bus's width).
+    if (ways.some((w) => boxesMeet(w.box, b) && nearestOnLine(w.pts, p).d < WAY_CLEAR)) return true;
     if (joins.some((j) => Math.hypot(j.j.x - p.x, j.j.y - p.y) < j.j.radius + gap + 8)) return true;
     return roads.some(({ r, box }) => r !== ignore && boxesMeet(box, b) && nearestOnLine(r.line, p).d < r.half + kerbOf(r.road) + gap);
   };

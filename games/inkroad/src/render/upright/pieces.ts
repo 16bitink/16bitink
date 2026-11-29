@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { buildingFallbacks, FACED_KINDS, facedKind, FOOTPRINTS, GARDEN_KIND, GROUND_KINDS, spriteFallbacks, spriteKeys, spritesOf, SPRITE_SCALE, VARIANTS, type SpriteName } from '../../art/manifest';
+import { buildingFallbacks, FACED_KINDS, GROUND_LOOKS, facedKind, FOOTPRINTS, GARDEN_KIND, GROUND_KINDS, spriteFallbacks, spriteKeys, spritesOf, SPRITE_SCALE, VARIANTS, type SpriteName } from '../../art/manifest';
 import { CELL } from '../../sim/constants';
 import type { CityDef } from '../../sim/types';
 import { buildAtlas, type AtlasFrame, type Piece } from '../atlas';
@@ -16,6 +16,12 @@ const SHADOW_SCALE = 0.6;
 const SHADOW_INK = 'rgb(58,44,40)';
 /** Things that float or lie flat throw no shadow. */
 const NO_SHADOW: readonly SpriteName[] = ['prop/boat', 'prop/jetty', 'prop/yacht', 'prop/towel', 'prop/buoy'];
+/**
+ * Lots whose picture is mostly flat ground (a yard, a quay, a fairground, a car park): the whole picture cast as one
+ * shape lay a dark slab under them (the owner, November 29). Their tall things (cranes, stacks, cabins) are painted
+ * with their own shadows, so they cast none in code.
+ */
+export const FLAT_LOTS: ReadonlySet<string> = new Set(['portworks', 'port', 'camp', 'fair', 'park-under']);
 /** Drawn for a picture that is not there: nothing at all. */
 const BLANK = '?';
 const BLANK_PX = 2;
@@ -39,6 +45,9 @@ function castShadow(pic: Picture, depth: number): Cast {
   const out = { w: w + z * CAST.x, h: Math.max(4, z * CAST.y * TILT + 4) };
   const c = makeCanvas(out.w * SHADOW_SCALE, out.h * SHADOW_SCALE);
   const g = ctxOf(c);
+  // Smooth edges: the picture is squashed a lot on the way down, and a plain resample leaves pixel stairs.
+  g.imageSmoothingEnabled = true;
+  g.imageSmoothingQuality = 'high';
   const shear = (CAST.x / RISE) * k;
   const drop = -(CAST.y * TILT / RISE) * k;
   // Picture space (plan px, foot at y = 0, up negative) to the ground.
@@ -83,7 +92,7 @@ export class UprightAtlas {
     const kinds = new Set<string>([...base, ...faced, 'park-multi', 'park-under', ...(def.lots.some((l) => l.garden) ? [GARDEN_KIND] : [])]);
     const done = new Set<string>();
     for (const kind of kinds) {
-      if (GROUND_KINDS.includes(kind)) continue;
+      if (GROUND_KINDS.includes(kind) || GROUND_LOOKS.includes(kind)) continue;
       for (let level = 1; level <= LEVELS; level++) {
         for (let v = 0; v < (VARIANTS[kind] ?? 1); v++) {
           const keys = buildingFallbacks(def.style, kind, level, v);
@@ -92,7 +101,7 @@ export class UprightAtlas {
           this.alias.set(`${kind}/${level}/${v}`, use);
           if (done.has(use)) continue;
           done.add(use);
-          add(use, this.pics.painted(use) ?? buildingPlaceholder(kind, level, v), (FOOTPRINTS[kind]?.[1] ?? 2) * CELL, true);
+          add(use, this.pics.painted(use) ?? buildingPlaceholder(kind, level, v), (FOOTPRINTS[kind]?.[1] ?? 2) * CELL, !FLAT_LOTS.has(kind));
         }
       }
     }

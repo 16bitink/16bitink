@@ -137,6 +137,8 @@ export const facedKind = (kind: string, face: string | undefined): string =>
 export const PLOT_KINDS: readonly string[] = ['home', 'shops', 'office', 'food'];
 /** Kinds with no building: painted ground. */
 export const GROUND_KINDS: readonly string[] = ['park', 'square'];
+/** Looks with no picture and nothing painted: open sand (the port's works yard, where its vehicles park). */
+export const GROUND_LOOKS: readonly string[] = ['worksyard'];
 
 export const VARIANTS: Readonly<Record<string, number>> = { home: 4, shops: 2, office: 2, food: 2, garden: 4 };
 /** The picture kind of a garden lot's front garden (`b-<set>-garden1-<v>`, one level). */

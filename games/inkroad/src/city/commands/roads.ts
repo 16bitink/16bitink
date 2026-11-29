@@ -183,8 +183,9 @@ function roadSwitch<K extends SwitchKey>(key: K, check: (c: City, r: Road) => st
   };
 }
 
+// The ministry's link road of a growing city takes no bays; a test map's fixed roads are only locked from editing.
 export const kerb = roadSwitch('kerb',
-  (c, r) => needTool(c, 'kerb') ?? (r.type === 'highway' || r.fixed ? 'Nobody parks on a highway. Nobody alive' : r.bridge ? 'No bays on a bridge' : null), () => KERB_COST);
+  (c, r) => needTool(c, 'kerb') ?? (r.type === 'highway' || (r.fixed && c.def.growth) ? 'Nobody parks on a highway. Nobody alive' : r.bridge ? 'No bays on a bridge' : null), () => KERB_COST);
 export const toll = roadSwitch('toll', (c, r) => needTool(c, 'toll') ?? (r.fixed ? 'The highway ministry owns this one' : null), () => TOLL_GATE);
 export const busLane = roadSwitch('busLane',
   (c, r) => needTool(c, 'buslane') ?? (r.type === 'street' ? 'A street has one lane each way: widen it first' : null), (r) => cellsOf(r) * BUS_LANE_PER_CELL, true);

@@ -1,10 +1,10 @@
 import { CELL, TRIPS_PER_CAR } from '../../sim/constants';
 import { project } from '../../sim/geom';
-import type { NeedMeasure } from '../../sim/types';
+import type { Id, NeedMeasure } from '../../sim/types';
 import { builtArea } from '../geometry';
 import { population } from '../growth';
 import type { City } from '../state';
-import { sandOf, wayTo } from './sandWay';
+import { sandOf, wayTo, worksGate } from './sandWay';
 
 /**
  * What the chain of needs counts, in real people and vehicles a day (the design: numbers are real residents, the
@@ -37,7 +37,20 @@ export const NO_CENSUS: Census = { workers: 0, camp: 0, residents: 0, children: 
 export function portLinked(c: City): boolean {
   const g = c.def.growth;
   const port = g ? c.lots.find((l) => l.name === g.works.lot) : undefined;
-  return !!port && port.access !== null && (wayTo(c, port.id)?.roadPx ?? Infinity) < Infinity;
+  return !!port && port.access !== null && ((wayTo(c, port.id)?.roadPx ?? Infinity) < Infinity || onGateRoads(c, port.access.road));
+}
+
+/** Is a road joined to the highway's gate by roads (built or still under works): the port's street reaches it. */
+function onGateRoads(c: City, road: Id): boolean {
+  const gate = worksGate(c);
+  const r = c.net.roads.find((x) => x.id === road);
+  if (gate === null || !r) return false;
+  const seen = new Set<Id>([gate]);
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const x of c.net.roads) if (seen.has(x.a) !== seen.has(x.b)) { seen.add(x.a); seen.add(x.b); grew = true; }
+  }
+  return seen.has(r.a) || seen.has(r.b);
 }
 
 /** Drawn vehicles that drove onto the port's street last day (works, commuters, visitors). */

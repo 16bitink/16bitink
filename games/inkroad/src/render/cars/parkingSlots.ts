@@ -132,7 +132,7 @@ import { streetLoose } from '../../sim/roadSlots';
 
 function standing(road: Road, along: number, side: number, slot: number, street: boolean): Slot {
   const p = pointAt(road.line, along);
-  const loose = street ? streetLoose(road.id, slot) : { turn: 0, shove: 0 };
+  const loose = street ? streetLoose(road.id, slot, !(road.oneWay && side < 0)) : { turn: 0, shove: 0 };
   const q = at(p, side * (kerbOffset(road) + loose.shove));
   // A one-way street's cars on both kerbs face the way it runs.
   return { x: q.x, y: q.y, a: p.a + (side < 0 && !road.oneWay ? Math.PI : 0) + loose.turn };

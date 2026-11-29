@@ -3,7 +3,9 @@ import { project } from '../../sim/geom';
 import { closedForWorks, halfWidth } from '../../sim/roadGeom';
 import type { Network } from '../../sim/trafficTypes';
 import type { Id, Lot, Pt, Road } from '../../sim/types';
-import { polyLength, vertexInBlock } from '../geometry';
+import { polyLength } from '../geometry';
+import { solidAt, type SolidWorld } from '../../sim/solid';
+import { KEEP } from './sandLine';
 import { holdsGround } from '../standing';
 import type { City } from '../state';
 
@@ -24,18 +26,26 @@ export interface SandGrid { readonly w: number; readonly h: number; readonly ope
 
 const groundRoads = (net: Network): readonly Road[] => net.roads.filter((r) => !r.flyover && r.level === 0);
 
+/** Px from a track's centre to the far side of a bus on either way: its way's offset and the bus's half width. */
+const WAY_PAD = KEEP + 5;
+
+/** The solid world of a trip over the sand: the map's terrain and the lots and car parks it may not cross. */
+const solidWorld = (terrain: SolidWorld['terrain'], blocks: readonly Pick<Lot, 'gx' | 'gy' | 'w' | 'h'>[]): SolidWorld =>
+  ({ terrain, blocks: blocks.map((b) => ({ x: b.gx * CELL, y: b.gy * CELL, w: b.w * CELL, h: b.h * CELL })) });
+
 /** Every vertex a car may drive over the sand on, for a trip to `site` (its own lot is the goal, not a wall). */
 export function sandGrid(c: City, site: Id): SandGrid {
   const { width: w, height: h, terrain } = c.net;
   const open = new Uint8Array(w * h);
   const walls = c.lots.filter((l) => l.id !== site && (holdsGround(l, c.year) || l.level > 0));
   const roads = groundRoads(c.net);
+  const world = solidWorld(terrain, [...walls, ...c.parks]);
   for (let gy = 0; gy < h; gy++) {
     for (let gx = 0; gx < w; gx++) {
       if (terrain[gy]?.[gx] !== '.') continue;
-      const cell = { gx, gy };
-      if (walls.some((l) => vertexInBlock(l, cell)) || c.parks.some((p) => vertexInBlock(p, cell))) continue;
       const p = { x: gx * CELL, y: gy * CELL };
+      // Clear of water and rock by both ways and a bus's half width (the solid world's one query), and of every lot.
+      if (solidAt(world, p, WAY_PAD) !== null || solidAt(world, p) === 'lot') continue;
       if (roads.some((r) => project(r.line, p).d < halfWidth(r) + PAVING_PAD)) continue;
       open[gy * w + gx] = 1;
     }
@@ -92,6 +102,20 @@ export function siteRing(l: Pick<Lot, 'gx' | 'gy' | 'w' | 'h'>): { gx: number; g
   return out;
 }
 
+/**
+ * Where a works site's gate may be, the way's end: the middle of each side (its yard's loop is drawn about it), the
+ * port's in the middle of its south fence (its picture's gate).
+ */
+export function gateRing(l: Pick<Lot, 'gx' | 'gy' | 'w' | 'h' | 'look'>): { gx: number; gy: number; into: Pt }[] {
+  const mx = l.gx + Math.round(l.w / 2), my = l.gy + Math.round(l.h / 2);
+  const ring = siteRing(l);
+  const mid = ring.filter((g) => (g.gx === mx && (g.gy === l.gy + l.h + 1 || g.gy === l.gy - 1)) || (g.gy === my && (g.gx === l.gx - 1 || g.gx === l.gx + l.w + 1)));
+  const south = mid.filter((g) => g.gy === l.gy + l.h + 1);
+  // The works yard's gate faces the port road, north.
+  if (l.look === 'worksyard') return mid.filter((g) => g.gy === l.gy - 1);
+  return l.look === 'portworks' ? south : mid.length ? mid : ring;
+}
+
 export interface SandSearch { readonly spot: RoadSpot; readonly cells: readonly { gx: number; gy: number }[]; readonly into: Pt }
 
 /** A small binary heap of vertex indices by cost. */
@@ -125,7 +149,7 @@ export function searchSand(net: Network, grid: SandGrid, gateDist: ReadonlyMap<I
   const prev = new Int32Array(w * h).fill(-1);
   const into = new Map<number, Pt>();
   const heap = new Heap(cost);
-  for (const g of siteRing(lot)) {
+  for (const g of gateRing(lot)) {
     const i = g.gy * w + g.gx;
     if (g.gx < 0 || g.gy < 0 || g.gx >= w || g.gy >= h || !open[i] || cost[i] === 0) continue;
     cost[i] = 0; into.set(i, g.into); heap.push(i);

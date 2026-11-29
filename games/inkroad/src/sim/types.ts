@@ -525,6 +525,8 @@ export interface CityView {
   readonly reserve?: ReadonlySet<string>;
   /** Vehicles driving over the sand now (live, replaced each step). */
   readonly sandCars?: readonly SandCarView[];
+  /** Today's ways over the sand to the works (centre lines, plan px): no scenery stands on them. */
+  readonly sandWays?: readonly (readonly Pt[])[];
   /** A growing city: is its port on a street from the highway yet (year 1's first goal)? */
   readonly portLinked?: boolean;
   /** A growing city: what the chain of needs asks for at the last dawn and what stands (residents of homes, shop and office cells). */

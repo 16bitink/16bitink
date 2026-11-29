@@ -43,7 +43,7 @@ function roadSlotPose(c: City, e: Standing): MiddlePose | null {
   const s = e.s ?? standS(c, e.spot, spanOf(e.spot, e.slot, e.kind));
   if (!road || !slot || s === undefined) return null;
   const p = pointAt(road.line, s);
-  const loose = e.spot.kind === 'street' ? streetLoose(road.id, e.slot) : { turn: 0, shove: 0 };
+  const loose = e.spot.kind === 'street' ? streetLoose(road.id, e.slot, !(road.oneWay && slot.side < 0)) : { turn: 0, shove: 0 };
   const q = off(p, slot.side * (halfWidth(road) + KERB_OUT + loose.shove));
   // On a one-way street both kerbs face the way it runs (src/render/cars/parkingSlots.ts standing).
   return { ...q, a: p.heading + (slot.side < 0 && !road.oneWay ? Math.PI : 0) + loose.turn };

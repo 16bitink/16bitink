@@ -12,9 +12,12 @@ import type { SandLine } from './sandTypes';
 export const SAND_SPEED = (22 / 3.6) * PX_PER_M * GAME_PACE;
 /** The arc a corner is rounded into, wanted and least (a bus turns about a 12 m circle). */
 const ARC = 12 * PX_PER_M;
-const ARC_LEAST = R_MIN * 1.05;
-/** A track's centre line turns wider: each way keeps KEEP px to its right of it and still turns no tighter than a car. */
-export const KEEP = 6;
+export const ARC_LEAST = R_MIN * 1.05;
+/**
+ * A track's centre line turns wider: each way keeps KEEP px to its right of it and still turns no tighter than a car.
+ * 8: the two ways are 16 apart (a lorry is 9 wide), so two meeting at a site's gate pass with room as they turn.
+ */
+export const KEEP = 8;
 const CENTRE_LEAST = ARC_LEAST + KEEP;
 export const SAND_SAMPLE = 2;
 
@@ -59,8 +62,8 @@ function roomy(raw: readonly Pt[], keepFirst: boolean, least: number): Pt[] {
   return pts;
 }
 
-/** Each corner rounded into a circular arc: as wide as ARC, narrower where the legs beside it are short. */
-export function rounded(raw: readonly Pt[], keepFirst = false, least = ARC_LEAST): Pt[] {
+/** Each corner rounded into a circular arc: as wide as `most` (ARC), narrower where the legs beside it are short. */
+export function rounded(raw: readonly Pt[], keepFirst = false, least = ARC_LEAST, most = ARC): Pt[] {
   const pts = roomy(distinct(raw), keepFirst, least);
   if (pts.length < 3) return pts;
   const legs = pts.slice(1).map((p, i) => len(sub(p, pts[i]!)));
@@ -70,7 +73,7 @@ export function rounded(raw: readonly Pt[], keepFirst = false, least = ARC_LEAST
     const turn = Math.acos(Math.max(-1, Math.min(1, u.x * v.x + u.y * v.y)));
     if (turn < 0.01) { out.push(pts[i]!); continue; }
     const room = Math.min(legs[i - 1]! * (i === 1 ? 1 : 0.5), legs[i]! * (i === pts.length - 2 ? 1 : 0.5));
-    const r = Math.max(least, Math.min(ARC, room / Math.tan(turn / 2)));
+    const r = Math.max(least, Math.min(most, room / Math.tan(turn / 2)));
     const t = r * Math.tan(turn / 2);
     const a = { x: pts[i]!.x - u.x * t, y: pts[i]!.y - u.y * t };
     const side = u.x * v.y - u.y * v.x > 0 ? 1 : -1;

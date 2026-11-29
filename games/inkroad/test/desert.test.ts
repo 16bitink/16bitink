@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { createCity, REBUILT } from '../src/city/city';
 import { SAFFRON } from '../src/city/defs/saffron';
 import { SAFFRON_SURVEY } from '../src/city/defs/saffronSurvey';
-import { CAPITAL_GATE, PORT_WORKS } from '../src/city/defs/saffronMap';
+import { CAPITAL_GATE, PORT_WORKS, WORKS_YARD } from '../src/city/defs/saffronMap';
 import { freeOf, trackNear, traceTrack, trackStreet } from '../src/city/desert/trackLine';
 import { lotRect, vertexInBlock } from '../src/city/geometry';
 import { roadMeetsBox } from '../src/city/validateRoadRoom';
@@ -33,9 +33,9 @@ const open = (city: CityView): readonly Lot[] => city.lots.filter((l) => l.level
 const fingerprint = (city: CityView): string => city.lots.map((l) => `${l.name}@${l.gx},${l.gy},${l.w}x${l.h},${l.face ?? ''}:${l.level}`).join(';');
 
 describe('the desert start', () => {
-  it('has only the port under construction and the highway from the capital', () => {
+  it('has only the port under construction, its works yard on the sand and the highway from the capital', () => {
     const city = createCity(SAFFRON, 1);
-    expect(city.lots.map((l) => [l.name, l.kind, l.look])).toEqual([[PORT_WORKS.name, 'port', 'portworks']]);
+    expect(city.lots.map((l) => [l.name, l.kind, l.look])).toEqual([[PORT_WORKS.name, 'port', 'portworks'], [WORKS_YARD.name, 'square', 'worksyard']]);
     expect(city.roads).toHaveLength(1);
     expect(city.roads[0]!).toMatchObject({ type: 'avenue', fixed: true });
     expect(city.junctions.filter((j) => j.gate).map((j) => j.gate)).toEqual([CAPITAL_GATE.id]);
@@ -129,7 +129,7 @@ describe('the city grows on your streets', () => {
   it('every block that opened says why', () => {
     const city = createCity(SAFFRON, 2);
     seasons(city, 6, true);
-    const grown = city.lots.filter((l) => l.id > 0 && l.level > 0);
+    const grown = city.lots.filter((l) => l.id >= SAFFRON.lots.length && l.level > 0);
     expect(grown.length).toBeGreaterThan(5);
     for (const l of grown) expect(l.why).toMatch(/^Opened because|^The port opened/);
     expect(city.lots.find((l) => l.need === 'karak')?.why).toMatch(/workers pass the site gate every morning/);
@@ -176,12 +176,14 @@ describe('the port, its camp and its yard (the owner, November 29)', () => {
     expect(new Set(city.tracks!.map((t) => t.gy))).toEqual(new Set([7]));
   });
 
-  it('works vehicles drive through the gate to stands inside the site, seen above its picture, and never vanish', () => {
+  it('works vehicles park on the sand of the works yard beside the port, never over the works\' picture, and never vanish', () => {
     const city = createCity(SAFFRON, 1);
     city.apply({ t: 'next' });
+    const yard = city.lots.find((l) => l.name === WORKS_YARD.name)!;
     const port = city.lots.find((l) => l.name === PORT_WORKS.name)!;
-    // In the yard, or in its gate on the way in or out (a cell and a half of sand south of the fence).
-    const inside = (x: number, y: number): boolean => x >= port.gx * 40 && x <= (port.gx + port.w) * 40 && y >= port.gy * 40 && y <= (port.gy + port.h + 1.5) * 40;
+    // Standing or going round: in the yard (or its gate, half a cell of sand north of it), never in the port's picture.
+    const inside = (x: number, y: number): boolean => x >= yard.gx * 40 && x <= (yard.gx + yard.w) * 40 && y >= (yard.gy - 0.5) * 40 && y <= (yard.gy + yard.h) * 40;
+    const overPort = (x: number, y: number): boolean => x > port.gx * 40 && x < (port.gx + port.w) * 40 && y > port.gy * 40 && y < (port.gy + port.h) * 40;
     let parked = 0;
     while (city.clock < 70) {
       city.advance(1);
@@ -189,7 +191,10 @@ describe('the port, its camp and its yard (the owner, November 29)', () => {
       inner(city).sandView = undefined;
       // Every works vehicle off the road is drawn, wherever it is.
       expect((city.sandCars ?? []).map((v) => v.uid).sort()).toEqual(movers.map((m) => m.uid).sort());
-      for (const v of city.sandCars ?? []) if (v.above !== undefined) { expect(inside(v.x, v.y)).toBe(true); parked += 1; }
+      for (const v of city.sandCars ?? []) {
+        expect(overPort(v.x, v.y)).toBe(false);
+        if (v.above !== undefined) { expect(inside(v.x, v.y)).toBe(true); parked += 1; }
+      }
     }
     expect(parked).toBeGreaterThan(20);
   }, 120_000);
@@ -268,7 +273,7 @@ describe('saves', () => {
   it('a Saffron Bay save from the fixed map restarts the city with one line; other cities load as before', () => {
     const old = createCity(SAFFRON_SURVEY, 1);
     const city = createCity(SAFFRON, 1, JSON.parse(JSON.stringify(old.save())));
-    expect(city.lots).toHaveLength(1);
+    expect(city.lots).toHaveLength(SAFFRON.lots.length);
     expect(city.drainEvents().some((e) => e.t === 'toast' && e.text === REBUILT)).toBe(true);
     expect(SAFFRON_STREETS.length).toBeGreaterThan(2);
   });
