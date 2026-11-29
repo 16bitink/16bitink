@@ -5,6 +5,8 @@ import { paramsOf, rearOf } from '../../sim/vehicle/params';
 import type { Arrival } from '../../sim/trafficTypes';
 import type { SandCarView } from '../../sim/types';
 import { lotById, type City } from '../state';
+import { polyLength } from '../geometry';
+import { project } from '../../sim/geom';
 import { capOn, KEEP, pointsOf, poseOn, rounded, sampleLine, SAND_SPEED } from './sandLine';
 import { SAND_TAG, SAND_UID, type SandLine, type SandMover, type SandWay, type WorksTrip } from './sandTypes';
 import { bayExit, laneAt, lineIn, lineOut, LEAD, LEAD_IN, sandOf, wayTo, worksGate } from './sandWay';
@@ -67,7 +69,7 @@ export function sendIn(c: City, trip: WorksTrip): boolean {
   if (!way || gate === null) return true;
   const uid = c.traffic.spawn({ from: { gate }, to: way.arrive, kind: trip.kind, tint: trip.tint, value: 1, tag: SAND_TAG });
   if (uid < 0) return false;
-  sandOf(c).coming.set(uid, trip);
+  sandOf(c).coming.set(uid, { ...trip, way });
   return true;
 }
 
@@ -91,7 +93,8 @@ export function placeOnSand(c: City, trip: WorksTrip, late: number): boolean {
     x: SEEN.x, y: SEEN.y, a: SEEN.a, x0: SEEN.x, y0: SEEN.y, a0: SEEN.a, leaveAt: trip.leave, block: -1, way, stand: -1, workAt: Infinity,
   });
   const m = st.movers[st.movers.length - 1]!;
-  if (s >= line.len) enterYard(c, m);
+  // Already at its site's gate: it came, with its workers (counted as one arriving there now is).
+  if (s >= line.len) { count(c, m.kind); enterYard(c, m); }
   return true;
 }
 
@@ -103,7 +106,7 @@ export function sandArrive(c: City, a: Arrival): boolean {
   const pose = c.traffic.poseOf(a.uid);
   st.coming.delete(a.uid);
   c.traffic.remove(a.uid);
-  const way = trip ? wayTo(c, trip.site) : null;
+  const way = trip ? setOffWay(c, trip) : null;
   if (!trip || !way || !pose) return true;
   const id = st.nextId++;
   // On the sand or off its street, the same: it turns off, holding the lane, and drives to the site's gate.
@@ -115,6 +118,12 @@ export function sandArrive(c: City, a: Arrival): boolean {
     block: atRoadEnd(c, way) ? -1 : c.traffic.block(way.arrive, TURN_HOLD, 4, trip.kind), way, stand: -1, workAt: Infinity,
   });
   return true;
+}
+
+/** The way a works vehicle set off on, while its road is still there (it arrived where it turns off); else today's. */
+function setOffWay(c: City, trip: WorksTrip & { readonly way?: SandWay }): SandWay | null {
+  const w = trip.way;
+  return w && c.net.roads.some((r) => r.id === w.arrive.road) ? w : wayTo(c, trip.site);
 }
 
 /** A works vehicle that gave up on the road leaves the map; its trip is not made. */
@@ -325,6 +334,7 @@ function stepBack(c: City, m: SandMover): void {
 function count(c: City, kind: SandMover['kind']): void {
   const st = sandOf(c);
   st.vehicles += 1;
+  if (kind === 'truck') st.lorries = (st.lorries ?? 0) + 1;
   st.workers += kind === 'bus' ? c.def.growth?.works.routine.seats ?? 0 : 1;
 }
 
@@ -391,11 +401,13 @@ function stepOut(c: City, m: SandMover): void {
     const near = m.s >= edge - Math.max(4, (m.v * m.v) / (2 * BRAKE * 0.6) + m.v * STEP);
     // At a road's dead end nobody comes along the lane it joins: it follows the one before a length behind, unheld.
     const open = atRoadEnd(c, m.way!);
-    const turning = near && !open && sandOf(c).movers.some((o) => o !== m && sameRoadSpot(c, o.site, m.site) && o.phase === 'edge');
+    const turning = near && !open && !convoy(c, m) && sandOf(c).movers.some((o) => o !== m && sameRoadSpot(c, o.site, m.site) && o.phase === 'edge');
     const go = near && !turning && !outAhead(c, m) && (open || atEdgeClear(c, m));
     if (!go) { roll(c, m, pastDrop(c, m, edge)); return; }
     m.phase = 'edge';
+    m.edgeSince = undefined;
     wearLine(c, pointsOf(line));
+    holdNear(c, m);
     if (!open) m.block = c.traffic.block(m.way!.leave, TURN_HOLD, 4, m.kind);
   }
   roll(c, m, line.len + ROLL_ON);
@@ -430,9 +442,55 @@ const sameRoadSpot = (c: City, a: number, b: number): boolean => a === b || (bay
 /** Is the lane clear enough to turn onto it: nobody coming, nobody standing where it joins, nobody turning off there? */
 function atEdgeClear(c: City, m: SandMover): boolean {
   const way = m.way!;
-  // Turning up onto a street from its far side it crosses the near lane too: both must be clear.
-  const near = way.linked && bayFor(c, m) !== null ? c.traffic.laneClear({ ...way.leave, dir: way.leave.dir === 1 ? -1 : 1 }, m.a + Math.PI, 120, 20, LANE_GAP) : true;
-  return near && spotFree(c, m) && !turningOff(c, m) && c.traffic.laneClear(way.leave, m.a, 120, 20, LANE_GAP);
+  if (!spotFree(c, m) || turningOff(c, m)) return false;
+  // Out of a works line by its street it pulls out across the near lane as a car leaves a kerb.
+  if (way.linked && bayFor(c, m) !== null) return kerbClear(c, m);
+  return c.traffic.laneClear(way.leave, m.a, 120, 20, LANE_GAP);
+}
+
+/** Px behind and past where it joins its lane that must be free of bodies (its swept stretch, as a kerb pull-out's). */
+const OWN_BACK = 60, OWN_AHEAD = 20;
+/** Seconds of gap in the near lane it wants before crossing it (a slow move: a car's crossing gap and two more). */
+const CROSS_GAP_S = 5;
+
+/**
+ * Pulling out of a works line across the street's near lane into the far one, like any car leaving a kerb (the owner,
+ * November 29): it waits seen (a courteous driver stops short of it), for its own lane clear and a gap in the near
+ * one; the longer it has waited, the smaller the gap it takes that the cars coming can still brake firmly for.
+ */
+function kerbClear(c: City, m: SandMover): boolean {
+  const { at, a } = crossingOf(c, m);
+  // The one ahead of it in its convoy holds the near lane still: it follows (as buses leave a depot one behind another).
+  if (convoy(c, m)) return c.traffic.laneClear(m.way!.leave, a, OWN_BACK, OWN_AHEAD, LANE_GAP);
+  m.edgeSince ??= c.clock;
+  const waited = c.clock - m.edgeSince;
+  c.traffic.waiting(m.uid, at, a, true, waited, OWN_BACK);
+  return c.traffic.laneClear(m.way!.leave, a, OWN_BACK, OWN_AHEAD, LANE_GAP, m.uid, waited) && c.traffic.gapAcross(at, a, CROSS_GAP_S, m.uid) <= 0;
+}
+
+/** Where its way out crosses the street (the road beside its turn up) and the heading of the lane it joins. */
+function crossingOf(c: City, m: SandMover): { readonly at: { road: number; s: number; dir: 1 | -1 }; readonly a: number } {
+  const way = m.way!;
+  const r = c.net.roads.find((x) => x.id === way.leave.road)!;
+  const s = Math.max(2, Math.min(polyLength(r.line) - 2, project(r.line, way.onAt).s));
+  const t = laneAt(r, s, way.leave.dir).t;
+  return { at: { road: r.id, s, dir: way.leave.dir }, a: Math.atan2(t.y, t.x) };
+}
+
+/** Px of its way out within which the one of its line ahead is still crossing the street (the near lane held for both). */
+const CONVOY_PX = 60;
+
+/** Pulling out by its street from a works line: one of the same line just ahead is still crossing, holding the near lane. */
+function convoy(c: City, m: SandMover): boolean {
+  if (!m.way?.linked || bayFor(c, m) === null) return false;
+  return sandOf(c).movers.some((o) => o !== m && o.site === m.site && o.phase === 'edge' && !!o.line && o.s < CONVOY_PX + sizeOf(o.kind).len);
+}
+
+/** Crossing the near lane it holds it while its body is in it (as a car turning across the road does). */
+function holdNear(c: City, m: SandMover): void {
+  if (!m.way?.linked || bayFor(c, m) === null) return;
+  const { at, a } = crossingOf(c, m);
+  c.traffic.holdAcross(at, a, TURN_HOLD);
 }
 
 /** A works vehicle of the same site turning off the road just there, or about to (their ways cross at the road). */
@@ -440,6 +498,8 @@ function turningOff(c: City, m: SandMover): boolean {
   const st = sandOf(c);
   // At a road's dead end those coming drive straight off its end in their lane: the way out never crosses them.
   if (atRoadEnd(c, m.way!)) return false;
+  // Joining the street well away from where the others turn off it (out of a works line by its street): their ways never meet.
+  if (Math.hypot(m.way!.onAt.x - m.way!.offAt.x, m.way!.onAt.y - m.way!.offAt.y) > TURN_ROOM) return false;
   if (st.movers.some((o) => sameRoadSpot(c, o.site, m.site) && o.phase === 'in' && o.s < TURN_ROOM)) return true;
   const at = m.way!.offAt;
   for (const [uid, trip] of st.coming) {
@@ -450,13 +510,22 @@ function turningOff(c: City, m: SandMover): boolean {
   return false;
 }
 
-/** No car's body within reach of where its line ends (the car before it may not have driven off yet). */
+/**
+ * No car's body within reach of where its line ends (the car before it may not have driven off yet). Cars heading the
+ * other way are in the other lanes: a pull-out across them waits for its gap there instead (kerbClear).
+ */
 function spotFree(c: City, m: SandMover): boolean {
   const line = m.line!;
-  const end = { x: line.xs[line.xs.length - 1]!, y: line.ys[line.ys.length - 1]! };
+  const n = line.xs.length - 1;
+  const end = { x: line.xs[n]!, y: line.ys[n]!, a: line.hs[n]! };
   const cars = c.traffic.cars;
   const room = sizeOf(m.kind).len / 2 + sizeOf('bus').len / 2 + GAP;
-  for (let i = 0; i < cars.count; i++) if (cars.alive[i] && Math.hypot(cars.x[i]! - end.x, cars.y[i]! - end.y) < room) return false;
+  // In a convoy the stand-in of the one ahead holds the lane for both (its body is the one it follows).
+  const mates = convoy(c, m) ? new Set(sandOf(c).movers.filter((o) => o.site === m.site && o.block >= 0).map((o) => o.block)) : null;
+  for (let i = 0; i < cars.count; i++) {
+    if (!cars.alive[i] || Math.hypot(cars.x[i]! - end.x, cars.y[i]! - end.y) >= room || mates?.has(cars.uid[i]!)) continue;
+    if (Math.cos(cars.heading[i]! - end.a) > 0) return false;
+  }
   return true;
 }
 

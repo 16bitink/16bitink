@@ -968,6 +968,8 @@ export interface GrowthDef {
     readonly crew: readonly number[];
     /** Beds at the contractors' camp, by season of the first year, once it stands (step 1a). */
     readonly camp: readonly number[];
+    /** Real loads one drawn works lorry stands for (docs/inkroad-design.md "Two scales"): the chain counts real vehicles. */
+    readonly lorryLoads: number;
   };
   readonly needs: readonly NeedStep[];
   readonly people: PeopleDef;

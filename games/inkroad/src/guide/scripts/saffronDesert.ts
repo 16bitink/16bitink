@@ -42,7 +42,8 @@ function trackPlan(c: CityView): readonly Cell[] | null {
   const end = highwayEnd(c);
   if (!port || !end || !c.tracks?.length) return null;
   const p = mid(port);
-  const half = { gx: Math.round((p.x + end.x) / 80), gy: Math.round((p.y + end.y) / 80) };
+  // The track runs on along the highway's row to the port's gate: half way along it.
+  const half = { gx: Math.round((p.x + end.x) / 80), gy: Math.round(end.y / 40) };
   const start = trackNear(c.tracks, half);
   if (!start) return null;
   const roads = new Set(c.roads.flatMap((r) => r.cells.map((x) => `${x.gx},${x.gy}`)));
@@ -117,7 +118,13 @@ function besideRoad(v: GuideView): readonly Pt[] | null {
   }
   return null;
 }
-const reserved = (v: GuideView): number => v.city.reserve?.size ?? 0;
+/** The player's own reserve: the Council holds the highway's row east of its end from the start (src/city/desert/corridor.ts). */
+function reserved(v: GuideView): number {
+  const end = highwayEnd(v.city);
+  const row = end ? Math.round(end.y / 40) : -1, from = end ? Math.round(end.x / 40) : Infinity;
+  const council = (k: string): boolean => { const [gx, gy] = k.split(',').map(Number); return gy === row && gx! > from; };
+  return [...(v.city.reserve ?? [])].filter((k) => !council(k)).length;
+}
 
 const RESERVE: readonly Step[] = [
   {

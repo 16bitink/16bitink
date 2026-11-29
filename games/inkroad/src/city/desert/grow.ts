@@ -10,6 +10,7 @@ import { emit } from '../state';
 import { countOf, takeCensus, type Census } from './census';
 import { faceTowards, findSite, openOf, type Site } from './sites';
 import { wayTo } from './sandWay';
+import { bayOf, isBay } from './siteYard';
 import { siteRing } from './sandGround';
 import { plotName } from './names';
 import { clearUnderLots } from './tracks';
@@ -79,7 +80,8 @@ function anchorOf(c: City, g: GrowthDef, s: NeedStep): Pt {
   const replaced = s.replaces ? c.lots.find((l) => l.need === s.replaces && l.level > 0) : undefined;
   const fallback = at(port) ?? { x: (c.net.width * CELL) / 2, y: (c.net.height * CELL) / 2 };
   switch (s.near) {
-    case 'gate': return gateOfWorks(c, g) ?? fallback;
+    // By the port's gate, beside the lorries' way into their delivery spot (the van serves the drivers and the crews).
+    case 'gate': return at(c.lots.find((l) => isBay(l) && bayOf(c, l.id)?.bus === false)) ?? gateOfWorks(c, g) ?? fallback;
     case 'camp': return at(c.lots.find((l) => l.need === 'camp')) ?? fallback;
     case 'road': return at(replaced) ?? gateOfWorks(c, g) ?? fallback;
     case 'homes': return homesMid ?? fallback;
@@ -100,7 +102,7 @@ function gateOfWorks(c: City, g: GrowthDef): Pt | null {
 function trackKeep(c: City, g: GrowthDef): ReadonlySet<string> {
   const port = portOf(c, g);
   const way = port ? wayTo(c, port.id) : null;
-  const out = new Set<string>(campSiteKeep(c, g));
+  const out = new Set<string>([...campSiteKeep(c, g), ...beachStrip(c, g)]);
   // The port's own frontage stays open too: a street must be able to reach its gates.
   if (port) for (const g of siteRing(port)) out.add(`${g.gx},${g.gy}`);
   const pts = way?.sand ?? [];
@@ -109,6 +111,21 @@ function trackKeep(c: City, g: GrowthDef): ReadonlySet<string> {
     const n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / (CELL / 2));
     for (let k = 0; k <= n; k++) out.add(`${Math.round((a.x + ((b.x - a.x) * k) / n) / CELL)},${Math.round((a.y + ((b.y - a.y) * k) / n) / CELL)}`);
   }
+  return out;
+}
+
+/** Cells of beach parking between the beach and the highway's row (the owner, November 29: kept for the beach's cars). */
+export const BEACH_STRIP = 4;
+
+/**
+ * The beach-parking strip and the highway's row (the Council's reserve): no chain block stands there, so the vertices
+ * from the strip's inside to the row are kept, the whole width of the map.
+ */
+export function beachStrip(c: City, g: GrowthDef): string[] {
+  const row = c.def.gates.find((x) => x.id === g.gate)?.cell[1];
+  if (row === undefined) return [];
+  const out: string[] = [];
+  for (let gy = row - BEACH_STRIP + 1; gy <= row; gy++) for (let gx = 0; gx <= c.net.width; gx++) out.push(`${gx},${gy}`);
   return out;
 }
 

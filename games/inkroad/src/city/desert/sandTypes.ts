@@ -55,6 +55,8 @@ export interface SandMover {
   /** A bus's stop at the port's gate on its line (px along it), dropping its crew or picking them up, and until when. */
   drop?: number;
   dropUntil?: number;
+  /** Clock since which it waits at a street's edge to pull out (drivers see it waiting; the longer, the smaller the gap it takes). */
+  edgeSince?: number;
 }
 
 /** One trip of today's works timetable: in by the gate at `at`, out of the site at `leave`. */
@@ -63,8 +65,10 @@ export interface WorksTrip { readonly kind: VehicleKind; readonly at: number; re
 export interface SandState {
   movers: SandMover[];
   /** Traffic uids of works vehicles driving in on the road, to their mover-to-be. */
-  coming: Map<number, WorksTrip>;
+  coming: Map<number, WorksTrip & { readonly way?: SandWay }>;
   plan: WorksTrip[];
+  /** The road network's version the plan was timed on. */
+  planNet?: string;
   /** The clock when today's plan was made (trips due before it are already under way as the day opens). */
   dawn?: number;
   next: number;
@@ -72,9 +76,13 @@ export interface SandState {
   /** Ways by site, for the network version they were found on. */
   ways: Map<Id, SandWay | null>;
   waysFor: number;
+  /** The road network's version the ways were found on (a new street: every trip from now on takes it). */
+  waysNet?: string;
   /** Counted today: real workers and drawn vehicles that reached each site. */
   workers: number;
   vehicles: number;
+  /** Of those, the lorries (each stands for several real loads). */
+  lorries?: number;
 }
 
 /** A sand mover's uid, far from the traffic's and the households'. */

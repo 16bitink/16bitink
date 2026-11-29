@@ -74,6 +74,18 @@ function beachesReached(c: City): number {
   }).length;
 }
 
+/**
+ * Real vehicles a day on the port's road: the works' at the trip scale (a drawn lorry its real loads, a bus one bus),
+ * each passing twice, and every other drawn car there as the real trips it stands for.
+ */
+function realVehicles(c: City): number {
+  const st = sandOf(c);
+  const lorries = st.lorries ?? 0;
+  const works = (lorries * (c.def.growth?.works.lorryLoads ?? 1) + st.vehicles - lorries) * PASSES;
+  const others = Math.max(0, portRoadCars(c) - st.vehicles * PASSES);
+  return works + others * TRIPS_PER_CAR;
+}
+
 /** Today's census, from yesterday's works counts and the blocks standing now. */
 export function takeCensus(c: City): Census {
   const g = c.def.growth;
@@ -84,7 +96,7 @@ export function takeCensus(c: City): Census {
   const offices = c.lots.filter((l) => l.kind === 'office' && l.level > 0).reduce((n, l) => n + builtArea(l), 0);
   return {
     workers: Math.max(st.workers, c.census?.workers ?? 0), camp, residents, children: Math.round(residents * CHILD_SHARE),
-    firms: Math.floor(offices / CELLS_PER_FIRM), vehicles: Math.max(st.vehicles * PASSES, portRoadCars(c)) * TRIPS_PER_CAR,
+    firms: Math.floor(offices / CELLS_PER_FIRM), vehicles: realVehicles(c),
     linked: portLinked(c), beach: beachesReached(c),
   };
 }

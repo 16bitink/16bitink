@@ -6,6 +6,12 @@ import { CAPITAL_GATE, PORT_WORKS } from './saffronMap';
  * docs/inkroad-growth-research.md). Each step: what appears, who builds it, the count that opens it, its real basis.
  * Counts are real people or vehicles a day; *est.* in the design are our estimates. The yearly landmarks keep the survey's years (the Council announces each a year ahead).
  */
+/**
+ * The trip scale (docs/inkroad-design.md "Two scales"): one drawn works lorry stands for five real loads. The chain's
+ * vehicle counts are real vehicles a day, so a drawn lorry counts five and a works bus one (it carries a real bus's crew).
+ */
+export const LORRY_LOADS = 5;
+
 const step = (s: Omit<NeedStep, 'district'> & { readonly district?: string }): NeedStep => ({ district: 'Saffron Bay', ...s });
 
 const CHAIN: readonly NeedStep[] = [
@@ -99,6 +105,7 @@ export const SAFFRON_GROWTH: GrowthDef = {
     // The works grow through the first year; the camp (step 1a) opens once about 400 ride in daily, then fills.
     crew: [225, 400, 900, 1300],
     camp: [0, 300, 700, 1100],
+    lorryLoads: LORRY_LOADS,
   },
   needs: CHAIN,
   people: PEOPLE,

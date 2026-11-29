@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import { facedKind, FOOTPRINTS, GARDEN_KIND, GROUND_KINDS, PLOT_KINDS, VARIANTS } from '../../art/manifest';
 import { lotRect } from '../../city/geometry';
 import { CELL } from '../../sim/constants';
+import { halfWidth, sidewalkWidth } from '../../sim/roadGeom';
 import { gardenPlan, gardenVariant, isGarden } from '../gardenLayout';
 import type { CarPark, CityView, Id, Lot } from '../../sim/types';
 import type { Thing, Things } from './things';
@@ -14,12 +15,24 @@ const PLOT = 2; // cells
 
 export interface PlotSpot { readonly x: number; readonly y: number; readonly size: number; readonly kind: string; readonly variant: number; readonly stretch?: number }
 
+/**
+ * Px a lot's own picture reaches south past its lot, by look. The port works' lot ends a cell short of the highway's
+ * row (its street runs on that row's vertices): its south fence and gate stand on the street's north kerb (the owner,
+ * November 29: the road passes the gate, it never runs into the port).
+ */
+const STREET = { type: 'street' as const, oneWay: false };
+const FRONT_REACH: Readonly<Record<string, number>> = { portworks: CELL - halfWidth(STREET) - sidewalkWidth(STREET) };
+
+/** A lot's rectangle with its picture's reach past its south edge. */
+const withFront = (r: { x: number; y: number; w: number; h: number }, look: string): { x: number; y: number; w: number; h: number } =>
+  ({ ...r, h: r.h + (FRONT_REACH[look] ?? 0) });
+
 /** Where a lot's buildings stand (the middle of each footprint's south edge). */
 export function plotSpots(l: Pick<Lot, 'id' | 'kind' | 'gx' | 'gy' | 'w' | 'h' | 'variant' | 'garden' | 'look' | 'face'>): PlotSpot[] {
   if (GROUND_KINDS.includes(l.kind)) return [];
   // A lot with its own picture (the port works, the camp, the karak van) is one picture, whatever its kind.
   if (l.look) {
-    const r = lotRect(l);
+    const r = withFront(lotRect(l), l.look);
     const [fw, fh] = FOOTPRINTS[l.look] ?? [2, 2];
     const size = Math.min(1, r.w / (fw * CELL), r.h / (fh * CELL));
     // A lot deeper than its picture (the port reaching from its quay on the sea to its gate on the street) stretches it.

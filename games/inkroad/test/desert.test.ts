@@ -17,6 +17,7 @@ import { SAFFRON_GROWTH } from '../src/city/defs/saffronGrowth';
 import { chainYear, homeResidents, visitorsOf } from '../src/city/desert/people';
 import { lanesPerLink } from '../src/sim/roadGeom';
 import { inner } from './city-helpers';
+import { beachStrip } from '../src/city/desert/grow';
 
 const PORT_ROAD: readonly Cell[] = [{ gx: 16, gy: 11 }, { gx: 40, gy: 11 }];
 
@@ -133,6 +134,20 @@ describe('the city grows on your streets', () => {
     expect(grown.length).toBeGreaterThan(5);
     for (const l of grown) expect(l.why).toMatch(/^Opened because|^The port opened/);
     expect(city.lots.find((l) => l.need === 'karak')?.why).toMatch(/workers pass the site gate every morning/);
+  }, 120_000);
+
+  it('no chain block or van stands on the beach-parking strip, the Council reserve row or the beach', () => {
+    const city = createCity(SAFFRON, 4);
+    seasons(city, 4, true);
+    const kept = new Set(beachStrip(inner(city), SAFFRON_GROWTH));
+    const chain = city.lots.filter((l) => l.need);
+    expect(chain.some((l) => l.need === 'karak')).toBe(true);
+    for (const l of chain) for (let gy = l.gy; gy <= l.gy + l.h; gy++) for (let gx = l.gx; gx <= l.gx + l.w; gx++) {
+      expect(kept.has(`${gx},${gy}`), `${l.need} at ${gx},${gy}`).toBe(false);
+      expect(city.def.map[gy]?.[gx], `${l.need} at ${gx},${gy}`).not.toBe('b');
+    }
+    // The van parks by the port's gate, on the sand south of the highway's row.
+    expect(chain.find((l) => l.need === 'karak')!.gy).toBeGreaterThan(CAPITAL_GATE.cell[1]);
   }, 120_000);
 
   it('the karak van comes first, then the petrol station takes its place once the port road is built', () => {

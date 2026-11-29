@@ -5,8 +5,8 @@ import { createDice, mixSeed } from '../rng';
 import type { City } from '../state';
 import { placeOnSand, sendIn } from './sandDrive';
 import { bayLines, bayOf, isBay } from './siteYard';
-import type { WorksTrip } from './sandTypes';
-import { sandOf, travelSeconds, wayTo } from './sandWay';
+import type { SandState, WorksTrip } from './sandTypes';
+import { netKey, sandOf, travelSeconds, wayTo } from './sandWay';
 
 /**
  * The works' timetable (the owner: "Buses with workers will come every morning, and all the construction vehicles
@@ -92,11 +92,24 @@ export function planWorks(c: City): void {
   st.next = 0;
   st.workers = 0;
   st.vehicles = 0;
+  st.lorries = 0;
   const d = createDice(mixSeed(c.seed, KIN, c.year * 4 + c.season));
   for (const s of worksSites(c)) st.plan.push(...tripsFor(c, s, d));
-  st.plan.sort((a, b) => a.go - b.go);
-  let last = -Infinity;
-  st.plan = st.plan.map((t) => { const go = Math.max(t.go, last + GATE_GAP); last = go; return { ...t, go }; });
+  st.plan = spaced(st.plan, -Infinity);
+  st.planNet = netKey(c);
+}
+
+/** Trips in order of setting off, each at least a gate's gap after the one before (from `last`). */
+function spaced(trips: readonly WorksTrip[], last: number): WorksTrip[] {
+  return [...trips].sort((a, b) => a.go - b.go).map((t) => { const go = Math.max(t.go, last + GATE_GAP); last = go; return { ...t, go }; });
+}
+
+/** The roads changed since the plan was timed (a new street): the trips not yet set off are timed for their new ways. */
+function retime(c: City, st: SandState): void {
+  if (st.planNet === netKey(c)) return;
+  st.planNet = netKey(c);
+  const rest = st.plan.slice(st.next).map((t) => { const w = wayTo(c, t.site); return { ...t, go: t.at - (w ? travelSeconds(w) : 0) }; });
+  st.plan = [...st.plan.slice(0, st.next), ...spaced(rest, st.next > 0 ? st.plan[st.next - 1]!.go : -Infinity)];
 }
 
 /** Seconds late past which a trip starts on the sand rather than at the gate. */
@@ -109,6 +122,7 @@ const roadSeconds = (c: City, t: WorksTrip): number => (wayTo(c, t.site)?.roadPx
 export function departWorks(c: City): void {
   const st = c.sand;
   if (!st || dayKindAt(c.clock) !== 'work') return;
+  retime(c, st);
   while (st.next < st.plan.length && st.plan[st.next]!.go <= c.clock) {
     const trip = st.plan[st.next]!;
     // A trip whose day is over by the time it could set off is not made (nothing arrives for the night).

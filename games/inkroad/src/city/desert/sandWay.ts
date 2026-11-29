@@ -36,17 +36,20 @@ export function worksGate(c: City): Id | null {
 }
 
 /**
- * The way to a site: found at dawn and kept all day while its roads are there and open (drivers keep to the track
- * they know, and two ways never cross mid-day); a new street that reaches the site, or a lost road, finds it again.
+ * The way to a site: found at dawn and kept while the roads stay as they are; a new street or a lost road finds it
+ * again, so every trip from then on takes the street (those already on the road keep the way they set off on).
  */
 export function wayTo(c: City, site: Id): SandWay | null {
   const st = sandOf(c);
   const day = c.year * 4 + c.season;
-  if (st.waysFor !== day) { st.ways = new Map(); st.waysFor = day; }
+  if (st.waysFor !== day || st.waysNet !== netKey(c)) { st.ways = new Map(); st.waysFor = day; st.waysNet = netKey(c); }
   const had = st.ways.get(site);
   if (had === undefined || (had !== null && !stillGood(c, had))) st.ways.set(site, findWay(c, site));
   return st.ways.get(site) ?? null;
 }
+
+/** The roads as drivers find them: the network and which of its streets are open (a street's works finishing changes it). */
+export const netKey = (c: City): string => `${c.net.version}:${c.net.roads.filter((r) => closedForWorks(r)).map((r) => r.id).join(',')}`;
 
 /** A way's roads still stand and are open, and the site has not been reached by a street since. */
 function stillGood(c: City, w: SandWay): boolean {
@@ -113,9 +116,12 @@ export function bayExit(c: City, site: Id, way: SandWay, stand?: Stand): { reado
   const outDir: 1 | -1 = way.leave.dir;
   const s = project(r.line, turnUp).s;
   const lane = laneAt(r, s, outDir).p;
-  const leave = { road: r.id, s: Math.max(2, Math.min(polyLength(r.line) - 2, s + outDir * LEAD)), dir: outDir };
+  const leave = { road: r.id, s: Math.max(2, Math.min(polyLength(r.line) - 2, s + outDir * PULL_OUT_RUN)), dir: outDir };
   return { way: { ...way, linked: true, leave, onAt: lane }, pts: up(lane.y) };
 }
+
+/** Px along its lane from where a vehicle out of a works line turns up onto the street to where it joins the traffic (its arc and a straight run). */
+const PULL_OUT_RUN = LEAD * 2;
 
 /** A point on a road's line pushed sideways into the lane of a direction (its kerb lane). */
 export function laneAt(r: Road, s: number, dir: 1 | -1): { p: Pt; t: Pt } {
