@@ -475,7 +475,7 @@ export const BUS_STOP: Scenario = {
 export const DEAD_END: Scenario = {
   id: 'drive.deadend.turn',
   title: 'A dead end: turn round and come back out',
-  expect: 'At a dead end A turns round with a three-point turn (or a U where it fits), never on the spot',
+  expect: 'At a dead end A turns round: forwards round a street turning head (a three-point turn or a U elsewhere), never on the spot',
   size: [14, 9],
   // The side street at column 3 runs south to a dead end (no gate) at row 8; a car sent to its end has to turn round.
   roads: [{ cells: [[0, 4], [13, 4]] }, { cells: [[3, 4], [3, 8]] }],

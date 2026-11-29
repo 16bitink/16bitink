@@ -3,7 +3,7 @@ import { CELL } from '../sim/constants';
 import { halfWidth, sidewalkWidth } from '../sim/roadGeom';
 import type { CityDef, Pt, Road } from '../sim/types';
 import type { Network } from '../sim/trafficTypes';
-import { headDisc, isHead } from '../sim/turningHead';
+import { headDiscs } from '../sim/turningHead';
 
 /**
  * Real lanes (the owner, November 28: 3.1 m lanes) make roads wide: an eight-lane highway is 92 px, more than two
@@ -76,19 +76,7 @@ export function roadRoomProblems(def: CityDef): readonly string[] {
   return out;
 }
 
-/** The heading a road arrives at its end `node` with (along its last segment). */
-function intoEnd(r: Road, node: number): number {
-  const l = r.line, n = l.length - 1;
-  const [a, b] = r.b === node ? [l[n - 1]!, l[n]!] : [l[1]!, l[0]!];
-  return Math.atan2(b.y - a.y, b.x - a.x);
-}
-
 /** Does a box stand on a street's turning head (src/sim/turningHead.ts)? Its circle is paving: no block on it. */
 export function headMeetsBox(b: Rect, net: Pick<Network, 'junctions' | 'roads'>): boolean {
-  return net.junctions.some((j) => {
-    const r = net.roads.find((x) => x.id === j.arms[0]);
-    if (!r || !isHead(j, r) || r.line.length < 2) return false;
-    const d = headDisc(j, intoEnd(r, j.id));
-    return junctionMeetsBox(b, d.x, d.y, d.r + KERB_ROOM);
-  });
+  return headDiscs(net).some((d) => junctionMeetsBox(b, d.x, d.y, d.r + KERB_ROOM));
 }

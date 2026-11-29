@@ -59,6 +59,12 @@ function yearShape(y: unknown, i: number): boolean {
   return (y.plan === undefined || (list(y.plan, 6) && y.plan.every(text))) && (y.coach === undefined || (list(y.coach, 10) && y.coach.every((s) => isObj(s) && text(s.text))));
 }
 
+/** A port's quay reaches into the sea (3a34a8e6): from its north edge down, sea or beach, until its dry yard begins. */
+function onQuay(def: CityDef, l: LotDef, x: number, y: number): boolean {
+  for (let r = l.gy; r <= y; r++) if (!'~b'.includes(def.map[r]?.[x] ?? '.')) return false;
+  return true;
+}
+
 function lotProblems(def: CityDef, l: LotDef): string[] {
   const out: string[] = [];
   const cols = def.map[0]!.length;
@@ -67,8 +73,7 @@ function lotProblems(def: CityDef, l: LotDef): string[] {
   if (size && (l.w !== size[0] || l.h !== size[1])) out.push(`${l.name} must be ${size[0]} x ${size[1]}`);
   if (PLOTS.has(l.kind) && (l.w % 2 !== 0 || l.h % 2 !== 0)) out.push(`${l.name} must be whole plots of 2 x 2`);
   if (l.garden && (l.kind !== 'home' || l.h !== 4 || l.w % 2 !== 0)) out.push(`${l.name} is a garden lot: it must be a home 4 deep and a whole number of plots wide`);
-  // A port's quay stands on the shore: its north row may be beach (the sea beyond it), the rest dry land.
-  const wet = (x: number, y: number): boolean => '~#pb'.includes(def.map[y]?.[x] ?? '~') && !(l.kind === 'port' && y === l.gy && def.map[y]?.[x] === 'b');
+  const wet = (x: number, y: number): boolean => '~#pb'.includes(def.map[y]?.[x] ?? '~') && !(l.kind === 'port' && onQuay(def, l, x, y));
   for (let y = l.gy; y <= l.gy + l.h; y++) for (let x = l.gx; x <= l.gx + l.w; x++) if (wet(x, y)) out.push(`${l.name} stands on '${def.map[y]?.[x]}' at ${x},${y}`);
   for (const r of def.roads) for (const c of expandCells(r.cells.map(([gx, gy]) => ({ gx, gy })))) if (vertexInBlock(l, c)) out.push(`a road runs through ${l.name} at ${c.gx},${c.gy}`);
   return out;

@@ -11,6 +11,7 @@
 import { lotRect, pointAlong } from '../../src/city/geometry';
 import type { City } from '../../src/city/state';
 import { halfWidth } from '../../src/sim/roadGeom';
+import { headDiscs } from '../../src/sim/turningHead';
 import type { Pt, Road } from '../../src/sim/types';
 import type { Expectation, RunResult, Sample } from './lab';
 
@@ -112,7 +113,8 @@ function againstTraffic(n: { readonly seg: Seg; readonly side: number }, a: numb
 /** The generic trace checks every scenario gets on top of MotionWatch's rules. */
 export function extraChecks(c: City, trace: readonly (readonly Sample[])[]): Violation[] {
   const segs = segments(c);
-  const junctions = c.net.junctions.map((j) => ({ x: j.x, y: j.y, r: j.radius + JUNCTION_PAD }));
+  // A street's turning head is paving cars loop round, as a junction (src/sim/turningHead.ts).
+  const junctions = [...c.net.junctions.map((j) => ({ x: j.x, y: j.y, r: j.radius + JUNCTION_PAD })), ...headDiscs(c.net).map((d) => ({ ...d, r: d.r + EDGE_PAD }))];
   const doors = waysIn(c);
   const inJunction = (x: number, y: number): boolean => junctions.some((j) => Math.hypot(j.x - x, j.y - y) < j.r);
   const out: Violation[] = [];

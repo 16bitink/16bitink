@@ -40,7 +40,7 @@ export const CATALOGUE: readonly Situation[] = [
   { id: 'drive.roundabout.mixed-widths', built: true, expect: 'Inner-lane traffic can use a narrow exit without cutting up the outer lane' },
   { id: 'drive.roundabout.narrow-approach', built: true, expect: 'A single-lane approach serves both circulating lanes according to the exit' },
   { id: 'drive.lanes.change', built: true, expect: 'On an avenue cars change lanes with a smooth S (no slip), never into a car beside them' },
-  { id: 'drive.deadend.turn', built: true, expect: 'At a dead end A turns round with a three-point turn (or a U where it fits), never on the spot' },
+  { id: 'drive.deadend.turn', built: true, expect: 'At a dead end A turns round: forwards round a street turning head (a three-point turn or a U elsewhere), never on the spot' },
   { id: 'drive.oneway', built: true, expect: 'On a one-way street cars use both lanes in the one direction; none drives against it' },
   { id: 'drive.flyover.ramps', built: true, expect: 'Cars take a flyover ramp up and down: smooth heading, no jump in z, no overlap with cars below' },
   { id: 'drive.bridge', built: true, expect: 'Cars cross a bridge over water on their lane, no slip' },
@@ -58,7 +58,7 @@ export const CATALOGUE: readonly Situation[] = [
   { id: 'body.driveway.two-out', built: true, expect: 'A and B in the same driveway both leave at 2 s: the second waits until the first has gone (it never waits at the lane edge on top of it), both leave' },
   { id: 'body.kerb.follow', built: true, expect: "A backs into a kerb bay while B follows close behind: B stops short of the body A sweeps (the moving car keeps its gap to the move, not to the sim's point), never into it" },
   { id: 'drive.uturn.crossroads', built: true, expect: 'A in a kerb bay facing east leaves for the west gate: no U-turn in the crossroads (a street U does not fit at R_MIN), it drives round the block or turns round where it fits, at a real pace' },
-  { id: 'drive.uturn.deadend', built: true, expect: 'A in a bare-kerb space on a dead-end street, facing the end, leaves for the west gate: at the end it makes a three-point turn at walking pace (a street U does not fit at R_MIN), never a tight U' },
+  { id: 'drive.uturn.deadend', built: true, expect: 'A in a bare-kerb space on a dead-end street, facing the end, leaves for the west gate: at the end it loops round the street turning head forwards on R_MIN arcs, never backing up or a tight U' },
   { id: 'drive.uturn.avenue', built: true, expect: 'At a dead-end avenue (outer lanes 27 px apart, under 2 R_MIN) A makes a three-point turn; nothing turns tighter than R_MIN or faster than a real car' },
   { id: 'drive.uturn.roundabout', built: true, expect: 'A enters a roundabout from the south and leaves by the south arm again: anticlockwise, at the speed its radius allows (√(a·R)), no swing faster than a real car' },
   // ---- the city changing under the cars

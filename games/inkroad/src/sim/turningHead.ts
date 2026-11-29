@@ -18,3 +18,18 @@ export const isHead = (j: Pick<Junction, 'arms' | 'gate' | 'ramp'>, road: Pick<R
 /** The head's circle at a road's end `end`, the road arriving there heading `a` (radians). */
 export const headDisc = (end: Pt, a: number): { readonly x: number; readonly y: number; readonly r: number } =>
   ({ x: end.x + Math.cos(a) * HEAD_AHEAD, y: end.y + Math.sin(a) * HEAD_AHEAD, r: HEAD_R });
+
+/** The heading a road arrives at its end `node` with (radians). */
+export function intoEnd(r: Pick<Road, 'line' | 'b'>, node: number): number {
+  const l = r.line, n = l.length - 1;
+  const [a, b] = r.b === node ? [l[n - 1]!, l[n]!] : [l[1]!, l[0]!];
+  return Math.atan2(b.y - a.y, b.x - a.x);
+}
+
+/** Every turning head's circle on a network: paving the cars loop round (blocks stay off it, checks count it as road). */
+export function headDiscs(net: { readonly junctions: readonly Junction[]; readonly roads: readonly Road[] }): { readonly x: number; readonly y: number; readonly r: number }[] {
+  return net.junctions.flatMap((j) => {
+    const r = net.roads.find((x) => x.id === j.arms[0]);
+    return r && isHead(j, r) && r.line.length >= 2 ? [headDisc(j, intoEnd(r, j.id))] : [];
+  });
+}

@@ -56,23 +56,60 @@ function kTurnTo(from: Pose, d: number): Seg[] {
   return legs((lo + hi) / 2);
 }
 
-/**
- * Round a cul-de-sac's turning head, all forward on R_MIN arcs: a little away from the lane back, a loop towards it,
- * and a little away again to land in it (right, left, right in right-hand traffic). Lanes under 2 R_MIN apart only.
- */
-export function headLoop(from: Pose, d: number): Seg[] {
-  const way = d < 0 ? -1 : 1;
-  const reach = Math.abs(d) / 2 + R_MIN;
-  // The loop's centre lies 2 R_MIN from the centres of the two swings away (they touch it).
-  const alpha = Math.atan2(Math.sqrt(Math.max(0, 4 * R_MIN * R_MIN - reach * reach)), reach);
+/** Px of each constant-curvature piece a head's eased turn is laid in. */
+const PIECE = 0.5;
+/** Share of a head's swings away, and of its loop, made in clothoids: the wheels wind from lock to lock, never jump. */
+const SWING_SHARE = 1;
+const LOOP_SHARE = 0.2;
+/** Bisection steps for a head's first swing. */
+const HEAD_STEPS = 40;
+
+/** Curvature `s` px into a clothoid-arc-clothoid of `turn` rad at arc radius r, `len` long (ramps, holds, ramps back). */
+function easedK(s: number, turn: number, r: number, len: number, share: number): number {
+  const kc = Math.sign(turn) / r, lc = share * Math.abs(turn) * r;
+  return kc * Math.min(1, s / lc, (len - s) / lc);
+}
+
+/** A clothoid-arc-clothoid turn of `turn` rad from a pose, as short constant-curvature pieces (drawn wheels follow it). */
+function easedTurn(from: Pose, turn: number, r: number, share: number): Seg[] {
+  const len = Math.abs(turn) * r * (1 + share);
+  const n = Math.max(2, Math.ceil(len / PIECE));
   const out: Seg[] = [];
-  let p: Pose = from;
-  for (const turn of [-way * alpha, way * (Math.PI + 2 * alpha), -way * alpha]) {
-    const s = arc(p.x, p.y, p.a, turn, R_MIN, 1);
+  let p = from;
+  for (let i = 0; i < n; i++) {
+    const s: Seg = { x: p.x, y: p.y, h: p.a, k: easedK(((i + 0.5) * len) / n, turn, r, len, share), len: len / n, dir: 1 };
     out.push(s);
     p = endOf([s], p);
   }
   return out;
+}
+
+/** The head's three eased turns for a first swing of `alpha` rad: away from the lane back, round towards it, away again. */
+function headTurns(from: Pose, way: number, alpha: number): Seg[] {
+  const out: Seg[] = [];
+  let p = from;
+  for (const [turn, share] of [[-way * alpha, SWING_SHARE], [way * (Math.PI + 2 * alpha), LOOP_SHARE], [-way * alpha, SWING_SHARE]] as const) {
+    const segs = easedTurn(p, turn, R_MIN, share);
+    out.push(...segs);
+    p = endOf(segs, p);
+  }
+  return out;
+}
+
+/**
+ * Round a cul-de-sac's turning head, all forward and never sharper than R_MIN: a little away from the lane back, a
+ * loop towards it, and a little away again to land in it (right, left, right in right-hand traffic), each turn eased
+ * in and out so the wheels wind at a car's rate. The swing is sized so it lands `d` px to the side. Lanes under 2 R_MIN apart.
+ */
+export function headLoop(from: Pose, d: number): Seg[] {
+  const way = d < 0 ? -1 : 1;
+  const side = (alpha: number): number => way * sideOf(from, from.a, endOf(headTurns(from, way, alpha), from));
+  let lo = 0, hi = Math.PI / 2;
+  for (let i = 0; i < HEAD_STEPS; i++) {
+    const mid = (lo + hi) / 2;
+    if (side(mid) > Math.abs(d)) lo = mid; else hi = mid;
+  }
+  return headTurns(from, way, (lo + hi) / 2);
 }
 
 /**
@@ -83,7 +120,8 @@ export function turnRound(from: Pose, to: Pose, head = false): { segs: Seg[]; th
   const d = sideOf(from, from.a, to);
   if (head && Math.abs(d) < 2 * R_MIN) {
     const loop = headLoop(from, d);
-    return { segs: [...loop, ...onto(endOf(loop, from), to)], three: false };
+    // The loop lands on the lane back by symmetry: drop the empty join (a zero-length reverse would read as a cusp).
+    return { segs: [...loop, ...onto(endOf(loop, from), to).filter((g) => g.len > 1e-6)], three: false };
   }
   if (Math.abs(d) >= 2 * R_MIN) {
     const u = csc(from, to, R_MIN, 1);

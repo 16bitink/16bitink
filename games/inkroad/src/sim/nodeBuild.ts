@@ -3,7 +3,7 @@ import { angleDiff, curve, dist, lineLength } from './geom';
 import { kindOf, laneRange } from './laneUse';
 import { capsOf, lowestCap } from './trackCaps';
 import { blendTurn, cornerTurn, laneShift } from './vehicle/turns';
-import { ROAD_R, ROAD_SHARE } from './vehicle/shift';
+import { curveCap, ROAD_R, ROAD_SHARE } from './vehicle/shift';
 import type { Pt } from './types';
 import { phaseArms } from './netCore';
 import { ROADS } from './constants';
@@ -118,6 +118,8 @@ function roundTrack(o: OutOpt, a: Track, b: Track, lane: number, head: boolean):
     t.hs[i] = i === 0 ? at.a : t.hs[i - 1]! + angleDiff(t.hs[i - 1]!, at.a);
   }
   t.turnRound = three ? 'three' : head ? 'head' : 'u';
+  // Round a head at the speed its R_MIN arcs allow: its eased turns (src/sim/turnRound.ts) let the wheels wind in time.
+  if (head && !three) t.vmax = curveCap(1 / R_MIN);
   t.cusps = cuspsOf(segs, t.len / Math.max(path.len, 1e-6));
   return t;
 }

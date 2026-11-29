@@ -149,7 +149,7 @@ const reversed = (r: RunResult, who: string): number => samplesOf(r, who).filter
 const UTURN_DEADEND: Scenario = {
   id: 'drive.uturn.deadend',
   title: 'Cars leaving homes on a dead-end street, and one sent to its end',
-  expect: 'Cars leaving homes on a dead-end street, A sent to its end and D to the far side of it, turn round at the end with a three-point turn at walking pace (a street U does not fit at R_MIN), never a tight U',
+  expect: 'Cars leaving homes on a dead-end street, A sent to its end and D to the far side of it, turn round at the end forwards round its turning head on R_MIN arcs, never backing up or a tight U',
   ...DEAD_END(),
   lots: [{ name: 'East', kind: 'home', cell: [4, 6], w: 2, h: 2 }, { name: 'West', kind: 'home', cell: [0, 6], w: 2, h: 2 }],
   actors: [
@@ -158,11 +158,12 @@ const UTURN_DEADEND: Scenario = {
     { kind: 'parked', id: 'C', spot: { lot: 'West' }, lot: 'West', leaveAt: 20, to: 'E' },
     { kind: 'through', id: 'D', at: 30, from: 'E', to: [3, 6], toDir: -1 },
   ],
-  // A three-point turn is about 15 s at walking pace (phase B): D, in at 30 s, is back up the street by about 70 s.
+  // The loop round the head is about 13 s (slow where the wheels wind lock to lock): D, in at 30 s, is back up the street by about 70 s.
   seconds: 90,
   expectations: (r) => [
     turnedInStreet(r, 'A'), turnedInStreet(r, 'D'),
-    expect('D, sent past its place on the far side, backed up in a three-point turn at the end', reversed(r, 'D') > 0, `${reversed(r, 'D')} frames backing up on the road`),
+    // November 29: a street's dead end is a turning head (src/sim/turningHead.ts), driven round forwards.
+    expect('D, sent past its place on the far side, loops round the turning head forwards', reversed(r, 'D') === 0, `${reversed(r, 'D')} frames backing up on the road`),
     arrivedNorth(r, 'D', 90), roundsAtPace(r, 'D'), clean(r, 'D'),
     // Round 8: a home's bays face the street, so both leave forward towards the open end; nobody turns round who need not.
     expect('B and C leave forward towards the open end, never turning round', reversed(r, 'B') + reversed(r, 'C') === 0, `${reversed(r, 'B')} + ${reversed(r, 'C')} frames backing up on the road`),
