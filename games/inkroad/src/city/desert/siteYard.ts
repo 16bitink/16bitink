@@ -18,8 +18,12 @@ import type { SandLine, SandMover } from './sandTypes';
 export interface Stand { readonly at: Pt; readonly a: number; readonly rank: number }
 export interface Bay {
   readonly site: number; readonly bus: boolean; readonly stands: readonly Stand[];
-  /** The way the line faces along x (buses west, lorries east). */
+  /** The way the line faces along x: west, towards the highway, for both lines. */
   readonly dir: 1 | -1;
+  /** A pull-through (the lorries'): every stand has its own way out forwards, so they leave in any order. */
+  readonly pull: boolean;
+  /** Plan x on the track by the gate where a lorry waits while every stand and the place by the swing round are taken. */
+  readonly holdX?: number;
   /** Plan px: the track's middle, the line's lane, where the way in ends, the way in's corner, the way out's corner. */
   readonly trackY: number; readonly laneY: number; readonly entryX: number; readonly turnX: number; readonly exitX: number;
   readonly gate: Pt;
@@ -27,8 +31,16 @@ export interface Bay {
 
 /** Px of every arc: wider than a bus's least circle (R_MIN 18.4). */
 const R = 24;
-/** Px a stand takes along the line, by kind (a bus 28 long, a lorry 24, a little clear between). */
-const PITCH = { bus: 31, lorry: 27 } as const;
+/** Px a stand takes along the line, by kind: a bus 28 long nose to tail; a lorry 26 and room to pull out round the one ahead. */
+const PITCH = { bus: 31, lorry: 48 } as const;
+/** Px ahead of a lorry's stand where its way out turns up to the track (its first arc starts at once). */
+const PULL_OUT = 36;
+/** Px from the delivery spot's west edge to its front stand (its way out clear of the buses' swing round at the gate), and
+ * from its east edge to where lorries swing round into it. */
+const SPOT_FRONT = 90;
+const SPOT_TURN = 12;
+/** Px of track between where a lorry waits for a stand and its swing round into the spot. */
+const WAIT_RUN = 4;
 /** Px between the line's rear stand and the gate's axis (a lorry leaving swings up there). */
 const REAR_CLEAR = 40;
 
@@ -46,21 +58,38 @@ export function bayOf(c: City, site: number): Bay | null {
   const l = c.lots.find((x) => x.id === site);
   const gate = worksGatePt(c);
   if (!l || !isBay(l) || !gate) return null;
-  const x0 = l.gx * CELL, x1 = (l.gx + l.w) * CELL;
-  const bus = x1 <= gate.x + 1;
-  const dir: 1 | -1 = bus ? -1 : 1;
+  return (l.gx + l.w) * CELL <= gate.x + 1 ? busLine(site, l, gate) : deliverySpot(site, l, gate);
+}
+
+/** The buses' line: in round the gate's axis, nose to tail west towards the highway, out at its west end. */
+function busLine(site: number, l: Lot, gate: Pt): Bay {
+  const x0 = l.gx * CELL;
   const trackY = (l.gy - 1) * CELL, laneY = (l.gy + 0.5) * CELL;
-  const entryX = bus ? gate.x - 50 : gate.x - 12;
-  const turnX = bus ? gate.x + 14 : gate.x + 20;
-  const exitX = bus ? x0 + 60 : x1 - 40;
-  const pitch = bus ? PITCH.bus : PITCH.lorry;
-  const half = sizeOf(bus ? 'bus' : 'truck').len / 2;
-  // From the front (by the way out's corner) back towards the way in's corner, short of the gate's axis for buses.
-  const first = exitX - dir * (R + 2 + half);
-  const last = bus ? Math.min(turnX - R - 2 - half, gate.x - REAR_CLEAR) : turnX + R - 1 + half;
+  const entryX = gate.x - 50, turnX = gate.x + 14, exitX = x0 + 60;
+  const half = sizeOf('bus').len / 2;
+  // From the front (by the way out's corner) back towards the way in's corner, short of the gate's axis.
+  const first = exitX + R + 2 + half;
+  const last = Math.min(turnX - R - 2 - half, gate.x - REAR_CLEAR);
   const stands: Stand[] = [];
-  for (let k = 0, x = first; dir === -1 ? x <= last : x >= last; k++, x -= dir * pitch) stands.push({ at: { x, y: laneY }, a: bus ? Math.PI : 0, rank: k });
-  return { site, bus, dir, stands, trackY, laneY, entryX, turnX, exitX, gate };
+  for (let k = 0, x = first; x <= last; k++, x += PITCH.bus) stands.push({ at: { x, y: laneY }, a: Math.PI, rank: k });
+  return { site, bus: true, dir: -1, pull: false, stands, trackY, laneY, entryX, turnX, exitX, gate };
+}
+
+/**
+ * The lorries' delivery spot east of the gate: along the track past the gate, round at the spot's east end and west
+ * into a stand, facing the highway, a lorry's length and its pull-out apart; each leaves forwards on its own way.
+ */
+function deliverySpot(site: number, l: Lot, gate: Pt): Bay {
+  const x0 = l.gx * CELL, x1 = (l.gx + l.w) * CELL;
+  const trackY = (l.gy - 1) * CELL, laneY = (l.gy + 0.5) * CELL;
+  const turnX = x1 - SPOT_TURN;
+  const half = sizeOf('truck').len / 2;
+  const stands: Stand[] = [];
+  for (let k = 0, x = x0 + SPOT_FRONT; x + half + 2 <= turnX - R; k++, x += PITCH.lorry) stands.push({ at: { x, y: laneY }, a: Math.PI, rank: k });
+  // A lorry waits for a stand just short of the swing round, east of every way out (nobody leaving waits for it); a
+  // second one waits by the gate, short of them all.
+  const entryX = turnX - R - WAIT_RUN;
+  return { site, bus: false, dir: -1, pull: true, holdX: gate.x - 12, stands, trackY, laneY, entryX, turnX, exitX: x0 + SPOT_FRONT - PULL_OUT, gate };
 }
 
 /** Vehicles of this line holding a stand (driving to it or standing at it; not those already leaving). */
@@ -95,10 +124,19 @@ export function lineBack(b: Bay, s: Stand): SandLine {
 /** The line's front: where a vehicle leaving stands before it turns up onto the track. */
 export const frontOf = (b: Bay): Pt => ({ x: b.exitX - b.dir * (R + 1), y: b.laneY });
 
+/**
+ * Where a vehicle leaving starts and where it turns up to the track: from its own stand, a lorry just ahead of it, a bus
+ * at the line's front (straight on through the empty stands ahead, never stopping there: the buses leave in a convoy).
+ */
+export function outOf(b: Bay, s?: Stand): { readonly from: Pt; readonly x: number } {
+  if (!s) return { from: frontOf(b), x: b.exitX };
+  return { from: s.at, x: b.pull ? s.at.x + b.dir * PULL_OUT : b.exitX };
+}
+
 /** From the line's front up onto the track's westbound side, heading west (then on as the way home goes). */
-export function lineUp(b: Bay): Pt[] {
-  const y = b.trackY - KEEP;
-  return rounded([frontOf(b), { x: b.exitX, y: b.laneY }, { x: b.exitX, y }, { x: b.exitX - R - 16, y }], false, ARC_LEAST, R);
+export function lineUp(b: Bay, s?: Stand): Pt[] {
+  const y = b.trackY - KEEP, o = outOf(b, s);
+  return rounded([o.from, { x: o.x, y: b.laneY }, { x: o.x, y }, { x: o.x - R - 16, y }], false, ARC_LEAST, R);
 }
 
 /** Px along a bus's way in where it stops by the port's gate while its crew get off (nearest the gate). */
@@ -111,8 +149,9 @@ export function dropOn(b: Bay, l: SandLine): number | undefined {
 
 /** Today's lines of a bay as centre lines (scenery keeps off them). */
 export function bayLines(b: Bay): Pt[][] {
-  const s = b.stands[b.stands.length - 1];
-  return s ? [[{ x: b.entryX, y: b.trackY }, { x: b.turnX, y: b.trackY }, { x: b.turnX, y: b.laneY }, s.at], lineUp(b)] : [];
+  const s = b.pull ? b.stands[0] : b.stands[b.stands.length - 1];
+  const ups = b.pull ? b.stands.map((x) => lineUp(b, x)) : [lineUp(b)];
+  return s ? [[{ x: b.entryX, y: b.trackY }, { x: b.turnX, y: b.trackY }, { x: b.turnX, y: b.laneY }, s.at], ...ups] : [];
 }
 
 /** The plan y over which a vehicle in a line is drawn: the lot's south edge. */

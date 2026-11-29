@@ -18,6 +18,7 @@ import { scoreFine, scoreHomeCharge, scoreLost, scoreParking, scorePay, scorePri
 import { COST, DODGE, DOUBLE_PARK_SECONDS, SEARCH_TRIES, STOPS, WEATHER_PATIENCE } from './tune';
 import { bestRide } from './transit';
 import { placeKey } from './day';
+import { deliversToWorks } from './desert/worksDeliveries';
 import { catchChance, daring, doubleSpot, streetFine } from './fines';
 export { catchChance, daring } from './fines';
 import { aimAt, aimOf, arrivalSlot, backIn, crossClear, crossHold, pulledOut, pullingOut, readyAtEdge, standingAccess, stoppedAt, turnIn } from './manoeuvre';
@@ -187,6 +188,8 @@ function releaseSpot(c: City, leg: Leg): void {
 
 /** Someone is ready to leave: choose how, and go. */
 export function startTour(c: City, tour: Tour): void {
+  // A lorry for the port under construction is one of the works' deliveries: it comes in the works' timetable.
+  if (deliversToWorks(c, tour)) return;
   const list = choices(c, tour, c.clock);
   const pick = pickMode(list, tour.seed);
   if (!pick) return;
@@ -310,7 +313,6 @@ export function arrive(c: City, a: Arrival): void {
   // A taxi drops its rider at the door like any taxi; only a household car stands at the gate for the school run.
   if (isDropOff(leg) && leg.mode !== 'taxi') { dropOff(c, leg, a); return; }
   if (leg.mode === 'taxi' && 'lot' in leg.target) { taxiArrive(c, leg, a); return; }
-  if (intoPortYard(c, leg)) { driveIntoPort(c, leg, a); return; }
   const drivesIn = 'gate' in leg.target || leg.mode === 'taxi';
   if (drivesIn) { completeTrip(c, leg, a); finish(c, leg, a.uid); if (leg.out) stayThere(c, leg, null, accessOf(c, leg.target)); return; }
   if (leg.spot && hasRoom(c, leg.spot, leg, legKind(c, leg))) {
@@ -365,24 +367,6 @@ function park(c: City, leg: Leg, a: Arrival, spot: Spot): void {
   if (leg.out) stayThere(c, leg, spot, null);
 }
 
-
-/**
- * A lorry for the port drives in at its gate to load in the yard, as at a real port: it never parks in the staff's
- * spaces or turns round in the port street's dead end, where a lorry cannot turn (deadlock guard, Saffron seed 3).
- */
-function intoPortYard(c: City, leg: Leg): boolean {
-  const lot = 'lot' in leg.target ? lotById(c, leg.target.lot) : undefined;
-  return leg.tour.purpose === 'truck' && lot?.kind === 'port';
-}
-
-/** In at the port's gate: the trip is done; its way back sets off from the gate, out along the lane (no turn round). */
-function driveIntoPort(c: City, leg: Leg, a: Arrival): void {
-  completeTrip(c, leg, a);
-  leg.done = true;
-  c.traffic.remove(a.uid);
-  endOfTrip(c, leg);
-  if (leg.out) stayThere(c, leg, null, accessOf(c, leg.target));
-}
 
 /** Why pay, when nobody looks? */
 function dodges(c: City, leg: Leg, spot: Spot): boolean {

@@ -298,11 +298,12 @@ export const PORT_WORKS: LotDef = { name: 'Saffron Port', kind: 'port', gx: 39, 
  * Where the works' vehicles stand (the owner, November 29: "nobody parks like this on an empty field"): beside the
  * port's gate, in a line along the street side of the track, each facing the way it will leave. Buses drop their crews
  * at the gate, swing round on the open sand and pull up in the line west of the gate's axis, nose to tail towards the
- * highway; lorries stand at the delivery spot east of it while they unload. Both are open sand kept clear (nothing
+ * highway; lorries swing round at the delivery spot's east end and stand in a loose line along it, facing the highway,
+ * each with room to pull out on its own (a pull-through: they leave in any order). Both are open sand kept clear (nothing
  * drawn, no growth, no scenery: src/city/desert/siteYard.ts). Row 8, between the track (row 7) and the camp (rows 9-10).
  */
 export const BUS_LINE: LotDef = { name: 'Works Bus Line', kind: 'square', gx: 31, gy: 8, w: 11, h: 1, opensYear: 1, level: 1, maxLevel: 1, district: 'Port', look: 'worksyard' };
-export const DELIVERY_SPOT: LotDef = { name: 'Works Delivery Spot', kind: 'square', gx: 42, gy: 8, w: 5, h: 1, opensYear: 1, level: 1, maxLevel: 1, district: 'Port', look: 'worksyard' };
+export const DELIVERY_SPOT: LotDef = { name: 'Works Delivery Spot', kind: 'square', gx: 42, gy: 8, w: 6, h: 1, opensYear: 1, level: 1, maxLevel: 1, district: 'Port', look: 'worksyard' };
 /** The other ways out of town open later, each a stub of the ministry's highway from its map edge. */
 export const LATER_GATES: readonly GateDef[] = [
   { id: 'south', name: 'South Road', cell: [31, 64], weight: 1.1, opensYear: 2 },

@@ -8,8 +8,8 @@ import type { SandLine } from './sandTypes';
  * The line a vehicle drives over the sand: the grid path pulled straight where the sand allows, every corner rounded
  * into an arc no tighter than a lorry turns, sampled with its heading and the speed a driver takes on it. Pure.
  */
-/** Driving on sand is slow (about 22 km/h), played at the game's pace. */
-export const SAND_SPEED = (22 / 3.6) * PX_PER_M * GAME_PACE;
+/** A graded desert track (about 40 km/h, slower than a road), played at the game's pace: the shift is home by eight. */
+export const SAND_SPEED = (40 / 3.6) * PX_PER_M * GAME_PACE;
 /** The arc a corner is rounded into, wanted and least (a bus turns about a 12 m circle). */
 const ARC = 12 * PX_PER_M;
 export const ARC_LEAST = R_MIN * 1.05;

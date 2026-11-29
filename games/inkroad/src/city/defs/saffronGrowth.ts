@@ -91,10 +91,10 @@ export const SAFFRON_GROWTH: GrowthDef = {
     lot: PORT_WORKS.name,
     opens: 2,
     routine: {
-      // The desert takes about four hours each way at the sand's pace: the shift ends before three and the last lorry
-      // unloads by half past one, so everything is back on the highway by the evening and nothing stands there at night.
-      buses: { kind: 'bus', count: 5, arrive: [5.6, 6.6], leave: [14.4, 15] }, seats: 45,
-      lorries: { perHour: 1.6, hours: [7, 12.4], stay: [0.4, 1] },
+      // The shift ends about five; deliveries come through the day once the buses are in, the last by three, each
+      // unloaded in 20 to 40 minutes: everything is off the map by eight, and nothing stands on the sand at night.
+      buses: { kind: 'bus', count: 5, arrive: [5.6, 6.6], leave: [14, 14.5] }, seats: 45,
+      lorries: { perHour: 1.2, hours: [5.5, 10.5], stay: [0.33, 0.67] },
     },
     // The works grow through the first year; the camp (step 1a) opens once about 400 ride in daily, then fills.
     crew: [225, 400, 900, 1300],

@@ -1,4 +1,5 @@
 import type { Hours, Id, Pt, VehicleKind } from '../../sim/types';
+import { deliversToWorks, worksRun } from './worksDeliveries';
 import { clockAt, dayKindAt } from '../clock';
 import { createDice, mixSeed } from '../rng';
 import type { City } from '../state';
@@ -28,9 +29,7 @@ export interface WorksSite { readonly site: Id; readonly buses: boolean; readonl
  * builders come with the port's crews and walk (nothing stands far from where its people or goods are).
  */
 export function worksSites(c: City): readonly WorksSite[] {
-  const g = c.def.growth;
-  const port = g ? c.lots.find((l) => l.name === g.works.lot) : undefined;
-  if (!g || !port || port.look !== 'portworks' || c.year >= g.works.opens + 1) return [];
+  if (!worksRun(c)) return [];
   return c.lots.filter((l) => isBay(l)).flatMap((l) => {
     const b = bayOf(c, l.id);
     return b ? [{ site: l.id, buses: b.bus, lorries: !b.bus }] : [];
@@ -56,7 +55,7 @@ function tripsFor(c: City, w: WorksSite, d: ReturnType<typeof createDice>): Work
   const outs = Array.from({ length: buses }, () => hourIn(d, r.buses.leave)).sort((p, q) => p - q);
   ins.forEach((h, i) => add(r.buses.kind, h, outs[i]!));
   const hours = r.lorries.hours[1] - r.lorries.hours[0];
-  const lorries = w.lorries ? Math.round(r.lorries.perHour * hours) : 0;
+  const lorries = w.lorries ? Math.round(r.lorries.perHour * hours) + portLorries(c) : 0;
   for (let i = 0; i < lorries; i++) {
     const at = r.lorries.hours[0] + (hours * (i + d.next())) / Math.max(1, lorries);
     // A lorry stands only while it unloads, and is away before the buses leave.
@@ -64,6 +63,9 @@ function tripsFor(c: City, w: WorksSite, d: ReturnType<typeof createDice>): Work
   }
   return out;
 }
+
+/** Today's lorries for the port: they join the works' own deliveries, spread over the delivery hours. */
+const portLorries = (c: City): number => c.day.plan.filter((t) => deliversToWorks(c, t)).length;
 
 /** Today's ways over the sand to every works site (their centre lines): the scenery keeps off them. */
 export function sandWaysView(c: City): readonly (readonly Pt[])[] {
@@ -99,7 +101,8 @@ export function planWorks(c: City): void {
 
 /** Seconds late past which a trip starts on the sand rather than at the gate. */
 const LATE = 0.5;
-const ROAD_PACE = 90;
+/** Px/s a works vehicle makes on the road from the gate, starts and the lane's end included (measured, about 36). */
+const ROAD_PACE = 40;
 const roadSeconds = (c: City, t: WorksTrip): number => (wayTo(c, t.site)?.roadPx ?? 0) / ROAD_PACE;
 
 /** Works vehicles whose hour has come drive in at the gate (one that finds no room tries again next step). */
@@ -112,8 +115,9 @@ export function departWorks(c: City): void {
     if (trip.leave <= c.clock) { st.next += 1; continue; }
     // The morning was under way before the curtain rose: an early bus is already out on the sand.
     // Only a trip due before the day opened is already out there; one held up later waits at the gate (no pop-ups).
-    const late = c.clock - trip.go - roadSeconds(c, trip);
-    const under = late > LATE && trip.go + roadSeconds(c, trip) < (st.dawn ?? 0) + LATE;
+    // A trip due out before dawn is on its way when the day opens (on the sand, at its start if it was still on the road).
+    const late = Math.max(0, c.clock - trip.go - roadSeconds(c, trip));
+    const under = trip.go < (st.dawn ?? 0) - LATE;
     if (under ? !placeOnSand(c, trip, late) : !sendIn(c, trip)) return;
     st.next += 1;
   }
