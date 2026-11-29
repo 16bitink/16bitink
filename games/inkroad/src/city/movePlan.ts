@@ -11,11 +11,11 @@ import { halfWidth, laneOffset, lanesPerLink } from '../sim/roadGeom';
 import { streetLoose } from '../sim/roadSlots';
 import { bodyPose } from '../sim/slotGeometry';
 import type { Access, LanePose } from '../sim/trafficTypes';
-import type { Pt, Road, VehicleKind } from '../sim/types';
+import type { CarPark, Lot, Pt, Road, VehicleKind } from '../sim/types';
 import { paramsOf, type VehicleParams } from '../sim/vehicle/params';
 import { inBand, joinPlayed, lastPose, secondsUntilOut, type Band, type Played } from '../sim/vehicle/played';
 import { laneOffers, playInto, playOutOf, type MiddlePose } from '../sim/vehicle/moves';
-import type { Standing } from './day';
+import type { Spot, Standing } from './day';
 import { lotRect, polyLength, type Rect } from './geometry';
 import { groundFor, nearestRoad, roadSide, type Ground } from './moveGround';
 import { logMove } from '../sim/moveLog';
@@ -85,12 +85,15 @@ export function fitsInside(r: Rect, q: MiddlePose, kind: VehicleKind): boolean {
   return q.x - x >= r.x && q.x + x <= r.x + r.w && q.y - y >= r.y && q.y + y <= r.y + r.h;
 }
 
+/** A multi-storey, an underground car park, or a lot that takes its cars inside: no bays, its cars drive into its mouth. */
+export const indoors = (s: Pick<Spot, 'kind' | 'layout'>): boolean => (s.kind === 'park' || s.kind === 'private') && !s.layout;
+
 /** Where a standing car's space is (its body's middle) and whether it is indoors. Null: no space drawn. */
 export function spaceOf(c: City, e: Standing, lane?: LanePose | null): { pose: MiddlePose; indoor: boolean } | null {
   const k = e.spot.kind;
   if (k === 'double') { const pose = doublePose(c, e); return pose ? { pose, indoor: false } : null; }
-  if (k === 'park' && !e.spot.layout) {
-    const park = c.parks.find((p) => p.id === e.spot.id);
+  if (indoors(e.spot)) {
+    const park = siteOf(c, e);
     // Its mouth is fixed (by its access on the road), not wherever the car happens to stand: the driver aims a turn before it.
     const at = 'road' in e.spot.access ? roadOf(c, e.spot.access.road) : undefined;
     const by = at && 'road' in e.spot.access ? pointAt(at.line, e.spot.access.s) : lane;
@@ -273,8 +276,11 @@ const REST_SHARE = 0.7;
 /** The aisle of a two-row car park the standing car's place has (none elsewhere). */
 const aisleOf = (e: Standing): Aisle | undefined => (e.spot.kind === 'park' || e.spot.kind === 'sand' ? e.spot.layout?.aisle : undefined);
 
+/** The car park or lot whose place the standing car is at (its building's rect is the mouth's). */
+const siteOf = (c: City, e: Standing): CarPark | Lot | undefined => (e.spot.kind === 'park' ? c.parks.find((q) => q.id === e.spot.id) : c.lots.find((q) => q.id === e.spot.id));
+
 function mouthArea(c: City, e: Standing): { rect: Rect; at: Pt } | null {
-  const park = c.parks.find((q) => q.id === e.spot.id);
+  const park = siteOf(c, e);
   if (!park) return null;
   const r = lotRect(park);
   return { rect: r, at: { x: r.x + r.w / 2, y: r.y + r.h / 2 } };

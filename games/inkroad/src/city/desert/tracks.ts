@@ -1,8 +1,7 @@
 import { CELL } from '../../sim/constants';
-import { halfWidth } from '../../sim/roadGeom';
 import type { Pt, TrackCell } from '../../sim/types';
-import { distToLine } from '../geometry';
 import type { City } from '../state';
+import { footprintOf, markOnRoad } from './trackFoot';
 
 /**
  * Tyre tracks in the sand (the owner, November 28: "when there is no street they will just take the shortest route and
@@ -20,48 +19,31 @@ export const TRACK_DARK = 60;
 const KEEP_PER_DAY = 0.8;
 /** Below this the sand is smooth again. */
 const FORGET = 0.5;
-/** Px past a road's paved edge where its builders' cones and kerbs rub a track out. */
-const PAVED_PAD = 6;
 
 export const wearKey = (gx: number, gy: number): string => `${gx},${gy}`;
 const tracksOf = (c: City): Map<string, Wear> => (c.tracks ??= new Map());
 
-const pavedCache = new WeakMap<object, ReadonlySet<string>>();
-/** Vertices under a road's paving (no track shows on asphalt), once per network. */
-function pavedOf(c: City): ReadonlySet<string> {
-  const have = pavedCache.get(c.net);
-  if (have) return have;
-  const out = new Set<string>();
-  for (const r of c.net.roads) {
-    if (r.flyover) continue;
-    const reach = halfWidth(r) + PAVED_PAD;
-    const xs = r.line.map((p) => p.x), ys = r.line.map((p) => p.y);
-    const [x0, x1, y0, y1] = [Math.min(...xs) - reach, Math.max(...xs) + reach, Math.min(...ys) - reach, Math.max(...ys) + reach];
-    for (let gy = Math.ceil(y0 / CELL); gy <= y1 / CELL; gy++) for (let gx = Math.ceil(x0 / CELL); gx <= x1 / CELL; gx++) {
-      if (distToLine(r.line, { x: gx * CELL, y: gy * CELL }) <= reach) out.add(wearKey(gx, gy));
-    }
-  }
-  pavedCache.set(c.net, out);
-  return out;
-}
 
 /** One vehicle drove this line: every vertex it passed close to is a little more worn. */
 export function wearLine(c: City, line: readonly Pt[]): void {
   const map = tracksOf(c);
-  const paved = pavedOf(c);
+  const foot = footprintOf(c.net);
   const seen = new Set<string>();
   for (let i = 1; i < line.length; i++) {
     const a = line[i - 1]!, b = line[i]!;
     const heading = Math.atan2(b.y - a.y, b.x - a.x);
     const gx = Math.round(b.x / CELL), gy = Math.round(b.y / CELL);
     const k = wearKey(gx, gy);
-    if (seen.has(k) || paved.has(k) || c.net.terrain[gy]?.[gx] !== '.' || onBlock(c, gx, gy)) continue;
+    if (seen.has(k) || c.net.terrain[gy]?.[gx] !== '.' || onBlock(c, gx, gy)) continue;
     seen.add(k);
     const was = map.get(k);
     const w = (was?.w ?? 0) + 1;
     // The line's own point nearest the vertex: stamps then lie on the track, not on the grid's staircase.
     const at = nearestOn(line, i, gx * CELL, gy * CELL);
-    map.set(k, { w, a: heading, x: was ? was.x + (at.x - was.x) / w : at.x, y: was ? was.y + (at.y - was.y) / w : at.y });
+    const x = was ? was.x + (at.x - was.x) / w : at.x, y = was ? was.y + (at.y - was.y) / w : at.y;
+    // Wheels leaving or joining a road leave no rut that would be drawn over its paving, kerb or sidewalk.
+    if (markOnRoad(foot, x, y, heading)) continue;
+    map.set(k, { w, a: heading, x, y });
   }
   c.tracksView = undefined;
 }
@@ -90,11 +72,11 @@ export function fadeTracks(c: City): void {
   c.tracksView = undefined;
 }
 
-/** A new road over a track paves it: the cells under its paved width lose their wear. */
+/** A new road over a track paves it: every rut its footprint (paving, kerbs, sidewalks, a turning head) covers is gone. */
 export function paveTracks(c: City): void {
   if (!c.tracks || c.tracks.size === 0) return;
-  const paved = pavedOf(c);
-  for (const k of [...c.tracks.keys()]) if (paved.has(k)) c.tracks.delete(k);
+  const foot = footprintOf(c.net);
+  for (const [k, t] of [...c.tracks]) if (markOnRoad(foot, t.x, t.y, t.a)) c.tracks.delete(k);
   c.tracksView = undefined;
 }
 

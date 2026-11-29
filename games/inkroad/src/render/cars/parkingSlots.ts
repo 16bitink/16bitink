@@ -51,7 +51,8 @@ export const slotOf = (c: ParkedCar, i: number): number => c.slot ?? i;
 /** The slots for every car of one place; a car whose move in ended a hair off its slot stands just where it ended (src/city/movePlan.ts). */
 export function layoutPlace(v: ParkingView, geo: ParkingGeo): Slots {
   const slots = slotsOfPlace(v, geo);
-  return v.cars.some((c) => c.pose) ? slots.map((s, i) => { const c = v.cars[i]; return c?.pose && !c.indoor ? { ...s, ...c.pose } : s; }) : slots;
+  // A car parked inside (a multi-storey, a port's yard) has no slot drawn: it went in through the mouth.
+  return v.cars.some((c) => c.pose || c.indoor) ? slots.map((s, i) => { const c = v.cars[i]; return c?.indoor ? null : c?.pose ? { ...s, ...c.pose } : s; }) : slots;
 }
 
 function slotsOfPlace(v: ParkingView, geo: ParkingGeo): Slots {

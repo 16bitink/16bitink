@@ -12,8 +12,8 @@ interface Street { readonly year: number; readonly season: number; readonly cell
 
 /** The port road along the works' track (the ghost a player is offered), the street a player draws first. */
 export const PORT_ROAD: Street = { year: 1, season: 0, cells: [[16, 11], [42, 11]] };
-/** The port's own street, the player's second (the owner, November 29): straight north from the works' junction to a cell short of the terminal's gate. */
-export const PORT_STREET: Street = { year: 1, season: 0, cells: [[42, 11], [42, 6]] };
+/** The port's own street, the player's second (the owner, November 29): straight north from the works' junction to two cells short of the terminal's gate (its turning head keeps off the terminal). */
+export const PORT_STREET: Street = { year: 1, season: 0, cells: [[42, 11], [42, 7]] };
 
 /**
  * The surveyed Council streets of the fixed map (defs/saffronMap.ts), each in its old year: a network of the size

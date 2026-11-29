@@ -96,7 +96,8 @@ describe('year 1 in the desert (Saffron Bay grows on your streets)', () => {
     expect(hand.seen.indexOf('port-street-why')).toBeGreaterThan(hand.seen.indexOf('build-street'));
     expect(hand.city.portLinked).toBe(true);
     expect(hand.city.goal.value).toBeLessThan(99);
-    const port = hand.city.roads.find((r) => r.cells.some((q) => q.gx === 42 && q.gy === 6));
+    // It ends two cells short of the gate (row 7): its turning head keeps off the terminal.
+    const port = hand.city.roads.find((r) => r.cells.some((q) => q.gx === 42 && q.gy === 7));
     expect(port?.cells.every((q) => q.gx === 42)).toBe(true);
     for (const s of hand.said) {
       expect(s.split(/\s+/).length, s).toBeLessThanOrEqual(MAX_WORDS);

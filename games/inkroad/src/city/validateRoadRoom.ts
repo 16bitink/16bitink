@@ -1,9 +1,10 @@
 import type { Rect } from './geometry';
 import { CELL } from '../sim/constants';
 import { halfWidth, sidewalkWidth } from '../sim/roadGeom';
-import type { CityDef, Pt, Road } from '../sim/types';
+import type { Cell, CityDef, Pt, Road } from '../sim/types';
 import type { Network } from '../sim/trafficTypes';
-import { headDiscs } from '../sim/turningHead';
+import { roadAt } from '../sim/netQuery';
+import { headDisc, headDiscs } from '../sim/turningHead';
 
 /**
  * Real lanes (the owner, November 28: 3.1 m lanes) make roads wide: an eight-lane highway is 92 px, more than two
@@ -76,7 +77,24 @@ export function roadRoomProblems(def: CityDef): readonly string[] {
   return out;
 }
 
-/** Does a box stand on a street's turning head (src/sim/turningHead.ts)? Its circle is paving: no block on it. */
+/** Px a turning head's kerb and sidewalk reach past its paved circle (a street's own: the head is its footprint's end). */
+const HEAD_KERB = sidewalkWidth({ type: 'street' });
+
+/** Does a turning head's footprint (its paving, kerb and sidewalk) reach onto a box? */
+export const headDiscMeetsBox = (b: Rect, d: { readonly x: number; readonly y: number; readonly r: number }): boolean => junctionMeetsBox(b, d.x, d.y, d.r + HEAD_KERB);
+
+/** Does a box stand on a street's turning head (src/sim/turningHead.ts)? Its circle and kerb are a road's: no block on it. */
 export function headMeetsBox(b: Rect, net: Pick<Network, 'junctions' | 'roads'>): boolean {
-  return headDiscs(net).some((d) => junctionMeetsBox(b, d.x, d.y, d.r + KERB_ROOM));
+  return headDiscs(net).some((d) => headDiscMeetsBox(b, d));
+}
+
+/**
+ * The turning heads a new street would end in (src/sim/turningHead.ts): each end of its line that meets no road (a
+ * dead end). A head keeps off every lot as the street does (the port street's head once reached 4 px into the terminal).
+ */
+export function newHeads(net: Network, line: readonly Pt[], ends: readonly [Cell, Cell], type: Road['type']): { readonly x: number; readonly y: number; readonly r: number }[] {
+  if (type !== 'street' || line.length < 2) return [];
+  const n = line.length - 1;
+  const tips = [{ at: line[0]!, from: line[1]!, cell: ends[0] }, { at: line[n]!, from: line[n - 1]!, cell: ends[1] }];
+  return tips.filter((t) => !roadAt(net, t.cell)).map((t) => headDisc(t.at, Math.atan2(t.at.y - t.from.y, t.at.x - t.from.x)));
 }

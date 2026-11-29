@@ -11,7 +11,7 @@ import { emit, lotById, type City } from './state';
 import { BAY_PX } from './tune';
 import { STEP } from '../sim/constants';
 import { pointAt, project } from '../sim/geom';
-import { endOf, KERB_OUT, planIn, planOut, spaceOf, type TryMerge } from './movePlan';
+import { endOf, indoors, KERB_OUT, planIn, planOut, spaceOf, type TryMerge } from './movePlan';
 import { nearestRoad } from './moveGround';
 import { doorIn } from './door';
 import { unstand } from './stand';
@@ -178,7 +178,7 @@ function aimOffRoad(c: City, leg: Leg, spot: Spot): Access {
   const by = l?.aisle ? inPlan(l.aisle, l.aisle.gate) : pose;
   const road = by && spot.kind === 'sand' ? nearestRoad(c, by) : 'road' in spot.access ? roadOf(c, spot.access.road) : undefined;
   // A multi-storey's or underground's mouth is turned into like a gate: from a turn's radius before it, at walking pace.
-  if (!l && spot.kind === 'park' && 'road' in spot.access) return { ...spot.access, offRoad: true, lead: GATE_LEAD };
+  if (indoors(spot) && 'road' in spot.access) return { ...spot.access, offRoad: true, lead: GATE_LEAD };
   if (!l || !road || !pose || !by) return spot.access;
   const at = { road: road.id, s: sAlong(road, by) };
   if (!accessExists(c.net, at)) return spot.access;

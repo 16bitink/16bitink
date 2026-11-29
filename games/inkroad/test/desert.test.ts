@@ -10,7 +10,9 @@ import { SAFFRON_SURVEY } from '../src/city/defs/saffronSurvey';
 import { BUS_LINE, CAPITAL_GATE, DELIVERY_SPOT, PORT_GATE, PORT_WORKS, WORKS_JUNCTION } from '../src/city/defs/saffronMap';
 import { freeOf, trackNear, traceTrack, trackStreet } from '../src/city/desert/trackLine';
 import { lotRect, vertexInBlock } from '../src/city/geometry';
-import { roadMeetsBox } from '../src/city/validateRoadRoom';
+import { headMeetsBox, roadMeetsBox } from '../src/city/validateRoadRoom';
+import { footprintOf, markOnRoad } from '../src/city/desert/trackFoot';
+import { portStreetIdea } from '../src/city/bots/growthStreets';
 import type { Cell, CityView, Lot } from '../src/sim/types';
 import { buildStreets, SAFFRON_STREETS } from './saffronStreets';
 import { SAFFRON_GROWTH } from '../src/city/defs/saffronGrowth';
@@ -20,8 +22,8 @@ import { inner } from './city-helpers';
 import { beachStrip } from '../src/city/desert/grow';
 
 const PORT_ROAD: readonly Cell[] = [{ gx: 16, gy: 11 }, { gx: 42, gy: 11 }];
-/** The port's own street, the player's second: straight north from the works' junction to a cell short of the terminal's gate. */
-const PORT_STREET: readonly Cell[] = [{ gx: WORKS_JUNCTION[0], gy: WORKS_JUNCTION[1] }, { gx: PORT_GATE[0], gy: PORT_GATE[1] + 1 }];
+/** The port's own street, the player's second: straight north from the works' junction to two cells short of the terminal's gate (its turning head keeps off the terminal). */
+const PORT_STREET: readonly Cell[] = [{ gx: WORKS_JUNCTION[0], gy: WORKS_JUNCTION[1] }, { gx: PORT_GATE[0], gy: PORT_GATE[1] + 2 }];
 
 /** The first street and the port's street (what the purse lacks for the second is lent: these tests are about growth). */
 function portStreets(city: CityView): boolean {
@@ -348,15 +350,53 @@ describe('streets anywhere on open sand (the kit agent, November 29)', () => {
   it('a straight street off row 11 is accepted north–south and east–west; refusals are the budget or a lot', () => {
     const city = createCity(SAFFRON, 1);
     city.apply({ t: 'next' });
-    // x = 30 runs from row 15: row 13 is the Works Bus Line and row 14 its kerb room (a road keeps a cell off every lot).
-    const ns = city.quote({ t: 'road', cells: [{ gx: 30, gy: 15 }, { gx: 30, gy: 21 }], type: 'street', over: true });
+    // x = 30 runs from row 16: row 13 is the Works Bus Line, row 14 its kerb room (a road keeps a cell off every lot)
+    // and row 15 its turning head's (a head keeps off every lot too: round 2 of the port street).
+    const ns = city.quote({ t: 'road', cells: [{ gx: 30, gy: 16 }, { gx: 30, gy: 21 }], type: 'street', over: true });
     const ew = city.quote({ t: 'road', cells: [{ gx: 27, gy: 17 }, { gx: 33, gy: 17 }], type: 'street', over: true });
     expect([ns.ok, ew.ok]).toEqual([true, true]);
     expect(city.quote({ t: 'road', cells: [{ gx: 30, gy: 13 }, { gx: 30, gy: 19 }], type: 'street' }).why).toMatch(/Works Bus Line/);
+    expect(city.quote({ t: 'road', cells: [{ gx: 30, gy: 15 }, { gx: 30, gy: 21 }], type: 'street' }).why).toMatch(/Works Bus Line stands too close/);
     // Right after the first street the purse is nearly empty: a 6-cell street is too dear until the next payday.
     expect(city.apply({ t: 'road', cells: [{ gx: 16, gy: 11 }, { gx: 42, gy: 11 }], type: 'street', over: true }).ok).toBe(true);
     expect(city.quote({ t: 'road', cells: [{ gx: 27, gy: 17 }, { gx: 33, gy: 17 }], type: 'street', over: true }).why).toMatch(/Too dear/);
   });
+});
+
+describe('turning heads and ruts (round 2 of the port street)', () => {
+  it('a street whose turning head would reach onto a lot is refused; the guide\'s port street ends where its head fits; no head meets a lot as the city grows', () => {
+    const city = createCity(SAFFRON, 1);
+    city.apply({ t: 'next' });
+    inner(city).money = 1e9;
+    expect(city.apply({ t: 'road', cells: PORT_ROAD, type: 'street', over: true }).ok).toBe(true);
+    // A cell short of the gate, the head's circle and kerb would reach into the terminal: refused like a road's paving.
+    const short = [{ gx: PORT_GATE[0], gy: 11 }, { gx: PORT_GATE[0], gy: PORT_GATE[1] + 1 }];
+    expect(city.quote({ t: 'road', cells: short, type: 'street', over: true }).why).toMatch(/Saffron Port stands too close/);
+    expect(portStreetIdea(city)).toEqual(PORT_STREET);
+    expect(city.apply({ t: 'road', cells: PORT_STREET, type: 'street', over: true }).ok).toBe(true);
+    seasons(city, 4, true);
+    const net = inner(city).net;
+    const hit = city.lots.filter((l) => l.level > 0 && headMeetsBox(lotRect(l), net)).map((l) => l.name);
+    expect(hit).toEqual([]);
+  }, 300_000);
+
+  it('no rut lies on or under a road\'s footprint (paving, kerbs, sidewalks, a turning head), when it is built or later', () => {
+    const city = createCity(SAFFRON, 1);
+    city.apply({ t: 'next' });
+    expect(city.apply({ t: 'road', cells: PORT_ROAD, type: 'street' }).ok).toBe(true);
+    // Year 2's port users cross the sand from the first street to the gate: ruts where the port street will run.
+    while (city.year === 1 || city.phase !== 'day') { if (city.phase !== 'day') city.apply({ t: 'next' }); else city.advance(20); }
+    while (city.phase === 'day') city.advance(20);
+    const onIt = (t: { gx: number; gy: number }): boolean => Math.abs(t.gx - PORT_GATE[0]) <= 1 && t.gy > PORT_GATE[1] && t.gy < WORKS_JUNCTION[1];
+    expect(city.tracks!.filter(onIt).length).toBeGreaterThan(2);
+    while (city.phase !== 'day') city.apply({ t: 'next' });
+    inner(city).money = 1e9;
+    expect(city.apply({ t: 'road', cells: PORT_STREET, type: 'street', over: true }).ok).toBe(true);
+    const under = (): string[] => (city.tracks ?? []).filter((t) => markOnRoad(footprintOf(inner(city).net), t.x ?? t.gx * 40, t.y ?? t.gy * 40, t.a)).map((t) => `${t.gx},${t.gy}`);
+    expect(under()).toEqual([]);
+    seasons(city, 2);
+    expect(under()).toEqual([]);
+  }, 300_000);
 });
 
 describe('saves', () => {

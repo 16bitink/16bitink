@@ -2,6 +2,7 @@ import type { Id, ParkedCar, ParkingView, VehicleKind } from '../sim/types';
 import type { Spot, Standing } from './day';
 import { distPt, polyLength } from './geometry';
 import { freeSlots, hasRoom, slotCount, spanOf, standS } from './slots';
+import { indoors } from './movePlan';
 import type { City } from './state';
 
 /** Where cars stand: who is in which place, and what the view draws. */
@@ -100,7 +101,7 @@ export const viewKind = (k: VehicleKind): ParkedCar['kind'] => k;
 
 function parkedOf(e: Standing): ParkedCar {
   const span = spanOf(e.spot, e.slot, e.kind);
-  return { uid: e.uid, tint: e.tint, kind: viewKind(e.kind), slot: e.slot, ...(span.length > 1 ? { span } : {}), ...(e.household !== undefined ? { household: e.household } : {}), ...(e.s !== undefined ? { s: e.s, side: e.side ?? 1 } : {}), ...(e.lat !== undefined ? { lat: e.lat } : {}), ...(e.stood ? { pose: e.stood } : {}), ...(e.spot.kind === 'park' && !e.spot.layout && (e.blockUid ?? -1) < 0 ? { indoor: true } : {}) };
+  return { uid: e.uid, tint: e.tint, kind: viewKind(e.kind), slot: e.slot, ...(span.length > 1 ? { span } : {}), ...(e.household !== undefined ? { household: e.household } : {}), ...(e.s !== undefined ? { s: e.s, side: e.side ?? 1 } : {}), ...(e.lat !== undefined ? { lat: e.lat } : {}), ...(e.stood ? { pose: e.stood } : {}), ...(indoors(e.spot) && (e.blockUid ?? -1) < 0 ? { indoor: true } : {}) };
 }
 
 function viewOf(s: Spot): ParkingView {

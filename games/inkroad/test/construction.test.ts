@@ -180,10 +180,10 @@ describe('the port', () => {
 
 describe('the port with only the port road', () => {
   // A new player's first year: the first street from the highway's end to the works' junction, then the port's own
-  // street straight north from it to the terminal's land gate (it ends a cell short of the gate: a road keeps a cell
-  // off every lot), and nothing else.
+  // street straight north from it towards the terminal's land gate (it ends two cells short of the gate: its turning
+  // head keeps off the terminal), and nothing else.
   const FIRST_STREET = [{ gx: 16, gy: 11 }, { gx: 42, gy: 11 }];
-  const PORT_STREET = [{ gx: 42, gy: 11 }, { gx: PORT_GATE[0], gy: PORT_GATE[1] + 1 }];
+  const PORT_STREET = [{ gx: 42, gy: 11 }, { gx: PORT_GATE[0], gy: PORT_GATE[1] + 2 }];
 
   it.each([1, 2, 3])('with the first street and the port street, the port opens at year 2\'s dawn and nothing jams (seed %i)', (seed) => {
     const city = createCity(SAFFRON, seed);

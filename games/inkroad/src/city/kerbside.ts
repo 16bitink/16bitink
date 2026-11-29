@@ -62,6 +62,23 @@ const kerbOf = (c: City, p: Place): Extract<Access, { road: number }> | null => 
   return a && 'road' in a && accessExists(c.net, a) ? a : null;
 };
 
+/** Px past a driveway's middle a taxi stops in its lane: its body and a little more (a body turning in keeps clear of it). */
+const PAST_DRIVEWAY = sizeOf('taxi').len + 8;
+
+/**
+ * Where a taxi heading for a place stops: just past the block's driveway along its lane, never across it (round 2 of the
+ * port street: a car turning in waited 17 s for a taxi standing on the driveway it was crossing to), unless past it
+ * either way lies a junction's mouth (it stops by the driveway then, as before). A gate: the gate.
+ */
+export function taxiTo(c: City, p: Place): Access | null {
+  const a = kerbOf(c, p);
+  if (!a) return accessOf(c, p);
+  const road = c.net.roads.find((r) => r.id === a.road);
+  // Its lane ends a junction's clearance short of the road's end, and keeps that much clear again before the line.
+  const room = PAST_DRIVEWAY + 2 * ROAD_END + sizeOf('taxi').len / 2;
+  return road && a.s >= room && a.s <= polyLength(road.line) - room ? { ...a, lead: -PAST_DRIVEWAY } : a;
+}
+
 /** After `hold` seconds where it stands, a car with nobody to wait for drives off by road to the nearest gate. */
 export function sendAway(c: City, e: Standing, like: Tour, hold: number): void {
   const from = standingAccess(c, e);
@@ -94,7 +111,7 @@ export function taxiArrive(c: City, leg: Leg, a: Arrival): void {
   if (rider) {
     // Their ride starts at the kerb: the taxi's way there is the taxi's, as when taxis came out of the door.
     const ride: Leg = { ...rider, start: c.clock, leaving: e };
-    drive(c, ride, e ? standingAccess(c, e) : road ?? accessOf(c, leg.target), accessOf(c, rider.target));
+    drive(c, ride, e ? standingAccess(c, e) : road ?? accessOf(c, leg.target), taxiTo(c, rider.target));
     return;
   }
   if (leg.out) stayThere(c, leg, null, accessOf(c, leg.target));
@@ -107,7 +124,7 @@ export function callTaxi(c: City, rider: Leg): boolean {
   const at = rider.out ? rider.tour.from : rider.tour.to;
   if (rider.tour.deadhead) return false;
   if ('gate' in at) {
-    drive(c, rider, accessOf(c, at), accessOf(c, rider.target));
+    drive(c, rider, accessOf(c, at), taxiTo(c, rider.target));
     return true;
   }
   const kerb = kerbOf(c, at);
@@ -116,7 +133,7 @@ export function callTaxi(c: City, rider: Leg): boolean {
   if (!gate) return false;
   const pick = newLeg(c, emptyTour(gate, at, rider.tour), true, TAXI);
   pick.then = rider;
-  drive(c, pick, accessOf(c, gate), kerb);
+  drive(c, pick, accessOf(c, gate), taxiTo(c, at));
   return true;
 }
 

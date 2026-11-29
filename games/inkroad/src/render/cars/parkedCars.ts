@@ -119,9 +119,9 @@ export class ParkedCars {
     this.shown.set(v.key, { view: v, imgs, uids });
   }
 
-  /** A multi-storey or underground car park draws no bays: its cars drive into the mouth. */
+  /** A multi-storey or underground car park, or a lot that takes its cars inside, draws no bays: its cars drive into the mouth. */
   private mouth(v: ParkingView, uid: number, geo: ParkingGeo): void {
-    const park = v.kind === 'park' && v.park !== undefined ? geo.parks.get(v.park) : undefined;
+    const park = v.kind === 'park' && v.park !== undefined ? geo.parks.get(v.park) : v.kind === 'private' && v.lot !== undefined ? geo.lots.get(v.lot) : undefined;
     if (!park) return;
     const r = lotRect(park);
     this.poses.set(uid, { x: r.x + r.w / 2, y: r.y + r.h / 2, a: 0, rect: r });

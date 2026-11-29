@@ -334,7 +334,9 @@ function yieldsTo(sim: Sim, i: number, conn: Track, x: Conflict, n: NodeRt, d: n
     if (letThrough(sim, q, i) || noseIn(sim, i, q, dq)) return false;
     return dq / Math.max(14, c.v[q]!) < Math.max(0, d) / Math.max(20, c.v[i]!) + gap && hasRoom(sim, q, other.to!);
   }
-  return dq < YIELD.near && c.ticket[q]! > 0 && (c.ticket[q]! < c.ticket[i]! || (c.ticket[q] === c.ticket[i] && q < i)) && hasRoom(sim, q, other.to!);
+  // First come, first through; never behind a driver another's nose holds at its line (it cannot go before that one:
+  // round 2 of the port street, four cars at a give-way crossroads each waiting on the next for a minute).
+  return dq < YIELD.near && c.ticket[q]! > 0 && (c.ticket[q]! < c.ticket[i]! || (c.ticket[q] === c.ticket[i] && q < i)) && hasRoom(sim, q, other.to!) && !claimedAgainst(sim, q, other);
 }
 
 // ---------------------------------------------------------------- roundabouts

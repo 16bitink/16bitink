@@ -74,10 +74,17 @@ export function lotAccess(c: City, l: Lot): Lot['access'] {
   // A block of a city that grows on the player's streets faces its own street, on any side.
   // The roadside service area faces its own slip road, a fixed road laid with it (src/city/desert/service.ts).
   if (l.face) return l.sand ? null : blockAccess(c.net, l, FACE_REACH, true, false, l.face, isService(c, l) || undefined);
-  const reach = reachOf(l);
+  const reach = reachOf(l) ?? portReach(c, l);
   // Ministry roads give no driveway in a growing city; the port takes one from any road that reaches its gate.
   return blockAccess(c.net, l, reach ?? wideFrontageReach(c), c.def.frontStreets === true && reach === undefined, false, undefined, !c.def.growth || l.look === 'portworks' || l.kind === 'port');
 }
+
+/**
+ * Cells from a growing city's port to its driveway: its street ends where the turning head clears the terminal's
+ * fence (two cells short), and the driveway keeps off the head (HEAD_CLEAR), so it stands about three cells off.
+ */
+const PORT_REACH = 3;
+const portReach = (c: City, l: Lot): number | undefined => (c.def.growth && l.kind === 'port' ? PORT_REACH : undefined);
 
 /** Is this lot the growth chain's roadside service area (the petrol station on its slip road)? */
 const isService = (c: City, l: Lot): boolean => !!l.need && c.def.growth?.needs.some((s) => s.service && s.id === l.need) === true;

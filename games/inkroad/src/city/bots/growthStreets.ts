@@ -1,6 +1,10 @@
 import { CELL } from '../../sim/constants';
 import type { Cell, CityView, Command, Lot, Pt, Road } from '../../sim/types';
 import { freeOf, trackNear, trackStreet } from '../desert/trackLine';
+import { headDisc } from '../../sim/turningHead';
+import { headDiscMeetsBox } from '../validateRoadRoom';
+import { holdsGround, movable } from '../standing';
+import { lotRect } from '../geometry';
 
 /**
  * The bots' streets in a city that grows on the player's streets (Saffron Bay): read from the live city, never from a
@@ -49,14 +53,29 @@ function junctionReached(c: CityView): boolean {
 }
 
 /**
- * The port's own street (the owner, November 29: the player builds it): straight north from the works' junction to a
- * cell short of the terminal's land gate (a road keeps a cell off every lot), once the first street reaches the
- * junction and until a street links the port.
+ * The port's own street (the owner, November 29: the player builds it): straight north from the works' junction
+ * towards the terminal's land gate, ending where its turning head keeps clear of the terminal (and every other lot),
+ * once the first street reaches the junction and until a street links the port.
  */
 export function portStreetIdea(c: CityView): readonly Cell[] | null {
   const w = c.def.growth?.works;
   if (!w || c.portLinked !== false || !junctionReached(c)) return null;
-  return [{ gx: w.junction[0], gy: w.junction[1] }, { gx: w.portGate[0], gy: w.portGate[1] + 1 }];
+  const from = { gx: w.junction[0], gy: w.junction[1] };
+  const end = headRoomEnd(c, from, { gx: w.portGate[0], gy: w.portGate[1] + 1 });
+  return end ? [from, end] : null;
+}
+
+/** The end nearest `to` on the straight line from `from` whose turning head clears every lot holding its ground (null: none). */
+function headRoomEnd(c: CityView, from: Cell, to: Cell): Cell | null {
+  const n = Math.max(Math.abs(to.gx - from.gx), Math.abs(to.gy - from.gy));
+  const dx = Math.sign(to.gx - from.gx), dy = Math.sign(to.gy - from.gy);
+  const lots = c.lots.filter((l) => holdsGround(l, c.year) && !movable(l)).map(lotRect);
+  for (let k = n; k >= 1; k--) {
+    const end = { gx: from.gx + dx * k, gy: from.gy + dy * k };
+    const head = headDisc({ x: end.gx * CELL, y: end.gy * CELL }, Math.atan2(dy, dx));
+    if (!lots.some((b) => headDiscMeetsBox(b, head))) return end;
+  }
+  return null;
 }
 
 /** Is the chain asking for more than stands (homes, shops or offices)? */

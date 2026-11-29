@@ -48,11 +48,20 @@ export function buildSpots(c: City): void {
 
 type Put = (s: Omit<Spot, 'used' | 'sum' | 'samples' | 'cars' | 'ver'>) => void;
 
+/**
+ * Does a lot take its cars in through its own gate and park them inside, out of sight (as a multi-storey does)? A
+ * growing city's port: its front is open sand up to its street's turning head, so a row of bays there would be cars
+ * parked on the sand (round 2 of the port street; the coordinator: nothing parks on open sand but the works' vehicles).
+ */
+const takesCarsInside = (c: City, l: Lot): boolean => !!c.def.growth && l.kind === 'port';
+
 function legalSpots(c: City, put: Put): void {
   for (const l of c.lots) {
     if (l.level === 0 || !l.access) continue;
     const layout = lotLayout(c.net.roads, l);
-    put({ key: `lot:${l.id}`, kind: l.kind === 'home' ? 'home' : 'private', id: l.id, spaces: Math.min(lotSpaces(c, l), layout.poses.length), access: tripAccess(c, l) ?? l.access, at: centreOf(l), layout });
+    // A lot that takes its cars inside keeps the spaces its front row would hold, none drawn (as a multi-storey's).
+    const inside = takesCarsInside(c, l);
+    put({ key: `lot:${l.id}`, kind: l.kind === 'home' ? 'home' : 'private', id: l.id, spaces: Math.min(lotSpaces(c, l), layout.poses.length), access: tripAccess(c, l) ?? l.access, at: centreOf(l), ...(inside ? {} : { layout }) });
   }
   for (const r of c.net.roads) {
     if (!r.kerb || r.level !== 0) continue;

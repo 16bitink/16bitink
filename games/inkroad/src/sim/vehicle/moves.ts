@@ -91,7 +91,7 @@ function straightRun(from: Pose, to: Pose, p: VehicleParams): Run {
 }
 
 /** RS runs into a space from a standing car, with the settling straight. Null: no RS path at all. */
-function intoRuns(p: VehicleParams, from: Pose, slot: Pose, w: World, settle: boolean, o: PlanOptions & { readonly backIn?: boolean }): { runs: Run[]; m: Manoeuvre } | null {
+function intoRuns(p: VehicleParams, from: Pose, slot: Pose, w: World, settle: boolean, o: PlanOptions & { readonly backIn?: boolean }): { runs: Run[]; m: Manoeuvre; roll: Pose | null } | null {
   const goal = { ...slot, th: unwrapTo(from.th, slot.th) };
   const goals = (settle ? settleGoals(goal, o.backIn === true) : [{ pose: goal, cost: 0, excuse: goal }]).filter((g) => (!o.forwardOnly || g.endDir !== -1) && (!o.reverseOnly || g.endDir !== 1));
   // Backing up straight in its own lane first is allowed even when the move itself is forward only.
@@ -100,7 +100,7 @@ function intoRuns(p: VehicleParams, from: Pose, slot: Pose, w: World, settle: bo
   if (!m) return null;
   const g = goals[m.to]!;
   const roll = m.from > 0 ? [straightRun(from, starts[m.from]!.pose, p)] : [];
-  return { runs: [...roll, ...m.runs, ...(g.endDir ? [settleRun(g.pose, g.excuse!, g.endDir, p)] : [])], m };
+  return { runs: [...roll, ...m.runs, ...(g.endDir ? [settleRun(g.pose, g.excuse!, g.endDir, p)] : [])], m, roll: m.from > 0 ? starts[m.from]!.pose : null };
 }
 
 /** A move from a standing car into a space (or onto a stop on the road): planned and played. */
@@ -121,12 +121,25 @@ export function playInto(p: VehicleParams, from: MiddlePose, to: MiddlePose, w: 
   if (!r) return { ...standingAt(p, from), fits: false };
   // It must stand first (waiting for a gap across the road): brake to a stop, stand, then go.
   if (o.pause && o.pause > 0) {
-    const halt = brake.length ? playRuns({ ...standing(a), u: u0, a: a0, delta: d0 }, brake, p, true, '') : standingAt(p, from);
-    const go = playRuns(halt.end, r.runs, p, r.m.fits, wordOf(r.m));
+    const ahead = brakeThroughRoll(a, q, r, u0, p);
+    const halt = ahead ? playRuns({ ...standing(a), u: u0, a: a0, delta: d0 }, [ahead.brake], p, true, '') : brake.length ? playRuns({ ...standing(a), u: u0, a: a0, delta: d0 }, brake, p, true, '') : standingAt(p, from);
+    const go = playRuns(halt.end, ahead ? ahead.runs : r.runs, p, r.m.fits, wordOf(r.m));
     return joinPlayed(joinPlayed(halt, standFor(halt, o.pause)), go);
   }
   // The wheels start where the drawn car had them (a move begun mid-swing never snaps them straight).
   return playRuns({ ...standing(a), u: u0, a: u0 >= ROLLING ? a0 : 0, delta: d0 }, [...brake, ...r.runs], p, r.m.fits, wordOf(r.m));
+}
+
+/**
+ * A car still rolling that must stop and wait (for its gap) before a move that starts with a roll forward: it brakes
+ * for the roll's end, so it waits there (round 2 of the port street: a van stopped short, waited, then crept 24 px on
+ * at the manoeuvre pace, holding its lane 18 s). Null: not rolling, or the move starts otherwise.
+ */
+function brakeThroughRoll(a: Pose, q: Pose, r: { readonly runs: readonly Run[]; readonly roll: Pose | null }, u0: number, p: VehicleParams): { brake: Run; runs: Run[] } | null {
+  const first = r.runs[0];
+  if (u0 < ROLLING || !r.roll || !first || first.dir !== 1) return null;
+  const pts = samplePolyline([a, r.roll], Math.max(u0, p.manoeuvre), 1).map((t) => ({ ...t, th: a.th }));
+  return (r.roll.x - q.x) * Math.cos(a.th) + (r.roll.y - q.y) * Math.sin(a.th) > 0 ? { brake: { dir: 1, pts }, runs: r.runs.slice(1) } : null;
 }
 
 /** Standing still where a played move ended, for `seconds`. */
