@@ -160,7 +160,7 @@ function startAnswer(a: Answer, env: UiEnv): Tip | null {
     }
     case 'street': {
       world.setTool('street');
-      return { ...base, say: buildOr('Click or tap one ring, then the other. Click it again to finish.'), target: (v) => (hasGhost(v) && v.ghost?.cmd.t === 'road' && joins(v.ghost.cmd.cells, x.plan) ? BUILD : { t: 'drag', line: lineOf(x.plan) }), until: drew('street'), look: lineOf(x.plan) };
+      return { ...base, say: buildOr('Click or tap one ring, then the other. Click it again to finish.'), target: (v) => (hasGhost(v) && v.ghost?.cmd.t === 'road' && joins(v.ghost.cmd.cells, x.plan) ? BUILD : { t: 'twoTaps', line: lineOf(x.plan) }), until: drew('street'), look: lineOf(x.plan) };
     }
     case 'park': {
       world.setTool('parking', { park: x.kind });

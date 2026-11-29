@@ -84,25 +84,12 @@ describe('RoadTool on a mouse', () => {
     expect(t.last().cmd).toBeNull();
   });
 
-  it('keeps press-drag: it draws, and goes on from its end', () => {
+  it('lets a mouse drag pan the map: roads are drawn by clicks only', () => {
     const t = fake(false);
-    expect(t.tool.dragStart(at(2, 2))).toBe(true);
-    t.tool.drag(at(5, 2));
-    t.tool.dragEnd(at(6, 2));
-    expect(t.cells()).toHaveLength(5);
-    expect(t.last().dragging).toBe(false);
-    expect(t.tool.dragStart(at(6, 2))).toBe(true);
-    t.tool.dragEnd(at(8, 4));
-    expect(t.cells()).toHaveLength(7);
-  });
-
-  it('counts a drag that lets go while chaining as a click there', () => {
-    const t = fake(false);
+    expect(t.tool.dragStart(at(2, 2))).toBe(false);
     t.tool.tap(at(2, 2));
-    t.tool.dragStart(at(3, 3));
-    t.tool.drag(at(6, 2));
-    t.tool.dragEnd(at(6, 2));
-    expect(t.tool.points).toBe(2);
+    expect(t.tool.dragStart(at(3, 3))).toBe(false);
+    expect(t.tool.points).toBe(1);
   });
 
   it('cancels everything, and clicking the start twice drops it', () => {

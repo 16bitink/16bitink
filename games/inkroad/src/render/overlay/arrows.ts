@@ -221,17 +221,6 @@ export class Arrows {
     }
     return best;
   }
-
-  /** The movement whose tail and head best match a drag. */
-  pickDrag(from: Pt, to: Pt): Movement | null {
-    let best: Movement | null = null;
-    let d = Infinity;
-    for (const a of this.drawn) {
-      const k = dist(a.line[0]!, from) + dist(a.line[a.line.length - 1]!, to);
-      if (k < d) { d = k; best = a.m; }
-    }
-    return best;
-  }
 }
 
 /** The same colour a shade down, so seconds read on paper. */

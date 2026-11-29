@@ -108,7 +108,7 @@ const SUMMER: readonly Step[] = [
   },
   {
     id: 'drag', stage: 2, pause: true, why: (v) => (v.ghost && !v.ghost.dragging ? 'Not quite. One end on each ring.' : 'A road runs from one point to another.'), say: 'Click or tap one ring, then the other. Click it again to finish.',
-    skipIf: (v, m) => m.lastRoad === undefined || (noDetour(v) && !drawn(v, m)), target: (v) => { const p = plan(v); return p ? { t: 'drag', line: lineOf(p) } : null; }, look: planLook,
+    skipIf: (v, m) => m.lastRoad === undefined || (noDetour(v) && !drawn(v, m)), target: (v) => { const p = plan(v); return p ? { t: 'twoTaps', line: lineOf(p) } : null; }, look: planLook,
     until: (v, m) => goodGhost(v) || drawn(v, m), back: { when: (v) => v.tool !== 'street', to: 'pick-street' },
   },
   {

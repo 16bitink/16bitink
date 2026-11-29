@@ -33,7 +33,7 @@ export type Part = 'approval' | 'goal' | 'speed' | 'ovs' | 'ticker' | 'advisor' 
 /** What to mark: something on the map, or something of the HUD. */
 export type Target =
   | { readonly t: 'spot'; readonly at: Pt; readonly r: number; /** A hand taps it. */ readonly tap?: boolean; /** How much round it stays bright, in plan px. */ readonly wide?: number }
-  | { readonly t: 'drag'; readonly line: readonly Pt[] }
+  | { readonly t: 'twoTaps'; readonly line: readonly Pt[] }
   | { readonly t: 'tool'; readonly tool: ToolId }
   /** The first of these selectors that is on screen. */
   | { readonly t: 'ui'; readonly sel: readonly string[]; readonly tap?: boolean };

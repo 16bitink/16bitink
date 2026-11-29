@@ -32,7 +32,7 @@ const YEAR_6: readonly Step[] = [
   },
   ...toolLesson({
     id: 'fly', stage: 0, tool: 'flyover', why: (v, m) => { const j = junctionOf(v.city, node(m)); const x = move(v, m); return j && x ? `Cars ${turnWords(v.city, j, x)}: lift them over.` : 'Lift that turn over the rest.'; }, pick: 'Tap Flyover.', placeWhy: 'The game lays the ramps and the pillars.',
-    place: 'Drag along the arrow, tail to head.', target: (v, m): Target | null => { const x = move(v, m); return x ? { t: 'drag', line: x.arrow } : null; }, ready: (v) => v.ghost?.cmd.t === 'flyover' && v.ghost.quote.ok && !v.ghost.dragging,
+    place: 'Tap the arrow.', target: (v, m): Target | null => { const x = move(v, m); const mid = x?.arrow[Math.floor(x.arrow.length / 2)]; return mid ? { t: 'spot', at: mid, r: 26, tap: true } : null; }, ready: (v) => v.ghost?.cmd.t === 'flyover' && v.ghost.quote.ok && !v.ghost.dragging,
     done: (v, m) => flights(v) > (m.fly ?? Infinity), skip: (_v, m) => m.node === undefined, buildWhy: (v) => `${coins(v.ghost?.quote.cost ?? 0)}, and ${worksLength(v.ghost?.quote.works ?? 1)} of dust.`,
   }),
   { id: 'fly-run', stage: 0, pause: true, ok: 'Next', who: 'pim', why: 'Works first: a lane is closed, people grumble.', say: 'When it opens, that arrow turns green.', skipIf: (v, m) => flights(v) <= (m.fly ?? Infinity), target: () => look('.projects') },

@@ -91,6 +91,7 @@ export class Desk {
     if (result.ok) {
       if (g.quote.line) this.scene.fx.unroll(g.quote.line, DUST_HALF);
       this.handler?.built(g.cmd);
+      this.setTool(null); // after a build the tool closes: it was hard to leave (the owner, 2026-11-29)
     }
     else this.cb.onHint?.(result.why ?? 'That did not work');
     return result;

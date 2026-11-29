@@ -74,7 +74,7 @@ const ROAD: readonly Step[] = [
   },
   {
     id: 'draw', stage: 0, pause: true, why: 'Start on the track: it becomes a street.', say: 'From the highway to the port.',
-    skipIf: linked, target: (v): Target | null => { const l = planLine(v); return l ? { t: 'drag', line: l } : null; }, look: planLine,
+    skipIf: linked, target: (v): Target | null => { const l = planLine(v); return l ? { t: 'twoTaps', line: l } : null; }, look: planLine,
     until: (v) => goodGhost(v) || linked(v), back: { when: (v) => v.tool !== 'street' && !v.ghost, to: 'pick-street' },
   },
   {
@@ -129,8 +129,8 @@ const RESERVE: readonly Step[] = [
     skipIf: (v) => reserved(v) > 0 || besideRoad(v) === null, target: () => ({ t: 'tool', tool: 'reserve' }), until: (v) => v.tool === 'reserve' || reserved(v) > 0,
   },
   {
-    id: 'reserve-paint', stage: 2, pause: true, why: 'It is free, and you can clear it.', say: 'Drag along one side of your street.',
-    skipIf: (v) => reserved(v) > 0 || besideRoad(v) === null, target: (v): Target | null => { const l = besideRoad(v); return l ? { t: 'drag', line: l } : null; },
+    id: 'reserve-paint', stage: 2, pause: true, why: 'It is free, and you can clear it.', say: 'Tap one end beside your street, then the other.',
+    skipIf: (v) => reserved(v) > 0 || besideRoad(v) === null, target: (v): Target | null => { const l = besideRoad(v); return l ? { t: 'twoTaps', line: l } : null; },
     until: (v) => reserved(v) > 0, back: { when: (v) => v.tool !== 'reserve' && reserved(v) === 0, to: 'reserve-pick' },
   },
   { id: 'summer-free', stage: 2, why: 'The rest of the day is yours.', say: 'Press 4x when you are ready for the night.', target: () => ui('[data-k=sp4]'), until: (v) => v.speed >= 4 || clockOf(v) > EVENING, skipIf: (v) => clockOf(v) > EVENING },
@@ -171,7 +171,7 @@ const SIDE_STREET: readonly Step[] = [
   {
     id: 'side-why', stage: 4, pause: true, why: 'New villas want a street of their own.', say: 'Draw one off your port road.',
     skipIf: (v) => hasJunction(v) || sideStreet(v.city) === null, reveals: ['tool:street'],
-    target: (v): Target | null => (v.tool === 'street' ? (() => { const l = sideLine(v); return l ? { t: 'drag', line: l } : null; })() : { t: 'tool', tool: 'street' }),
+    target: (v): Target | null => (v.tool === 'street' ? (() => { const l = sideLine(v); return l ? { t: 'twoTaps', line: l } : null; })() : { t: 'tool', tool: 'street' }),
     look: sideLine, until: (v) => (v.tool === 'street' && goodGhost(v)) || hasJunction(v),
   },
   { id: 'side-build', stage: 4, pause: true, why: 'Homes rise beside your streets.', say: 'Tap Build.', skipIf: (v) => hasJunction(v) || (!v.ghost && sideStreet(v.city) === null), target: () => BUILD, until: hasJunction, back: { when: (v) => !v.ghost && !hasJunction(v), to: 'side-why' } },

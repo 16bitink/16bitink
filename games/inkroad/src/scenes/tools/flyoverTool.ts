@@ -5,7 +5,6 @@ import type { Tool, ToolCtx } from './tool';
 /** One movement, one deck: tap a junction, then tap its arrow (or drag along it). */
 export class FlyoverTool implements Tool {
   private node: Id | null = null;
-  private from: Pt | null = null;
   private quote: Quote | null = null;
   picked: Movement | null = null;
 
@@ -30,25 +29,11 @@ export class FlyoverTool implements Tool {
     this.startAt(j.id);
   }
 
-  dragStart(p: Pt): boolean {
-    if (this.node === null) return false;
-    const j = this.ctx.city.junctions.find((q) => q.id === this.node);
-    if (!j || Math.hypot(j.x - p.x, j.y - p.y) > j.radius + 90) return false;
-    this.from = p;
-    return true;
-  }
+  /** A drag pans the map: a turn is picked by tapping its arrow or its approach. */
+  dragStart(_p: Pt): boolean { return false; }
+  drag(_p: Pt): void { /* the map pans */ }
+  dragEnd(_p: Pt): void { /* the map pans */ }
 
-  drag(p: Pt): void {
-    if (!this.from) return;
-    const m = this.ctx.arrows.pickDrag(this.from, p);
-    if (m && m !== this.picked) this.take(m, true);
-  }
-
-  dragEnd(p: Pt): void {
-    this.drag(p);
-    this.from = null;
-    if (this.picked) this.take(this.picked, false);
-  }
 
   private take(m: Movement, dragging: boolean): void {
     this.picked = m;
@@ -68,7 +53,6 @@ export class FlyoverTool implements Tool {
   private drop(): void {
     this.picked = null;
     this.quote = null;
-    this.from = null;
     this.ctx.propose(null, '', { x: 0, y: 0 }, false);
   }
 

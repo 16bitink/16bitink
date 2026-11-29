@@ -132,18 +132,10 @@ export class ParkTool implements Tool {
 
   tap(p: Pt): void { this.place(p, false); }
 
-  /** Only a drag that begins on the footprint moves it; any other moves the map. */
-  dragStart(p: Pt): boolean {
-    if (!this.at) return false;
-    const [w, h] = PARK_CELLS[this.kind];
-    const s = this.ctx.slack;
-    const x = this.at.gx * CELL;
-    const y = this.at.gy * CELL;
-    return p.x > x - s && p.x < x + w * CELL + s && p.y > y - s && p.y < y + h * CELL + s;
-  }
-
-  drag(p: Pt): void { this.place(p, true); }
-  dragEnd(p: Pt): void { this.place(p, false); }
+  /** A drag pans the map: a tap moves the footprint there. */
+  dragStart(_p: Pt): boolean { return false; }
+  drag(_p: Pt): void { /* the map pans */ }
+  dragEnd(_p: Pt): void { /* the map pans */ }
 
   cancel(): void {
     this.at = null;

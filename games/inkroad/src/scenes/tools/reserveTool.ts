@@ -12,7 +12,6 @@ const MAX_CELLS = 400;
 export class ReserveTool implements Tool {
   private cells: Cell[] = [];
   private on = true;
-  private dragging = false;
   private quote: Quote | null = null;
 
   constructor(private readonly ctx: ToolCtx) {}
@@ -46,26 +45,10 @@ export class ReserveTool implements Tool {
     this.propose(false);
   }
 
-  dragStart(p: Pt): boolean {
-    if (this.ctx.touch) return false;
-    this.begin(this.cellAt(p));
-    this.dragging = true;
-    this.propose(true);
-    return true;
-  }
-
-  drag(p: Pt): void {
-    if (!this.dragging) return;
-    this.add(this.cellAt(p));
-    this.propose(true);
-  }
-
-  dragEnd(p: Pt): void {
-    if (!this.dragging) return;
-    this.add(this.cellAt(p));
-    this.dragging = false;
-    this.propose(false);
-  }
+  /** A drag pans the map: land is reserved by taps (each tap fills the line from the last). */
+  dragStart(_p: Pt): boolean { return false; }
+  drag(_p: Pt): void { /* the map pans */ }
+  dragEnd(_p: Pt): void { /* the map pans */ }
 
   private command(): Command | null {
     return this.cells.length ? { t: 'reserve', cells: this.cells, on: this.on } : null;
@@ -78,7 +61,6 @@ export class ReserveTool implements Tool {
 
   cancel(): void {
     this.cells = [];
-    this.dragging = false;
     this.quote = null;
     this.ctx.propose(null, '', { x: 0, y: 0 }, false);
   }

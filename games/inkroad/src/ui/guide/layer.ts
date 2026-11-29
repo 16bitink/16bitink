@@ -7,8 +7,7 @@ import { boxOf, firstVisible, grow, toolButton, type Box } from './dom';
 
 /** Draws one frame of the guide: rings, dashed lines, the hand. Follows the map every drawn frame. */
 const HAND = '<svg viewBox="0 0 44 56"><path d="M16 4c3 0 5 2 5 5v15l2 .3V22c0-2.4 1.8-4 4-4s4 1.6 4 4v3l1.6.3c.4-1.8 1.9-3 3.7-3 2.2 0 3.9 1.7 3.9 4l.2 14c0 8-5 12.7-13 12.7h-5c-4.4 0-7.4-1.6-9.8-5L3.6 35.600c-1.5-2.200-1-4.700 1-6 1.900-1.200 4.200-.8 5.700 1l.7.900V9c0-3 2-5 5-5z" fill="#fffaf0" stroke="#2a2832" stroke-width="2.800" stroke-linejoin="round"/><path d="M23 24v8M31 25v7" fill="none" stroke="#2a2832" stroke-width="2.200" stroke-linecap="round"/></svg>';
-const DRAG_MS = 2000;
-const DRAG_HOLD = 0.18; // of the loop: the hand rests at each end
+const TWO_TAPS_MS = 2000; // the hand taps the first end, then the other
 const UI_PAD = 8;
 const TIP = { x: 16, y: 4 } as const; // the fingertip in the hand's picture
 const LABEL_LIFT = 20;
@@ -34,7 +33,7 @@ export class GuideLayer {
 
   show(f: Frame | null): void {
     this.frame = f;
-    this.rings.classList.toggle('dim', !!f?.dim && f.target !== null && f.target.t !== 'drag');
+    this.rings.classList.toggle('dim', !!f?.dim && f.target !== null && f.target.t !== 'twoTaps');
     if (!f) {
       this.targetBox = null;
       this.clear();
@@ -110,7 +109,7 @@ export class GuideLayer {
       if (t.tap) this.tapHand(b.x + b.w / 2, b.y + b.h / 2);
       return;
     }
-    if (t.t === 'drag') return this.drag(t.line, rings, paths, nowMs);
+    if (t.t === 'twoTaps') return this.twoTaps(t.line, rings, paths, nowMs);
     const el = t.t === 'tool' ? toolButton(this.root, t.tool) : firstVisible(this.root, t.sel);
     if (!el) return;
     const b = grow(boxOf(el, this.root.getBoundingClientRect()), UI_PAD);
@@ -125,7 +124,8 @@ export class GuideLayer {
     this.hand.style.transform = `translate3d(${(x - TIP.x).toFixed(0)}px,${(y - TIP.y).toFixed(0)}px,0)`;
   }
 
-  private drag(line: readonly Pt[], rings: string[], paths: string[], nowMs: number): void {
+  /** A road is drawn by two taps (drags pan the map): the hand taps one end, then the other. */
+  private twoTaps(line: readonly Pt[], rings: string[], paths: string[], nowMs: number): void {
     const pts = line.map((p) => this.px(p)).filter((p): p is Pt => p !== null);
     if (pts.length < 2) return;
     paths.push(dashes(pts));
@@ -136,12 +136,8 @@ export class GuideLayer {
     const xs = pts.map((p) => p.x);
     const ys = pts.map((p) => p.y);
     this.targetBox = grow({ x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) }, r);
-    const t = (nowMs % DRAG_MS) / DRAG_MS;
-    const k = Math.min(1, Math.max(0, (t - DRAG_HOLD) / (1 - DRAG_HOLD * 2)));
-    const at = along(pts, k * k * (3 - 2 * k));
-    this.hand.hidden = false;
-    this.hand.classList.remove('tap');
-    this.hand.style.transform = `translate3d(${(at.x - TIP.x).toFixed(0)}px,${(at.y - TIP.y).toFixed(0)}px,0)`;
+    const at = (nowMs % TWO_TAPS_MS) / TWO_TAPS_MS < 0.5 ? a : b;
+    this.tapHand(at.x, at.y);
   }
 }
 

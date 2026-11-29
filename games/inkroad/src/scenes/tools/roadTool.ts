@@ -10,8 +10,8 @@ import { freeOf, trackStreet } from '../../city/desert/trackLine';
 
 /**
  * Draw a road. Mouse: click a start, click each bend, click the last point again (or Enter) to finish; the
- * ghost follows the pointer meanwhile. Press-drag works too, and a drag that lets go is a click there.
- * Touch: a drag pans the map; each tap fixes a point and the ghost runs through them.
+ * ghost follows the pointer meanwhile. Touch: each tap fixes a point and the ghost runs through them.
+ * A drag always pans the map, on a mouse too (the owner, 2026-11-29): building is by tap or click only.
  * The elbow always runs along the longer way first, so the ghost shows exactly what a click will fix.
  */
 const REACH = 5; // grid dots shown round the pointer
@@ -28,9 +28,6 @@ export class RoadTool implements Tool {
   private quote: Quote | null = null;
   /** Mouse: the ghost runs on to the pointer. */
   private following = false;
-  private dragging = false;
-  /** A drag that began while following: letting go counts as a click there. */
-  private clickOnRelease = false;
 
   constructor(private readonly ctx: ToolCtx, private readonly type: RoadType, private readonly oneWay: boolean) {}
 
@@ -131,37 +128,10 @@ export class RoadTool implements Tool {
     this.propose(true);
   }
 
-  dragStart(p: Pt): boolean {
-    if (this.ctx.touch) return false; // a finger pans; it taps to place points
-    this.clickOnRelease = this.bases.length > 0 && this.following;
-    if (!this.clickOnRelease && !this.bases.length && this.onTrack(this.snap(p))) return true;
-    if (!this.clickOnRelease) {
-      const at = this.snap(p);
-      const end = this.base()[this.base().length - 1];
-      const goOn = this.path.length > 1 && end !== undefined && sameCell(end, at);
-      if (!goOn) this.bases = [[at]];
-      this.path = [...this.base()];
-      this.upgrade = null;
-    }
-    this.dragging = true;
-    this.propose(true);
-    return true;
-  }
-
-  drag(p: Pt): void {
-    if (this.dragging) this.follow(p);
-  }
-
-  dragEnd(p: Pt): void {
-    if (!this.dragging) return;
-    this.follow(p);
-    this.dragging = false;
-    if (this.clickOnRelease) { this.clickOnRelease = false; this.click(this.snap(p)); return; }
-    if (this.path.length < 2) { this.cancel(); return; }
-    if (this.path.length !== this.base().length) this.bases = [...this.bases, [...this.path]];
-    this.following = false;
-    this.propose(false);
-  }
+  /** A drag pans the map: roads are drawn by taps and clicks only. */
+  dragStart(_p: Pt): boolean { return false; }
+  drag(_p: Pt): void { /* the map pans */ }
+  dragEnd(_p: Pt): void { /* the map pans */ }
 
   cancel(): void {
     this.path = [];
@@ -169,8 +139,6 @@ export class RoadTool implements Tool {
     this.upgrade = null;
     this.quote = null;
     this.following = false;
-    this.dragging = false;
-    this.clickOnRelease = false;
     this.ctx.propose(null, '', { x: 0, y: 0 }, false);
   }
 
@@ -197,9 +165,9 @@ export class RoadTool implements Tool {
 
   draw(hover: Pt | null): void {
     const { ghosts } = this.ctx;
-    if (this.following && !this.dragging && hover) this.follow(hover);
+    if (this.following && hover) this.follow(hover);
     const end = this.path[this.path.length - 1];
-    if ((this.dragging || this.following || this.ctx.touch) && end) ghosts.grid(cellPt(end), REACH);
+    if ((this.following || this.ctx.touch) && end) ghosts.grid(cellPt(end), REACH);
     if (this.upgrade) { ghosts.pick(this.upgradeLine, halfWidth(this.upgrade), this.quote); return; }
     if (this.path.length > 1) {
       ghosts.road(smoothLine(this.path.map(cellPt)), this.type, this.oneWay, this.quote);
@@ -209,7 +177,7 @@ export class RoadTool implements Tool {
     }
     const at = end ?? (hover ? this.snap(hover) : null);
     if (!at) return;
-    if (!this.dragging && !this.following) ghosts.grid(cellPt(at), REACH);
+    if (!this.following) ghosts.grid(cellPt(at), REACH);
     ghosts.dot(cellPt(at), roadCells(this.ctx.city.roads).has(cellKey(at)), this.dotRadius());
   }
 

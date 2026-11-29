@@ -263,11 +263,9 @@ describe('tools', () => {
   it('draws a road, goes on from its end, and cancels', () => {
     const t = ctx();
     const tool = makeTool('street', { oneWay: true }, t.ctx)!;
-    tool.dragStart(at(2, 2));
-    tool.drag(at(5, 2));
-    tool.dragEnd(at(6, 2));
-    tool.dragStart(at(6, 2));
-    tool.dragEnd(at(8, 4));
+    tool.tap(at(2, 2));
+    tool.tap(at(6, 2));
+    tool.tap(at(8, 4));
     const last = t.asked[t.asked.length - 1] as Extract<Command, { t: 'road' }>;
     expect(last.cells).toHaveLength(7);
     expect(last.oneWay).toBe(true);
@@ -276,13 +274,13 @@ describe('tools', () => {
     tool.tap(at(1, 1)); // a click on empty ground starts a road, with no refusal
     expect(t.hints).toHaveLength(0);
   });
-  it('places a car park under the finger and drags it on', () => {
+  it('places a car park under the finger, moves it by tap, and lets a drag pan', () => {
     const t = ctx();
     const tool = makeTool('parking', { park: 'multi' }, t.ctx)!;
     expect(tool.dragStart(at(3, 3))).toBe(false);
     tool.tap(at(4, 4));
     expect(t.asked[0]).toEqual({ t: 'carPark', kind: 'multi', at: { gx: 3, gy: 3 } });
-    expect(tool.dragStart(at(4, 4))).toBe(true);
+    expect(tool.dragStart(at(4, 4))).toBe(false);
   });
   it('takes metro stops anywhere, bus stops only on roads, and undoes', () => {
     const t = ctx();
