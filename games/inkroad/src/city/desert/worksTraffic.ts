@@ -1,3 +1,4 @@
+import { fullLook, tintOf } from '../../sim/worksLook';
 import type { Hours, Id, Pt, VehicleKind } from '../../sim/types';
 import { worksRun } from './worksDeliveries';
 import { portLinked } from './census';
@@ -81,7 +82,8 @@ function tripsFor(c: City, w: WorksSite, d: ReturnType<typeof createDice>): Work
   if (w.lorries) for (const x of portDeliveries(c)) {
     // It may come until the buses leave; at its stand it stays its handler's time (sandDrive.ts handleOn).
     const leave = Math.max(x.due + MIN_STAY, clockAt(r.buses.leave[0], 'work'));
-    out.push({ kind: 'truck', at: x.due, go: x.due - travel, leave, site, tint: Math.floor(d.next() * TINTS), cargo: x.id });
+    d.next(); // the paint's old draw, kept so the rest of the day's dice fall as before
+    out.push({ kind: 'truck', at: x.due, go: x.due - travel, leave, site, tint: tintOf(fullLook(x.load.kind)), cargo: x.id });
   }
   return out;
 }

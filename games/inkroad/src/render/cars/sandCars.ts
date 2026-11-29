@@ -5,13 +5,11 @@ import { dressCar } from './carDress';
 import type { CarLayer } from './carLayer';
 import { DEPTH } from '../depths';
 import type { Pictures } from '../pictures';
-import { projectY, TILT } from '../projection';
+import { projectY } from '../projection';
 import { kitTexture } from '../site/kitTexture';
-import { lorryLayers, vehicleKey, VEHICLE_PX, WORKER_TALL, type VehicleLayer } from '../site/vehicleKit';
+import { vehicleKey, VEHICLE_PX, WORKER_TALL } from '../site/vehicleKit';
+import { lookAt, tintOf } from '../../sim/worksLook';
 import { crewWalkers, type Walker } from '../site/crewWalk';
-
-/** A works lorry drawn from the kit: a plan box squashed by the camera's tilt, turned to its heading inside. */
-interface Kit { readonly outer: Phaser.GameObjects.Container; readonly inner: Phaser.GameObjects.Container; readonly imgs: Phaser.GameObjects.Image[] }
 
 /**
  * Vehicles driving over the sand (src/city/desert/sandDrive.ts): drawn with the car pictures between the pose at the
@@ -24,7 +22,6 @@ const ABOVE = 0.5;
 
 export class SandCars {
   private readonly imgs = new Map<number, Phaser.GameObjects.Image>();
-  private readonly kits = new Map<number, Kit>();
   private readonly walkers = new Map<string, Phaser.GameObjects.Image>();
   private time = 0;
   private since = 0;
@@ -45,7 +42,6 @@ export class SandCars {
     const seen = new Set<number>();
     for (const v of city.sandCars ?? []) { seen.add(v.uid); this.draw(v, t, alpha); }
     for (const [uid, img] of this.imgs) if (!seen.has(uid)) { img.destroy(); this.imgs.delete(uid); }
-    for (const [uid, k] of this.kits) if (!seen.has(uid)) { k.outer.destroy(true); this.kits.delete(uid); }
     this.walk(city, alpha);
   }
 
@@ -66,54 +62,26 @@ export class SandCars {
     return true;
   }
 
-  /** A works lorry with a load is drawn from the kit by its load and handling; false when the kit cannot draw it. */
-  private drawKit(v: SandCarView, t: number, alpha: number, depth: number): boolean {
-    const layers = lorryLayers(v, this.time);
-    if (layers.length === 0 || !layers.every((l) => kitTexture(this.scene, this.pics, vehicleKey(l.part)))) return false;
-    const k = this.kitOf(v.uid, layers.length);
-    layers.forEach((l, i) => this.dressLayer(k.imgs[i]!, l));
-    const a = v.a0 + (v.a - v.a0) * t;
-    k.outer.setPosition(v.x0 + (v.x - v.x0) * t, projectY(v.y0 + (v.y - v.y0) * t)).setDepth(depth).setAlpha(alpha).setVisible(true);
-    k.inner.setRotation(a);
-    return true;
-  }
-
-  /** The kit box of a lorry, with as many pictures as its layers. */
-  private kitOf(uid: number, n: number): Kit {
-    let k = this.kits.get(uid);
-    if (!k) {
-      const inner = this.scene.add.container(0, 0);
-      k = { outer: this.scene.add.container(0, 0, [inner]).setScale(1, TILT), inner, imgs: [] };
-      this.kits.set(uid, k);
-    }
-    while (k.imgs.length < n) { const img = this.scene.add.image(0, 0, '__DEFAULT'); k.imgs.push(img); k.inner.add(img); }
-    k.imgs.forEach((img, i) => img.setVisible(i < n));
-    return k;
-  }
-
-  /** One layer's picture, evenly scaled to its plan width, at its place along the body. */
-  private dressLayer(img: Phaser.GameObjects.Image, l: VehicleLayer): void {
-    img.setTexture(vehicleKey(l.part)).setScale(l.w / VEHICLE_PX[l.part][0]).setPosition(l.u, 0);
+  /** A works lorry wears its load's look, set by its handling at the stand (the bed up, the drum turning, the deck emptied). */
+  private tintOf(v: SandCarView): number {
+    if (v.kind !== 'truck' || !v.load || v.load === 'crew') return v.tint;
+    return tintOf(lookAt(v.load, v.handled ?? 0, this.time));
   }
 
   private draw(v: SandCarView, t: number, alpha: number): void {
     // Inside a site it is drawn above the site's picture (never hidden under it), else with the cars.
     const depth = v.above !== undefined ? DEPTH.upright + v.above + ABOVE : this.depth;
-    if (this.drawKit(v, t, alpha, depth)) { this.imgs.get(v.uid)?.setVisible(false); return; }
-    this.kits.get(v.uid)?.outer.setVisible(false);
     let img = this.imgs.get(v.uid);
     if (!img) { img = this.scene.add.image(0, 0, '__DEFAULT'); this.imgs.set(v.uid, img); }
     img.setDepth(depth);
     const a = v.a0 + (v.a - v.a0) * t;
-    dressCar(img, this.cars, v.kind, v.tint, v.x0 + (v.x - v.x0) * t, v.y0 + (v.y - v.y0) * t, a);
+    dressCar(img, this.cars, v.kind, this.tintOf(v), v.x0 + (v.x - v.x0) * t, v.y0 + (v.y - v.y0) * t, a);
     img.setAlpha(alpha);
   }
 
   clear(): void {
     for (const img of this.imgs.values()) img.destroy();
     this.imgs.clear();
-    for (const k of this.kits.values()) k.outer.destroy(true);
-    this.kits.clear();
     for (const img of this.walkers.values()) img.destroy();
     this.walkers.clear();
   }

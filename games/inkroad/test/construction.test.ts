@@ -97,7 +97,7 @@ describe('the yard', () => {
   it('lies beside the lot at its street edge for every side: its stands parallel to the front, never over the picture', () => {
     for (const face of ['n', 's', 'e', 'w'] as Face[]) {
       const lot = { id: 1, gx: 10, gy: 10, w: 4, h: 2, face };
-      const y = yardOf(lot, 2500);
+      const y = yardOf(lot, true);
       expect(y.stands.length).toBeGreaterThan(0);
       for (const s of y.stands) expect(overLot(lot, s.at)).toBe(false);
       expect(overLot(lot, y.dropOff)).toBe(false);
@@ -136,7 +136,7 @@ describe('sites on the roads', () => {
     expect(mine.every((x) => x.state === 'done' && x.doneAt! > x.handledFrom!)).toBe(true);
     toDawn(city);
     expect(camp(city)!.level).toBe(1);
-    expect(camp(city)!.why).toMatch(/built in \d+ months/);
+    expect(camp(city)!.why).toMatch(/built in (1 month|\d+ months)/);
   }, 120_000);
 
   it('slips when its lorries are blocked (the capital road closed)', () => {
@@ -174,7 +174,7 @@ describe('the port', () => {
     const port = city.lots.find((l) => l.name === PORT_WORKS.name)!;
     expect(city.year).toBe(2);
     expect(port.look).toBeUndefined();
-    expect(port.why).toMatch(/built in \d+ months/);
+    expect(port.why).toMatch(/built in (1 month|\d+ months)/);
   }, 600_000);
 });
 
@@ -204,7 +204,7 @@ describe('the port with only the port road', () => {
     const port = city.lots.find((l) => l.name === PORT_WORKS.name)!;
     expect(city.year).toBe(2);
     expect(port.look).toBeUndefined();
-    expect(port.why).toMatch(/built in \d+ months/);
+    expect(port.why).toMatch(/built in (1 month|\d+ months)/);
     expect(city.portLinked).toBe(true);
     // Year 2's first month: nobody stands in the port street's turning head for more than a minute.
     const head = headDiscs(city).find((d) => Math.abs(d.x - PORT_GATE[0] * CELL) < 1 && d.y < 11 * CELL)!;

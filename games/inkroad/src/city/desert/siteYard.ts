@@ -146,6 +146,12 @@ export function lineIn(b: Bay, from: Pt, s: Stand): SandLine {
   return line([from, { x: b.turnX, y }, { x: b.turnX, y: b.laneY }, s.at]);
 }
 
+/** Plan px short of the turn's end a bus stands at the morning's drop (its door by the gate). */
+const STOP_SHORT = 2;
+
+/** The morning's crew stop: in the bus line's lane just round the turn, beside the yard gate, heading along the line. */
+export const dropOf = (b: Bay): Pt => ({ x: b.turnX - R - sizeOf('bus').len / 2 - STOP_SHORT, y: b.laneY });
+
 /** Out of the line: forwards from its stand to the line's front, where it turns up to the track (lineUp). */
 export function lineBack(b: Bay, s: Stand): SandLine {
   return line([s.at, frontOf(b)]);

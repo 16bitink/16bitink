@@ -22,5 +22,8 @@ if __name__ == "__main__":
         im = A.clean(c["img"])
         bb = c["img"].getbbox()
         x0, y0 = c["bbox"][0] + bb[0], c["bbox"][1] + bb[1]
+        # The lorries and machines of this sheet are replaced by build_site_lorries.py (painted like the game's vehicles).
+        if not name.startswith("worker"):
+            continue
         A.save(c["img"], f"part-site-{name}")
         print(f"'{name}': [{x0}, {y0}, {im.width}, {im.height}],")

@@ -20,18 +20,21 @@ const INSET = 5;
 export const PLAN_YEARS = 2;
 const DRIVE_W = 6;
 
-export interface LotScene { readonly lots: readonly Lot[]; readonly parks: readonly CarPark[]; readonly roads: ReadonlyMap<Id, Road>; readonly year: number; readonly firstYear: number; readonly beaches: readonly BeachView[]; readonly plans: readonly PlannedRoad[]; readonly style: string; readonly wideRoadGrid?: boolean }
+export interface LotScene { readonly lots: readonly Lot[]; readonly parks: readonly CarPark[]; readonly roads: ReadonlyMap<Id, Road>; readonly year: number; readonly firstYear: number; readonly beaches: readonly BeachView[]; readonly plans: readonly PlannedRoad[]; readonly style: string; readonly wideRoadGrid?: boolean; /** Lots being built: a site, drawn from its parts, never also reserved. */ readonly building: ReadonlySet<Id> }
 
 export function lotScene(city: CityView): LotScene {
-  return { lots: city.lots, parks: city.carParks, roads: new Map(city.roads.map((r) => [r.id, r])), year: city.year, firstYear: (city.def.number - 1) * 10, beaches: city.beaches ?? [], plans: city.plannedRoads ?? [], style: city.def.style, ...(city.def.wideRoadGrid ? { wideRoadGrid: true } : {}) };
+  return { lots: city.lots, parks: city.carParks, roads: new Map(city.roads.map((r) => [r.id, r])), year: city.year, firstYear: (city.def.number - 1) * 10, beaches: city.beaches ?? [], plans: city.plannedRoads ?? [], style: city.def.style, building: new Set((city.sites ?? []).map((v) => v.lot)), ...(city.def.wideRoadGrid ? { wideRoadGrid: true } : {}) };
 }
 
 const rectBox = (r: Rect, pad = 14): Box => ({ x0: r.x - pad, y0: r.y - pad, x1: r.x + r.w + pad, y1: r.y + r.h + pad });
 
 export const planned = (l: Lot, year: number): boolean => l.level === 0 && l.opensYear > year && l.opensYear - year <= PLAN_YEARS;
 
-export function lotSig(l: Lot, year: number): string {
-  return `L${l.id}:${l.gx},${l.gy},${l.w},${l.h}${l.garden ? 'g' : ''}:${l.level > 0 ? 1 : planned(l, year) ? `p${l.opensYear}` : 0}:${l.access?.road ?? -1}:${Math.round(l.access?.s ?? 0)}`;
+/** A lot shows the Master Plan's hatch and label: planned, and not yet a site (a lot is reserved or a site, never both). */
+export const reserved = (l: Lot, s: Pick<LotScene, 'year' | 'building'>): boolean => planned(l, s.year) && !s.building.has(l.id);
+
+export function lotSig(l: Lot, s: Pick<LotScene, 'year' | 'building'>): string {
+  return `L${l.id}:${l.gx},${l.gy},${l.w},${l.h}${l.garden ? 'g' : ''}:${l.level > 0 ? 1 : reserved(l, s) ? `p${l.opensYear}` : 0}:${l.access?.road ?? -1}:${Math.round(l.access?.s ?? 0)}`;
 }
 export const parkSig = (p: CarPark): string => `P${p.id}:${p.kind}:${p.access?.road ?? -1}:${Math.round(p.access?.s ?? 0)}`;
 export const lotBox = (l: { gx: number; gy: number; w: number; h: number }): Box => rectBox(lotRect(l), 60);
@@ -45,7 +48,7 @@ export function paintLots(b: Brush, s: LotScene, box: Box): void {
   for (const l of s.lots) {
     if (!boxesMeet(lotBox(l), box)) continue;
     if (l.level > 0) openLot(b, s, l);
-    else if (planned(l, s.year)) plan(b.g, l, s.firstYear);
+    else if (reserved(l, s)) plan(b.g, l, s.firstYear);
   }
   for (const p of s.parks) if (boxesMeet(lotBox(p), box)) carPark(b, s, p);
   // A public beach's cars drive a worn track on the sand (the same layout the city parks them by).

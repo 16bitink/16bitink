@@ -185,7 +185,7 @@ describe('the city grows on your streets', () => {
     while (city.phase !== 'day') city.apply({ t: 'next' });
     const petrol = open(city).find((l) => l.need === 'petrol');
     expect(petrol).toMatchObject({ kind: 'fuel', level: 2 });
-    expect(petrol!.why).toMatch(/built in \d+ months/);
+    expect(petrol!.why).toMatch(/built in (1 month|\d+ months)/);
     expect(petrol!.access).not.toBeNull();
     expect(open(city).some((l) => l.need === 'karak')).toBe(false);
   });

@@ -3,7 +3,7 @@ import { monthAt, SEASON_END } from '../clock';
 import type { City } from '../state';
 import { reachable, stockLine, todayOf } from './deliveries';
 import { stageAt, expectedOpen, type SiteState } from './site';
-import { partSlots, yardOf, type PartSlot, type Yard } from './yard';
+import { hasCrane, partSlots, yardOf, type PartSlot, type Yard } from './yard';
 
 /** What the view and the panel know of a site: its recipe, stage, progress, stock, today's deliveries, its opening, its layout. */
 export interface SiteView {
@@ -42,7 +42,7 @@ function viewOf(c: City, s: SiteState): SiteView | null {
   return {
     lot: s.lot, name: l.name, recipe: s.recipe.name, stage: stageAt(s), progress: s.progress, stock: stockLine(s), today: todayOf(c, s.lot),
     late: s.late, starved: s.starved, opens: whenText(at), behind: at > s.target + SEASON_END / 3, grows: !!s.grows, reached: reachable(c, s),
-    ...(laid ? { yard: yardOf(l, s.recipe.area) } : {}), slots: laid ? partSlots(l, s) : [],
+    ...(laid ? { yard: yardOf(l, hasCrane(s)) } : {}), slots: laid ? partSlots(l, s) : [],
   };
 }
 

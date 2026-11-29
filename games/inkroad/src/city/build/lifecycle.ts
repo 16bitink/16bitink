@@ -7,7 +7,7 @@ import { less, MATERIALS, recipeFor, type Recipe } from './recipes';
 import { gameMonths } from './scales';
 import { buildOf, expectedOpen, monthsBuilt, siteOf, startSite, usePer, type SiteState } from './site';
 import { whenText } from './view';
-import { yardOf, type Yard } from './yard';
+import { hasCrane, yardOf, type Yard } from './yard';
 
 /**
  * Sites through their lives (docs/inkroad-build.md "Construction"): every new lot of a growing city starts as a site,
@@ -72,19 +72,22 @@ function portLate(c: City): void {
   emit(c, { t: 'toast', who: 'sulo', text: `The Port Authority: ${port!.name} is behind and will open late (${whenText(expectedOpen(c, s))}). Its lorries and crews must get through.` });
 }
 
+/** "1 month", "5 months": the toast reads as plain English. */
+export const monthsText = (n: number): string => `${n} ${n === 1 ? 'month' : 'months'}`;
+
 /** One finished site opens. */
 function openSite(c: City, s: SiteState): void {
   const l = c.lots.find((x) => x.id === s.lot);
   if (!l) return;
-  const months = monthsBuilt(s, s.done ?? cityTime(c));
+  const months = monthsText(monthsBuilt(s, s.done ?? cityTime(c)));
   const port = l.look === 'portworks';
   const { look: _look, ...rest } = l;
-  const why = port ? `The port opened: ships call, and its jobs bring the workers; built in ${months} months` : `${l.why ?? `${l.name} opened`}; built in ${months} months`;
+  const why = port ? `The port opened: ships call, and its jobs bring the workers; built in ${months}` : `${l.why ?? `${l.name} opened`}; built in ${months}`;
   const opened: Lot = { ...(port ? rest : l), level: s.toLevel as Lot['level'], why };
   c.lots = c.lots.map((x) => (x.id === l.id ? opened : x));
   closeReplaced(c, l);
   buildOf(c).opened = [...(buildOf(c).opened ?? []), [l.id, cityTime(c)]];
-  emit(c, { t: 'toast', who: 'sulo', text: port ? `${l.name} is open. Ships call from today, and its jobs bring people.` : s.grows ? `${l.name} grew a level (built in ${months} months).` : `${l.name} opened. ${why}.` });
+  emit(c, { t: 'toast', who: 'sulo', text: port ? `${l.name} is open. Ships call from today, and its jobs bring people.` : s.grows ? `${l.name} grew a level (built in ${months}).` : `${l.name} opened. ${why}.` });
 }
 
 /** A chain step that replaces another (the petrol station, the karak van): the old one closes only now. */
@@ -117,6 +120,6 @@ export function leadSeconds(r: Recipe): number {
 export function yardsOf(c: City): Yard[] {
   return (c.build?.sites ?? []).flatMap((s) => {
     const l = c.lots.find((x) => x.id === s.lot);
-    return l && l.look !== 'portworks' ? [yardOf(l, s.recipe.area)] : [];
+    return l && l.look !== 'portworks' ? [yardOf(l, hasCrane(s))] : [];
   });
 }

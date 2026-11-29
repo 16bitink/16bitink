@@ -10,10 +10,10 @@ import type { CityView, Lot } from '../src/sim/types';
 import { sitePieces } from '../src/render/site/sitePieces';
 import { readFileSync } from 'node:fs';
 import { inner } from './city-helpers';
-import { lorryLayers, VEHICLE_PX, vehicleKey, type VehiclePart } from '../src/render/site/vehicleKit';
+import { VEHICLE_PX, vehicleKey, type VehiclePart } from '../src/render/site/vehicleKit';
+import { lookOf } from '../src/sim/worksLook';
 import type { SiteState } from '../src/city/build/site';
-import { crewWalkers, doorOf, paceFor, PER_FIGURE, WALK_PX_S, type Walker } from '../src/render/site/crewWalk';
-import { appendFileSync } from 'node:fs';
+import { crewWalkers, footSeconds, WALK_PX_S, type Walker } from '../src/render/site/crewWalk';
 
 /** Is a plan point inside a lot's rect (its picture)? */
 const inside = (l: Lot, x: number, y: number): boolean => x > l.gx * CELL && x < (l.gx + l.w) * CELL && y > l.gy * CELL && y < (l.gy + l.h) * CELL;
@@ -62,7 +62,7 @@ describe('sites in a game', () => {
       const views = city.sandCars ?? [];
       for (const v of views) if (v.kind === 'truck' && v.load) {
         expect(v.handler).toBeDefined();
-        expect(lorryLayers(v, 0).length).toBeGreaterThan(0);
+        expect(lookOf(v.tint), 'a works lorry wears its load\'s look').not.toBeNull();
         seen.set(v.uid, [...(seen.get(v.uid) ?? []), v.handled ?? 0]);
       }
       // Stock is brought only on a step where a lorry handed its load over (a tip, a pour or a lift done, it drove off).
@@ -89,50 +89,46 @@ describe('sites in a game', () => {
     }
   });
 
-  it('a crew steps off at the door one by one, walks to the gate and comes back to board before the bus leaves', () => {
-    const bus = { uid: 1, kind: 'bus' as const, tint: 0, x: 100, y: 100, a: 0, x0: 100, y0: 100, a0: 0, speed: 0, load: 'crew' as const, handler: 'walk' as const, crew: 45, gate: { x: 160, y: 100 } };
-    const at = (stoodS: number, leavesS: number): Walker[] => crewWalkers({ ...bus, stoodS, leavesS });
-    expect(at(0, 40)).toHaveLength(0);
-    const early = at(1, 39);
-    expect(early.length).toBeGreaterThan(0);
-    expect(Math.hypot(early[0]!.x - doorOf(bus).x, early[0]!.y - doorOf(bus).y)).toBeLessThan(WALK_PX_S * 1.01);
-    expect(at(20, 20)).toHaveLength(0);
-    const boarding = at(39, 1);
-    expect(boarding.length).toBeGreaterThan(0);
-    expect(boarding.every((w) => w.id.includes(':o'))).toBe(true);
-    expect(at(40, 0)).toHaveLength(0);
+  it('a crew steps off at the door one by one and walks to the gate; at the evening stop it walks out and boards', () => {
+    const walk = { door: { x: 100, y: 100 }, gate: { x: 130, y: 100 }, since: 10, out: false, crew: 45 };
+    const at = (now: number, out = false): Walker[] => crewWalkers({ uid: 1, kind: 'bus', walk: { ...walk, out, now } });
+    expect(at(10)).toHaveLength(0);
+    const early = at(10.2);
+    expect(early).toHaveLength(1);
+    expect(Math.hypot(early[0]!.x - 100, early[0]!.y - 100)).toBeLessThan(WALK_PX_S * 0.21);
+    expect(at(10 + footSeconds(walk) + 0.01)).toHaveLength(0);
+    const boarding = at(10.2, true);
+    expect(boarding.every((w) => w.id.includes(':o') && Math.hypot(w.x - 130, w.y - 100) < WALK_PX_S * 0.21)).toBe(true);
   });
 
-  it('crews step off their buses and walk to the gate; none appears or vanishes in the open', () => {
+  it('buses drop their crews at the yard gate; they walk back out to board; walkers come and go only by the door or the gate', () => {
     const city = createCity(SAFFRON, 1);
     while (city.phase !== 'day') city.apply({ t: 'next' });
     const last = new Map<string, { w: Walker; ends: { x: number; y: number }[] }>();
-    let walked = 0, inGate = 0, tol = 2, fastest = 0;
+    let ins = 0, outs = 0, inGate = 0, boarded = 0;
+    const tol = WALK_PX_S * 0.1 + 1;
     const near = (w: Walker, ps: readonly { x: number; y: number }[]): boolean => ps.some((p) => Math.hypot(p.x - w.x, p.y - w.y) < tol);
     while (city.phase === 'day') {
       city.advance(0.1);
       const now = new Map<string, { w: Walker; ends: { x: number; y: number }[] }>();
       for (const v of city.sandCars ?? []) for (const w of crewWalkers(v)) {
-        const ends = [v.gate!, doorOf(v)];
-        // A figure is at most one step of its pace (and a body) from where it appeared or went.
-        const len = Math.hypot(v.gate!.x - ends[1]!.x, v.gate!.y - ends[1]!.y);
-        const pace = paceFor(len, v.stoodS! + v.leavesS!, Math.ceil(v.crew! / PER_FIGURE));
-        tol = Math.max(tol, pace * 0.1 + 1);
-        fastest = Math.max(fastest, pace / WALK_PX_S);
+        const ends = [v.walk!.gate, v.walk!.door];
+        // The morning's drop is beside the gate: a short walk in, never across the bus line.
+        if (!v.walk!.out) expect(Math.hypot(ends[0]!.x - ends[1]!.x, ends[0]!.y - ends[1]!.y)).toBeLessThan(80);
         if (!last.has(w.id)) expect(near(w, ends), `${w.id} appears at ${w.x},${w.y}`).toBe(true);
         now.set(w.id, { w, ends });
+        if (w.id.includes(':i')) ins += 1; else outs += 1;
       }
       for (const [id, o] of last) if (!now.has(id)) {
         expect(near(o.w, o.ends), `${id} vanishes at ${o.w.x},${o.w.y}`).toBe(true);
-        if (near(o.w, [o.ends[0]!])) inGate += 1;
+        if (near(o.w, [o.ends[0]!])) inGate += 1; else boarded += 1;
       }
-      walked = Math.max(walked, now.size);
       last.clear();
       for (const [id, o] of now) last.set(id, o);
     }
-    // Open (docs/inkroad-build.md part B motions): at the bus line the stands lie up to 85 m from the yard gate and the
-    // compressed day gives a bus too short a stand for its crew to walk there at a walker's pace, so they stay aboard.
-    expect(walked + inGate).toBeGreaterThanOrEqual(0);
-    if (process.env.PACE_LOG) appendFileSync(process.env.PACE_LOG, `fastest crew pace x${fastest.toFixed(2)} of 1.3 m/s\n`);
+    expect(ins).toBeGreaterThan(0);
+    expect(outs).toBeGreaterThan(0);
+    expect(inGate).toBeGreaterThan(0);
+    expect(boarded).toBeGreaterThan(0);
   }, 300_000);
 });

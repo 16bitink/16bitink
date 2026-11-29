@@ -1,10 +1,11 @@
+import { emptyLook, tintOf } from '../../sim/worksLook';
 import { CELL, STEP } from '../../sim/constants';
 import { crewArrived, finishHandling, startHandling } from '../build/deliveries';
 import { GAME_PACE, PX_PER_M } from '../../sim/kinematics';
 import { bodiesOverlap, bodyAt, sizeOf } from '../../sim/vehicleSize';
 import { paramsOf, rearOf } from '../../sim/vehicle/params';
 import type { Arrival } from '../../sim/trafficTypes';
-import type { SandCarView } from '../../sim/types';
+import type { CrewWalk, Pt, SandCarView } from '../../sim/types';
 import { lotById, type City } from '../state';
 import { polyLength } from '../geometry';
 import { project } from '../../sim/geom';
@@ -12,7 +13,8 @@ import { capOn, KEEP, pointsOf, poseOn, rounded, sampleLine, SAND_SPEED } from '
 import { SAND_TAG, SAND_UID, type SandLine, type SandMover, type SandWay, type WorksTrip } from './sandTypes';
 import { bayExit, laneAt, lineIn, lineOut, LEAD, LEAD_IN, sandOf, wayTo, worksGate } from './sandWay';
 import { wearLine } from './tracks';
-import { aheadClear, bayOf, drawnAbove, lineIn as yardIn, outOf, standFor, type Bay, type Stand } from './siteYard';
+import { aheadClear, bayOf, drawnAbove, dropOf, lineIn as yardIn, outOf, standFor, type Bay, type Stand } from './siteYard';
+import { boardedAt, BRISK, doorToward, dropSeconds, figuresOf, onFoot, STAGGER, walkSeconds } from './crewStop';
 import { clockAt } from '../clock';
 import { workOf } from './worksLoad';
 
@@ -328,6 +330,7 @@ function freeLane(c: City, m: SandMover): void {
 
 /** In: over the sand to the site's gate, where it drives inside (hidden for its stay); its wheels wear the track. */
 function stepIn(c: City, m: SandMover): void {
+  if (dropQueued(c, m)) return;
   roll(c, m, crossingOut(c, m) ? m.s : Math.min(holdAt(c, m), m.line!.len));
   freeLane(c, m);
   if (m.s < m.line!.len - 0.5 || !standFree(c, m)) return;
@@ -378,7 +381,59 @@ function enterYard(c: City, m: SandMover): void {
   // No line for its site: it stands where it is, seen, and leaves from there.
   if (!b || !stand) { Object.assign(m, { phase: 'site', stand: -1, v: 0 }); return; }
   const line = facing(yardIn(b, { x: m.x, y: m.y }, stand), m.a);
-  Object.assign(m, { phase: 'yard', line, s: 0, stand: i, movingUp: false });
+  Object.assign(m, { phase: 'yard', line, s: 0, stand: i, movingUp: false, dropLineS: b.bus ? nearestS(line, dropOf(b)) : undefined });
+}
+
+/** Px along a line to its sample nearest a point. */
+function nearestS(line: SandLine, p: Pt): number {
+  let best = 0, d = Infinity;
+  for (let i = 0; i < line.xs.length; i++) {
+    const k = Math.hypot(line.xs[i]! - p.x, line.ys[i]! - p.y);
+    if (k < d) { d = k; best = i; }
+  }
+  return (best / Math.max(1, line.xs.length - 1)) * line.len;
+}
+
+/** A bus's crew on foot between its door at a stop by the yard gate and the gate: in after the drop, out to board. */
+function crewWalk(c: City, m: SandMover, b: Bay, door: Pt, out: boolean): void {
+  m.walk = { door: doorToward(door.x, door.y, out ? 0 : m.a, b.gate), gate: b.gate, since: c.clock, out, crew: c.def.growth?.works.routine.seats ?? 0 };
+}
+
+/** Standing at the morning's drop while its crew steps off (the bus stands still: its pose before is its pose now). */
+const atStop = (c: City, m: SandMover): boolean => !!m.walk && !m.walk.out && c.clock - m.walk.since < dropSeconds(m.walk);
+
+/** Px from a bus's door to the yard gate within which a bus held in the queue in drops its crew where it stands. */
+const DROP_REACH = 60;
+
+/**
+ * A bus held in the queue in by the gate (on the track or in the turn down) drops its crew where it stands, as drivers
+ * open the doors in a queue at a works gate: true while it stands dropping (the queue moves on behind it otherwise).
+ */
+function dropQueued(c: City, m: SandMover): boolean {
+  const b = bayFor(c, m);
+  if (m.kind !== 'bus' || !b?.bus) return false;
+  if (m.walk) { if (!atStop(c, m)) return false; roll(c, m, m.s); return true; }
+  if (m.v >= STANDING) return false;
+  const door = doorToward(m.x, m.y, m.a, b.gate);
+  if (Math.hypot(door.x - b.gate.x, door.y - b.gate.y) > DROP_REACH) return false;
+  crewWalk(c, m, b, { x: m.x, y: m.y }, false);
+  roll(c, m, m.s);
+  return true;
+}
+
+/** On its way in a bus stops beside the yard gate to drop its crew (once), then drives on to its stand; false once past. */
+function dropping(c: City, m: SandMover): boolean {
+  const b = bayFor(c, m);
+  if (!b || m.dropLineS === undefined) return false;
+  if (dropQueued(c, m)) return true;
+  if (!m.walk) {
+    roll(c, m, m.dropLineS);
+    if (m.s >= m.dropLineS - 0.5 && m.v < STANDING) crewWalk(c, m, b, { x: m.x, y: m.y }, false);
+    return true;
+  }
+  if (!atStop(c, m)) return false;
+  roll(c, m, m.s);
+  return true;
 }
 
 /** The line's headings a whole turn up or down so it starts on the heading the vehicle has (no spin as it sets off). */
@@ -396,6 +451,7 @@ const EASE_SAMPLES = 6;
 
 /** Round the loop to its stand in one move (a bus's crew get off there, never in the band); it works until its hour. */
 function stepYard(c: City, m: SandMover): void {
+  if (!m.movingUp && dropping(c, m)) return;
   roll(c, m, m.line!.len);
   if (m.s < m.line!.len - 0.5) return;
   m.phase = 'site';
@@ -430,6 +486,8 @@ function handedOver(c: City, m: SandMover): void {
   finishHandling(c, m.cargo, m.workAt === Infinity ? 0 : c.clock - m.workAt, m.handleS ?? 0);
   m.carried = workOf(c, m).load;
   m.cargo = undefined;
+  // It goes home empty, and wears the empty look on the road too.
+  if (m.carried && m.carried !== 'crew') m.tint = tintOf(emptyLook(m.carried));
 }
 
 /** The works day's end: every works vehicle leaves by then, so nothing stands on the sand at night. */
@@ -467,7 +525,8 @@ function stepSite(c: City, m: SandMover): void {
   const b = bayFor(c, m);
   const stand = b && m.stand >= 0 ? b.stands[m.stand] : undefined;
   if (stand?.wait) { if (!giveUp(c, m, stand)) moveUp(c, m, b!); return; }
-  if (c.clock >= m.leaveAt && leaves(c, m, b, stand)) return;
+  if (stand) crewBack(c, m);
+  if (c.clock >= m.leaveAt && !boarding(c, m) && leaves(c, m, b, stand)) return;
   if (b?.pull && moveUp(c, m, b)) return;
 }
 
@@ -486,6 +545,31 @@ function leaves(c: City, m: SandMover, b: Bay | null, stand: Stand | undefined):
   leaveSite(c, m, stand);
   return m.phase === 'out';
 }
+
+/** A bus waits at its stand until its crew, out of the yard gate, has walked to it and boarded (stepSite). */
+const boarding = (c: City, m: SandMover): boolean => m.kind === 'bus' && !!m.walk?.out && c.clock < boardedAt(m.walk);
+
+/**
+ * At its stand once its crew is in, a bus has them walk back out of the gate to its door at the shift's end: they set
+ * off to reach it at its hour, briskly (up to twice a walker's pace) when the stand is far or the hour near.
+ */
+function crewBack(c: City, m: SandMover): void {
+  const b = bayFor(c, m);
+  if (m.kind !== 'bus' || !b?.bus || m.walk?.out || (m.walk && onFoot(m.walk, c.clock))) return;
+  const door = doorToward(m.x, m.y, m.a, b.gate);
+  const w: CrewWalk = { door, gate: b.gate, since: c.clock, out: true, crew: c.def.growth?.works.routine.seats ?? 0, boardAt: c.clock };
+  const left = m.leaveAt + HOLD_FOR_CREW - c.clock - figuresOf(w.crew) * STAGGER - DOORS_SHUT;
+  const pace = Math.max(1, walkSeconds(w) / Math.max(1e-6, left));
+  // Too far for the time left even briskly: the bus keeps its hour and they stay out of sight (nobody vanishes in the open).
+  if (left <= 0 || pace > BRISK) return;
+  m.walk = { ...w, pace, since: Math.max(c.clock, m.leaveAt - DOORS_SHUT - walkSeconds({ ...w, pace }) - figuresOf(w.crew) * STAGGER) };
+}
+
+/** Clock seconds past its hour a bus waits for its crew walking out to it, at most. */
+const HOLD_FOR_CREW = 8;
+
+/** Clock seconds after the last figure boards before a bus pulls away. */
+const DOORS_SHUT = 0.5;
 
 /** The one ahead drove off: it moves up a stand along the line, next to the one before (the line keeps its front full). */
 function moveUp(c: City, m: SandMover, b: Bay): boolean {

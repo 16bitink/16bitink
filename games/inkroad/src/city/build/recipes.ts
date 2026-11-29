@@ -100,6 +100,12 @@ const FLOORS = [0, 2, 4, 7, 12] as const;
 const HOME_SCALE = [0, 1, 0.5, 1, 1.6] as const;
 const SHOP_SCALE = [0, 1, 2.7, 4, 6] as const;
 
+/** Storeys a recipe rises (the tower crane's test): one-storey cabins, strips and stations, two-storey villas and schools. */
+const STOREYS: Readonly<Partial<Record<RecipeKind, number>>> = { villa: 2, shops: 1, petrol: 1, mosque: 1, school: 2, mall: 3, hotel: 10, camp: 1, port: 1 };
+
+/** How many storeys a site of this recipe rises to at the level it opens at (apartments and the rest by the level). */
+export const storeysOf = (r: Pick<Recipe, 'kind'>, toLevel: number): number => STOREYS[r.kind] ?? FLOORS[Math.max(1, Math.min(4, toLevel))] ?? 2;
+
 /** The recipe of a lot at a level (the whole building at that level). */
 export function recipeFor(l: Pick<Lot, 'kind' | 'w' | 'h' | 'look' | 'need'>, level: number): Recipe {
   const lv = Math.max(1, Math.min(4, level));

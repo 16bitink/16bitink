@@ -7,7 +7,7 @@ import type { AtlasFrame } from '../atlas';
 import type { Pictures } from '../pictures';
 import { projectAngle, projectY, TILT } from '../projection';
 import { drawnAt, type DrawnPose } from './drawnPose';
-import { buildCarAtlas, carOrigin, headingFrame, HEADINGS, paintOf, type CarFrames } from './carAtlas';
+import { buildCarAtlas, carOrigin, headingFrame, HEADINGS, paintOf, type CarFrames, type Machine } from './carAtlas';
 
 /**
  * Draws every car: one pooled image per slot of CarsView, played through the
@@ -45,6 +45,7 @@ export interface CarPose { readonly x: number; readonly y: number; readonly z: n
 
 export class CarLayer {
   private readonly frames: readonly (readonly CarFrames[])[];
+  private readonly machines: Readonly<Record<Machine, CarFrames>>;
   private readonly origins: readonly { readonly x: number; readonly y: number }[];
   private readonly layer: Phaser.GameObjects.Layer;
   private slots: (Slot | null)[] = [];
@@ -57,7 +58,9 @@ export class CarLayer {
   private hidden: (x: number, y: number) => boolean = () => false;
 
   constructor(private readonly scene: Phaser.Scene, pics: Pictures, private readonly depths: CarDepths) {
-    this.frames = buildCarAtlas(scene.textures, pics);
+    const atlas = buildCarAtlas(scene.textures, pics);
+    this.frames = atlas.cars;
+    this.machines = atlas.machines;
     this.origins = VEHICLES.map((k) => carOrigin(k as VehicleKind));
     this.layer = scene.add.layer().setDepth(depths.ground);
   }
@@ -182,6 +185,11 @@ export class CarLayer {
     const byTint = this.frames[kind] ?? this.frames[0]!;
     // The same paint rule as moving cars, so a vehicle never changes look as it parks.
     return byTint[paintOf((VEHICLES[kind] ?? 'car') as VehicleKind, tint, byTint.length)]!.frames[heading]!;
+  }
+
+  /** A yard machine's picture at a heading (the loader and forklift of a site's lift). */
+  machineFrame(m: Machine, heading: number): AtlasFrame {
+    return this.machines[m].frames[heading]!;
   }
 
   get size(): number { return this.slots.length; }

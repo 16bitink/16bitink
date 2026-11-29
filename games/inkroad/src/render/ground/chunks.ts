@@ -112,7 +112,7 @@ export class Ground {
     for (const r of this.net.roads) if (near(r.box)) out.push(r.sig);
     for (const j of this.net.joins) if (near(j.box)) out.push(j.sig);
     for (const a of this.net.aprons) if (near(a.box)) out.push(a.sig);
-    for (const l of this.lots.lots) if (near(lotBox(l))) out.push(lotSig(l, this.lots.year));
+    for (const l of this.lots.lots) if (near(lotBox(l))) out.push(lotSig(l, this.lots));
     for (const p of this.lots.parks) if (near(lotBox(p))) out.push(parkSig(p));
     for (const b of this.lots.beaches) if (near(boxOf(rectPts(b), 60))) out.push(beachSig(b));
     for (const pr of this.lots.plans) if (near(boxOf(planPts(pr), 40))) out.push(planSig(pr));

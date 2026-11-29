@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { RECIPES, STAGES, type Recipe } from '../src/city/build/recipes';
 import { stageAt, type SiteState } from '../src/city/build/site';
-import { partSlots, yardOf } from '../src/city/build/yard';
+import { hasCrane, partSlots, yardOf } from '../src/city/build/yard';
 import type { SiteView } from '../src/city/build/view';
 import { CELL } from '../src/sim/constants';
 import type { Face, Lot } from '../src/sim/types';
@@ -27,7 +27,7 @@ const state = (recipe: Recipe, progress: number, stock = 0.5, toLevel = 1, grows
 function viewOf(l: LotBox, s: SiteState): SiteView {
   return {
     lot: l.id, name: 'Site', recipe: s.recipe.name, stage: stageAt(s), progress: s.progress, stock: [], today: { planned: 0, done: 0, late: 0 },
-    late: 0, starved: 0, opens: '', behind: false, grows: !!s.grows, reached: true, yard: yardOf(l, s.recipe.area), slots: partSlots(l, s),
+    late: 0, starved: 0, opens: '', behind: false, grows: !!s.grows, reached: true, yard: yardOf(l, hasCrane(s)), slots: partSlots(l, s),
   };
 }
 

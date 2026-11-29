@@ -34,7 +34,8 @@ export interface SandMover {
   readonly id: number;
   readonly uid: number;
   readonly kind: VehicleKind;
-  readonly tint: number;
+  /** Its paint; a works lorry's is its look (src/sim/worksLook.ts): loaded, then empty once handed over. */
+  tint: number;
   readonly site: Id;
   phase: MoverPhase;
   line: SandLine | null;
@@ -61,6 +62,9 @@ export interface SandMover {
   carried?: import('../../sim/types').WorksLoad;
   /** Clock since which it waits at a street's edge to pull out (drivers see it waiting; the longer, the smaller the gap it takes). */
   edgeSince?: number;
+  /** A bus: where along its line in it stops by the yard gate to drop its crew, and its crew's walk at the stop (crewStop.ts). */
+  dropLineS?: number;
+  walk?: import('../../sim/types').CrewWalk;
   /** It waits in its line to turn up across the track while that is busy (one of another line behind lets it out first). */
   crossWaiting?: boolean;
 }

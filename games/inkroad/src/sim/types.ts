@@ -207,11 +207,24 @@ export interface SandCarView {
   readonly load?: WorksLoad;
   readonly handler?: WorksHandler;
   readonly handled?: number;
-  /** A bus: real workers it brought, the gate its crew walks to (and back from), seconds since it pulled up and till it leaves. */
-  readonly crew?: number;
-  readonly gate?: Pt;
-  readonly stoodS?: number;
-  readonly leavesS?: number;
+  /** A bus: its crew on foot between its door at the gate stop and the yard gate (in after the morning drop, out to board). */
+  readonly walk?: CrewWalk;
+}
+
+/** A crew's walk at a bus's gate stop (src/city/desert/crewStop.ts): from the door to the gate (in) or back (out). */
+export interface CrewWalk {
+  readonly door: Pt; readonly gate: Pt;
+  /** Clock when the walk began: in, as the bus pulled up (the first figure steps off); out, as it set off round to the stop. */
+  readonly since: number;
+  readonly out: boolean;
+  /** Real workers (one figure for five). */
+  readonly crew: number;
+  /** Times a walker's pace they walk (1, up to BRISK when their bus will be at the stop before them). */
+  readonly pace?: number;
+  /** Out: the clock when the bus pulled up at the stop (they board from then, each once at the door). */
+  readonly boardAt?: number;
+  /** The clock now (the view times the figures by it). */
+  readonly now?: number;
 }
 
 /** A works vehicle's load and its handler (src/city/build/cargo.ts `Cargo`, `Handler`). */

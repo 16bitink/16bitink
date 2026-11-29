@@ -2,7 +2,7 @@ import { CELL } from '../../sim/constants';
 import type { Face, Lot, Pt } from '../../sim/types';
 import type { Block } from '../geometry';
 import { sizeOf } from '../../sim/vehicleSize';
-import { MATERIALS, STAGES, type Material } from './recipes';
+import { MATERIALS, STAGES, storeysOf, type Material } from './recipes';
 import { stageAt, type SiteState } from './site';
 
 /**
@@ -49,8 +49,11 @@ export interface PartSlot {
 const DEPTH = CELL;
 /** Px between stands along the bay: a lorry and room to pull out round the one ahead. */
 const PITCH = sizeOf('truck').len + 10;
-/** m² of floor from which a site gets a tower crane (smaller ones use a mobile crane). */
-export const CRANE_AREA = 2000;
+/** Storeys from which a site gets a tower crane; lower ones are served by a lorry crane or a forklift. */
+export const CRANE_STOREYS = 3;
+
+/** Does a site rise high enough for a tower crane? */
+export const hasCrane = (s: Pick<SiteState, 'recipe' | 'toLevel'>): boolean => storeysOf(s.recipe, s.toLevel) >= CRANE_STOREYS;
 
 interface Frame { readonly o: Pt; readonly u: Pt; readonly n: Pt; readonly len: number }
 
@@ -74,8 +77,8 @@ function groundOf(l: Pick<Lot, 'gx' | 'gy' | 'w' | 'h'>, face: Face): Block {
   return { gx: l.gx - 1, gy: l.gy, w: 1, h: l.h };
 }
 
-/** The yard of a lot facing a side (any size, any side). */
-export function yardOf(l: Pick<Lot, 'id' | 'gx' | 'gy' | 'w' | 'h' | 'face'>, area: number): Yard {
+/** The yard of a lot facing a side (any size, any side); `crane`: a tower crane's base inside the fence. */
+export function yardOf(l: Pick<Lot, 'id' | 'gx' | 'gy' | 'w' | 'h' | 'face'>, crane: boolean): Yard {
   const face = l.face ?? 's';
   const f = frameOf(l, face);
   const lane = DEPTH * 0.6, a = Math.atan2(f.u.y, f.u.x);
@@ -89,7 +92,7 @@ export function yardOf(l: Pick<Lot, 'id' | 'gx' | 'gy' | 'w' | 'h' | 'face'>, ar
     enter: at(f, -CELL * 0.5, lane), exit: at(f, f.len + CELL * 0.5, lane), stands,
     stockpile: { at: at(f, f.len * 0.15, DEPTH * 0.2), w: f.len * 0.2, h: DEPTH * 0.25 },
     dropOff: at(f, f.len * 0.12, DEPTH * 0.95),
-    ...(area >= CRANE_AREA ? { crane: at(f, f.len - CELL * 0.4, -CELL * 0.4) } : {}),
+    ...(crane ? { crane: at(f, f.len - CELL * 0.4, -CELL * 0.4) } : {}),
   };
 }
 
@@ -130,7 +133,7 @@ function frameGrid(l: Pick<Lot, 'gx' | 'gy' | 'w' | 'h'>, s: SiteState): PartSlo
 
 /** Every part slot of a site with its state now: fence and gate, cabins, stockpiles and stacks, frame, scaffold, crane. */
 export function partSlots(l: Pick<Lot, 'id' | 'gx' | 'gy' | 'w' | 'h' | 'face'>, s: SiteState): PartSlot[] {
-  const y = yardOf(l, s.recipe.area);
+  const y = yardOf(l, hasCrane(s));
   const st = stageAt(s);
   const mats = MATERIALS.filter((m) => FULL[m] > 0 && s.recipe.materials[m] > 0);
   const step = y.stockpile.w / Math.max(1, mats.length);

@@ -1,7 +1,7 @@
 import type { SandCarView, WorksLoad } from '../../sim/types';
 import { deliveriesOf } from '../build/deliveries';
 import { handlerOf } from '../build/cargo';
-import { worksGatePt } from './siteYard';
+import { onFoot } from './crewStop';
 import type { City } from '../state';
 import type { SandMover } from './sandTypes';
 
@@ -10,7 +10,7 @@ import type { SandMover } from './sandTypes';
  * (part B): motions and drawn deliveries"): a lorry's load by its delivery, its handler and its handled share at the
  * stand (real handling time); a bus's crew and the gate it walks to.
  */
-type Work = Pick<SandCarView, 'load' | 'handler' | 'handled' | 'crew' | 'gate' | 'stoodS' | 'leavesS'>;
+type Work = Pick<SandCarView, 'load' | 'handler' | 'handled' | 'walk'>;
 
 /** The view's work of one mover. */
 export function workOf(c: City, m: SandMover): Work {
@@ -33,10 +33,8 @@ function handledOf(c: City, m: SandMover): number {
   return Math.min(1, Math.max(0, (c.clock - m.workAt) / m.handleS));
 }
 
-/** A bus: its crew, the gate they walk to, how long it has stood and how long till it leaves (the view walks them). */
+/** A bus: its crew's walk at the gate stop while they are on foot (the view draws the figures by the clock). */
 function busWork(c: City, m: SandMover): Work {
-  const crew = c.def.growth?.works.routine.seats ?? 0;
-  const gate = worksGatePt(c);
-  const stood = m.phase === 'site' && Number.isFinite(m.workAt);
-  return { load: 'crew', handler: 'walk', crew, ...(gate ? { gate } : {}), ...(stood ? { stoodS: c.clock - m.workAt, leavesS: m.leaveAt - c.clock } : {}) };
+  const w = m.walk;
+  return { load: 'crew', handler: 'walk', ...(w && onFoot(w, c.clock) ? { walk: { ...w, now: c.clock } } : {}) };
 }
