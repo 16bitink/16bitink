@@ -1,18 +1,27 @@
 import type { Cell } from '../../sim/types';
 import { reservable } from '../commands/reserve';
+import { roomSteps } from '../widenRoom';
 import type { City } from '../state';
 
 /**
- * The port's corridor (the owner, November 29: "I should be able to continue the highway in a straight line"): the
- * vertices of the capital highway's row from its end east across the open sand, past the port's gate as far as the land
- * goes. The Council holds them as road reserve from the start, so the city grows beside the row, never on it.
+ * The port's corridor (the owner, November 29: "I should be able to continue the highway in a straight line"; "keep
+ * the port short and the highway row wide"): the capital highway's row from the map's edge east across the open sand,
+ * past the port's entrance as far as the land goes, and a band each side as wide as a full highway needs. The Council
+ * holds its open vertices as road reserve from the start, so nothing is built there; only the port's access road
+ * (a fixed road, never reserve) crosses it.
  */
 export function portCorridor(c: City): readonly Cell[] {
   const end = highwayEnd(c);
   if (!end) return [];
+  const steps = roomSteps('street', 'highway');
   const out: Cell[] = [];
-  // East from the highway's end while the ground is open sand (the creek or the map's edge stops it).
-  for (let gx = end.gx + 1; reservable(c, { gx, gy: end.gy }); gx++) out.push({ gx, gy: end.gy });
+  // East along the row while the ground is land (the creek or the map's edge stops it); the band beside it too.
+  for (let gx = 0; gx < c.net.width && (gx <= end.gx || c.net.terrain[end.gy]?.[gx] === '.'); gx++) {
+    for (let k = -steps; k <= steps; k++) {
+      const x = { gx, gy: end.gy + k };
+      if ((k !== 0 || gx > end.gx) && reservable(c, x)) out.push(x);
+    }
+  }
   return out;
 }
 

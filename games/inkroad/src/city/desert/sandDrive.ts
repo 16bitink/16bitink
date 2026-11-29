@@ -201,6 +201,8 @@ function roomCrossing(c: City, m: SandMover): number {
   let room = Infinity;
   for (const o of sandOf(c).movers) {
     if (o === m || Math.hypot(o.x - m.x, o.y - m.y) > PROBE + own.len * 2) continue;
+    // Two that came off a two-lane road's end side by side: the newer lets the other merge ahead first.
+    if (mergingAbreast(m, o) && m.id > o.id) return 0;
     // In a yard and its gate vehicles pass close by: they keep a px clear, not just short of touching.
     // A body still turning swings its tail as it straightens: keep clear of it as in a yard.
     const turning = Math.abs(Math.atan2(Math.sin(o.a - m.a), Math.cos(o.a - m.a))) > TURNING;
@@ -215,6 +217,20 @@ function roomCrossing(c: City, m: SandMover): number {
   }
   return room;
 }
+
+/** Px of its way in from the road within which a vehicle is still merging onto the track. */
+const MERGING = 60;
+
+/** Both just off the road on their ways in, side by side (bodies overlapping along the way, a lane or so apart)? */
+function mergingAbreast(m: SandMover, o: SandMover): boolean {
+  if (m.phase !== 'in' || o.phase !== 'in' || m.s > MERGING || o.s > MERGING) return false;
+  const tx = Math.cos(m.a), ty = Math.sin(m.a), dx = o.x - m.x, dy = o.y - m.y;
+  const along = dx * tx + dy * ty, side = Math.abs(dx * ty - dy * tx);
+  const a = sizeOf(m.kind), b = sizeOf(o.kind);
+  return Math.abs(along) < (a.len + b.len) / 2 + GAP && side < (a.wid + b.wid) / 2 + LANE_SIDE;
+}
+/** Px beyond touching sideways within which two vehicles count as abreast in neighbouring lanes. */
+const LANE_SIDE = 6;
 
 /** Inside a site's yard, or within its gate's reach on the sand. */
 const byGate = (m: SandMover): boolean => m.phase === 'yard' || m.phase === 'back' || m.phase === 'site'
@@ -442,18 +458,20 @@ function stepOut(c: City, m: SandMover): void {
   const open = atRoadEnd(c, m.way!);
   const head = open && atHead(c, m.way!);
   // Out of a site on its street it waits in its gate (the road's edge is a few metres on, where those turning in pass).
-  const edge = m.way?.linked ? 0 : Math.max(0, line.len - LEAD - sizeOf(m.kind).len - (head ? END_WAIT : 0));
+  const edge = m.way?.linked ? linkedEdge(c, m) : Math.max(0, line.len - LEAD - sizeOf(m.kind).len - (head ? END_WAIT : 0));
   if (m.phase === 'out') {
     const near = m.s >= edge - Math.max(4, (m.v * m.v) / (2 * BRAKE * 0.6) + m.v * STEP);
-    const turning = near && !open && !convoy(c, m) && sandOf(c).movers.some((o) => o !== m && sameRoadSpot(c, o.site, m.site) && o.phase === 'edge');
+    const turning = near && !open && !convoy(c, m) && sandOf(c).movers.some((o) => o !== m && sameRoadSpot(c, o.site, m.site) && o.phase === 'edge' && crossNear(m, o));
     const go = near && !turning && !outAhead(c, m) && (head ? endClear(c, m) : open || atEdgeClear(c, m));
     if (!go) { roll(c, m, pastDrop(c, m, edge)); return; }
     m.phase = 'edge';
     m.edgeSince = undefined;
+    m.edgeS = m.s;
     wearLine(c, pointsOf(line));
     holdNear(c, m);
     // Its stand-in holds where it joins (at a turning head too: nobody going round is let into that lane until it is in).
-    if (!open || head) m.block = c.traffic.block(m.way!.leave, head ? END_HOLD : TURN_HOLD, 4, m.kind);
+    // In a convoy the one ahead's stand-in holds the spot for both: a second there would stop the first joining.
+    if ((!open || head) && !convoy(c, m)) m.block = c.traffic.block(m.way!.leave, head ? END_HOLD : TURN_HOLD, 4, m.kind);
   }
   roll(c, m, line.len + ROLL_ON);
   if (m.s < line.len - 0.5) return;
@@ -507,6 +525,12 @@ const atHead = (c: City, w: SandWay): boolean => atRoadEnd(c, w) && c.net.roads.
 /** Do two sites' works vehicles turn off and on the road at the same place (the port's two lines share the port's way)? */
 const sameRoadSpot = (c: City, a: number, b: number): boolean => a === b || (bayOf(c, a) !== null && bayOf(c, b) !== null);
 
+/** Px apart within which two works vehicles cross onto their street at the same place (else they pull out on their own). */
+const CROSS_NEAR = 90;
+/** Do two leaving vehicles join the road at about the same place (off one road's end, or beside each other by a street)? */
+const crossNear = (m: SandMover, o: SandMover): boolean =>
+  !m.way || !o.way || !m.way.linked || !o.way.linked || Math.hypot(m.way.onAt.x - o.way.onAt.x, m.way.onAt.y - o.way.onAt.y) < CROSS_NEAR;
+
 /** Is the lane clear enough to turn onto it: nobody coming, nobody standing where it joins, nobody turning off there? */
 function atEdgeClear(c: City, m: SandMover): boolean {
   const way = m.way!;
@@ -545,13 +569,28 @@ function crossingOf(c: City, m: SandMover): { readonly at: { road: number; s: nu
   return { at: { road: r.id, s, dir: way.leave.dir }, a: Math.atan2(t.y, t.x) };
 }
 
+/** Px short of a works line's turn up to its street where a vehicle leaving waits for its gap (the arc's start). */
+const TURN_UP_BACK = 8;
+
+/**
+ * Where a vehicle leaving a works line by its street waits: just before it turns up out of the line's lane, not back at
+ * its stand (a bus from the line's rear would wait far from the street for a gap it could never use).
+ */
+function linkedEdge(c: City, m: SandMover): number {
+  const b = bayFor(c, m), l = m.line;
+  if (!b || !l) return 0;
+  const n = l.xs.length;
+  for (let k = 0; k < n; k++) if (Math.abs(l.ys[k]! - b.laneY) > 1) return Math.max(0, (k / (n - 1)) * l.len - TURN_UP_BACK);
+  return 0;
+}
+
 /** Px of its way out within which the one of its line ahead is still crossing the street (the near lane held for both). */
 const CONVOY_PX = 60;
 
 /** Pulling out by its street from a works line: one of the same line just ahead is still crossing, holding the near lane. */
 function convoy(c: City, m: SandMover): boolean {
   if (!m.way?.linked || bayFor(c, m) === null) return false;
-  return sandOf(c).movers.some((o) => o !== m && o.site === m.site && o.phase === 'edge' && !!o.line && o.s < CONVOY_PX + sizeOf(o.kind).len);
+  return sandOf(c).movers.some((o) => o !== m && o.site === m.site && o.phase === 'edge' && !!o.line && o.s - (o.edgeS ?? 0) < CONVOY_PX + sizeOf(o.kind).len);
 }
 
 /** Crossing the near lane it holds it while its body is in it (as a car turning across the road does). */

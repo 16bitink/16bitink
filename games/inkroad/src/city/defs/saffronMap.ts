@@ -294,17 +294,36 @@ export const CAPITAL_GATE: GateDef = { id: 'capital', name: 'Capital Highway', c
  * widens it to a motorway later, when the port's freight grows (`widens`, data for the freight round).
  */
 export const CAPITAL_HIGHWAY: RoadDef = { cells: [[0, 11], [16, 11]], type: 'avenue', fixed: true, widens: { to: 'highway', why: 'The ministry widens its link road when the port\'s lorries fill it' } };
-export const PORT_WORKS: LotDef = { name: 'Saffron Port', kind: 'port', gx: 39, gy: 2, w: 6, h: 8, opensYear: 1, level: 1, maxLevel: 3, district: 'Port', look: 'portworks' };
+/** The port terminal at its natural size: its quay on the sea (row 2), three cells deep, so the highway row stays wide. */
+export const PORT_WORKS: LotDef = { name: 'Saffron Port', kind: 'port', gx: 39, gy: 2, w: 6, h: 3, opensYear: 1, level: 1, maxLevel: 3, district: 'Port', look: 'portworks' };
 /**
- * Where the works' vehicles stand (the owner, November 29: "nobody parks like this on an empty field"): beside the
- * port's gate, in a line along the street side of the track, each facing the way it will leave. Buses drop their crews
- * at the gate, swing round on the open sand and pull up in the line west of the gate's axis, nose to tail towards the
- * highway; lorries swing round at the delivery spot's east end and stand in a loose line along it, facing the highway,
- * each with room to pull out on its own (a pull-through: they leave in any order). Both are open sand kept clear (nothing
- * drawn, no growth, no scenery: src/city/desert/siteYard.ts). Row 12, between the track (row 11) and the camp (rows 13-14).
+ * The port's landside entrance (the coordinator, November 29, after Jebel Ali and Khalifa Port): a short access road
+ * from the highway row north through the gatehouse's check-in lanes (an avenue: two lanes in, two out) to a loop in
+ * front of the terminal. The terminal's driveway and its kerb stops lie on the loop's top, never in a turning head; the
+ * lorry holding area is the loop's island. Fixed: the Port Authority's own road. Its foot is the works' entrance.
  */
-export const BUS_LINE: LotDef = { name: 'Works Bus Line', kind: 'square', gx: 31, gy: 12, w: 11, h: 1, opensYear: 1, level: 1, maxLevel: 1, district: 'Port', look: 'worksyard' };
-export const DELIVERY_SPOT: LotDef = { name: 'Works Delivery Spot', kind: 'square', gx: 42, gy: 12, w: 6, h: 1, opensYear: 1, level: 1, maxLevel: 1, district: 'Port', look: 'worksyard' };
+export const PORT_ENTRANCE: readonly [number, number] = [42, 11];
+/** The works' yard gate: both lines west of the access road's foot, so no works vehicle crosses the entrance's junction. */
+export const YARD_GATE: readonly [number, number] = [35, 12];
+export const PORT_ROADS: readonly RoadDef[] = [
+  { cells: [[42, 11], [42, 8]], type: 'avenue', fixed: true },
+  { cells: [[42, 8], [39, 8]], type: 'street', fixed: true },
+  { cells: [[39, 8], [39, 6]], type: 'street', fixed: true },
+  { cells: [[39, 6], [45, 6]], type: 'street', fixed: true },
+  { cells: [[45, 6], [45, 8]], type: 'street', fixed: true },
+  { cells: [[45, 8], [42, 8]], type: 'street', fixed: true },
+];
+/**
+ * Where the works' vehicles stand (the owner, November 29: "nobody parks like this on an empty field"): south of the
+ * highway row's road reserve, the yard's gate a few cells west of the port's access road (both lines short of its
+ * junction). Buses drop their crews by the entrance, swing round on
+ * the open sand and pull up in the line west of its axis, nose to tail towards the highway; lorries swing round at the
+ * delivery spot's east end and stand in a loose line along it, facing the highway, each with room to pull out on its
+ * own (a pull-through: they leave in any order). Both are open sand kept clear (nothing drawn, no growth, no scenery:
+ * src/city/desert/siteYard.ts). Row 13, past the reserve band (rows 10-12) round the track (row 11).
+ */
+export const BUS_LINE: LotDef = { name: 'Works Bus Line', kind: 'square', gx: 24, gy: 13, w: 11, h: 1, opensYear: 1, level: 1, maxLevel: 1, district: 'Port', look: 'worksyard' };
+export const DELIVERY_SPOT: LotDef = { name: 'Works Delivery Spot', kind: 'square', gx: 35, gy: 13, w: 6, h: 1, opensYear: 1, level: 1, maxLevel: 1, district: 'Port', look: 'worksyard' };
 /** The other ways out of town open later, each a stub of the ministry's highway from its map edge. */
 export const LATER_GATES: readonly GateDef[] = [
   { id: 'south', name: 'South Road', cell: [31, 64], weight: 1.1, opensYear: 2 },

@@ -37,7 +37,8 @@ export const NO_CENSUS: Census = { workers: 0, camp: 0, residents: 0, children: 
 export function portLinked(c: City): boolean {
   const g = c.def.growth;
   const port = g ? c.lots.find((l) => l.name === g.works.lot) : undefined;
-  return !!port && port.access !== null && ((wayTo(c, port.id)?.roadPx ?? Infinity) < Infinity || onGateRoads(c, port.access.road));
+  // The port's own access road stands from the start: it is linked once the player's streets join it to the highway.
+  return !!port && port.access !== null && onGateRoads(c, port.access.road);
 }
 
 /** Is a road joined to the highway's gate by roads (built or still under works): the port's street reaches it. */

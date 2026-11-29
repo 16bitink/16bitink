@@ -157,7 +157,7 @@ describe('the port', () => {
 
 describe('the port with only the port road', () => {
   // A new player's first year: one straight street from the highway's end to the port gate, and nothing else.
-  const PORT_ROAD = [{ gx: 16, gy: 11 }, { gx: 40, gy: 11 }];
+  const PORT_ROAD = [{ gx: 16, gy: 11 }, { gx: 42, gy: 11 }];
 
   it.each([1, 2, 3])('with only the port road, the port opens at year 2\'s dawn and nothing jams (seed %i)', (seed) => {
     const city = createCity(SAFFRON, seed);

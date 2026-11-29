@@ -74,7 +74,8 @@ export function lotAccess(c: City, l: Lot): Lot['access'] {
   // A block of a city that grows on the player's streets faces its own street, on any side.
   if (l.face) return l.sand ? null : blockAccess(c.net, l, FACE_REACH, true, false, l.face);
   const reach = reachOf(l);
-  return blockAccess(c.net, l, reach ?? wideFrontageReach(c), c.def.frontStreets === true && reach === undefined, false, undefined, !c.def.growth);
+  // Ministry roads give no driveway in a growing city, but the port's own loop (the Port Authority's road) serves it.
+  return blockAccess(c.net, l, reach ?? wideFrontageReach(c), c.def.frontStreets === true && reach === undefined, false, undefined, !c.def.growth || l.look === 'portworks' || l.kind === 'port');
 }
 
 /** Give every open block and car park its driveway again (after a network change). */

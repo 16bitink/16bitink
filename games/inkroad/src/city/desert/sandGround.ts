@@ -24,7 +24,7 @@ const STEPS = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, DIAG], [1, -
 
 export interface SandGrid { readonly w: number; readonly h: number; readonly open: Uint8Array }
 
-const groundRoads = (net: Network): readonly Road[] => net.roads.filter((r) => !r.flyover && r.level === 0);
+export const groundRoads = (net: Network): readonly Road[] => net.roads.filter((r) => !r.flyover && r.level === 0);
 
 /** Px from a track's centre to the far side of a bus on either way: its way's offset and the bus's half width. */
 const WAY_PAD = KEEP + 5;

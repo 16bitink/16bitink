@@ -60,6 +60,8 @@ export interface SandMover {
   handleS?: number;
   /** Clock since which it waits at a street's edge to pull out (drivers see it waiting; the longer, the smaller the gap it takes). */
   edgeSince?: number;
+  /** Px along its way out where it began crossing to its street (a works line's turn up): its convoy counts from there. */
+  edgeS?: number;
 }
 
 /** One trip of today's works timetable: in by the gate at `at`, out of the site at `leave`. */

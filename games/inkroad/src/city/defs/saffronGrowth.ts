@@ -1,5 +1,5 @@
 import type { GrowthDef, NeedStep, PeopleDef, VisitorsDef } from '../../sim/types';
-import { CAPITAL_GATE, PORT_WORKS } from './saffronMap';
+import { CAPITAL_GATE, PORT_ENTRANCE, PORT_WORKS, YARD_GATE } from './saffronMap';
 
 /**
  * Saffron Bay's chain of needs (docs/inkroad-design.md "Why each building is here", sources in
@@ -92,8 +92,9 @@ const VISITORS: VisitorsDef = {
 };
 
 export const SAFFRON_GROWTH: GrowthDef = {
-  // 2: the highway and the port gate on row 11, clear of the beach (November 29). Raise it whenever the start moves.
-  layout: 2,
+  // 2: the highway and the port gate on row 11, clear of the beach (November 29). 3: the port at its natural size with
+  // its landside entrance, the highway row's reserve band. Raise it whenever the start moves.
+  layout: 3,
   gate: CAPITAL_GATE.id,
   works: {
     lot: PORT_WORKS.name,
@@ -108,10 +109,13 @@ export const SAFFRON_GROWTH: GrowthDef = {
     crew: [225, 400, 900, 1300],
     camp: [0, 300, 700, 1100],
     lorryLoads: LORRY_LOADS,
+    entrance: PORT_ENTRANCE,
+    yardGate: YARD_GATE,
   },
   needs: CHAIN,
   people: PEOPLE,
-  grid: { origin: [PORT_WORKS.gx + 1, PORT_WORKS.gy + PORT_WORKS.h + 1], module: 2, streets: 8 },
+  // The street grid starts on the highway row, by the port's entrance.
+  grid: { origin: [PORT_WORKS.gx + 1, PORT_ENTRANCE[1]], module: 2, streets: 8 },
   visitors: VISITORS,
   scale: 0.8,
 };

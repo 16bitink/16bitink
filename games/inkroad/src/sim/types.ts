@@ -974,6 +974,10 @@ export interface GrowthDef {
     readonly camp: readonly number[];
     /** Real loads one drawn works lorry stands for (docs/inkroad-design.md "Two scales"): the chain counts real vehicles. */
     readonly lorryLoads: number;
+    /** The port's landside entrance: the access road's foot on the highway row, where the works' yard faces it. */
+    readonly entrance: readonly [number, number];
+    /** The works' yard gate (a vertex south of the highway row's band): buses drop crews here; the bus line lies west of it, the delivery spot east. */
+    readonly yardGate: readonly [number, number];
   };
   readonly needs: readonly NeedStep[];
   readonly people: PeopleDef;

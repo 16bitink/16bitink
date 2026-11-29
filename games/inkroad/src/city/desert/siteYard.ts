@@ -47,10 +47,16 @@ const REAR_CLEAR = 40;
 /** Is this lot one of the works' lines beside the port's gate? */
 export const isBay = (l: Lot | undefined): boolean => l?.look === 'worksyard';
 
-/** The port works' gate, the middle of its south fence (its picture's gate), while it is being built. */
+/** The port's landside entrance on the highway row (the access road's foot), plan px; null without one. */
+export function entrancePt(c: City): Pt | null {
+  const e = c.def.growth?.works.entrance;
+  return e && c.lots.some((l) => l.look === 'portworks') ? { x: e[0] * CELL, y: e[1] * CELL } : null;
+}
+
+/** The works' yard gate, where crews get off and walk to the port's entrance: south of the highway row's band. */
 export function worksGatePt(c: City): Pt | null {
-  const p = c.lots.find((l) => l.look === 'portworks');
-  return p ? { x: (p.gx + p.w / 2) * CELL, y: (p.gy + p.h) * CELL } : null;
+  const g = c.def.growth?.works.yardGate;
+  return g && entrancePt(c) ? { x: g[0] * CELL, y: g[1] * CELL } : null;
 }
 
 /** A line's geometry from its lot and the gate: west of the gate's axis it is the buses', east of it the lorries'. */
@@ -58,13 +64,15 @@ export function bayOf(c: City, site: number): Bay | null {
   const l = c.lots.find((x) => x.id === site);
   const gate = worksGatePt(c);
   if (!l || !isBay(l) || !gate) return null;
-  return (l.gx + l.w) * CELL <= gate.x + 1 ? busLine(site, l, gate) : deliverySpot(site, l, gate);
+  // The track runs along the highway row, a cell north of the gate (the band between is open sand).
+  const trackY = gate.y - CELL;
+  return (l.gx + l.w) * CELL <= gate.x + 1 ? busLine(site, l, gate, trackY) : deliverySpot(site, l, gate, trackY);
 }
 
 /** The buses' line: in round the gate's axis, nose to tail west towards the highway, out at its west end. */
-function busLine(site: number, l: Lot, gate: Pt): Bay {
+function busLine(site: number, l: Lot, gate: Pt, trackY: number): Bay {
   const x0 = l.gx * CELL;
-  const trackY = (l.gy - 1) * CELL, laneY = (l.gy + 0.5) * CELL;
+  const laneY = (l.gy + 0.5) * CELL;
   const entryX = gate.x - 50, turnX = gate.x + 14, exitX = x0 + 60;
   const half = sizeOf('bus').len / 2;
   // From the front (by the way out's corner) back towards the way in's corner, short of the gate's axis.
@@ -79,9 +87,9 @@ function busLine(site: number, l: Lot, gate: Pt): Bay {
  * The lorries' delivery spot east of the gate: along the track past the gate, round at the spot's east end and west
  * into a stand, facing the highway, a lorry's length and its pull-out apart; each leaves forwards on its own way.
  */
-function deliverySpot(site: number, l: Lot, gate: Pt): Bay {
+function deliverySpot(site: number, l: Lot, gate: Pt, trackY: number): Bay {
   const x0 = l.gx * CELL, x1 = (l.gx + l.w) * CELL;
-  const trackY = (l.gy - 1) * CELL, laneY = (l.gy + 0.5) * CELL;
+  const laneY = (l.gy + 0.5) * CELL;
   const turnX = x1 - SPOT_TURN;
   const half = sizeOf('truck').len / 2;
   const stands: Stand[] = [];
@@ -112,7 +120,8 @@ const line = (pts: readonly Pt[]): SandLine => sampleLine(rounded(pts, false, AR
 
 /** In: on along the track, off it on the open sand to the line's lane (a bus round to face west), along to its stand. */
 export function lineIn(b: Bay, from: Pt, s: Stand): SandLine {
-  const y = b.trackY + KEEP;
+  // Off the street's lane it keeps the lane's line to the turn (the track's side is a few px off it).
+  const y = Math.abs(from.y - (b.trackY + KEEP)) < KEEP ? from.y : b.trackY + KEEP;
   return line([from, { x: b.turnX, y }, { x: b.turnX, y: b.laneY }, s.at]);
 }
 

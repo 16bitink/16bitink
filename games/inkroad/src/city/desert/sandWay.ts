@@ -5,10 +5,10 @@ import type { Id, Lot, Pt, Road } from '../../sim/types';
 import { lotById, type City } from '../state';
 import { gateNodes } from '../places';
 import { polyLength } from '../geometry';
-import { fromGate, sandGrid, searchSand, type RoadSpot } from './sandGround';
+import { fromGate, groundRoads, sandGrid, searchSand, type RoadSpot } from './sandGround';
 import { ARC_LEAST, centreLine, KEEP, keepRight, pullStraight, rounded, sampleLine, SAND_SPEED } from './sandLine';
 import type { SandLine, SandState, SandWay } from './sandTypes';
-import { bayOf, isBay, outOf, type Stand } from './siteYard';
+import { bayOf, entrancePt, isBay, outOf, type Stand } from './siteYard';
 import { project } from '../../sim/geom';
 
 /**
@@ -55,7 +55,32 @@ export const netKey = (c: City): string => `${c.net.version}:${c.net.roads.filte
 function stillGood(c: City, w: SandWay): boolean {
   const open = (id: Id): boolean => c.net.roads.some((r) => r.id === id && !closedForWorks(r));
   const lot = lotById(c, w.site);
-  return open(w.arrive.road) && open(w.leave.road) && (w.linked || !lot?.access);
+  // The port's way is the highway row's track whatever its own driveway (the works never use the terminal's loop).
+  return open(w.arrive.road) && open(w.leave.road) && (w.linked || !lot?.access || lot.look === 'portworks');
+}
+
+/**
+ * The port works' way: the roads as far east along the highway row as they reach short of the port's entrance, then
+ * the row's one straight track to the entrance. The works' lines lie beside the row, so every works vehicle drives it.
+ */
+function portWay(c: City, lot: Lot, gate: Id): SandWay | null {
+  const e = entrancePt(c);
+  if (!e) return null;
+  const dist = fromGate(c.net, gate);
+  const row = groundRoads(c.net).filter((r) => !closedForWorks(r) && r.cells.every((q) => q.gy * CELL === e.y) && (dist.has(r.a) || dist.has(r.b)));
+  for (let x = e.x - CELL; x >= 0; x -= CELL) {
+    const p = { x, y: e.y };
+    const r = row.find((q) => project(q.line, p).d < 2);
+    if (!r) continue;
+    const s = project(r.line, p).s, len = polyLength(r.line);
+    const dir: 1 | -1 = r.line[r.line.length - 1]!.x > r.line[0]!.x ? 1 : -1;
+    const px = Math.min((dist.get(r.a) ?? Infinity) + s, (dist.get(r.b) ?? Infinity) + len - s);
+    // Off a road's end the track starts a cell on (room for both lanes to close up), as the sand search found it.
+    const x0 = s > len - 2 || s < 2 ? x + CELL : x;
+    const sand = Array.from({ length: Math.max(1, Math.round((e.x - x0) / CELL) + 1) }, (_, k) => ({ x: x0 + k * CELL, y: e.y }));
+    return wayFrom(c, lot, { road: r, s, dir, px }, sand);
+  }
+  return null;
 }
 
 function findWay(c: City, site: Id): SandWay | null {
@@ -63,6 +88,7 @@ function findWay(c: City, site: Id): SandWay | null {
   const gate = worksGate(c);
   if (!lot || gate === null) return null;
   if (isBay(lot)) return bayWay(c, lot);
+  if (lot.look === 'portworks') return portWay(c, lot, gate);
   const grid = sandGrid(c, site);
   const found = searchSand(c.net, grid, fromGate(c.net, gate), lot);
   if (!found) return null;
@@ -84,7 +110,10 @@ function bayWay(c: City, lot: Lot): SandWay | null {
   const west = onTrack(p.sand, b.trackY, end.x - CELL);
   if (west.length > 0 && p.offAt.x < end.x - LEAD) return { ...p, site: lot.id, sand: [...west, end], linked: false };
   const spot = spotAt(c, p.arrive.road, end, p.arrive.dir, p.roadPx);
-  return spot ? { ...wayFrom(c, lot, spot, [{ x: end.x - CELL / 2, y: end.y }, end]), linked: false } : null;
+  if (!spot) return null;
+  // Along its own lane to the entry (the way's track is drawn KEEP right of its points): no jog as it turns off.
+  const lane = laneAt(spot.road, spot.s, spot.dir).p.y - KEEP;
+  return { ...wayFrom(c, lot, spot, [{ x: end.x - CELL / 2, y: lane }, { x: end.x, y: lane }]), linked: false };
 }
 
 /** The points of a track's centre line on its straight row west of `before` (not where it bends up to a gate). */
