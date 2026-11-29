@@ -161,6 +161,7 @@ class World implements WorldPort {
   cancel(): void { this.desk?.cancel(); }
   back(): boolean { return this.desk?.back() ?? false; }
   undoStop(): void { this.desk?.undo(); }
+  toggleRoom(): void { this.desk?.toggleRoom(); }
   finish(): boolean { return this.desk?.finish() ?? false; }
   startFlyover: WorldPort['startFlyover'] = (node, move = null, level = 1) => this.when((_s, d) => d.startFlyover(node, move, level));
   openApproach: WorldPort['openApproach'] = (road) => this.when((_s, d) => d.openApproach(road));

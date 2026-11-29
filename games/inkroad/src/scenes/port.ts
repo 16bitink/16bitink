@@ -94,6 +94,8 @@ export interface WorldPort {
   back(): boolean;
   /** Drop the last tapped stop of a line, or the last fixed point of a road (Backspace). */
   undoStop(): void;
+  /** The road in hand also keeps room beside it to widen it later (free road reserve), or stops. */
+  toggleRoom(): void;
   /** Enter: a road stops following the pointer. False when there was nothing to finish. */
   finish(): boolean;
   /** Show this junction's arrows; with a movement, go straight to its ghost, else wait for the player to pick one. */

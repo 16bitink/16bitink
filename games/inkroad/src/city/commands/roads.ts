@@ -3,7 +3,9 @@ import { addRoad, planRoad, removeRoad, setRoad } from '../../sim/network';
 import { piecesFor, stretchLine, stretchOf } from '../../sim/stretch';
 import { healJoins } from '../../sim/netRebuild';
 import type { Network } from '../../sim/trafficTypes';
-import type { Cell, CellRect, Id, Lot, Pt, Quote, Road } from '../../sim/types';
+import type { Cell, CellRect, Command, Id, Lot, Pt, Quote, Road } from '../../sim/types';
+import { roomBeside, roomSteps } from '../widenRoom';
+import { reservable } from './reserve';
 import { midOf } from '../geometry';
 import { blockedBy } from '../net';
 import { commitNetwork } from '../network';
@@ -38,27 +40,56 @@ function midOfLine(c: City, road: Id, stretch: boolean | undefined): Pt {
   return line.length > 0 ? middle(line) : { x: 0, y: 0 };
 }
 
+type RoadCmd = Extract<Command, { t: 'road' }>;
+
+/** The open sand beside a drawn road that its `room` kind would take. */
+const roomCells = (c: City, cmd: RoadCmd): readonly Cell[] =>
+  cmd.room ? roomBeside(cmd.cells, roomSteps(cmd.type, cmd.room)).filter((x) => reservable(c, x)) : [];
+
+/** A road quote that also says what land it keeps free to widen it later. */
+function withRoom(c: City, cmd: RoadCmd, q: Quote): Quote {
+  const cells = roomCells(c, cmd);
+  if (!q.ok || !cmd.room || cells.length === 0) return q;
+  return { ...q, note: `Keeps room for ${cmd.room === 'avenue' ? 'an' : 'a'} ${cmd.room}: ${cells.length} cells reserved, free` };
+}
+
+/** After the road is built, the land beside it is kept as road reserve. */
+function reserveRoom(c: City, cmd: RoadCmd): void {
+  const cells = roomCells(c, cmd);
+  if (cells.length > 0) c.reserve = new Set([...(c.reserve ?? []), ...cells.map((x) => `${x.gx},${x.gy}`)]);
+}
+
 export const road: Handler<'road'> = {
-  quote(c, cmd) {
-    const over = cmd.over ? overPlan(c, cmd) : null;
-    if (over) return overQuote(c, cmd, over);
-    const closed = needTool(c, cmd.type);
-    if (closed) return no(closed);
-    const part = freshPrice(c, cmd.cells, cmd.type, cmd.oneWay ?? false);
-    if ('ok' in part) return part;
-    const { plan } = part;
-    return priced(c, part.building, { land: part.land, ...jobWorks(c), line: plan.line, level: plan.level, ...optional(noiseWarn(c, cmd.type, plan.line) ?? part.note) });
-  },
+  quote: (c, cmd) => withRoom(c, cmd, roadQuote(c, cmd)),
   run(c, cmd) {
-    const over = cmd.over ? overPlan(c, cmd) : null;
-    if (over) return overRun(c, cmd, over);
-    const plan = planRoad(c.net, cmd.cells, cmd.type, { oneWay: cmd.oneWay ?? false, blocked: blockedBy(c) });
-    const net = tryNet(() => addRoad(c.net, plan));
-    // The new road is dug before it opens: the pieces it made are under works.
-    if (net) commitNetwork(c, dig(c, net, newPieces(c.net, net).map((r) => r.id), jobMonths(c, WORKS.job)));
-    return middle(plan.line);
+    const at = roadRun(c, cmd);
+    reserveRoom(c, cmd);
+    return at;
   },
 };
+
+/** What a new road (or a rebuild along one) costs. */
+function roadQuote(c: City, cmd: RoadCmd): Quote {
+  const over = cmd.over ? overPlan(c, cmd) : null;
+  if (over) return overQuote(c, cmd, over);
+  const closed = needTool(c, cmd.type);
+  if (closed) return no(closed);
+  const part = freshPrice(c, cmd.cells, cmd.type, cmd.oneWay ?? false);
+  if ('ok' in part) return part;
+  const { plan } = part;
+  return priced(c, part.building, { land: part.land, ...jobWorks(c), line: plan.line, level: plan.level, ...optional(noiseWarn(c, cmd.type, plan.line) ?? part.note) });
+}
+
+/** Build it: new pieces are dug before they open. */
+function roadRun(c: City, cmd: RoadCmd): Pt {
+  const over = cmd.over ? overPlan(c, cmd) : null;
+  if (over) return overRun(c, cmd, over);
+  const plan = planRoad(c.net, cmd.cells, cmd.type, { oneWay: cmd.oneWay ?? false, blocked: blockedBy(c) });
+  const net = tryNet(() => addRoad(c.net, plan));
+  // The new road is dug before it opens: the pieces it made are under works.
+  if (net) commitNetwork(c, dig(c, net, newPieces(c.net, net).map((r) => r.id), jobMonths(c, WORKS.job)));
+  return middle(plan.line);
+}
 
 export const upgrade: Handler<'upgrade'> = {
   quote(c, cmd) {

@@ -24,6 +24,7 @@ export class FakeWorld implements WorldPort {
     return false;
   }
   undoStop(): void {}
+  toggleRoom(): void {}
   finish(): boolean { return false; }
   touch = false;
   points = 0;

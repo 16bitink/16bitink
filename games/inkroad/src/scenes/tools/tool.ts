@@ -31,6 +31,8 @@ export interface Tool {
   /** After Build: what to keep on screen. */
   built(cmd: Command): void;
   undo?(): void;
+  /** A road tool: also reserve the land its next wider kind would take, or stop. */
+  toggleRoom?(): void;
   /** Enter: stop following the pointer. False when there was nothing to finish. */
   finish?(): boolean;
   /** Points fixed so far on the road being drawn (0 when none). */

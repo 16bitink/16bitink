@@ -104,6 +104,9 @@ export class Desk {
 
   undo(): void { this.handler?.undo?.(); }
 
+  /** Keep room beside the road in hand to widen it later, or not. */
+  toggleRoom(): void { this.handler?.toggleRoom?.(); }
+
   /** Enter: stop following the pointer so the bar offers Build. False when nothing was following. */
   finish(): boolean { return this.handler?.finish?.() ?? false; }
 

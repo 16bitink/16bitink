@@ -319,7 +319,7 @@ export type Phase =
 
 /** Everything the player can do. `quote` prices it, `apply` does it. All validated in src/city. */
 export type Command =
-  | { readonly t: 'road'; readonly cells: readonly Cell[]; readonly type: RoadType; readonly oneWay?: boolean; readonly over?: boolean } // over: may run along built roads, rebuilding the part it covers
+  | { readonly t: 'road'; readonly cells: readonly Cell[]; readonly type: RoadType; readonly oneWay?: boolean; readonly over?: boolean; readonly room?: RoadType } // over: may run along built roads, rebuilding the part it covers; room: reserve the land beside it to widen it to this kind later
   | { readonly t: 'upgrade'; readonly road: Id; readonly type: RoadType; readonly stretch?: boolean } // stretch: every piece from junction to junction (src/sim/stretch.ts)
   | { readonly t: 'oneWay'; readonly road: Id; readonly dir: 0 | 1 | -1; readonly stretch?: boolean }
   | { readonly t: 'remove'; readonly road: Id; readonly stretch?: boolean }

@@ -1,13 +1,14 @@
 import type { Ghost, WorldPort } from '../app/worldPort';
 import { Dirty, esc, Router } from './dom';
 import { num, worksText } from './format';
+import { WIDER } from '../city/widenRoom';
 
 /** The bar under a drawn, unbuilt change: price, works, warning, Build and Cancel. */
 export class GhostBar {
   private readonly dirty = new Dirty();
 
   constructor(private readonly el: HTMLElement, router: Router, private readonly world: () => WorldPort | null, private readonly onBuilt: () => void, private readonly onRefused: (why: string) => void) {
-    router.add({ build: () => this.build(), cancel: () => this.world()?.cancel(), undo: () => this.world()?.undoStop() });
+    router.add({ build: () => this.build(), cancel: () => this.world()?.cancel(), undo: () => this.world()?.undoStop(), room: () => this.world()?.toggleRoom() });
   }
 
   /** Build what the ghost shows (the Build button, or Enter once the road is finished). */
@@ -22,7 +23,7 @@ export class GhostBar {
 
   update(g: Ghost | null, money: number): void {
     this.el.hidden = !g;
-    const key = g ? `${g.label}|${g.quote.ok}|${g.quote.cost}|${g.quote.land}|${g.quote.works}|${g.quote.closes ?? ''}|${g.quote.warn ?? ''}|${g.quote.note ?? ''}|${g.quote.why ?? ''}|${g.dragging}|${g.undoable ?? false}|${money >= g.quote.cost}` : '';
+    const key = g ? `${g.label}|${g.quote.ok}|${g.quote.cost}|${g.quote.land}|${g.quote.works}|${g.quote.closes ?? ''}|${g.quote.warn ?? ''}|${g.quote.note ?? ''}|${g.quote.why ?? ''}|${g.dragging}|${g.undoable ?? false}|${g.cmd.t === 'road' ? g.cmd.room ?? '' : ''}|${money >= g.quote.cost}` : '';
     if (!g || !this.dirty.changed('g', key)) return;
     const q = g.quote;
     const total = q.cost;
@@ -36,10 +37,19 @@ export class GhostBar {
       q.ok && poor ? '<span class="why">Not enough money yet</span>' : '',
     ].join('');
     this.el.innerHTML = `<div class="info"><b>${esc(g.label)} <span class="coin">${num(total)}</span></b>${lines}</div>
+      ${roomButton(g)}
       ${g.undoable ? '<button class="btn" data-act="undo">Undo</button>' : ''}
       <button class="btn" data-act="cancel">Cancel</button>
       <button class="btn go" data-act="build" ${!q.ok || g.dragging ? 'disabled' : ''}>Build</button>`;
   }
+}
+
+/** A new road can keep room beside it for its next wider kind: a toggle, lit while on. */
+function roomButton(g: Ghost): string {
+  if (g.cmd.t !== 'road') return '';
+  const wider = WIDER[g.cmd.type];
+  if (!wider) return '';
+  return `<button class="btn${g.cmd.room ? ' on' : ''}" data-act="room" title="Reserve the land beside it, free">Room for ${wider === 'avenue' ? 'an' : 'a'} ${wider}</button>`;
 }
 
 const ROAD_NAMES: Readonly<Record<string, string>> = { street: 'Street', avenue: 'Avenue', boulevard: 'Boulevard', highway: 'Highway' };

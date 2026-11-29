@@ -14,7 +14,7 @@ const MAX_CELLS = 400;
 const key = (x: Cell): string => `${x.gx},${x.gy}`;
 
 /** Can this vertex be reserved: open ground, no road, no block on it. */
-function reservable(c: City, x: Cell): boolean {
+export function reservable(c: City, x: Cell): boolean {
   if (c.net.terrain[x.gy]?.[x.gx] !== '.') return false;
   if (c.net.roads.some((r) => !r.flyover && r.cells.some((q) => q.gx === x.gx && q.gy === x.gy))) return false;
   return !c.lots.some((l) => l.level > 0 && vertexInBlock(l, x));

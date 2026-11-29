@@ -7,6 +7,7 @@ import { pickJunction, pickRoad } from './pick';
 import { cellKey, cellPt, elbow, extend, roadCells, sameCell, snapCell } from './snap';
 import type { Tool, ToolCtx } from './tool';
 import { freeOf, trackStreet } from '../../city/desert/trackLine';
+import { roomBeside, roomSteps, WIDER } from '../../city/widenRoom';
 
 /**
  * Draw a road. Mouse: click a start, click each bend, click the last point again (or Enter) to finish; the
@@ -28,6 +29,8 @@ export class RoadTool implements Tool {
   private quote: Quote | null = null;
   /** Mouse: the ghost runs on to the pointer. */
   private following = false;
+  /** Keep room beside the road to widen it to this kind later (free road reserve); kept while the tool is held. */
+  private room: RoadType | null = null;
 
   constructor(private readonly ctx: ToolCtx, private readonly type: RoadType, private readonly oneWay: boolean) {}
 
@@ -111,6 +114,12 @@ export class RoadTool implements Tool {
     return true;
   }
 
+  /** Keep room beside the road for its next wider kind, or stop. */
+  toggleRoom(): void {
+    this.room = this.room ? null : WIDER[this.type] ?? null;
+    if (this.path.length > 1 || this.upgrade) this.propose(this.following);
+  }
+
   /** Drop the last fixed point. */
   undo(): void {
     if (this.bases.length < 2) { this.cancel(); return; }
@@ -150,7 +159,7 @@ export class RoadTool implements Tool {
     if (this.upgrade) return { t: 'upgrade', road: this.upgrade.id, type: this.type, stretch: true };
     if (this.path.length < 2) return null;
     // `over`: where the drawing runs along a built road, that part is rebuilt as this type.
-    return { t: 'road', cells: this.path, type: this.type, over: true, ...(this.oneWay ? { oneWay: true } : {}) };
+    return { t: 'road', cells: this.path, type: this.type, over: true, ...(this.oneWay ? { oneWay: true } : {}), ...(this.room ? { room: this.room } : {}) };
   }
 
   private propose(dragging: boolean): void {
@@ -170,6 +179,7 @@ export class RoadTool implements Tool {
     if ((this.following || this.ctx.touch) && end) ghosts.grid(cellPt(end), REACH);
     if (this.upgrade) { ghosts.pick(this.upgradeLine, halfWidth(this.upgrade), this.quote); return; }
     if (this.path.length > 1) {
+      if (this.room) ghosts.cells(roomBeside(this.path, roomSteps(this.type, this.room)), true, null);
       ghosts.road(smoothLine(this.path.map(cellPt)), this.type, this.oneWay, this.quote);
       for (const b of this.bases) { const c = b[b.length - 1]; if (c) ghosts.dot(cellPt(c), true, this.dotRadius()); }
       ghosts.dot(cellPt(end!), true, this.dotRadius());
