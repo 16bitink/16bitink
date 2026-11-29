@@ -1,4 +1,5 @@
 import { CELL } from '../sim/constants';
+import { siteOf } from './build/site';
 import type { Access } from '../sim/trafficTypes';
 import type { Network } from '../sim/trafficTypes';
 import type { CarPark, Id, Lot, Pt } from '../sim/types';
@@ -78,7 +79,8 @@ export function lotAccess(c: City, l: Lot): Lot['access'] {
 
 /** Give every open block and car park its driveway again (after a network change). */
 export function refreshAccess(c: City): void {
-  c.lots = c.lots.map((l) => (l.level === 0 ? l : { ...l, access: lotAccess(c, l) }));
+  // A lot being built has its driveway too: its lorries and crews come in by it (src/city/build).
+  c.lots = c.lots.map((l) => (l.level === 0 && !siteOf(c, l.id) ? l : { ...l, access: lotAccess(c, l) }));
   c.parks = c.parks.map((p) => ({ ...p, access: blockAccess(c.net, p) }));
 }
 

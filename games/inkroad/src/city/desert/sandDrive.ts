@@ -1,4 +1,5 @@
 import { CELL, STEP } from '../../sim/constants';
+import { crewArrived, finishHandling, startHandling } from '../build/deliveries';
 import { GAME_PACE, PX_PER_M } from '../../sim/kinematics';
 import { bodiesOverlap, bodyAt, sizeOf } from '../../sim/vehicleSize';
 import { paramsOf, rearOf } from '../../sim/vehicle/params';
@@ -91,6 +92,7 @@ export function placeOnSand(c: City, trip: WorksTrip, late: number): boolean {
   st.movers.push({
     id, uid: SAND_UID + id, kind: trip.kind, tint: trip.tint, site: trip.site, phase: 'in', line, s, v: s < line.len ? capOn(line, s) : 0,
     x: SEEN.x, y: SEEN.y, a: SEEN.a, x0: SEEN.x, y0: SEEN.y, a0: SEEN.a, leaveAt: trip.leave, block: -1, way, stand: -1, workAt: Infinity,
+    ...(trip.cargo !== undefined ? { cargo: trip.cargo } : {}),
   });
   const m = st.movers[st.movers.length - 1]!;
   // Already at its site's gate: it came, with its workers (counted as one arriving there now is).
@@ -116,6 +118,7 @@ export function sandArrive(c: City, a: Arrival): boolean {
     x: pose.x, y: pose.y, a: pose.a, x0: pose.x, y0: pose.y, a0: pose.a, leaveAt: trip.leave,
     // Off a road's dead end it drives straight on off the end: nobody behind needs holding back while it turns.
     block: atRoadEnd(c, way) ? -1 : c.traffic.block(way.arrive, TURN_HOLD, 4, trip.kind), way, stand: -1, workAt: Infinity,
+    ...(trip.cargo !== undefined ? { cargo: trip.cargo } : {}),
   });
   return true;
 }
@@ -307,7 +310,29 @@ function stepYard(c: City, m: SandMover): void {
   m.phase = 'site';
   m.v = 0;
   // A while at least once it first pulls up, however late it came (moving up the line later adds nothing).
-  if (m.workAt === Infinity) { m.workAt = c.clock; m.leaveAt = Math.min(Math.max(m.leaveAt, c.clock + AT_STAND), lastLeave(c)); }
+  // A lorry stays until its load is handled, however late it came (a few minutes); a bus leaves by the works day's end.
+  if (m.workAt === Infinity) { m.workAt = c.clock; m.leaveAt = Math.min(standUntil(c, m), m.cargo !== undefined ? clockAt(LORRIES_OFF, 'work') : lastLeave(c)); }
+}
+
+/** Until when it stands: a lorry while its load is handled, a bus until its hour (a while at least, however late). */
+const standUntil = (c: City, m: SandMover): number =>
+  m.cargo !== undefined ? c.clock + Math.max(AT_STAND, handleOn(c, m)) : Math.max(m.leaveAt, c.clock + AT_STAND);
+
+/** The hour by which a lorry has left its stand whatever its load (nothing stands on the sand after eight). */
+const LORRIES_OFF = 19;
+
+/** A lorry's load starts being handled as it pulls up (tipped, poured, lifted off): the seconds it takes. */
+function handleOn(c: City, m: SandMover): number {
+  if (m.cargo === undefined) return 0;
+  m.handleS = startHandling(c, m.cargo);
+  return m.handleS;
+}
+
+/** A lorry drives off its stand: what it unloaded goes into the site's stock (none if it never stood). */
+function handedOver(c: City, m: SandMover): void {
+  if (m.cargo === undefined) return;
+  finishHandling(c, m.cargo, m.workAt === Infinity ? 0 : c.clock - m.workAt, m.handleS ?? 0);
+  m.cargo = undefined;
 }
 
 /** The works day's end: every works vehicle leaves by then, so nothing stands on the sand at night. */
@@ -336,6 +361,8 @@ function count(c: City, kind: SandMover['kind']): void {
   st.vehicles += 1;
   if (kind === 'truck') st.lorries = (st.lorries ?? 0) + 1;
   st.workers += kind === 'bus' ? c.def.growth?.works.routine.seats ?? 0 : 1;
+  // A bus's crew steps off and walks in to work on the port.
+  if (kind === 'bus') crewArrived(c, c.def.growth?.works.routine.seats ?? 0);
 }
 
 /** At its stand until its hour (a lorry moves up while it waits); then away: a lorry on its own way, a bus once none is ahead. */
@@ -380,6 +407,7 @@ function leaveSite(c: City, m: SandMover, stand?: Stand): void {
   // From a stand it starts behind those ahead on the shared way and follows them (the room ahead keeps it back).
   const busy = !stand && sandOf(c).movers.some((o) => o.site === m.site && o.phase === 'out' && o.s < sizeOf(o.kind).len + GAP * 2);
   if (busy) return;
+  handedOver(c, m);
   Object.assign(m, { phase: 'out', line: facing(line, m.a), s: 0, v: 0, way, stand: -1, drop: undefined, dropUntil: undefined });
   poseOn(line, 0, SEEN);
   m.x = m.x0 = SEEN.x; m.y = m.y0 = SEEN.y; m.a = m.a0 = SEEN.a;

@@ -480,6 +480,8 @@ export interface CityView {
   /** The last three months' books, oldest first: at a review, the season's. */
   readonly books: readonly Ledger[];
   readonly complaints: readonly Complaint[];
+  /** Construction sites under way (src/city/build/view.ts). */
+  readonly sites?: readonly import('../city/build/view').SiteView[];
   readonly tools: readonly ToolId[]; // unlocked
   readonly newTools: readonly ToolId[]; // this year's
   readonly techs: readonly string[];

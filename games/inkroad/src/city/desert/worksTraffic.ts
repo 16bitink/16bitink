@@ -1,5 +1,6 @@
 import type { Hours, Id, Pt, VehicleKind } from '../../sim/types';
-import { deliversToWorks, worksRun } from './worksDeliveries';
+import { worksRun } from './worksDeliveries';
+import { portDeliveries } from '../build/deliveries';
 import { clockAt, dayKindAt } from '../clock';
 import { createDice, mixSeed } from '../rng';
 import type { City } from '../state';
@@ -54,18 +55,15 @@ function tripsFor(c: City, w: WorksSite, d: ReturnType<typeof createDice>): Work
   const ins = Array.from({ length: buses }, () => hourIn(d, r.buses.arrive)).sort((p, q) => p - q);
   const outs = Array.from({ length: buses }, () => hourIn(d, r.buses.leave)).sort((p, q) => p - q);
   ins.forEach((h, i) => add(r.buses.kind, h, outs[i]!));
-  const hours = r.lorries.hours[1] - r.lorries.hours[0];
-  const lorries = w.lorries ? Math.round(r.lorries.perHour * hours) + portLorries(c) : 0;
-  for (let i = 0; i < lorries; i++) {
-    const at = r.lorries.hours[0] + (hours * (i + d.next())) / Math.max(1, lorries);
-    // A lorry stands only while it unloads, and is away before the buses leave.
-    add('truck', at, Math.min(r.buses.leave[0], at + hourIn(d, r.lorries.stay)));
+  // The port's lorries are its site's deliveries today (src/city/build): each stands while its load is handled.
+  if (w.lorries) for (const x of portDeliveries(c)) {
+    // It may come until the buses leave; at its stand it stays its handler's time (sandDrive.ts handleOn).
+    const leave = Math.max(x.due + MIN_STAY, clockAt(r.buses.leave[0], 'work'));
+    out.push({ kind: 'truck', at: x.due, go: x.due - travel, leave, site, tint: Math.floor(d.next() * TINTS), cargo: x.id });
   }
   return out;
 }
 
-/** Today's lorries for the port: they join the works' own deliveries, spread over the delivery hours. */
-const portLorries = (c: City): number => c.day.plan.filter((t) => deliversToWorks(c, t)).length;
 
 /** Today's ways over the sand to every works site (their centre lines): the scenery keeps off them. */
 export function sandWaysView(c: City): readonly (readonly Pt[])[] {
@@ -81,7 +79,13 @@ export function busesToday(c: City): number {
   const at = c.year === 1 ? c.season : g.works.crew.length - 1;
   const crew = g.works.crew[at] ?? 0;
   const camp = c.lots.some((l) => l.need === 'camp' && l.level > 0) ? g.works.camp[at] ?? 0 : 0;
-  return Math.ceil(Math.max(0, crew - camp) / g.works.routine.seats);
+  return Math.min(busStands(c), Math.ceil(Math.max(0, crew - camp) / g.works.routine.seats));
+}
+
+/** The bus line's stands: no more buses come than can stand there (the rest of the crew waits for the camp). */
+function busStands(c: City): number {
+  const line = c.lots.filter((l) => isBay(l)).map((l) => bayOf(c, l.id)).find((b) => b?.bus);
+  return line ? line.stands.length : Infinity;
 }
 
 /** Dawn of a workday: today's works timetable, in order of arrival at the gate. */

@@ -1,4 +1,5 @@
 import { DAY, MONTHS_PER_SEASON, STEP } from '../sim/constants';
+import { sitesView } from './build/view';
 import { createNetwork } from '../sim/network';
 import { courtesyOf } from '../sim/courtesy';
 import { createTraffic } from '../sim/traffic';
@@ -146,6 +147,8 @@ class CityGame implements CityView {
   get lastLedger() { return lastMonth(this.c); }
   get books() { return this.c.books; }
   get complaints() { return this.c.complaints; }
+  /** Construction sites under way (src/city/build): the panel, the dev overlay and part B's kit of parts read them. */
+  get sites() { return sitesView(this.c); }
   get tools() { return openTools(this.c); }
   get newTools() { return yearDef(this.c).tools; }
   get controls() { return openControls(this.c); }

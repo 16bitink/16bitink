@@ -1,4 +1,5 @@
 import { CELL } from '../../sim/constants';
+import { worksRun } from './worksDeliveries';
 import type { GrowthDef, Lot, NeedStep, Pt } from '../../sim/types';
 import { builtArea, centreOf, lotRect } from '../geometry';
 import { roadMeetsBox } from '../validateRoadRoom';
@@ -16,6 +17,10 @@ import { plotName } from './names';
 import { clearUnderLots } from './tracks';
 import { cellsOf, homeResidents, wantedNow } from './people';
 import { PEOPLE_PER_CELL } from '../tune';
+import { asSite, leadSeconds, noteOpened, openBuilt, servedLong, startPort } from '../build/lifecycle';
+import { recipeFor } from '../build/recipes';
+import { siteOf } from '../build/site';
+import { cityTime, SEASON_END } from '../clock';
 
 /**
  * Saffron Bay grows on the player's streets (docs/inkroad-design.md "Saffron Bay grows on your streets"). At every
@@ -46,29 +51,41 @@ export function growCity(c: City): void {
   if (!g) return;
   const n = takeCensus(c);
   c.census = n;
-  openPort(c, g);
+  startPort(c);
+  openBuilt(c);
   for (const s of g.needs) if (!c.lots.some((l) => l.need === s.id)) tryStep(c, g, s, n);
   growPlots(c, g, n);
   clearUnderLots(c);
   refreshAccess(c);
 }
 
-/** The port's timetable: the works end and the port opens (its own picture, a bigger job place). */
-function openPort(c: City, g: GrowthDef): void {
-  const port = portOf(c, g);
-  if (!port || port.look !== 'portworks' || c.year < g.works.opens) return;
-  const { look: _l, ...rest } = port;
-  c.lots = c.lots.map((l) => (l.id === port.id ? { ...rest, level: 2, why: 'The port opened on its timetable: ships call, and its jobs bring the workers' } : l));
-  emit(c, { t: 'toast', who: 'sulo', text: `${port.name} is open. Ships call from today, and its jobs bring people.` });
-}
-
 /** Has the step's count been reached (and its street, and its year)? */
 function due(c: City, s: NeedStep, n: Census): boolean {
   const council = COUNCIL.has(s.builder);
   if (s.linked && !n.linked) return false;
-  if (s.measure === 'timetable') return council ? c.year > s.year - 1 || (c.year === s.year - 1 && c.season >= ANNOUNCE_SEASON) : c.year >= s.year;
+  if (s.measure === 'timetable') return (council ? c.year > s.year - 1 || (c.year === s.year - 1 && c.season >= ANNOUNCE_SEASON) : c.year >= s.year) || leadReached(c, s);
+  if (s.replaces && !replacedServed(c, s)) return false;
   if (c.year < s.year - (council ? 1 : 0)) return false;
-  return s.measure === 'start' || countOf(n, s.measure) >= s.at;
+  return s.measure === 'start' || Math.max(countOf(n, s.measure), plannedFor(c, s)) >= s.at;
+}
+
+/** The contractors build their camp on the crews they plan for this season, not those who came yesterday (it takes months). */
+function plannedFor(c: City, s: NeedStep): number {
+  const g = c.def.growth;
+  if (!g || s.builder !== 'contractors' || s.measure !== 'workers' || !worksRun(c)) return 0;
+  return g.works.crew[c.year === 1 ? c.season : g.works.crew.length - 1] ?? 0;
+}
+
+/** A timetable step's site starts its recipe's time ahead of its year, so it opens on time (the mall a year and a quarter). */
+function leadReached(c: City, s: NeedStep): boolean {
+  const yearStart = (s.year - 1) * 4 * SEASON_END;
+  return cityTime(c) >= yearStart - leadSeconds(recipeFor({ kind: s.kind, w: s.w, h: s.h, look: s.look, need: s.id }, s.level ?? 1));
+}
+
+/** The lot a step replaces has stood and served a few weeks (nobody misses the karak van). */
+function replacedServed(c: City, s: NeedStep): boolean {
+  const old = c.lots.find((l) => l.need === s.replaces && l.level > 0);
+  return !old || servedLong(c, old.id);
 }
 
 /** Where a step's need is. */
@@ -175,12 +192,13 @@ function tryStep(c: City, g: GrowthDef, s: NeedStep, n: Census): void {
   const site = siteFor(c, g, s);
   if (!site) return;
   const council = COUNCIL.has(s.builder);
-  const opensYear = council && s.measure === 'timetable' ? Math.max(s.year, c.year + 1) : council ? c.year + 1 : c.year;
+  const opensYear = s.measure === 'timetable' ? Math.max(s.year, c.year + (council ? 1 : 0)) : council ? c.year + 1 : c.year;
   const count = s.measure === 'start' ? g.works.routine.buses.count * g.works.routine.seats : countOf(n, s.measure);
-  const lot = makeLot(c, s, site, opensYear, s.why.replace('{n}', fmt(count)));
-  if (s.replaces) c.lots = c.lots.map((l) => (l.need === s.replaces && l.level > 0 ? { ...l, level: 0, opensYear: DROPPED } : l));
+  // A building starts as a site (src/city/build); the one it replaces keeps working until it opens.
+  const lot = asSite(c, makeLot(c, s, site, opensYear, s.why.replace('{n}', fmt(count))), s.level ?? 1);
   c.lots = [...c.lots, lot];
-  emit(c, { t: 'toast', who: 'sulo', text: lot.level > 0 ? `${lot.name} opened. ${lot.why}.` : `The Council will build ${lot.name} here in year ${opensYear}.` });
+  if (lot.level > 0) noteOpened(c, lot.id);
+  emit(c, { t: 'toast', who: 'sulo', text: lot.level > 0 ? `${lot.name} opened. ${lot.why}.` : council ? `The Council will build ${lot.name} here in year ${opensYear}.` : `${s.who} started building ${lot.name} here.` });
 }
 
 /** A new lot of a step at a site: open now, or (the Council's) drawn on the map until its year. */
@@ -204,12 +222,14 @@ const PLOT_KINDS: readonly { readonly kind: PlotKind; readonly w: number; readon
 
 /** What a kind has now, in the chain's own units: residents for homes, cells for shops and offices. */
 function haveOf(c: City, kind: PlotKind): number {
-  return kind === 'home' ? homeResidents(c) : cellsOf(c, kind);
+  const building = c.lots.filter((l) => l.kind === kind && l.level === 0 && siteOf(c, l.id)).reduce((n, l) => n + addsOf(c, l), 0);
+  return (kind === 'home' ? homeResidents(c) : cellsOf(c, kind)) + building;
 }
 
 /** What one new plot adds, in the same units. */
 function addsOf(c: City, lot: Lot): number {
-  return lot.kind === 'home' ? builtArea(lot) * (PEOPLE_PER_CELL[lot.level] ?? 0) * 10 * (c.def.growth?.scale ?? 1) : builtArea(lot);
+  const level = Math.max(lot.level, siteOf(c, lot.id)?.toLevel ?? 0);
+  return lot.kind === 'home' ? builtArea(lot) * (PEOPLE_PER_CELL[level] ?? 0) * 10 * (c.def.growth?.scale ?? 1) : builtArea(lot);
 }
 
 /** Homes, shops and offices rise beside the streets until the chain's people are housed and served: in turn, a plot each. */
@@ -223,8 +243,9 @@ function growPlots(c: City, g: GrowthDef, n: Census): void {
     const next: (typeof PLOT_KINDS)[number][] = [];
     for (const p of open) {
       if (left <= 0) break;
-      const lot = plotLot(c, g, p, n);
-      if (!lot) continue;
+      const plot = plotLot(c, g, p, n);
+      if (!plot) continue;
+      const lot = asSite(c, plot);
       c.lots = [...c.lots, lot];
       have.set(p.kind, have.get(p.kind)! + addsOf(c, lot));
       left -= 1;

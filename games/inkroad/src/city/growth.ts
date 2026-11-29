@@ -6,6 +6,7 @@ import type { City, Mood } from './state';
 import { emit } from './state';
 import { DEAD_PARK, GROW, OWNERSHIP, PARK_RADIUS, PEOPLE_PER_CELL } from './tune';
 import { feltPrices } from './economy';
+import { builds, growLevel } from './build/lifecycle';
 
 const FRESH: Mood = { trips: 60, parking: 70, cool: 0, bad: 0 };
 const MOOD_EASE = 0.5;
@@ -46,6 +47,8 @@ export function growLots(c: City): void {
     const dead = deadParking(c, l);
     if (l.level < l.maxLevel && m.cool === 0 && !dead && roomFor(c, l) && m.trips >= GROW.at && m.parking >= GROW.parkingAt && c.dice.chance(GROW.chance * (m.trips / 75))) {
       moods.set(l.id, { ...m, cool: GROW.cooldown });
+      // A growing city builds the new level as a site; the block stays open meanwhile (src/city/build).
+      if (builds(c)) { growLevel(c, l); return l; }
       return changed(c, l, l.level + 1, 'grew');
     }
     if (l.level > 1 && SELLS.has(l.kind) && (dead || m.bad >= GROW.badSeasons) && c.dice.chance(0.5)) {

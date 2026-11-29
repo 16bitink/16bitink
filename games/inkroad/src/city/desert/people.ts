@@ -1,4 +1,5 @@
 import type { ChainView, GrowthDef, LotKind, PeopleDef } from '../../sim/types';
+import { worksRun } from './worksDeliveries';
 import { builtArea } from '../geometry';
 import { population } from '../growth';
 import type { City } from '../state';
@@ -38,7 +39,7 @@ export function chainYear(p: PeopleDef, year: number, linked: boolean, crews: nu
 export const shopCells = (p: PeopleDef, residents: number): number => (residents < 500 ? 0 : p.shopCells * Math.sqrt(residents / 1000));
 
 /** Works crews today: the workers who reached a site yesterday and the camp's beds, while the works run. */
-const crewsOf = (c: City, g: GrowthDef, n: Census): number => (c.year < g.works.opens ? n.workers + n.camp : 0);
+const crewsOf = (c: City, g: GrowthDef, n: Census): number => (c.year < g.works.opens || worksRun(c) ? n.workers + n.camp : 0);
 
 /** By this dawn: last year's chain, and this year's share by season (the city grows in steps the player can watch). */
 export function wantedNow(c: City, n: Census): Wanted {

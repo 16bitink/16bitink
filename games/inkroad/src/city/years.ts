@@ -1,4 +1,5 @@
 import { APPROVAL_GOOD, YEARS_PER_CITY } from '../sim/constants';
+import { siteOf } from './build/site';
 import { addRoad, junctionAt, planRoad, setControl } from '../sim/network';
 import { expandCells } from '../sim/netPlan';
 import type { Network, RoadPlan } from '../sim/trafficTypes';
@@ -87,7 +88,8 @@ export function beginYear(c: City): void {
   c.net = councilRoads(c, c.net);
   settlePlots(c);
   squeezeIn(c);
-  c.lots = c.lots.map((l) => (l.opensYear === c.year && l.level === 0 ? { ...l, level: c.def.lots[l.id]?.level ?? 1 } : l));
+  // A lot being built opens when its site is done (src/city/build), not on its year.
+  c.lots = c.lots.map((l) => (l.opensYear === c.year && l.level === 0 && !siteOf(c, l.id) ? { ...l, level: c.def.lots[l.id]?.level ?? 1 } : l));
   c.yearApprovals = [];
   c.yearHabits = [];
   if (c.vote.kept === false) c.vote = NO_VOTE;

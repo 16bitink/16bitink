@@ -16,6 +16,7 @@ import { Fx } from '../render/overlay/fx';
 import { JamLayer } from '../render/overlay/jams';
 import { GhostLayer } from '../render/overlay/ghostLayer';
 import { FootprintLayer } from '../render/overlay/footprints';
+import { SitesDevLayer } from '../render/overlay/sitesDev';
 import { Glows } from '../render/overlay/glows';
 import { Lights } from '../render/overlay/lights';
 import { nightOf } from '../render/daylight';
@@ -89,6 +90,7 @@ export class WorldScene extends Phaser.Scene {
   arrows!: Arrows;
   ghosts!: GhostLayer;
   private footprints!: FootprintLayer;
+  private sitesDev!: SitesDevLayer;
   fx!: Fx;
   jams!: JamLayer;
   overlay: Overlay = 'none';
@@ -144,6 +146,7 @@ export class WorldScene extends Phaser.Scene {
     this.arrows = new Arrows(this, DEPTH.marks);
     this.ghosts = new GhostLayer(this, DEPTH.ghost);
     this.footprints = new FootprintLayer(this, DEPTH.marks);
+    this.sitesDev = new SitesDevLayer(this, DEPTH.marks);
     this.jams = new JamLayer(this, DEPTH.flat + 4);
     this.fx = new Fx(this, DEPTH.fx, {
       wave: (node) => this.jams.wave(node),
@@ -329,6 +332,7 @@ export class WorldScene extends Phaser.Scene {
     if (Math.abs(goal - this.sink) < 0.004) this.sink = goal;
     this.things.setFade(this.sink);
     this.footprints.update(this.city, this.sink);
+    this.sitesDev.update(this.city);
   }
 
   /** A car's roof in CSS px, while it is on screen. */

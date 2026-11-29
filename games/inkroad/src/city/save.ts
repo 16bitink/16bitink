@@ -1,4 +1,6 @@
 import { createNetwork } from '../sim/network';
+import { readBuild, saveBuild } from './build/saveBuild';
+import type { BuildState } from './build/site';
 import type { Network } from '../sim/trafficTypes';
 import type { Bar, CityDef, JunctionStats, Letter, Ledger, Lot, Movement, Policies, Prices, RoadStats } from '../sim/types';
 import { emptyDay } from './day';
@@ -61,6 +63,8 @@ export interface CitySave {
   readonly tracks?: readonly (readonly number[])[];
   readonly reserve?: readonly string[];
   readonly census?: Census;
+  /** Construction sites (src/city/build). */
+  readonly build?: BuildState;
   readonly measures: { readonly junctions: readonly (readonly [number, JunctionStats])[]; readonly roads: readonly (readonly [number, RoadStats])[]; readonly movements: readonly (readonly [number, readonly Movement[]])[] };
 }
 
@@ -80,7 +84,7 @@ export function saveCity(c: City): CitySave {
     expect: c.expect, ownership: c.ownership, moods: [...c.moods], memory: [...c.memory], vote: c.vote, report: c.report, complaints: c.complaints,
     ...(c.replacedWhy ? { replacedWhy: c.replacedWhy } : {}),
     ...(c.rule ? { rule: c.rule } : {}),
-    ...(c.def.growth ? { tracks: saveTracks(c), reserve: [...(c.reserve ?? [])], ...(c.census ? { census: c.census } : {}) } : {}),
+    ...(c.def.growth ? { tracks: saveTracks(c), reserve: [...(c.reserve ?? [])], ...(c.census ? { census: c.census } : {}), ...(c.build ? { build: saveBuild(c.build) } : {}) } : {}),
     measures: { junctions: [...c.measures.junctions], roads: [...c.measures.roads], movements: [...c.measures.movements] },
   };
 }
@@ -148,7 +152,8 @@ export function restoreFields(def: CityDef, s: CitySave, baseLots: readonly Lot[
 }
 
 /** The desert's own: tracks, reserve and census, each checked (a bad one is dropped, the rest load). */
-function growthFields(s: CitySave): Pick<City, 'tracks' | 'reserve' | 'census'> {
+function growthFields(s: CitySave): Pick<City, 'tracks' | 'reserve' | 'census' | 'build'> {
   const census = readCensus(s.census);
-  return { tracks: readTracks(s.tracks), reserve: readReserve(s.reserve), ...(census ? { census } : {}) };
+  const build = readBuild(s.build);
+  return { tracks: readTracks(s.tracks), reserve: readReserve(s.reserve), ...(census ? { census } : {}), ...(build ? { build } : {}) };
 }

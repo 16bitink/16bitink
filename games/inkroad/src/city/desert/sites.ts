@@ -1,4 +1,5 @@
 import { CELL } from '../../sim/constants';
+import { yardsOf } from '../build/lifecycle';
 import type { Face, Lot, Pt, Road } from '../../sim/types';
 import { blocksMeet, centreOf, lotRect, type Block } from '../geometry';
 import { holdsGround } from '../standing';
@@ -104,9 +105,9 @@ function diagonalFace(c: City, b: Block, diagonals: ReadonlySet<string>): Face |
   return null;
 }
 
-/** Ground that holds a block now: open lots, plots drawn on the map, car parks, beaches. */
+/** Ground that holds a block now: open lots, plots drawn on the map, car parks, beaches, and the yards of sites. */
 function takenBlocks(c: City): Block[] {
-  return [...c.lots.filter((l) => holdsGround(l, c.year)), ...c.parks, ...(c.def.beaches ?? [])];
+  return [...c.lots.filter((l) => holdsGround(l, c.year)), ...c.parks, ...(c.def.beaches ?? []), ...yardsOf(c).map((y) => y.ground)];
 }
 
 /** Open, unreserved ground with no road, road room or block on it. */

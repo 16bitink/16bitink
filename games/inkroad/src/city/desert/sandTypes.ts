@@ -55,12 +55,15 @@ export interface SandMover {
   /** A bus's stop at the port's gate on its line (px along it), dropping its crew or picking them up, and until when. */
   drop?: number;
   dropUntil?: number;
+  /** A lorry's delivery (src/city/build/cargo.ts) and the seconds its handler takes at the stand. */
+  cargo?: number;
+  handleS?: number;
   /** Clock since which it waits at a street's edge to pull out (drivers see it waiting; the longer, the smaller the gap it takes). */
   edgeSince?: number;
 }
 
 /** One trip of today's works timetable: in by the gate at `at`, out of the site at `leave`. */
-export interface WorksTrip { readonly kind: VehicleKind; readonly at: number; readonly leave: number; readonly site: Id; readonly tint: number; /** Season clock it sets off from the gate to be there at `at`. */ readonly go: number }
+export interface WorksTrip { /** Its delivery, a lorry's load. */ readonly cargo?: number; readonly kind: VehicleKind; readonly at: number; readonly leave: number; readonly site: Id; readonly tint: number; /** Season clock it sets off from the gate to be there at `at`. */ readonly go: number }
 
 export interface SandState {
   movers: SandMover[];

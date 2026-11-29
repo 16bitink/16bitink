@@ -31,6 +31,8 @@ import { syncServices } from './transit';
 import { feltPrices } from './economy';
 import { sandArrive, sandGaveUp, stepSand } from './desert/sandDrive';
 import { departWorks, planWorks } from './desert/worksTraffic';
+import { planBuild } from './build/deliveries';
+import { stepBuild } from './build/tick';
 import { fadeTracks } from './desert/tracks';
 
 /** A burst pipe digs for a road job's days. */
@@ -121,7 +123,7 @@ export function startDay(c: City): void {
   c.day.agenda = [...today.agenda];
   c.day.plan = firstMorning(c, () => answerPrices(c, planDay(c, today.crowds, today.schoolRate)));
   c.parking = parkingView(c);
-  if (c.def.growth) { fadeTracks(c); planWorks(c); }
+  if (c.def.growth) { fadeTracks(c); planBuild(c); planWorks(c); }
   conditions(c);
   if (!continuing) preWarm(c);
 }
@@ -234,7 +236,7 @@ export function stepDay(c: City): boolean {
   for (const a of c.traffic.drainGaveUp()) if (!sandGaveUp(c, a)) gaveUp(c, a);
   stepSand(c);
   for (const at of c.traffic.drainHonks().slice(0, HONKS_PER_STEP)) emit(c, { t: 'honk', at });
-  if (every(c, WATCH_EVERY)) { tickWorks(c); sendStrandedHome(c); sampleSpots(c); publishParks(c); watch(c); tickCrashes(c); if (tickRules(c)) applyConditions(c); }
+  if (every(c, WATCH_EVERY)) { stepBuild(c); tickWorks(c); sendStrandedHome(c); sampleSpots(c); publishParks(c); watch(c); tickCrashes(c); if (tickRules(c)) applyConditions(c); }
   if (c.day.parkingDirty && (c.day.parkingNow || every(c, PARKING_EVERY))) { c.day.parkingDirty = false; c.day.parkingNow = false; c.parking = parkingView(c); }
   // The months that end inside the day; the last one ends with it.
   for (let m = 0; m < MONTHS_PER_SEASON - 1; m++) if (crossed(c, PAYDAYS[m]!)) { settleMonth(c, m); c.priceBase = c.prices; } // a new month: each price may take its one step again

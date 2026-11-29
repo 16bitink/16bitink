@@ -1,11 +1,11 @@
 import type { Tour } from '../day';
 import type { City } from '../state';
 
-/** Is the port still being built today (its works run: buses, lorries, the lines by its gate)? */
+/** Is the port still being built today (its works run: buses, lorries, the lines by its gate)? Until its site is done. */
 export function worksRun(c: City): boolean {
   const g = c.def.growth;
   const port = g ? c.lots.find((l) => l.name === g.works.lot) : undefined;
-  return !!g && !!port && port.look === 'portworks' && c.year < g.works.opens + 1;
+  return !!g && !!port && port.look === 'portworks';
 }
 
 /** Is this a lorry for the port while it is being built? It delivers to the works' spot by the gate instead. */

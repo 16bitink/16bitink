@@ -27,9 +27,22 @@ export function lotPanel(c: PanelCtx, id: number): string {
   const l = c.city.lots.find((x) => x.id === id);
   if (!l) return '<h2>Block</h2><p class="dim">Gone.</p>';
   const m = c.city.lotMood(id);
+  const site = c.city.sites?.find((s) => s.lot === id);
+  if (site && l.level === 0) return `<h2>${esc(l.name)}</h2><p class="small dim">${LOT_NAMES[l.kind]}, ${esc(l.district)}: being built</p>${sitePanel(site)}${l.why ? `<p class="small why">${esc(l.why)}.</p>` : ''}`;
   return `<h2>${esc(l.name)}</h2><p class="small dim">${LOT_NAMES[l.kind]}, ${esc(l.district)}${l.level === 0 ? ', opens in year ' + shownYear(c.city, l.opensYear) : ''}</p>
     ${kv('Trips happy', pct(1 - m.trips))}${meter(1 - m.trips, m.trips > 0.5)}${kv('Parking happy', pct(1 - m.parking))}${meter(1 - m.parking, m.parking > 0.5)}
-    ${l.why ? `<p class="small why">${esc(l.why)}.</p>` : ''}${l.access ? '' : `<p class="warn small">${l.sand ? 'No street yet: it is reached over the sand.' : 'No road reaches the door.'}</p>`}`;
+    ${l.why ? `<p class="small why">${esc(l.why)}.</p>` : ''}${site ? sitePanel(site) : ''}${l.access ? '' : `<p class="warn small">${l.sand ? 'No street yet: it is reached over the sand.' : 'No road reaches the door.'}</p>`}`;
+}
+
+const STAGE_NAMES: Readonly<Record<string, string>> = { fenced: 'Fenced, marked out', foundations: 'Foundations', frame: 'Frame', envelope: 'Walls and roof', fitout: 'Fit-out', open: 'Done, opens at dawn' };
+const UNITS: Readonly<Record<string, string>> = { concrete: 'm³ concrete', steel: 't steel', blocks: 'blocks', aggregate: 't sand and gravel', cement: 't cement', cabins: 'cabins', asphalt: 't asphalt' };
+
+/** A construction site: its recipe, stage, progress, materials on hand against needed, today's deliveries, its opening. */
+function sitePanel(s: NonNullable<PanelCtx['city']['sites']>[number]): string {
+  const stock = s.stock.map((x) => kv(UNITS[x.m] ?? x.m, `${num(Math.round(x.have))} on hand, ${num(Math.round(x.brought))} of ${num(Math.round(x.need))}`)).join('');
+  return `${kv(s.grows ? 'Building a level' : 'Building', esc(s.recipe))}${kv('Stage', STAGE_NAMES[s.stage] ?? s.stage)}${kv('Done', pct(s.progress))}${meter(s.progress, false)}
+    ${stock}${kv('Deliveries today', `${s.today.done} of ${s.today.planned}`)}${kv('Late deliveries', num(s.late))}
+    ${kv('Opens', esc(s.opens))}${s.behind ? '<p class="warn small">Behind: its lorries are not getting through.</p>' : ''}${s.starved >= 1 ? `<p class="warn small">Stood ${num(Math.round(s.starved))} days without materials.</p>` : ''}`;
 }
 
 export function linePanel(c: PanelCtx, id: number): string {

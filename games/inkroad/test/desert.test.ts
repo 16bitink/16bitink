@@ -31,6 +31,8 @@ function seasons(city: CityView, n: number, streets = false): void {
 }
 
 const open = (city: CityView): readonly Lot[] => city.lots.filter((l) => l.level > 0);
+/** Open, or being built (every new lot starts as a site: src/city/build). */
+const placed = (city: CityView): readonly Lot[] => city.lots.filter((l) => l.level > 0 || (city.sites ?? []).some((s) => s.lot === l.id));
 const fingerprint = (city: CityView): string => city.lots.map((l) => `${l.name}@${l.gx},${l.gy},${l.w}x${l.h},${l.face ?? ''}:${l.level}`).join(';');
 
 describe('the desert start', () => {
@@ -100,7 +102,7 @@ describe('the city grows on your streets', () => {
     for (let x = 22; x <= 30; x++) for (let y = 14; y <= 17; y++) reserve.push({ gx: x, gy: y });
     expect(city.apply({ t: 'reserve', cells: reserve, on: true }).ok).toBe(true);
     seasons(city, 6, true);
-    const grown = open(city).filter((l) => l.face && !l.sand);
+    const grown = placed(city).filter((l) => l.face && !l.sand);
     expect(grown.filter((l) => l.kind === 'home').length).toBeGreaterThan(2);
     for (const l of grown) {
       for (let y = l.gy; y <= l.gy + l.h; y++) for (let x = l.gx; x <= l.gx + l.w; x++) {
@@ -156,9 +158,17 @@ describe('the city grows on your streets', () => {
     expect(open(city).some((l) => l.need === 'karak')).toBe(true);
     while (city.phase !== 'day') city.apply({ t: 'next' });
     expect(city.apply({ t: 'road', cells: PORT_ROAD, type: 'street', over: true }).ok).toBe(true);
-    seasons(city, 2);
+    // The station is built first; the van keeps serving until it opens (design: chain steps become sites).
+    let both = false;
+    for (let k = 0; k < 4 && !open(city).some((l) => l.need === 'petrol'); k++) {
+      seasons(city, 1);
+      both ||= placed(city).some((l) => l.need === 'petrol' && l.level === 0) && open(city).some((l) => l.need === 'karak');
+    }
+    expect(both).toBe(true);
+    while (city.phase !== 'day') city.apply({ t: 'next' });
     const petrol = open(city).find((l) => l.need === 'petrol');
     expect(petrol).toMatchObject({ kind: 'fuel', level: 2 });
+    expect(petrol!.why).toMatch(/built in \d+ months/);
     expect(petrol!.access).not.toBeNull();
     expect(open(city).some((l) => l.need === 'karak')).toBe(false);
   });
@@ -175,7 +185,9 @@ describe('the Council\'s landmarks', () => {
     seasons(city, 3, true);
     expect(city.year).toBe(2);
     expect(city.lots.find((l) => l.need === 'souk')).toMatchObject({ level: 1 });
-    expect(city.lots.find((l) => l.name === PORT_WORKS.name)?.look).toBeUndefined();
+    // The port opens when its works are done (src/city/build); test/construction.test.ts plays it with the bots' streets.
+    const port = city.lots.find((l) => l.name === PORT_WORKS.name)!;
+    expect(port.look === undefined || (city.sites ?? []).some((s) => s.lot === port.id)).toBe(true);
   });
 });
 
@@ -240,7 +252,8 @@ describe('the chain\'s people (demand follows the city)', () => {
     alone.apply({ t: 'road', cells: [{ gx: 20, gy: 26 }, { gx: 34, gy: 26 }], type: 'street', over: true });
     seasons(linked, 3, true);
     seasons(alone, 3);
-    const homes = (v: CityView): number => homeResidents(inner(v));
+    // Residents of the homes standing and being built.
+    const homes = (v: CityView): number => homeResidents(inner(v)) + placed(v).filter((l) => l.kind === 'home' && l.level === 0).length * 1000;
     expect(homes(linked)).toBeGreaterThan(homes(alone));
     expect(inner(alone).wanted!.homes).toBeLessThan(inner(linked).wanted!.homes);
     // The desert's building site and the contractors' camp draw nobody by the gates; the market and the port do,
