@@ -54,16 +54,11 @@ export interface SandMover {
   movingUp?: boolean;
   /** Seconds it has stood still. */
   stall?: number;
-  /** A bus's stop at the port's gate on its line (px along it), dropping its crew or picking them up, and until when. */
-  drop?: number;
-  dropUntil?: number;
   /** A lorry's delivery (src/city/build/cargo.ts) and the seconds its handler takes at the stand. */
   cargo?: number;
   handleS?: number;
   /** Clock since which it waits at a street's edge to pull out (drivers see it waiting; the longer, the smaller the gap it takes). */
   edgeSince?: number;
-  /** Px along its way out where it began crossing to its street (a works line's turn up): its convoy counts from there. */
-  edgeS?: number;
 }
 
 /** One trip of today's works timetable: in by the gate at `at`, out of the site at `leave`. */

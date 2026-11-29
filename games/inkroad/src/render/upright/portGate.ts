@@ -1,20 +1,18 @@
 import type Phaser from 'phaser';
 import { CELL } from '../../sim/constants';
-import type { CityView, Lot } from '../../sim/types';
-import { HOLD_CELLS } from '../../city/desert/siteYard';
+import type { CityView } from '../../sim/types';
 import type { Pictures } from '../pictures';
 import { TILT, projectY } from '../projection';
 
 /**
  * The port's land gate (the coordinator, November 29, after Jebel Ali and Khalifa Port), painted from the kit of parts
  * (src/art/img/part-port-*): a gatehouse canopy over the access road's check-in lanes with lane islands under it and
- * its barrier arms raised, and the lorry holding area's worn ground at the delivery spot's east end, across the street
- * from the access road's foot (src/city/desert/siteYard.ts). Pictures are scaled evenly (never stretched).
+ * its barrier arms raised. The works' delivery spot and its holding part are plain sand: nothing is drawn there (the
+ * owner: no paving, no markings, never lines on sand). Pictures are scaled evenly (never stretched).
  */
 const GATEHOUSE = 'part/port-gatehouse';
 const BARRIER = 'part/port-barrier';
 const ISLAND = 'part/port-island';
-const HOLDING = 'part/port-holding';
 /** Image px per plan px of the kit (2x). */
 const ART = 2;
 /** Plan px the gatehouse canopy spans: the access road and a booth's width each side. */
@@ -28,9 +26,6 @@ const ISLAND_LEN = 34;
 /** Plan px long a barrier arm is drawn, and its raised angle (radians from the east, up the screen). */
 const ARM_LEN = 22;
 const ARM_UP = -1.35;
-/** Holding-area decal: its ground fades out, so it is drawn a little past the area (evenly scaled). */
-const HOLD_SPREAD = 1.15;
-const HOLD_ALPHA = 0.9;
 
 export class PortGate {
   private readonly flat: Phaser.GameObjects.Container;
@@ -40,21 +35,19 @@ export class PortGate {
 
   constructor(private readonly scene: Phaser.Scene, pics: Pictures, depth: number, private readonly uprightDepth: number) {
     this.flat = scene.add.container(0, 0).setDepth(depth).setScale(1, TILT);
-    this.ready = [GATEHOUSE, BARRIER, ISLAND, HOLDING].every((key) => addTexture(scene, pics, key));
+    this.ready = [GATEHOUSE, BARRIER, ISLAND].every((key) => addTexture(scene, pics, key));
   }
 
-  /** Draw the gate once the city has a port entrance and its delivery spot (again only if they moved). */
+  /** Draw the gate once the city has a port entrance (again only if it moved). */
   update(city: CityView): void {
     if (!this.ready) return;
     const e = city.def.growth?.works.entrance;
-    const spot = holdLot(city);
-    const key = e && spot ? `${e[0]},${e[1]},${spot.gx},${spot.w}` : '';
+    const key = e ? `${e[0]},${e[1]}` : '';
     if (key === this.shown) return;
     this.clear();
     this.shown = key;
     if (!e) return;
     this.drawGate({ x: e[0] * CELL, y: e[1] * CELL - GATE_BACK });
-    if (spot) this.drawHolding(spot);
   }
 
   /** The canopy upright over the lanes, the islands flat under it, the arms raised at its front. */
@@ -72,14 +65,6 @@ export class PortGate {
     this.upright.push(canopy);
   }
 
-  /** The holding area's worn ground over its cells of the delivery spot's lane. */
-  private drawHolding(spot: Lot): void {
-    const x0 = (spot.gx + spot.w - HOLD_CELLS) * CELL;
-    const w = HOLD_CELLS * CELL * HOLD_SPREAD;
-    const decal = this.flatImage(HOLDING, x0 + (HOLD_CELLS * CELL) / 2, (spot.gy + spot.h / 2) * CELL, w).setAlpha(HOLD_ALPHA);
-    this.flat.addAt(decal, 0);
-  }
-
   /** A plan-view part centred at a point, `len` plan px long (evenly scaled). */
   private flatImage(key: string, x: number, y: number, len: number): Phaser.GameObjects.Image {
     const img = this.scene.add.image(x, y, key.replace('/', '-'));
@@ -92,11 +77,6 @@ export class PortGate {
     for (const img of this.upright) img.destroy();
     this.upright.length = 0;
   }
-}
-
-/** The works' delivery spot, whose east end is the holding area (the easternmost works line). */
-function holdLot(city: CityView): Lot | undefined {
-  return city.lots.filter((l) => l.look === 'worksyard').sort((a, b) => b.gx - a.gx)[0];
 }
 
 /** Load a painted part as a texture once; false when there is no picture (nothing of the gate is drawn). */

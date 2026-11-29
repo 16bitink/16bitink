@@ -8,7 +8,7 @@ import type { SandLine, SandMover } from './sandTypes';
 /**
  * Where the works' vehicles stand (the owner, November 29: "nobody parks like this on an empty field"): right beside
  * the port's gate, in a line along the street side of the track, each facing the way it will leave, each next to the
- * one before. Buses drop their crews at the gate, swing round on the open sand past it and pull up in the bus line west
+ * one before. Buses swing round on the open sand past it and pull up in the bus line west
  * of the gate's axis, nose to tail towards the highway, and leave forwards up onto the track. Lorries pull off the track
  * just past the gate into the delivery spot east of the axis, stand nose to tail while they unload, and leave forwards
  * round the spot's far end back onto the track (their way out never crosses the way in). A line fills from its front
@@ -167,14 +167,6 @@ export function outOf(b: Bay, s?: Stand): { readonly from: Pt; readonly x: numbe
 export function lineUp(b: Bay, s?: Stand): Pt[] {
   const y = b.trackY - KEEP, o = outOf(b, s);
   return rounded([o.from, { x: o.x, y: b.laneY }, { x: o.x, y }, { x: o.x - R - 16, y }], false, ARC_LEAST, R);
-}
-
-/** Px along a bus's way in where it stops by the port's gate while its crew get off (nearest the gate). */
-export function dropOn(b: Bay, l: SandLine): number | undefined {
-  if (!b.bus) return undefined;
-  let best = -1, d = Infinity;
-  for (let k = 0; k < l.xs.length; k++) { const e = Math.hypot(l.xs[k]! - b.gate.x, l.ys[k]! - b.gate.y); if (e < d) { d = e; best = k; } }
-  return best > 0 ? (best / (l.xs.length - 1)) * l.len : undefined;
 }
 
 /** Today's lines of a bay as centre lines (scenery keeps off them). */

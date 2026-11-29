@@ -37,7 +37,7 @@ export function growLevel(c: City, l: Lot): boolean {
  * Progress the works had made when the city starts: the berth was begun a few months before (dredging and the quay's
  * caissons by sea, the yard fenced), so a fair player's port opens at the end of year 1. And stock for a morning.
  */
-const HEAD_START = 0.3;
+const HEAD_START = 0.36; // a margin: a fair player opens the port at year 2's dawn with a few days to spare, not on the last one
 const MORNING = 0.02;
 
 /** The port works as a site of the port recipe, from the city's first dawn (once). */

@@ -316,7 +316,7 @@ export const PORT_ROADS: readonly RoadDef[] = [
 /**
  * Where the works' vehicles stand (the owner, November 29: "nobody parks like this on an empty field"): south of the
  * highway row's road reserve, the yard's gate a few cells west of the port's access road (both lines short of its
- * junction). Buses drop their crews by the entrance, swing round on
+ * junction). Buses swing round on
  * the open sand and pull up in the line west of its axis, nose to tail towards the highway; lorries swing round at the
  * delivery spot's east end and stand in a loose line along it, facing the highway, each with room to pull out on its
  * own (a pull-through: they leave in any order). The spot's east five cells, across the street from the access road's
