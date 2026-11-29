@@ -370,6 +370,9 @@ function withMotion(lane: LanePose | null, f: Float64Array | null, toMiddle: num
 }
 
 /** A car already off the road (the traffic let it go) is shown stopping at `lane`, standing `hold`, then onto the shoulder. */
+/** Seconds a rolled pull-out (one piece, the lane held from the start) may take at most. */
+const ROLL_HOLD_MOST = 12;
+
 export function shoulderFrom(c: City, e: Standing, lane: LanePose, hold: number): void {
   const plan = planIn(c, e, lane);
   if (!plan) return;
@@ -428,7 +431,9 @@ export function readyAtEdge(c: City, e: Standing, req: SpawnRequest, tryMerge: T
   e.swept = undefined;
   if (plan.plan.toEdge.fits && plan.plan.join.fits && !plan.plan.cross && !plan.turn && (e.blockUid ?? -1) < 0) {
     const rolling = plan.plan.roll();
-    const lane = rollingJoin(c, req, plan.from, rolling, e.kind, e.uid);
+    // A rolled pull-out holds the lane for its whole move: only a short one (a long drive from a deep space held it
+    // 17 s while the car was still on its drive; that one waits at the edge and holds the lane only for its join).
+    const lane = rolling.seconds <= ROLL_HOLD_MOST ? rollingJoin(c, req, plan.from, rolling, e.kind, e.uid) : null;
     if (lane && tryMerge(plan.from, lane, rolling)) {
       const start = firstPose(rolling);
       const at = { x: start.x, y: start.y, a: start.th };

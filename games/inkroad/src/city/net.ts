@@ -8,7 +8,7 @@ import { standingAt } from './standing';
 import type { City } from './state';
 
 /** `reach`: cells to the road, where a path may be longer than a driveway. `front`: only the road along the south edge. `open`: not under works. */
-export const blockAccess = (net: Network, b: Block, reach?: number, front?: boolean, open?: boolean, face?: Face, ministry = true): { readonly road: Id; readonly s: number } | null =>
+export const blockAccess = (net: Network, b: Block, reach?: number, front?: boolean, open?: boolean, face?: Face, ministry?: boolean): { readonly road: Id; readonly s: number } | null =>
   nearestAccess(net, { gx: b.gx, gy: b.gy, w: b.w, h: b.h }, reach, front, open, face, ministry);
 
 /** Where no road may go: open blocks, car parks, and the plots drawn on the map. */

@@ -59,6 +59,8 @@ export interface SandMover {
   handleS?: number;
   /** Clock since which it waits at a street's edge to pull out (drivers see it waiting; the longer, the smaller the gap it takes). */
   edgeSince?: number;
+  /** It waits in its line to turn up across the track while that is busy (one of another line behind lets it out first). */
+  crossWaiting?: boolean;
 }
 
 /** One trip of today's works timetable: in by the gate at `at`, out of the site at `leave`. */

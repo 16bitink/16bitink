@@ -6,6 +6,7 @@ import type { CityView, Lot, Pt } from '../../sim/types';
 import { boxesMeet, boxOf, dist, lineLength, nearestOnLine, pointAt, type Box } from '../geom';
 import { coneSpots } from '../ground/roadExtras';
 import { islandSpots } from '../ground/island';
+import { forecourtSpots } from '../ground/forecourt';
 import { kerbOf, type RoadScene, type RoadShape } from '../ground/roadShape';
 import { fieldAt, fullExtent, scatter } from '../ground/terrain';
 import { planned } from '../ground/lotsGround';
@@ -103,6 +104,8 @@ export class Scenery {
     const rows = city.def.map;
     for (const b of city.beaches ?? []) beachProps(b, (q) => fieldAt(rows, '~', q.x, q.y) < 0.12, (n, p, z) => this.prop(n, p, z));
     for (const j of scene.joins) if (j.kind === 'ring') for (const s of islandSpots(j)) this.prop(greens.tall[0]!, s, s.big ? 0.62 : 0.5);
+    // The terminal's forecourt median: palms down its middle, shrubs between (the loop reads as a forecourt).
+    if (scene.forecourt) for (const s of forecourtSpots(scene.forecourt)) this.prop(s.palm ? greens.tall[0]! : greens.shrub, s, s.palm ? 0.55 : 0.6);
     for (const r of scene.roads) this.alongRoad(r, greens);
     for (const l of city.lots) {
       if (l.level === 0) continue;

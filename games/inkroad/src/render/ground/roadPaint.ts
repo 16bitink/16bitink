@@ -8,6 +8,7 @@ import { markJoin, markRoad } from './markings';
 import { paintKerbBays, paintToll, paintWorks } from './roadExtras';
 import { paintDeckShadow, paintTrench } from './deckGround';
 import { paintIsland } from './island';
+import { paintForecourt } from './forecourt';
 import type { Pictures } from '../pictures';
 import { paintFreeway } from './freewayLook';
 import { paintWalkTone } from './dress';
@@ -63,6 +64,7 @@ export function paintRoads(b: Brush, scene: RoadScene, box: Box): void {
   for (const r of roads) paintFreeway(b, r);
   for (const j of joins) markJoin(b, j);
   for (const j of joins) if (j.kind === 'ring') paintIsland(b, j);
+  if (scene.forecourt && boxesMeet(scene.forecourt, box)) paintForecourt(b, scene.forecourt);
   for (const r of roads) if (r.road.toll) paintToll(g, r);
   // Night works leave the road open by day, so no diggings are drawn under its cars.
   for (const r of roads) if (closedForWorks(r.road)) paintWorks(b, r);

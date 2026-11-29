@@ -928,6 +928,8 @@ export interface NeedStep {
   readonly sand?: boolean;
   /** Stands right across the street from the port's land gate, on its axis, its own gate facing it (the camp). */
   readonly opposite?: boolean;
+  /** A roadside service area (the petrol station, as on real highways): on its fixed site off its own slip road (works.service). */
+  readonly service?: boolean;
   /** The district name its lot carries. */
   readonly district: string;
 }
@@ -978,6 +980,10 @@ export interface GrowthDef {
     readonly entrance: readonly [number, number];
     /** The works' yard gate (a vertex south of the highway row's band): buses drop crews here; the bus line lies west of it, the delivery spot east. */
     readonly yardGate: readonly [number, number];
+    /** The roadside service area: its lot's corner and face, and the short slip road across the band from the highway row. */
+    readonly service?: { readonly lot: readonly [number, number]; readonly face: Face; readonly slip: RoadDef };
+    /** The terminal's forecourt: the corners of the island inside the loop in front of it (planted as a median). */
+    readonly forecourt?: readonly [readonly [number, number], readonly [number, number]];
   };
   readonly needs: readonly NeedStep[];
   readonly people: PeopleDef;

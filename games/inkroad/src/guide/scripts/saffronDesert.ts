@@ -1,4 +1,5 @@
 import { freeOf, trackNear, trackStreet } from '../../city/desert/trackLine';
+import { roomSteps } from '../../city/widenRoom';
 import type { Cell, CityView, Lot, Pt } from '../../sim/types';
 import { atJunction, BUILD, clockOf, coins, controlOf, look, redAt, roadIds, secs, selected, ui, waitAt } from '../parts';
 import { byPain, isCalm, junctionName, mid, ptOf, realJunctions } from '../places';
@@ -134,11 +135,15 @@ function besideRoad(v: GuideView): readonly Pt[] | null {
   }
   return null;
 }
-/** The player's own reserve: the Council holds the highway's row east of its end from the start (src/city/desert/corridor.ts). */
+/**
+ * The player's own reserve: the Council holds the highway's row east of its end from the start, and the band each
+ * side of the row as wide as a full highway needs, the whole way (src/city/desert/corridor.ts).
+ */
 function reserved(v: GuideView): number {
   const end = highwayEnd(v.city);
   const row = end ? Math.round(end.y / 40) : -1, from = end ? Math.round(end.x / 40) : Infinity;
-  const council = (k: string): boolean => { const [gx, gy] = k.split(',').map(Number); return gy === row && gx! > from; };
+  const band = roomSteps('street', 'highway');
+  const council = (k: string): boolean => { const [gx, gy] = k.split(',').map(Number); return gy === row ? gx! > from : Math.abs(gy! - row) <= band; };
   return [...(v.city.reserve ?? [])].filter((k) => !council(k)).length;
 }
 
@@ -161,7 +166,9 @@ const RESERVE: readonly Step[] = [
 
 /** The busiest junction of the player's own, while it is busy. */
 function busy(c: CityView): number {
-  const s = byPain(c).find((x) => x.cars >= BUSY_CARS && realJunctions(c).some((j) => j.id === x.j.id));
+  // Only one a roundabout fits (the service area's slip road meets the port road at a T with no room for a ring).
+  const ring = (id: number): boolean => c.quote({ t: 'control', node: id, control: 'roundabout' }).ok;
+  const s = byPain(c).find((x) => x.cars >= BUSY_CARS && realJunctions(c).some((j) => j.id === x.j.id) && ring(x.j.id));
   return s?.j.id ?? -1;
 }
 const node = (m: Memo): number => m.node ?? -1;
@@ -173,7 +180,8 @@ const noJunction = (_v: GuideView, m: Memo): boolean => node(m) < 0;
 /** A short street off the middle of the player's first street, either side, that the city lets be built. */
 const SIDE = 8;
 function sideStreet(c: CityView): readonly Cell[] | null {
-  const r = c.roads.find((x) => !x.fixed && !x.flyover && x.level === 0 && x.cells.length >= 8);
+  // The longest piece of it: the service area's slip road splits the port road at its T.
+  const r = c.roads.filter((x) => !x.fixed && !x.flyover && x.level === 0 && x.cells.length >= 8).sort((a, b) => b.cells.length - a.cells.length)[0];
   if (!r) return null;
   const g = c.def.growth?.grid;
   const line = (v: number, axis: 0 | 1): boolean => !g || (((v - g.origin[axis]) % g.streets) + g.streets) % g.streets === 0;
@@ -187,7 +195,9 @@ function sideStreet(c: CityView): readonly Cell[] | null {
   }
   return null;
 }
-const hasJunction = (v: GuideView): boolean => realJunctions(v.city).length > 0;
+/** A junction of the player's own streets (not the service area's slip road meeting the port road). */
+const ownJunction = (c: CityView, arms: readonly number[]): boolean => arms.every((id) => !c.roads.find((r) => r.id === id)?.fixed);
+const hasJunction = (v: GuideView): boolean => realJunctions(v.city).some((j) => ownJunction(v.city, j.arms));
 const sideLine = (v: GuideView): readonly Pt[] | null => { const s = sideStreet(v.city); return s ? s.map(ptOf) : null; };
 
 const SIDE_STREET: readonly Step[] = [

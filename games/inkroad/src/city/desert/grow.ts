@@ -16,6 +16,7 @@ import { siteRing } from './sandGround';
 import { plotName } from './names';
 import { clearUnderLots } from './tracks';
 import { cellsOf, homeResidents, wantedNow } from './people';
+import { buildSlip, serviceKeep, serviceSite } from './service';
 import { PEOPLE_PER_CELL } from '../tune';
 import { asSite, leadSeconds, noteOpened, openBuilt, servedLong, startPort } from '../build/lifecycle';
 import { recipeFor } from '../build/recipes';
@@ -119,7 +120,7 @@ function gateOfWorks(c: City, g: GrowthDef): Pt | null {
 function trackKeep(c: City, g: GrowthDef): ReadonlySet<string> {
   const port = portOf(c, g);
   const way = port ? wayTo(c, port.id) : null;
-  const out = new Set<string>([...campSiteKeep(c, g), ...beachStrip(c, g)]);
+  const out = new Set<string>([...campSiteKeep(c, g), ...beachStrip(c, g), ...serviceKeep(c, g)]);
   // The port's own frontage stays open too: a street must be able to reach its gates.
   if (port) for (const g of siteRing(port)) out.add(`${g.gx},${g.gy}`);
   const pts = way?.sand ?? [];
@@ -165,6 +166,7 @@ function campSiteKeep(c: City, g: GrowthDef): string[] {
 /** Find the step's site: beside a street near its need; on the sand when it may stand there, or for the Council. */
 function siteFor(c: City, g: GrowthDef, s: NeedStep): Site | null {
   if (s.opposite) return oppositeGate(c, g, s);
+  if (s.service) return serviceSite(c, g, s);
   const near = anchorOf(c, g, s);
   const keep = trackKeep(c, g);
   const ask = { w: s.w, h: s.h, near, keep, turns: TURNS.has(s.kind) && !s.look, salt: mixSeed(SALT.step, s.id.length, s.id.charCodeAt(0)) };
@@ -190,7 +192,8 @@ function oppositeGate(c: City, g: GrowthDef, s: NeedStep): Site | null {
 function tryStep(c: City, g: GrowthDef, s: NeedStep, n: Census): void {
   if (!due(c, s, n)) return;
   const site = siteFor(c, g, s);
-  if (!site) return;
+  // The service area's slip road is laid with it (no slip, no station yet).
+  if (!site || (s.service && !buildSlip(c, g))) return;
   const council = COUNCIL.has(s.builder);
   const opensYear = s.measure === 'timetable' ? Math.max(s.year, c.year + (council ? 1 : 0)) : council ? c.year + 1 : c.year;
   const count = s.measure === 'start' ? g.works.routine.buses.count * g.works.routine.seats : countOf(n, s.measure);

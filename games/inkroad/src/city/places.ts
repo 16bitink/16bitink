@@ -72,11 +72,15 @@ export function nearName(c: City, at: Pt): string {
 /** A lot's driveway. In a city of front streets a lot is served only by the road along its south edge (beach plots by any). */
 export function lotAccess(c: City, l: Lot): Lot['access'] {
   // A block of a city that grows on the player's streets faces its own street, on any side.
-  if (l.face) return l.sand ? null : blockAccess(c.net, l, FACE_REACH, true, false, l.face);
+  // The roadside service area faces its own slip road, a fixed road laid with it (src/city/desert/service.ts).
+  if (l.face) return l.sand ? null : blockAccess(c.net, l, FACE_REACH, true, false, l.face, isService(c, l) || undefined);
   const reach = reachOf(l);
   // Ministry roads give no driveway in a growing city, but the port's own loop (the Port Authority's road) serves it.
   return blockAccess(c.net, l, reach ?? wideFrontageReach(c), c.def.frontStreets === true && reach === undefined, false, undefined, !c.def.growth || l.look === 'portworks' || l.kind === 'port');
 }
+
+/** Is this lot the growth chain's roadside service area (the petrol station on its slip road)? */
+const isService = (c: City, l: Lot): boolean => !!l.need && c.def.growth?.needs.some((s) => s.service && s.id === l.need) === true;
 
 /** Give every open block and car park its driveway again (after a network change). */
 export function refreshAccess(c: City): void {

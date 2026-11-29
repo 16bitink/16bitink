@@ -313,6 +313,8 @@ export const PORT_ROADS: readonly RoadDef[] = [
   { cells: [[45, 6], [45, 8]], type: 'street', fixed: true },
   { cells: [[45, 8], [42, 8]], type: 'street', fixed: true },
 ];
+/** The island inside the loop (its corners): the terminal's forecourt median, kerbed and planted (src/render/ground/forecourt.ts). */
+export const PORT_FORECOURT: readonly [readonly [number, number], readonly [number, number]] = [[39, 6], [45, 8]];
 /**
  * Where the works' vehicles stand (the owner, November 29: "nobody parks like this on an empty field"): south of the
  * highway row's road reserve, the yard's gate a few cells west of the port's access road (both lines short of its
@@ -326,6 +328,13 @@ export const PORT_ROADS: readonly RoadDef[] = [
  */
 export const BUS_LINE: LotDef = { name: 'Works Bus Line', kind: 'square', gx: 24, gy: 13, w: 11, h: 1, opensYear: 1, level: 1, maxLevel: 1, district: 'Port', look: 'worksyard' };
 export const DELIVERY_SPOT: LotDef = { name: 'Works Delivery Spot', kind: 'square', gx: 35, gy: 13, w: 11, h: 1, opensYear: 1, level: 1, maxLevel: 1, district: 'Port', look: 'worksyard' };
+/**
+ * The roadside service area (the coordinator, November 29: as on real highways, ADNOC and ENOC stations): both sides of
+ * the highway row are its reserve band, so the petrol station stands just south of it, west of the bus line, its
+ * forecourt on a short slip road of its own that crosses the band from the highway row (a dead end: a turning head).
+ * Only the petrol station stands here; the slip road is built with it.
+ */
+export const PETROL_SERVICE = { lot: [17, 13] as const, face: 'e' as const, slip: { cells: [[23, 11], [23, 15]], type: 'street', fixed: true } satisfies RoadDef };
 /** The other ways out of town open later, each a stub of the ministry's highway from its map edge. */
 export const LATER_GATES: readonly GateDef[] = [
   { id: 'south', name: 'South Road', cell: [31, 64], weight: 1.1, opensYear: 2 },
