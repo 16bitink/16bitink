@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { createCity, REBUILT } from '../src/city/city';
 import { SAFFRON } from '../src/city/defs/saffron';
 import { SAFFRON_SURVEY } from '../src/city/defs/saffronSurvey';
-import { BUS_LINE, CAPITAL_GATE, DELIVERY_SPOT, PORT_ENTRANCE, PORT_ROADS, PORT_WORKS } from '../src/city/defs/saffronMap';
+import { BUS_LINE, CAPITAL_GATE, DELIVERY_SPOT, PORT_GATE, PORT_WORKS, WORKS_JUNCTION } from '../src/city/defs/saffronMap';
 import { freeOf, trackNear, traceTrack, trackStreet } from '../src/city/desert/trackLine';
 import { lotRect, vertexInBlock } from '../src/city/geometry';
 import { roadMeetsBox } from '../src/city/validateRoadRoom';
@@ -20,6 +20,16 @@ import { inner } from './city-helpers';
 import { beachStrip } from '../src/city/desert/grow';
 
 const PORT_ROAD: readonly Cell[] = [{ gx: 16, gy: 11 }, { gx: 42, gy: 11 }];
+/** The port's own street, the player's second: straight north from the works' junction to a cell short of the terminal's gate. */
+const PORT_STREET: readonly Cell[] = [{ gx: WORKS_JUNCTION[0], gy: WORKS_JUNCTION[1] }, { gx: PORT_GATE[0], gy: PORT_GATE[1] + 1 }];
+
+/** The first street and the port's street (what the purse lacks for the second is lent: these tests are about growth). */
+function portStreets(city: CityView): boolean {
+  if (!city.apply({ t: 'road', cells: PORT_ROAD, type: 'street', over: true }).ok) return false;
+  const q = city.quote({ t: 'road', cells: PORT_STREET, type: 'street', over: true });
+  if (!q.ok && /^Too dear/.test(q.why ?? '')) inner(city).money += q.cost - city.money + 1;
+  return city.apply({ t: 'road', cells: PORT_STREET, type: 'street', over: true }).ok;
+}
 
 /** Whole days with nobody building (or with the scripted streets). */
 function seasons(city: CityView, n: number, streets = false): void {
@@ -39,10 +49,12 @@ describe('the desert start', () => {
   it('has only the port under construction, its works yard on the sand and the highway from the capital', () => {
     const city = createCity(SAFFRON, 1);
     expect(city.lots.map((l) => [l.name, l.kind, l.look])).toEqual([[PORT_WORKS.name, 'port', 'portworks'], [BUS_LINE.name, 'square', 'worksyard'], [DELIVERY_SPOT.name, 'square', 'worksyard']]);
-    // The capital's link road, then the Port Authority's own fixed roads: the access avenue and the street loop.
-    expect(city.roads).toHaveLength(1 + PORT_ROADS.length);
+    // Only the capital's link road (the later gates' stubs open in their years): no fixed road leads to the port, and
+    // nothing is paved north of the highway's row (the owner, November 29: the player builds the port's street).
+    expect(city.roads).toHaveLength(1);
     expect(city.roads[0]!).toMatchObject({ type: 'avenue', fixed: true });
     for (const r of city.roads) expect(r.fixed).toBe(true);
+    expect(city.roads.flatMap((r) => r.cells).filter((q) => q.gy < WORKS_JUNCTION[1])).toEqual([]);
     expect(city.junctions.filter((j) => j.gate).map((j) => j.gate)).toEqual([CAPITAL_GATE.id]);
     expect(city.tools).toContain('reserve');
   });
@@ -57,7 +69,7 @@ describe('driving on sand', () => {
     expect(most).toBeGreaterThan(3);
     for (const v of city.sandCars ?? []) expect(['bus', 'truck']).toContain(v.kind);
     expect(city.tracks!.length).toBeGreaterThan(10);
-    // The track runs from the highway's end along row 11 to the port's entrance, over open sand only (the lorries
+    // The track runs from the highway's end along row 11 to the works' junction, over open sand only (the lorries
     // reach the delivery spot's east end, x 41, by the second hour: the wear is still short of 35 at clock 40).
     const xs = city.tracks!.map((t) => t.gx);
     expect(Math.min(...xs)).toBeLessThan(20);
@@ -160,7 +172,7 @@ describe('the city grows on your streets', () => {
     seasons(city, 2);
     expect(open(city).some((l) => l.need === 'karak')).toBe(true);
     while (city.phase !== 'day') city.apply({ t: 'next' });
-    expect(city.apply({ t: 'road', cells: PORT_ROAD, type: 'street', over: true }).ok).toBe(true);
+    expect(portStreets(city)).toBe(true);
     // The station is built first; the van keeps serving until it opens (design: chain steps become sites).
     let both = false;
     for (let k = 0; k < 4 && !open(city).some((l) => l.need === 'petrol'); k++) {
@@ -189,7 +201,7 @@ describe('the Council\'s landmarks', () => {
     expect(city.year).toBe(2);
     expect(city.lots.find((l) => l.need === 'souk')).toMatchObject({ level: 1 });
     // The port opens when its works are done (src/city/build); test/construction.test.ts plays it with the bots' streets.
-    // With the port road (to its entrance, x 42) and the scripted streets the works finish within that first year,
+    // With the port road (to the works' junction, x 42), the port's street and the scripted streets the works finish within that first year,
     // and the port opens at the next dawn.
     while (city.phase !== 'day') city.apply({ t: 'next' });
     const port = city.lots.find((l) => l.name === PORT_WORKS.name)!;
@@ -205,14 +217,14 @@ describe('the port, its camp and its yard (the owner, November 29)', () => {
     while (city.phase !== 'day') city.apply({ t: 'next' });
     const port = city.lots.find((l) => l.name === PORT_WORKS.name)!;
     const camp = city.lots.find((l) => l.need === 'camp')!;
-    // Across the highway's row from the port's entrance (42, 11), on the open sand past the reserve band: the yard
+    // Across the highway's row from the works' junction (42, 11), on the open sand past the reserve band: the yard
     // lines' row (13) or the one beyond it (15) where the delivery spot (to x 41) holds the first, the camp's span
-    // over the entrance's column, its gate facing the street.
-    expect(camp.gx).toBeLessThanOrEqual(PORT_ENTRANCE[0]);
-    expect(camp.gx + camp.w).toBeGreaterThan(PORT_ENTRANCE[0]);
+    // over the junction's column (the terminal's gate above it), its gate facing the street.
+    expect(camp.gx).toBeLessThanOrEqual(WORKS_JUNCTION[0]);
+    expect(camp.gx + camp.w).toBeGreaterThan(WORKS_JUNCTION[0]);
     expect([BUS_LINE.gy, BUS_LINE.gy + 2]).toContain(camp.gy);
     expect(camp.face).toBe('n');
-    // The capital road's end and the port's entrance share row 11: the track and its street are one straight line.
+    // The capital road's end and the works' junction share row 11: the track and its street are one straight line.
     // The only wear off it is the short spurs down into the yard lines (row 12, the lines' length), nothing else.
     const off = city.tracks!.filter((t) => t.gy !== 11);
     for (const t of off) {
@@ -292,7 +304,7 @@ describe('the capital\'s link road', () => {
     expect(lanesPerLink(road)).toBe(2);
     expect(SAFFRON.roads[0]!.widens?.to).toBe('highway');
     city.apply({ t: 'next' });
-    expect(city.apply({ t: 'road', cells: PORT_ROAD, type: 'street', over: true }).ok).toBe(true);
+    expect(portStreets(city)).toBe(true);
     seasons(city, 2);
     expect(inner(city).census!.linked).toBe(true);
     // At least the petrol station's trigger (design chain step 3): a young works road's traffic.
@@ -322,13 +334,28 @@ describe('road reserve', () => {
   it('keeps the highway\'s row free: a street from its end straight east to the port\'s gate quotes ok, along one row', () => {
     const city = createCity(SAFFRON, 1);
     city.apply({ t: 'next' });
-    // The port's entrance is the foot of its access avenue, on the highway's row (the avenue itself is no reserve).
-    const gate = { gx: PORT_ENTRANCE[0], gy: PORT_ENTRANCE[1] };
+    // The works' junction is on the highway's row, below the terminal's gate (the port's street goes north from it).
+    const gate = { gx: WORKS_JUNCTION[0], gy: WORKS_JUNCTION[1] };
     expect(gate.gy).toBe(CAPITAL_GATE.cell[1]);
     for (let gx = 17; gx < gate.gx; gx++) expect(city.reserve!.has(`${gx},${gate.gy}`)).toBe(true);
     const q = city.quote({ t: 'road', cells: [{ gx: 16, gy: gate.gy }, gate], type: 'street' });
     expect(q.ok).toBe(true);
     expect(new Set((q.line ?? []).map((p) => p.y))).toEqual(new Set([gate.gy * 40]));
+  });
+});
+
+describe('streets anywhere on open sand (the kit agent, November 29)', () => {
+  it('a straight street off row 11 is accepted north–south and east–west; refusals are the budget or a lot', () => {
+    const city = createCity(SAFFRON, 1);
+    city.apply({ t: 'next' });
+    // x = 30 runs from row 15: row 13 is the Works Bus Line and row 14 its kerb room (a road keeps a cell off every lot).
+    const ns = city.quote({ t: 'road', cells: [{ gx: 30, gy: 15 }, { gx: 30, gy: 21 }], type: 'street', over: true });
+    const ew = city.quote({ t: 'road', cells: [{ gx: 27, gy: 17 }, { gx: 33, gy: 17 }], type: 'street', over: true });
+    expect([ns.ok, ew.ok]).toEqual([true, true]);
+    expect(city.quote({ t: 'road', cells: [{ gx: 30, gy: 13 }, { gx: 30, gy: 19 }], type: 'street' }).why).toMatch(/Works Bus Line/);
+    // Right after the first street the purse is nearly empty: a 6-cell street is too dear until the next payday.
+    expect(city.apply({ t: 'road', cells: [{ gx: 16, gy: 11 }, { gx: 42, gy: 11 }], type: 'street', over: true }).ok).toBe(true);
+    expect(city.quote({ t: 'road', cells: [{ gx: 27, gy: 17 }, { gx: 33, gy: 17 }], type: 'street', over: true }).why).toMatch(/Too dear/);
   });
 });
 

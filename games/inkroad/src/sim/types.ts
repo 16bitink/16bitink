@@ -894,6 +894,11 @@ export interface WorksRoutine {
   readonly buses: WorksShift; readonly seats: number;
   /** Lorries a working hour, between these hours; each stays a while (hours). */
   readonly lorries: { readonly perHour: number; readonly hours: Hours; readonly stay: Hours };
+  /**
+   * Once the port is open but no street reaches its gate yet: its users (commuters set down, taxis) over the sand from
+   * the nearest street's end, this many a working hour between these hours, taxis this share (src/city/desert/worksTraffic.ts).
+   */
+  readonly bySand?: { readonly perHour: number; readonly hours: Hours; readonly taxis: number };
 }
 /** What a need is counted in (src/city/desert/census.ts). */
 export type NeedMeasure = 'start' | 'workers' | 'camp' | 'residents' | 'children' | 'firms' | 'vehicles' | 'timetable' | 'beach' | 'visitors';
@@ -976,14 +981,14 @@ export interface GrowthDef {
     readonly camp: readonly number[];
     /** Real loads one drawn works lorry stands for (docs/inkroad-design.md "Two scales"): the chain counts real vehicles. */
     readonly lorryLoads: number;
-    /** The port's landside entrance: the access road's foot on the highway row, where the works' yard faces it. */
-    readonly entrance: readonly [number, number];
+    /** The works' junction on the highway row: where the works' traffic leaves the row for its yard (the guide's first street ends here). */
+    readonly junction: readonly [number, number];
+    /** The terminal's land gate (a vertex on its south edge): where its users arrive, by the player's port street or over the sand. */
+    readonly portGate: readonly [number, number];
     /** The works' yard gate (a vertex south of the highway row's band): buses drop crews here; the bus line lies west of it, the delivery spot east. */
     readonly yardGate: readonly [number, number];
     /** The roadside service area: its lot's corner and face, and the short slip road across the band from the highway row. */
     readonly service?: { readonly lot: readonly [number, number]; readonly face: Face; readonly slip: RoadDef };
-    /** The terminal's forecourt: the corners of the island inside the loop in front of it (planted as a median). */
-    readonly forecourt?: readonly [readonly [number, number], readonly [number, number]];
   };
   readonly needs: readonly NeedStep[];
   readonly people: PeopleDef;

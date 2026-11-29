@@ -1,5 +1,5 @@
 import type { CityDef } from '../../sim/types';
-import { BEACHES, CAPITAL_GATE, CAPITAL_HIGHWAY, LATER_GATES, LATER_HIGHWAYS, MAP, PORT_WORKS, PORT_ROADS, BUS_LINE, DELIVERY_SPOT } from './saffronMap';
+import { BEACHES, CAPITAL_GATE, CAPITAL_HIGHWAY, LATER_GATES, LATER_HIGHWAYS, MAP, PORT_WORKS, BUS_LINE, DELIVERY_SPOT } from './saffronMap';
 import { SAFFRON_GROWTH } from './saffronGrowth';
 import { SAFFRON_ROUTINE } from './saffronRoutine';
 import { SAFFRON_YEARS } from './saffronYears';
@@ -20,7 +20,7 @@ export const SAFFRON: CityDef = {
   startMoney: 960_000,
   money: SAFFRON_MONEY,
   startControl: 'yield',
-  roads: [CAPITAL_HIGHWAY, ...PORT_ROADS, ...LATER_HIGHWAYS],
+  roads: [CAPITAL_HIGHWAY, ...LATER_HIGHWAYS],
   lots: [PORT_WORKS, BUS_LINE, DELIVERY_SPOT],
   gates: [CAPITAL_GATE, ...LATER_GATES],
   beaches: BEACHES,

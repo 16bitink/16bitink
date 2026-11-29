@@ -8,7 +8,7 @@ import { polyLength } from '../geometry';
 import { fromGate, groundRoads, sandGrid, searchSand, type RoadSpot } from './sandGround';
 import { ARC_LEAST, centreLine, KEEP, keepRight, pullStraight, rounded, sampleLine, SAND_SPEED } from './sandLine';
 import type { SandLine, SandState, SandWay } from './sandTypes';
-import { bayOf, entrancePt, isBay, outOf, type Stand } from './siteYard';
+import { bayOf, worksJunctionPt, isBay, outOf, type Stand } from './siteYard';
 import { project } from '../../sim/geom';
 
 /**
@@ -60,11 +60,11 @@ function stillGood(c: City, w: SandWay): boolean {
 }
 
 /**
- * The port works' way: the roads as far east along the highway row as they reach short of the port's entrance, then
- * the row's one straight track to the entrance. The works' lines lie beside the row, so every works vehicle drives it.
+ * The port works' way: the roads as far east along the highway row as they reach short of the works' junction, then
+ * the row's one straight track to the junction. The works' lines lie beside the row, so every works vehicle drives it.
  */
 function portWay(c: City, lot: Lot, gate: Id): SandWay | null {
-  const e = entrancePt(c);
+  const e = worksJunctionPt(c);
   if (!e) return null;
   const dist = fromGate(c.net, gate);
   const row = groundRoads(c.net).filter((r) => !closedForWorks(r) && r.cells.every((q) => q.gy * CELL === e.y) && (dist.has(r.a) || dist.has(r.b)));

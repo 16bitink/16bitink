@@ -243,6 +243,9 @@ Recipes for villas, malls and the port. Mixers, tippers and flatbeds. Progress c
 The owner asked whether a physics engine already does all this. The answer: physics engines fix collisions after they happen (cars would slide), traffic simulators do not run in a browser, and navmeshes are for walkers. The plan: one shared obstacle world plus the car planner self-driving cars use (Hybrid A*).
 - Angle: "why not just use physics?" and the real answer.
 
+### The port's entrance road, taken out
+We built the port its own entrance road: a gatehouse, check-in lanes and a planted loop. The owner took it out: "it's something we will need to build." Now the player builds it, a straight street from their first one to the terminal's gate, and until then the port's people bump across the sand.
+
 ### Junctions you can read
 Per-lane flow colours, one chip per approach, painted arrows that match the sim, an engineer who optimises timing, and a roundabout versus signals choice decided like a real engineer.
 

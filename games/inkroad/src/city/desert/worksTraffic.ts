@@ -1,5 +1,6 @@
 import type { Hours, Id, Pt, VehicleKind } from '../../sim/types';
 import { worksRun } from './worksDeliveries';
+import { portLinked } from './census';
 import { portDeliveries } from '../build/deliveries';
 import { clockAt, dayKindAt } from '../clock';
 import { createDice, mixSeed } from '../rng';
@@ -21,8 +22,8 @@ const GATE_GAP = 2.2;
 /** Seconds of clock a vehicle stays at its site, at least. */
 const MIN_STAY = 3;
 
-/** A works site today and which of the works' vehicles go to it. */
-export interface WorksSite { readonly site: Id; readonly buses: boolean; readonly lorries: boolean }
+/** A works site today and which of the works' vehicles go to it (`port`: the open port's users, before its street). */
+export interface WorksSite { readonly site: Id; readonly buses: boolean; readonly lorries: boolean; readonly port?: boolean }
 
 /**
  * Sites with works today: while the port is being built, its buses go to the bus line beside its gate and its lorries
@@ -30,10 +31,30 @@ export interface WorksSite { readonly site: Id; readonly buses: boolean; readonl
  * builders come with the port's crews and walk (nothing stands far from where its people or goods are).
  */
 export function worksSites(c: City): readonly WorksSite[] {
-  if (!worksRun(c)) return [];
+  const port = portBySand(c);
+  if (!worksRun(c)) return port ? [port] : [];
   return c.lots.filter((l) => isBay(l)).flatMap((l) => {
     const b = bayOf(c, l.id);
     return b ? [{ site: l.id, buses: b.bus, lorries: !b.bus }] : [];
+  });
+}
+
+/** The open port while no street reaches its gate: its users come over the sand from the nearest street's end. */
+function portBySand(c: City): WorksSite | null {
+  const g = c.def.growth;
+  const port = g?.works.routine.bySand ? c.lots.find((l) => l.name === g.works.lot) : undefined;
+  if (!port || port.level === 0 || port.look === 'portworks' || portLinked(c)) return null;
+  return wayTo(c, port.id) ? { site: port.id, buses: false, lorries: false, port: true } : null;
+}
+
+/** The port's users over the sand today: each is set down at its gate and drives back the way it came. */
+function portTrips(c: City, w: WorksSite, d: ReturnType<typeof createDice>, travel: number): WorksTrip[] {
+  const by = c.def.growth!.works.routine.bySand!;
+  const n = Math.round(by.perHour * (by.hours[1] - by.hours[0]));
+  return Array.from({ length: n }, () => hourIn(d, by.hours)).sort((p, q) => p - q).map((h) => {
+    const at = clockAt(h, 'work');
+    const kind: VehicleKind = d.next() < by.taxis ? 'taxi' : 'car';
+    return { kind, at, go: at - travel, leave: at + MIN_STAY, site: w.site, tint: Math.floor(d.next() * TINTS) };
   });
 }
 
@@ -45,6 +66,7 @@ function tripsFor(c: City, w: WorksSite, d: ReturnType<typeof createDice>): Work
   const r = c.def.growth!.works.routine;
   const way = wayTo(c, site);
   const travel = way ? travelSeconds(way) : 0;
+  if (w.port) return portTrips(c, w, d, travel);
   const out: WorksTrip[] = [];
   const add = (kind: VehicleKind, inH: number, outH: number): void => {
     const at = clockAt(inH, 'work');

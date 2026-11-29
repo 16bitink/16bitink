@@ -2,11 +2,11 @@ import { greensOf, spriteKeys, type Greens, type SpriteName } from '../../art/ma
 import { lotRect } from '../../city/geometry';
 import { CELL } from '../../sim/constants';
 import { closedForWorks } from '../../sim/roadGeom';
+import { headDiscs } from '../../sim/turningHead';
 import type { CityView, Lot, Pt } from '../../sim/types';
 import { boxesMeet, boxOf, dist, lineLength, nearestOnLine, pointAt, type Box } from '../geom';
 import { coneSpots } from '../ground/roadExtras';
 import { islandSpots } from '../ground/island';
-import { forecourtSpots } from '../ground/forecourt';
 import { kerbOf, type RoadScene, type RoadShape } from '../ground/roadShape';
 import { fieldAt, fullExtent, scatter } from '../ground/terrain';
 import { planned } from '../ground/lotsGround';
@@ -104,8 +104,6 @@ export class Scenery {
     const rows = city.def.map;
     for (const b of city.beaches ?? []) beachProps(b, (q) => fieldAt(rows, '~', q.x, q.y) < 0.12, (n, p, z) => this.prop(n, p, z));
     for (const j of scene.joins) if (j.kind === 'ring') for (const s of islandSpots(j)) this.prop(greens.tall[0]!, s, s.big ? 0.62 : 0.5);
-    // The terminal's forecourt median: palms down its middle, shrubs between (the loop reads as a forecourt).
-    if (scene.forecourt) for (const s of forecourtSpots(scene.forecourt)) this.prop(s.palm ? greens.tall[0]! : greens.shrub, s, s.palm ? 0.55 : 0.6);
     for (const r of scene.roads) this.alongRoad(r, greens);
     for (const l of city.lots) {
       if (l.level === 0) continue;
@@ -214,12 +212,15 @@ function takenBy(city: CityView, scene: RoadScene): (p: Pt, gap?: number, ignore
     ...city.carParks.map((p) => lotRect(p)),
   ].map((r) => ({ x0: r.x - LOT_GAP, y0: r.y - LOT_GAP, x1: r.x + r.w + LOT_GAP, y1: r.y + r.h + LOT_GAP }));
   const ways = (city.sandWays ?? []).map((pts) => ({ pts: [...pts], box: boxOf([...pts], WAY_CLEAR) }));
+  // A dead end's turning head is paving (src/sim/turningHead.ts): no plant stands in its circle.
+  const heads = headDiscs(city);
   return (p, gap = ROAD_GAP, ignore) => {
     const b = { x0: p.x, y0: p.y, x1: p.x + 0.1, y1: p.y + 0.1 };
     if (blocks.some((k) => boxesMeet(k, b))) return true;
     // The works' ways over the sand: nothing stands where their vehicles drive (both ways and a bus's width).
     if (ways.some((w) => boxesMeet(w.box, b) && nearestOnLine(w.pts, p).d < WAY_CLEAR)) return true;
     if (joins.some((j) => Math.hypot(j.j.x - p.x, j.j.y - p.y) < j.j.radius + gap + 8)) return true;
+    if (heads.some((d) => Math.hypot(d.x - p.x, d.y - p.y) < d.r + gap + 8)) return true;
     return roads.some(({ r, box }) => r !== ignore && boxesMeet(box, b) && nearestOnLine(r.line, p).d < r.half + kerbOf(r.road) + gap);
   };
 }

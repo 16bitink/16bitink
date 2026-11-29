@@ -6,7 +6,10 @@
 import { describe, expect, it } from 'vitest';
 import { createCity } from '../src/city/city';
 import { SAFFRON } from '../src/city/defs/saffron';
-import { PORT_WORKS } from '../src/city/defs/saffronMap';
+import { PORT_GATE, PORT_WORKS } from '../src/city/defs/saffronMap';
+import { headDiscs } from '../src/sim/turningHead';
+import { CELL } from '../src/sim/constants';
+import type { CarStore } from '../src/sim/store';
 import { planner } from '../src/city/bots/planner';
 import { RECIPES, totalLoads } from '../src/city/build/recipes';
 import { drawnLorries, LOADS_PER_LORRY } from '../src/city/build/scales';
@@ -31,6 +34,26 @@ function seasons(city: CityView, n: number): void {
   }
 }
 const toDawn = (city: CityView): void => { while (city.phase !== 'day') city.apply({ t: 'next' }); };
+/** Px round a turning head's circle within which a standing car counts as waiting in it. */
+const HEAD_WATCH = 10;
+/**
+ * Plays on to clock `until` and returns the longest any car or sand vehicle stood still (under 1 px/s) in the head's
+ * circle (and a little round it), looking every second.
+ */
+function longestWaitIn(city: CityView, head: { readonly x: number; readonly y: number; readonly r: number }, until: number): number {
+  const since = new Map<string, number>();
+  let most = 0;
+  const near = (x: number, y: number): boolean => Math.hypot(x - head.x, y - head.y) < head.r + HEAD_WATCH;
+  while (city.phase === 'day' && city.clock < until) {
+    city.advance(1);
+    const cars = city.cars as unknown as CarStore, now = city.clock, still = new Set<string>();
+    for (let i = 0; i < cars.count; i++) if (cars.alive[i] && cars.speed[i]! < 1 && near(cars.x[i]!, cars.y[i]!)) still.add(`c${cars.uid[i]}`);
+    for (const v of city.sandCars ?? []) if (v.speed < 1 && near(v.x, v.y)) still.add(`s${v.uid}`);
+    for (const k of still) { const t = since.get(k) ?? now; since.set(k, t); most = Math.max(most, now - t); }
+    for (const k of [...since.keys()]) if (!still.has(k)) since.delete(k);
+  }
+  return most;
+}
 const camp = (city: CityView) => city.lots.find((l) => l.need === 'camp');
 
 describe('recipes and the two scales', () => {
@@ -156,24 +179,38 @@ describe('the port', () => {
 });
 
 describe('the port with only the port road', () => {
-  // A new player's first year: one straight street from the highway's end to the port gate, and nothing else.
-  const PORT_ROAD = [{ gx: 16, gy: 11 }, { gx: 42, gy: 11 }];
+  // A new player's first year: the first street from the highway's end to the works' junction, then the port's own
+  // street straight north from it to the terminal's land gate (it ends a cell short of the gate: a road keeps a cell
+  // off every lot), and nothing else.
+  const FIRST_STREET = [{ gx: 16, gy: 11 }, { gx: 42, gy: 11 }];
+  const PORT_STREET = [{ gx: 42, gy: 11 }, { gx: PORT_GATE[0], gy: PORT_GATE[1] + 1 }];
 
-  it.each([1, 2, 3])('with only the port road, the port opens at year 2\'s dawn and nothing jams (seed %i)', (seed) => {
+  it.each([1, 2, 3])('with the first street and the port street, the port opens at year 2\'s dawn and nothing jams (seed %i)', (seed) => {
     const city = createCity(SAFFRON, seed);
     toDawn(city);
-    expect(city.apply({ t: 'road', cells: PORT_ROAD, type: 'street' }).ok).toBe(true);
+    expect(city.apply({ t: 'road', cells: FIRST_STREET, type: 'street' }).ok).toBe(true);
     const c = inner(city);
+    let built = false;
     while (city.year === 1 && city.phase !== 'replaced') {
       if (city.phase !== 'day') { city.apply({ t: 'next' }); continue; }
+      // The port street as soon as the purse allows it (the first street leaves about 270K: the next payday).
+      if (!built) built = city.apply({ t: 'road', cells: PORT_STREET, type: 'street' }).ok;
       while (city.phase === 'day') city.advance(20);
       // Every lorry and bus drove back to the highway: nothing stands on the sand at night.
       expect((c.sand?.movers ?? []).map((m) => `${m.kind} ${m.phase}`), `night of Y${city.year}S${city.season}`).toEqual([]);
     }
+    expect(built).toBe(true);
     toDawn(city);
     const port = city.lots.find((l) => l.name === PORT_WORKS.name)!;
     expect(city.year).toBe(2);
     expect(port.look).toBeUndefined();
     expect(port.why).toMatch(/built in \d+ months/);
+    expect(city.portLinked).toBe(true);
+    // Year 2's first month: nobody stands in the port street's turning head for more than a minute.
+    const head = headDiscs(city).find((d) => Math.abs(d.x - PORT_GATE[0] * CELL) < 1 && d.y < 11 * CELL)!;
+    expect(head).toBeDefined();
+    const wait = longestWaitIn(city, head, 60);
+    console.log(`seed ${seed}: the longest wait at the port street's head ${wait.toFixed(0)} s`);
+    expect(wait).toBeLessThanOrEqual(60);
   }, 900_000);
 });

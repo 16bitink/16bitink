@@ -6,9 +6,9 @@ import type { City } from '../state';
 /**
  * The port's corridor (the owner, November 29: "I should be able to continue the highway in a straight line"; "keep
  * the port short and the highway row wide"): the capital highway's row from the map's edge east across the open sand,
- * past the port's entrance as far as the land goes, and a band each side as wide as a full highway needs. The Council
- * holds its open vertices as road reserve from the start, so nothing is built there; only the port's access road
- * (a fixed road, never reserve) crosses it.
+ * past the works' junction as far as the land goes, and a band each side as wide as a full highway needs. The Council
+ * holds its open vertices as road reserve from the start, so nothing is built there; a street the player builds
+ * across it (the port's own street, north to the terminal's gate) takes the cells it covers.
  */
 export function portCorridor(c: City): readonly Cell[] {
   const end = highwayEnd(c);

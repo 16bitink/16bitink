@@ -28,7 +28,7 @@ export interface Bay {
   readonly pull: boolean;
   /** Plan x on the track by the gate where a lorry waits while every stand and the place by the swing round are taken. */
   readonly holdX?: number;
-  /** Plan y of the lorries' way in on the open sand south of the street (off its lane at once, clear of the entrance's junction). */
+  /** Plan y of the lorries' way in on the open sand south of the street (off its lane at once, clear of the works' junction). */
   readonly inY?: number;
   /** Plan x where the way to a holding-area place swings round into the lane (the area's east end). */
   readonly holdTurnX?: number;
@@ -51,7 +51,7 @@ const SPOT_TURN = 12;
 const WAIT_RUN = 4;
 /** Px between the line's rear stand and the gate's axis (a lorry leaving swings up there). */
 const REAR_CLEAR = 40;
-/** Cells at the delivery spot's east end that are the entrance's lorry holding area (across from the access road's foot). */
+/** Cells at the delivery spot's east end that are the works' lorry holding area (across from the works' junction). */
 export const HOLD_CELLS = 5;
 /** Px a waiting lorry takes in the holding area: nose to tail, a lorry's length and a gap (nobody pulls out from there). */
 const HOLD_PITCH = 32;
@@ -61,16 +61,16 @@ const OFF_RUN = 48;
 /** Is this lot one of the works' lines beside the port's gate? */
 export const isBay = (l: Lot | undefined): boolean => l?.look === 'worksyard';
 
-/** The port's landside entrance on the highway row (the access road's foot), plan px; null without one. */
-export function entrancePt(c: City): Pt | null {
-  const e = c.def.growth?.works.entrance;
+/** The works' junction on the highway row (where the works leave the row for their yard), plan px; null without one. */
+export function worksJunctionPt(c: City): Pt | null {
+  const e = c.def.growth?.works.junction;
   return e && c.lots.some((l) => l.look === 'portworks') ? { x: e[0] * CELL, y: e[1] * CELL } : null;
 }
 
-/** The works' yard gate, where crews get off and walk to the port's entrance: south of the highway row's band. */
+/** The works' yard gate, where crews get off and walk to the port: south of the highway row's band. */
 export function worksGatePt(c: City): Pt | null {
   const g = c.def.growth?.works.yardGate;
-  return g && entrancePt(c) ? { x: g[0] * CELL, y: g[1] * CELL } : null;
+  return g && worksJunctionPt(c) ? { x: g[0] * CELL, y: g[1] * CELL } : null;
 }
 
 /** A line's geometry from its lot and the gate: west of the gate's axis it is the buses', east of it the lorries'. */
@@ -139,7 +139,7 @@ export function lineIn(b: Bay, from: Pt, s: Stand): SandLine {
   // Off the street's lane it keeps the lane's line to the turn (the track's side is a few px off it).
   const y = Math.abs(from.y - (b.trackY + KEEP)) < KEEP ? from.y : b.trackY + KEEP;
   // To a holding-area place: a few px on along the lane (it sets off on its heading), down onto the open sand south
-  // of the entrance's junction, east to the area's end and round into the lane (a stand: round at the spot's end).
+  // of the works' junction, east to the area's end and round into the lane (a stand: round at the spot's end).
   if (s.wait && b.inY !== undefined && b.holdTurnX !== undefined) {
     return line([from, { x: from.x + R, y: from.y }, { x: from.x + R + OFF_RUN, y: b.inY }, { x: b.holdTurnX, y: b.inY }, { x: b.holdTurnX, y: b.laneY }, s.at]);
   }

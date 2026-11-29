@@ -74,8 +74,11 @@ describe('year 1 in the desert (Saffron Bay grows on your streets)', () => {
   it('the port needs its road: watch the lorries, see the track, draw the street on it', () => {
     expect(hand.seen.slice(0, 3)).toEqual(['welcome', 'watch', 'track']);
     expect(hand.seen).toEqual(expect.arrayContaining(['pick-street', 'draw', 'build-street', 'port-road', 'approval', 'letters']));
-    expect(hand.city.portLinked).toBe(true);
-    expect(hand.city.goal.value).toBeLessThan(99);
+    // The first street reaches the works' junction; the port itself waits for its own street.
+    expect(hand.city.roads.some((r) => !r.fixed && r.cells.some((q) => q.gx === 42 && q.gy === 11))).toBe(true);
+    expect(hand.city.portLinked).toBe(false);
+    // The year's goal waits for a street to the port's gate (src/city/goals.ts portThenWait).
+    expect(hand.city.goal.value).toBe(99);
   });
   it('then the karak van, the petrol station and the reserve', () => {
     play(hand, (c) => c.season === 2 && c.phase === 'day');
@@ -87,7 +90,14 @@ describe('year 1 in the desert (Saffron Bay grows on your streets)', () => {
   it('reaches the year\'s end, naming no fixed place', () => {
     play(hand, (c) => c.phase === 'yearStart' && c.year === 2);
     expect(hand.seen).toEqual(expect.arrayContaining(['goal', 'plan', 'advisor', 'plates']));
-    expect(hand.seen).toEqual(expect.arrayContaining(['side-why', 'side-build', 'camp-grows']));
+    // After the first street, before the port opens: the port's own street, straight north to its gate, once the
+    // purse pays for it (the third day). The side street's lesson then waits: the year's purse holds no more.
+    expect(hand.seen).toEqual(expect.arrayContaining(['port-street-why', 'port-street-pick', 'port-street-draw', 'port-street-build', 'camp-grows']));
+    expect(hand.seen.indexOf('port-street-why')).toBeGreaterThan(hand.seen.indexOf('build-street'));
+    expect(hand.city.portLinked).toBe(true);
+    expect(hand.city.goal.value).toBeLessThan(99);
+    const port = hand.city.roads.find((r) => r.cells.some((q) => q.gx === 42 && q.gy === 6));
+    expect(port?.cells.every((q) => q.gx === 42)).toBe(true);
     for (const s of hand.said) {
       expect(s.split(/\s+/).length, s).toBeLessThanOrEqual(MAX_WORDS);
       expect(s).not.toMatch(/crossroads|Cedar|Carpet|Moonball|Great Mall/);

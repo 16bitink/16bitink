@@ -4,7 +4,7 @@
  * that holds both lanes at walking pace. The sim's turn, the drawn paving (src/render/ground/roadShape.ts) and the
  * blocks kept off it share this circle. Pure.
  */
-import type { Junction, Pt, Road } from './types';
+import type { Id, Junction, Pt, Road } from './types';
 
 /** Px of the circle: room for a lorry's body round the R_MIN loop (about 17 m across, a real turning head's size). */
 export const HEAD_R = 30;
@@ -32,4 +32,22 @@ export function headDiscs(net: { readonly junctions: readonly Junction[]; readon
     const r = net.roads.find((x) => x.id === j.arms[0]);
     return r && isHead(j, r) && r.line.length >= 2 ? [headDisc(j, intoEnd(r, j.id))] : [];
   });
+}
+
+/**
+ * Px back along a road from a turning head's end that no driveway, kerb stop or stand comes within (the owner,
+ * November 29: cars standing in the port street's head blocked its lorries for hours): the circle's reach back past
+ * the end, half the longest body (a bus) and a little room. A car that reaches the head only turns round and goes.
+ */
+export const HEAD_CLEAR = HEAD_R - HEAD_AHEAD + 14 + 6;
+
+/** Is the road's end at node `node` a turning head on this network? */
+export function endIsHead(net: { readonly junctions: readonly Junction[] }, r: Pick<Road, 'type' | 'flyover'>, node: Id): boolean {
+  const j = net.junctions.find((x) => x.id === node);
+  return !!j && isHead(j, r);
+}
+
+/** Px a stop or driveway keeps from each end of a road: `clear` at a junction, HEAD_CLEAR (at least) at a turning head. */
+export function endClears(net: { readonly junctions: readonly Junction[] }, r: Pick<Road, 'type' | 'flyover' | 'a' | 'b'>, clear: number): readonly [number, number] {
+  return [endIsHead(net, r, r.a) ? Math.max(clear, HEAD_CLEAR) : clear, endIsHead(net, r, r.b) ? Math.max(clear, HEAD_CLEAR) : clear];
 }

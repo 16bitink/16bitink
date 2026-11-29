@@ -3,6 +3,7 @@ import { CELL } from './constants';
 import { dist, lineLength, project, resample, sameCell } from './geom';
 import { armHeading, groundArms, ringOuter } from './netCore';
 import { closedForWorks, halfWidth } from './roadGeom';
+import { endClears } from './turningHead';
 import type { Cell, CellRect, Face, Id, Junction, Pt, Road, RoadType } from './types';
 import type { Network } from './trafficTypes';
 
@@ -47,12 +48,13 @@ export function nearestAccess(net: Network, rect: CellRect, reach = REACH, front
   for (const r of net.roads) {
     if (r.flyover || r.bridge || r.type === 'highway' || r.level !== 0 || (open && closedForWorks(r)) || (!fixedOk && r.fixed)) continue;
     const len = lineLength(r.line);
-    const clear = Math.min(len * 0.45, JUNCTION_CLEAR);
+    // A turning head keeps its own clear stretch: no driveway (nor the kerb stop at it) stands in a dead end's circle.
+    const [clearA, clearB] = endClears(net, r, Math.min(len * 0.45, JUNCTION_CLEAR));
     const pts = resample(r.line, SAMPLE);
     pts.forEach((p, i) => {
       const s = (len * i) / (pts.length - 1);
       const d = rectDistance(rect, p);
-      if (d > reach * CELL || s < clear || s > len - clear || (front && !inFront(rect, p, face))) return;
+      if (d > reach * CELL || s < clearA || s > len - clearB || (front && !inFront(rect, p, face))) return;
       const score = d + TYPE_COST[r.type] + dist(p, centre) * CENTRE_PULL;
       if (score < bestScore) { bestScore = score; best = { road: r.id, s }; }
     });

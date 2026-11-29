@@ -1,5 +1,6 @@
 import { freeOf, trackNear, trackStreet } from '../../city/desert/trackLine';
 import { roomSteps } from '../../city/widenRoom';
+import { portStreetIdea } from '../../city/bots/growthStreets';
 import type { Cell, CityView, Lot, Pt } from '../../sim/types';
 import { atJunction, BUILD, clockOf, coins, controlOf, look, redAt, roadIds, secs, selected, ui, waitAt } from '../parts';
 import { byPain, isCalm, junctionName, mid, ptOf, realJunctions } from '../places';
@@ -8,7 +9,7 @@ import { FIRST_SCREEN, NIGHT_ONE, YEAR_END } from './saffron1';
 
 /**
  * Year 1 of Saffron Bay in the desert (the city grows on the player's streets): the port needs its road, the lorries
- * wear a track, the player draws the street on it; the karak van and then the petrol station are the city's first
+ * wear a track, the player draws the street on it; then the port's own street north to its gate; the karak van and then the petrol station are the city's first
  * business; land is reserved for an avenue; and when the camp grows and a junction of the player's own gets busy, the
  * roundabout lesson.
  */
@@ -24,6 +25,8 @@ const WIDE = 150;
 
 const portOf = (c: CityView): Lot | undefined => c.lots.find((l) => l.kind === 'port');
 const linked = (v: GuideView): boolean => v.city.portLinked === true;
+/** The player's first street reaches the works' junction (the port's own street comes next), or the port is linked. */
+const firstDone = (v: GuideView): boolean => linked(v) || portStreetIdea(v.city) !== null;
 const needLot = (c: CityView, need: string): Lot | undefined => c.lots.find((l) => l.need === need && l.level > 0);
 
 /** The end of the ministry's road from the capital, nearest the port. */
@@ -51,12 +54,12 @@ function trackPlan(c: CityView): readonly Cell[] | null {
   if (!start) return null;
   const roads = new Set(c.roads.flatMap((r) => r.cells.map((x) => `${x.gx},${x.gy}`)));
   const plan = trackStreet(c.tracks, { gx: start.gx, gy: start.gy }, roads, freeOf(c.lots));
-  return plan ? toEntrance(c, plan) : null;
+  return plan ? toJunction(c, plan) : null;
 }
 
-/** The track's street runs on along its row to the port's entrance (the access road's foot), worn that far or not yet. */
-function toEntrance(c: CityView, plan: readonly Cell[]): readonly Cell[] {
-  const e = c.def.growth?.works.entrance;
+/** The track's street runs on along its row to the works' junction (below the terminal's gate), worn that far or not yet. */
+function toJunction(c: CityView, plan: readonly Cell[]): readonly Cell[] {
+  const e = c.def.growth?.works.junction;
   if (!e) return plan;
   const [ex, ey] = e;
   const near = [plan[0]!, plan[plan.length - 1]!].sort((a, b) => Math.abs(a.gx - ex) - Math.abs(b.gx - ex))[0]!;
@@ -79,30 +82,58 @@ const ROAD: readonly Step[] = [
   {
     id: 'watch', stage: 0, why: 'Watch them come in from the capital.', say: 'Their wheels wear a track in the sand.',
     target: (v) => { const p = portOf(v.city); return p ? { t: 'spot', at: mid(p), r: 60 } : null; }, look: (v) => both(v.city),
-    rate: (v) => (clockOf(v) < DAWN_END ? FAST : 1), until: (v) => seenTrack(v.city) >= TRACK_SEEN || linked(v), skipIf: linked,
+    rate: (v) => (clockOf(v) < DAWN_END ? FAST : 1), until: (v) => seenTrack(v.city) >= TRACK_SEEN || firstDone(v), skipIf: firstDone,
   },
   {
     id: 'track', stage: 0, pause: true, ok: 'Show me', why: 'A track is where people want to go.', say: 'Your first street goes on it.',
-    skipIf: (v) => linked(v) || trackPlan(v.city) === null, marks: (v) => { const l = planLine(v); return l ? [{ line: l, label: 'the track' }] : []; }, look: planLine,
+    skipIf: (v) => firstDone(v) || trackPlan(v.city) === null, marks: (v) => { const l = planLine(v); return l ? [{ line: l, label: 'the track' }] : []; }, look: planLine,
     enter: (v, m) => { m.lastRoad = roadIds(v.city); },
   },
   {
-    id: 'pick-street', stage: 0, pause: true, why: 'Let us pave it.', say: 'Tap Street.', reveals: ['tool:street'], skipIf: linked,
-    target: () => ({ t: 'tool', tool: 'street' }), until: (v) => v.tool === 'street' || linked(v),
+    id: 'pick-street', stage: 0, pause: true, why: 'Let us pave it.', say: 'Tap Street.', reveals: ['tool:street'], skipIf: firstDone,
+    target: () => ({ t: 'tool', tool: 'street' }), until: (v) => v.tool === 'street' || firstDone(v),
   },
   {
     id: 'draw', stage: 0, pause: true, why: 'Start on the track: it becomes a street.', say: 'From the highway to the port.',
-    skipIf: linked, target: (v): Target | null => { const l = planLine(v); return l ? { t: 'twoTaps', line: l } : null; }, look: planLine,
-    until: (v) => goodGhost(v) || linked(v), back: { when: (v) => v.tool !== 'street' && !v.ghost, to: 'pick-street' },
+    skipIf: firstDone, target: (v): Target | null => { const l = planLine(v); return l ? { t: 'twoTaps', line: l } : null; }, look: planLine,
+    until: (v) => goodGhost(v) || firstDone(v), back: { when: (v) => v.tool !== 'street' && !v.ghost, to: 'pick-street' },
   },
   {
     id: 'build-street', stage: 0, pause: true, why: (v) => `It costs ${coins(v.ghost?.quote.cost ?? 0)}: you have ${coins(v.city.money)}.`, say: 'Tap Build.',
-    skipIf: linked, target: () => BUILD, until: linked, back: { when: (v) => !v.ghost && !linked(v), to: 'draw' },
+    skipIf: firstDone, target: () => BUILD, until: firstDone, back: { when: (v) => !v.ghost && !firstDone(v), to: 'draw' },
   },
   {
-    id: 'port-road', stage: 0, who: 'sulo', why: 'The port road is open.', say: 'Watch the lorries take it.', skipIf: (v) => !linked(v),
+    id: 'port-road', stage: 0, who: 'sulo', why: 'The port road is open.', say: 'Watch the lorries take it.', skipIf: (v) => !firstDone(v),
     look: (v) => both(v.city), rate: (v) => (clockOf(v) < DAWN_END ? FAST : 1), until: (v) => clockOf(v) > DAWN_END + 16,
     reward: () => 'No more sand. The works will be on time.',
+  },
+];
+
+/** The port's own street: straight north from the player's first street to the terminal's land gate. */
+const portStreetLine = (v: GuideView): readonly Pt[] | null => { const p = portStreetIdea(v.city); return p ? p.map(ptOf) : null; };
+/** The purse pays for the port's street now (its lesson waits for the payday that does). */
+const canPayPortStreet = (v: GuideView): boolean => { const p = portStreetIdea(v.city); return !!p && v.city.quote({ t: 'road', type: 'street', cells: p }).ok; };
+
+/** After the first street, before the port opens (the owner, November 29: the player builds the port's street). */
+const PORT_STREET: readonly Step[] = [
+  {
+    id: 'port-street-why', stage: 4, pause: true, ok: 'Show me', who: 'sulo', why: 'The port needs its own street.', say: 'Its people cross the sand today.',
+    when: canPayPortStreet, skipIf: (v) => linked(v) || portStreetIdea(v.city) === null, look: portStreetLine,
+    marks: (v) => { const l = portStreetLine(v); return l ? [{ line: l, label: 'the port street' }] : []; },
+  },
+  {
+    id: 'port-street-pick', stage: 4, pause: true, why: 'Straight up from your street to its gate.', say: 'Tap Street.', reveals: ['tool:street'],
+    skipIf: linked, target: () => ({ t: 'tool', tool: 'street' }), until: (v) => v.tool === 'street' || linked(v),
+  },
+  {
+    id: 'port-street-draw', stage: 4, pause: true, why: 'One straight street, square to the first.', say: 'Tap one ring, then the other.',
+    skipIf: linked, target: (v): Target | null => { const l = portStreetLine(v); return l ? { t: 'twoTaps', line: l } : null; }, look: portStreetLine,
+    until: (v) => goodGhost(v) || linked(v), back: { when: (v) => v.tool !== 'street' && !v.ghost, to: 'port-street-pick' },
+  },
+  {
+    id: 'port-street-build', stage: 4, pause: true, why: (v) => `It costs ${coins(v.ghost?.quote.cost ?? 0)}: you have ${coins(v.city.money)}.`, say: 'Tap Build.',
+    skipIf: linked, target: () => BUILD, until: linked, back: { when: (v) => !v.ghost && !linked(v), to: 'port-street-draw' },
+    reward: () => 'The port has its street. Its jobs will bring homes.',
   },
 ];
 
@@ -246,5 +277,5 @@ const WINTER: readonly Step[] = [
 
 export const SAFFRON_DESERT_1: Script = {
   key: '1:1', hides: true,
-  steps: [...ROAD, ...FIRST_SCREEN, ...NIGHT_ONE, ...FIRST_BUSINESS, ...RESERVE, ...SIDE_STREET, ...RING, ...WINTER, ...YEAR_END],
+  steps: [...ROAD, ...FIRST_SCREEN, ...NIGHT_ONE, ...FIRST_BUSINESS, ...RESERVE, ...PORT_STREET, ...SIDE_STREET, ...RING, ...WINTER, ...YEAR_END],
 };

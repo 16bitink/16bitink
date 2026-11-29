@@ -75,7 +75,7 @@ export function lotAccess(c: City, l: Lot): Lot['access'] {
   // The roadside service area faces its own slip road, a fixed road laid with it (src/city/desert/service.ts).
   if (l.face) return l.sand ? null : blockAccess(c.net, l, FACE_REACH, true, false, l.face, isService(c, l) || undefined);
   const reach = reachOf(l);
-  // Ministry roads give no driveway in a growing city, but the port's own loop (the Port Authority's road) serves it.
+  // Ministry roads give no driveway in a growing city; the port takes one from any road that reaches its gate.
   return blockAccess(c.net, l, reach ?? wideFrontageReach(c), c.def.frontStreets === true && reach === undefined, false, undefined, !c.def.growth || l.look === 'portworks' || l.kind === 'port');
 }
 

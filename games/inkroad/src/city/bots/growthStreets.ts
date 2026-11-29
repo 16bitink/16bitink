@@ -32,7 +32,7 @@ function highwayEnd(c: CityView, port: Lot): Cell | null {
 /** The street the works' track offers from the highway to the port (what a player is shown), or null. */
 export function portRoadIdea(c: CityView): readonly Cell[] | null {
   const port = portOf(c);
-  if (!port || c.portLinked || !c.tracks?.length) return null;
+  if (!port || c.portLinked || junctionReached(c) || !c.tracks?.length) return null;
   const end = highwayEnd(c, port);
   if (!end) return null;
   const p = midOf(port);
@@ -40,6 +40,23 @@ export function portRoadIdea(c: CityView): readonly Cell[] | null {
   const start = trackNear(c.tracks, half);
   if (!start) return null;
   return trackStreet(c.tracks, { gx: start.gx, gy: start.gy }, new Set(c.roads.flatMap((r) => r.cells.map(key))), freeOf(c.lots));
+}
+
+/** Does a road reach the works' junction on the highway row (the first street is built)? */
+function junctionReached(c: CityView): boolean {
+  const j = c.def.growth?.works.junction;
+  return !!j && c.roads.some((r) => r.cells.some((q) => q.gx === j[0] && q.gy === j[1]));
+}
+
+/**
+ * The port's own street (the owner, November 29: the player builds it): straight north from the works' junction to a
+ * cell short of the terminal's land gate (a road keeps a cell off every lot), once the first street reaches the
+ * junction and until a street links the port.
+ */
+export function portStreetIdea(c: CityView): readonly Cell[] | null {
+  const w = c.def.growth?.works;
+  if (!w || c.portLinked !== false || !junctionReached(c)) return null;
+  return [{ gx: w.junction[0], gy: w.junction[1] }, { gx: w.portGate[0], gy: w.portGate[1] + 1 }];
 }
 
 /** Is the chain asking for more than stands (homes, shops or offices)? */
@@ -123,7 +140,8 @@ export function reserveAhead(c: CityView): number {
 
 /** Build the port road, then (when the chain is short of room) up to `n` side streets, keeping `reserve` coins. */
 export function growStreets(c: CityView, n: number, reserve: number): number {
-  const road = portRoadIdea(c);
+  // The first street, then the port's own street: each as soon as the purse allows it.
+  const road = portRoadIdea(c) ?? portStreetIdea(c);
   if (road) {
     const cmd: Command = { t: 'road', cells: road, type: 'street', over: true };
     const q = c.quote(cmd);

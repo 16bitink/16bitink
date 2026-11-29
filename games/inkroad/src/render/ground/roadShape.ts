@@ -5,7 +5,6 @@ import { sidewalkWidth, halfWidth, lanesPerLink, MEDIAN } from '../../sim/roadGe
 import { CELL, LANE } from '../../sim/constants';
 import { groundParts } from '../deckHeight';
 import { boxOf, lineLength, offsetLine, pointAt, subLine, type Box } from '../geom';
-import { forecourtBox } from './forecourt';
 import { linePath } from '../pen';
 import { APRON, fieldAt } from './terrain';
 import { splitTunnel } from './tunnels';
@@ -74,11 +73,7 @@ export interface RoadShape {
   readonly shut?: readonly Pt[];
 }
 
-export interface RoadScene {
-  readonly roads: readonly RoadShape[]; readonly joins: readonly JunctionShape[];
-  /** The port terminal's planted forecourt median, if the city has one (forecourt.ts). */
-  readonly forecourt?: Box | null;
-}
+export interface RoadScene { readonly roads: readonly RoadShape[]; readonly joins: readonly JunctionShape[] }
 
 export const kerbOf = sidewalkWidth;
 
@@ -324,7 +319,7 @@ export function roadScene(city: Pick<CityView, 'roads' | 'links' | 'junctions' |
   const links = new Map(city.links.map((l) => [l.id, l]));
   const joins = city.junctions.map((j) => joinShape(j, roads)).filter((s): s is JunctionShape => s !== null);
   const byNode = new Map(joins.map((s) => [s.j.id, s]));
-  return { roads: city.roads.flatMap((r) => shapesOf(r, links, byNode, city.def.map)), joins, forecourt: forecourtBox(city) };
+  return { roads: city.roads.flatMap((r) => shapesOf(r, links, byNode, city.def.map)), joins };
 }
 
 /** A road's shape; a tunnel is two (its dry ends) with the hidden stretch noted on the first. */

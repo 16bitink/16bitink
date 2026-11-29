@@ -1,3 +1,4 @@
+import { headDiscs } from '../../sim/turningHead';
 import Phaser from 'phaser';
 import { CELL } from '../../sim/constants';
 import type { CityView, TrackCell } from '../../sim/types';
@@ -49,7 +50,7 @@ export class DesertMarks {
     for (const p of this.pegs) p.destroy();
     this.pegs.length = 0;
     for (const t of city.tracks ?? []) this.stampTrack(t);
-    this.drawReserve(city.reserve ?? new Set());
+    this.drawReserve(city.reserve ?? new Set(), headDiscs(city));
   }
 
   private stampTrack(t: TrackCell): void {
@@ -58,9 +59,11 @@ export class DesertMarks {
     this.flat.add(img);
   }
 
-  private drawReserve(cells: ReadonlySet<string>): void {
+  private drawReserve(cells: ReadonlySet<string>, heads: readonly { readonly x: number; readonly y: number; readonly r: number }[]): void {
     for (const k of cells) {
       const [gx = 0, gy = 0] = k.split(',').map(Number);
+      // A turning head is paving: no survey hatch or peg drawn over its circle.
+      if (heads.some((d) => Math.hypot(d.x - gx * CELL, d.y - gy * CELL) < d.r + CELL / 2)) continue;
       this.flat.add(this.scene.add.image(gx * CELL, gy * CELL, RESERVE.replaceAll('/', '-')).setScale(1 / ART).setAlpha(RESERVE_ALPHA));
       // A peg at every few cells along the edge of the reserve, where a neighbour is not reserved.
       const edge = !cells.has(`${gx + 1},${gy}`) || !cells.has(`${gx - 1},${gy}`) || !cells.has(`${gx},${gy + 1}`) || !cells.has(`${gx},${gy - 1}`);

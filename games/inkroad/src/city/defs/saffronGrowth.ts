@@ -1,5 +1,5 @@
 import type { GrowthDef, NeedStep, PeopleDef, VisitorsDef } from '../../sim/types';
-import { CAPITAL_GATE, PETROL_SERVICE, PORT_FORECOURT, PORT_ENTRANCE, PORT_WORKS, YARD_GATE } from './saffronMap';
+import { CAPITAL_GATE, PETROL_SERVICE, PORT_GATE, PORT_WORKS, WORKS_JUNCTION, YARD_GATE } from './saffronMap';
 
 /**
  * Saffron Bay's chain of needs (docs/inkroad-design.md "Why each building is here", sources in
@@ -93,8 +93,9 @@ const VISITORS: VisitorsDef = {
 
 export const SAFFRON_GROWTH: GrowthDef = {
   // 2: the highway and the port gate on row 11, clear of the beach (November 29). 3: the port at its natural size with
-  // its landside entrance, the highway row's reserve band. Raise it whenever the start moves.
-  layout: 3,
+  // its landside entrance, the highway row's reserve band. 4: no fixed port road, the player builds the port's street.
+  // Raise it whenever the start moves.
+  layout: 4,
   gate: CAPITAL_GATE.id,
   works: {
     lot: PORT_WORKS.name,
@@ -104,20 +105,23 @@ export const SAFFRON_GROWTH: GrowthDef = {
       // unloaded in 20 to 40 minutes: everything is off the map by eight, and nothing stands on the sand at night.
       buses: { kind: 'bus', count: 5, arrive: [5.6, 6.6], leave: [14, 14.5] }, seats: 45,
       lorries: { perHour: 1.2, hours: [5.5, 10.5], stay: [0.33, 0.67] },
+      // The open port before its street: a trickle of cars set down at its gate over the sand (it works slower: its
+      // jobs bring nobody to live here until a street reaches it), all gone by dusk.
+      bySand: { perHour: 1.5, hours: [7, 12.5], taxis: 0.3 },
     },
     // The works grow through the first year; the camp (step 1a) opens once about 400 ride in daily, then fills.
     crew: [225, 400, 900, 1300],
     camp: [0, 300, 700, 1100],
     lorryLoads: LORRY_LOADS,
-    entrance: PORT_ENTRANCE,
+    junction: WORKS_JUNCTION,
+    portGate: PORT_GATE,
     yardGate: YARD_GATE,
     service: PETROL_SERVICE,
-    forecourt: PORT_FORECOURT,
   },
   needs: CHAIN,
   people: PEOPLE,
-  // The street grid starts on the highway row, by the port's entrance.
-  grid: { origin: [PORT_WORKS.gx + 1, PORT_ENTRANCE[1]], module: 2, streets: 8 },
+  // The street grid starts on the highway row, by the works' junction (below the terminal's gate).
+  grid: { origin: [PORT_WORKS.gx + 1, WORKS_JUNCTION[1]], module: 2, streets: 8 },
   visitors: VISITORS,
   scale: 0.8,
 };

@@ -12,6 +12,8 @@ interface Street { readonly year: number; readonly season: number; readonly cell
 
 /** The port road along the works' track (the ghost a player is offered), the street a player draws first. */
 export const PORT_ROAD: Street = { year: 1, season: 0, cells: [[16, 11], [42, 11]] };
+/** The port's own street, the player's second (the owner, November 29): straight north from the works' junction to a cell short of the terminal's gate. */
+export const PORT_STREET: Street = { year: 1, season: 0, cells: [[42, 11], [42, 6]] };
 
 /**
  * The surveyed Council streets of the fixed map (defs/saffronMap.ts), each in its old year: a network of the size
@@ -23,7 +25,7 @@ export const SURVEY_STREETS: readonly Street[] = ROADS_DEF.filter((r) => r.type 
 /** The highway's second way into town: south from its end to the survey's main street (row 28). */
 export const HIGHWAY_LINK: Street = { year: 1, season: 0, cells: [[16, 11], [16, 28]] };
 
-export const SAFFRON_STREETS: readonly Street[] = [PORT_ROAD, HIGHWAY_LINK, ...SURVEY_STREETS];
+export const SAFFRON_STREETS: readonly Street[] = [PORT_ROAD, PORT_STREET, HIGHWAY_LINK, ...SURVEY_STREETS];
 
 /**
  * The deadlock guard's player: the port road, then a loop back to the highway and streets across it, each built only
@@ -31,6 +33,7 @@ export const SAFFRON_STREETS: readonly Street[] = [PORT_ROAD, HIGHWAY_LINK, ...S
  */
 export const GUARD_STREETS: readonly Street[] = [
   PORT_ROAD,
+  PORT_STREET,
   { year: 2, season: 0, cells: [[23, 11], [23, 23]] },
   { year: 2, season: 2, cells: [[23, 15], [39, 15]] },
   { year: 3, season: 0, cells: [[31, 11], [31, 23]] },

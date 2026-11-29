@@ -106,14 +106,15 @@ export function siteRing(l: Pick<Lot, 'gx' | 'gy' | 'w' | 'h'>): { gx: number; g
  * Where a works site's gate may be, the way's end: the middle of each side (its yard's loop is drawn about it), the
  * port's in the middle of its south fence (its picture's gate).
  */
-export function gateRing(l: Pick<Lot, 'gx' | 'gy' | 'w' | 'h' | 'look'>): { gx: number; gy: number; into: Pt }[] {
+export function gateRing(l: Pick<Lot, 'gx' | 'gy' | 'w' | 'h' | 'look'> & Partial<Pick<Lot, 'kind'>>): { gx: number; gy: number; into: Pt }[] {
   const mx = l.gx + Math.round(l.w / 2), my = l.gy + Math.round(l.h / 2);
   const ring = siteRing(l);
   const mid = ring.filter((g) => (g.gx === mx && (g.gy === l.gy + l.h + 1 || g.gy === l.gy - 1)) || (g.gy === my && (g.gx === l.gx - 1 || g.gx === l.gx + l.w + 1)));
   const south = mid.filter((g) => g.gy === l.gy + l.h + 1);
   // The works yard's gate faces the port road, north.
   if (l.look === 'worksyard') return mid.filter((g) => g.gy === l.gy - 1);
-  return l.look === 'portworks' ? south : mid.length ? mid : ring;
+  // The port's land gate is the middle of its south edge, built or open (its quay is on the sea).
+  return l.look === 'portworks' || l.kind === 'port' ? south : mid.length ? mid : ring;
 }
 
 export interface SandSearch { readonly spot: RoadSpot; readonly cells: readonly { gx: number; gy: number }[]; readonly into: Pt }

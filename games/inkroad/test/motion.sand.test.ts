@@ -8,6 +8,7 @@
 import { describe, expect, it } from 'vitest';
 import { createCity } from '../src/city/city';
 import { SAFFRON } from '../src/city/defs/saffron';
+import { PORT_GATE } from '../src/city/defs/saffronMap';
 import { SAND_SPEED } from '../src/city/desert/sandLine';
 import { clockAt } from '../src/city/clock';
 import { R_MIN } from '../src/sim/kinematics';
@@ -75,4 +76,21 @@ describe('every vehicle on the sand moves like a real one', () => {
     const b = day(city);
     expect({ slip: b.slip, pivot: b.pivot, tight: b.tight, fast: b.fast, overlap: b.overlap, wet: b.wet, night: b.night }).toEqual({ slip: 0, pivot: 0, tight: 0, fast: 0, overlap: 0, wet: 0, night: 0 });
   });
+
+  it('with only the first street, year 2\'s port users cross the sand to the terminal\'s gate and wear a track', () => {
+    const city = createCity(SAFFRON, 1);
+    city.apply({ t: 'next' });
+    expect(city.apply({ t: 'road', cells: [{ gx: 16, gy: 11 }, { gx: 42, gy: 11 }], type: 'street' }).ok).toBe(true);
+    while (city.year === 1) { if (city.phase !== 'day') city.apply({ t: 'next' }); else city.advance(20); }
+    expect(city.portLinked).toBe(false);
+    const b = day(city);
+    expect(b.moves).toBeGreaterThan(500);
+    expect({ slip: b.slip, pivot: b.pivot, tight: b.tight, fast: b.fast, overlap: b.overlap, wet: b.wet, night: b.night }).toEqual({ slip: 0, pivot: 0, tight: 0, fast: 0, overlap: 0, wet: 0, night: 0 });
+    // Their wheels wear a track up the gate's column (x 42) from the first street's end (row 11) to the gate (row 5).
+    const worn = new Set((city.tracks ?? []).filter((t) => t.gx === PORT_GATE[0] && t.gy > PORT_GATE[1] && t.gy < 11).map((t) => t.gy));
+    expect(worn.size).toBeGreaterThanOrEqual(4);
+    // The way is kept clear of scenery (the scenery keeps off every sand way: src/render/upright/scenery.ts).
+    expect((city.sandWays ?? []).some((w) => w.some((p) => Math.abs(p.x - PORT_GATE[0] * 40) < 20 && p.y < 8 * 40))).toBe(true);
+  });
 });
+
