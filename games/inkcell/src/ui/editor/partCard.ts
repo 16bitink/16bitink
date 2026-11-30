@@ -107,7 +107,7 @@ function cardHtml(s: EditorState, i: number, figs: readonly Figure[]): string {
     <div class="pc-grades">${pictures}</div>
     <div class="pc-body">${body}</div>
     <div class="pc-grade-row"><span class="kicker">Grade</span><div class="pc-chips">${chips}</div></div>
-    <div class="pc-tools"><button class="btn plain pc-tool${p.mirror ? ' on' : ''}" data-act="pair" ${pairOk ? '' : 'disabled'} aria-pressed="${!!p.mirror}">Pair</button><button class="btn plain pc-tool" data-act="remove" aria-keyshortcuts="Delete">Remove</button></div>`;
+    <div class="pc-tools"><button class="btn plain pc-tool${p.mirror ? ' on' : ''}" data-act="pair" ${pairOk ? '' : 'disabled'} aria-pressed="${!!p.mirror}">${p.mirror ? 'Split pair' : 'Make a pair'}</button><button class="btn plain pc-tool" data-act="remove" aria-keyshortcuts="Delete">Remove</button></div>`;
 }
 
 /** Which pictures the card shows: now → the upgrade, now → an unfound grade, or just now. */

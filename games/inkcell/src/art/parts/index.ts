@@ -1,5 +1,6 @@
-import { tierSpec } from '../../design/catalogue';
-import type { EyeLook, PartKind, Tier } from '../../design/types';
+import { partSpan } from '../../design/bodySize';
+import { CATALOGUE, tierSpec } from '../../design/catalogue';
+import type { BodySize, EyeLook, PartKind, Tier } from '../../design/types';
 import { baked } from '../canvasCache';
 import { Pen } from '../pen';
 import { partSeed } from './seeds';
@@ -35,18 +36,24 @@ export interface PartVariant {
   /** Eyespots only. */
   readonly look?: EyeLook;
   readonly side?: 1 | -1;
+  /** Body size of the cell it sits on: membrane and shell parts are drawn narrower on a bigger body (default 1). */
+  readonly size?: BodySize;
 }
+
+/** The body size a part's drawing depends on: 1 for eyespots (inside), the cell's size for the rest. */
+const artSize = (kind: PartKind, size: BodySize | undefined): BodySize => (CATALOGUE[kind].layer === 'inner' ? 1 : size ?? 1);
 
 /** Texture/canvas key of one part frame. */
 export function partKey(v: PartVariant): string {
   const extra = v.kind === 'eyespot' ? `-${v.look ?? 'bright'}-${v.side === -1 ? 'l' : 'r'}` : '';
-  return `cell-part-${v.kind}-${v.tier}${extra}-${v.frame}`;
+  const size = artSize(v.kind, v.size);
+  return `cell-part-${v.kind}-${v.tier}${extra}${size > 1 ? `-s${size}` : ''}-${v.frame}`;
 }
 
 /** The part's canvas box in pixels and the anchor's position in it (0..1, as a Phaser origin). */
-export function partLayout(kind: PartKind, tier: Tier): { readonly w: number; readonly h: number; readonly ox: number; readonly oy: number; readonly box: PartBox } {
+export function partLayout(kind: PartKind, tier: Tier, size: BodySize = 1): { readonly w: number; readonly h: number; readonly ox: number; readonly oy: number; readonly box: PartBox } {
   const spec = tierSpec(kind, tier);
-  const box = PART_ART[kind].box(tier, spec.size, spec.span);
+  const box = PART_ART[kind].box(tier, spec.size, partSpan(kind, tier, artSize(kind, size)));
   const back = box.back + BOX_MARGIN;
   const front = box.front + BOX_MARGIN;
   const half = box.half + BOX_MARGIN;
@@ -57,7 +64,8 @@ export function partLayout(kind: PartKind, tier: Tier): { readonly w: number; re
 export function partCanvas(v: PartVariant): HTMLCanvasElement {
   const art = PART_ART[v.kind];
   const spec = tierSpec(v.kind, v.tier);
-  const { w, h, ox } = partLayout(v.kind, v.tier);
+  const size = artSize(v.kind, v.size);
+  const { w, h, ox } = partLayout(v.kind, v.tier, size);
   return baked(partKey(v), w, h, (ctx) => {
     const ax = ox * w;
     const ay = h / 2;
@@ -70,7 +78,7 @@ export function partCanvas(v: PartVariant): HTMLCanvasElement {
       look: v.look ?? 'bright',
       side: v.side ?? 1,
       size: spec.size,
-      span: spec.span,
+      span: partSpan(v.kind, v.tier, size),
       p: (x, y) => ({ x: ax + x * U, y: ay + y * U }),
       u: (n) => n * U,
       phase: v.frame / art.frames,

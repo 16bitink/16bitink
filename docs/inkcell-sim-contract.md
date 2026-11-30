@@ -186,6 +186,7 @@ BossView.hits?: number;                                        // Mossy: coughs 
 - Patterns: + `spots` (round dots, sky-ink friendly), `scales` (overlapping arcs like a pinecone), `frost` (fine white crystal veins from the edge), `glow` (soft inner light that shimmers like a night-pool dinoflagellate: a slow pulse).
 - Eye looks: + `starry` (pupils with a tiny 4-point star highlight), `brave` (level brows, a determined squint), `glowing` (pale eyes with a soft halo; in the dark they add a small light source of kind 'eyes'), `crown` (bright eyes under a tiny three-point crown drawn on the membrane above them).
 - Membrane trim (`CellDesign.trim?`): `none` (default) | `frost` (frost-white double edge with tiny ice teeth: Hydra's gift).
+- Body size (`CellDesign.size?`): 1 (default) | 2 | 3. Membrane and shell footprints (hit arcs, overlap rule) × `BODY_SIZE.span` per step (`partSpan`), + `BODY_SIZE.hearts` max hearts, turn × `BODY_SIZE.turn`, top speed × `BODY_SIZE.speed` (`src/design/bodySize.ts`, applied in `stats()`). validate takes `cosmetics.bodySize` (the largest unlocked); the save keeps `bodySize`.
 - Locked until earned, like inks: the save's `eyes` and `trims` lists (see the kit's reward section).
 
 ## Chapters 4-5 additions (engine agent E2, 2026-11-30)
@@ -259,4 +260,10 @@ BossView.target?: number | null;                          // cell id of the colo
 - `RingView.age`: seconds since the ring appeared; a dropped one pops in (scale 0 → 1.25 → 1 over 0.4 s).
 - Event `ringDrop {part, tier, x, y}`: a popped or swallowed carrier let its mutation go at (x, y); the scene bursts and chimes there. `ring` still fires when the player takes it.
 - `CellView.attackable` (carriers only): the player can hurt it now (edible, or it wears jaws or a sucker). Carriers no longer have an orbiting helix: a gold glow under the cell, faint while `attackable` is false, a deep amber pulsing aura when it is true. The edge arrow still waits for `edible`.
-- `LevelDef.bossDrop {part, tier}`: a beaten boss releases it (same `ringDrop`). `RingDef.killer`: a hunter with behaviour `errand` pops the carrier once it is on screen and swims off; it never touches the player (CellView species as usual, no new view field).
+- `LevelDef.bossDrop {part, tier}` or a list of up to 3 (`bossDrops(level)`): a beaten boss releases each (same `ringDrop`); `part: 'body'` (`BODY_SIZE_KEY`, tier 2-3) is a body-size unlock, a `ring` goal may name it, and the sim's `unlocked.body` is the owned size (an owned size is not dropped again). `RingDef.killer`: a hunter with behaviour `errand` pops the carrier once it is on screen and swims off; it never touches the player (CellView species as usual, no new view field).
+
+## Food chain and shells (2026-11-30)
+
+No new event or view field; the scene needs nothing new. Hunters now eat smaller cells of other kinds (rule and numbers: docs/inkcell-level-kit.md, Behaviours):
+- A hunter chasing a cell shows `mood: 'chase'` as it does on you; a bite or a swallow sets its `mood: 'bite'` (0.3 s) and fires the existing `bite {by: hunter id, target: prey id}` event, so `by`/`target` are often both NPCs now (the scene already plays it quieter and panned for `by !== 0`). The prey gets `hurt {target}` and, when it bursts, `pop`; a swallowed one simply leaves the view. A carrier fires `ringDrop` as before.
+- A shelled cell (Foram) turning its shell to a threat shows `mood: 'swim'` while it holds, standing still with its front to the threat.

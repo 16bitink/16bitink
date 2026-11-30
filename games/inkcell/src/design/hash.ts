@@ -23,5 +23,5 @@ export function bodyHash(design: Pick<CellDesign, 'body' | 'ink' | 'pattern'>): 
 /** Stable key of the whole design (same design, same key). */
 export function designHash(design: CellDesign): string {
   const parts = design.parts.map((p) => `${p.kind}:${p.tier}:${round(p.angle)}:${p.mirror ? 1 : 0}`).join(',');
-  return fnv1a(`${bodyHash(design)}|${design.eyes ?? 'bright'}|${parts}`);
+  return fnv1a(`${bodyHash(design)}|${design.eyes ?? 'bright'}|${parts}${design.size && design.size > 1 ? `|s${design.size}` : ''}`);
 }

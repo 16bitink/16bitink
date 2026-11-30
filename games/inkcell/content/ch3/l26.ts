@@ -15,6 +15,7 @@ export const L26: LevelDef = {
   intro: 'Darters hunt in threes and lose their nerve alone. Zap the pack, then pop all three. One carries a better shock mutation.',
   goal: { kind: 'all', goals: [{ kind: 'ring', part: 'shock' }, { kind: 'pop', species: 'darter', count: 3 }], text: 'Pop three Darters and take the shock mutation' },
   startStep: 0,
+  divide: { meals: 200 }, // only the dropped mutation lights it: divide and wear it at once (owner, 2026-11-30)
   expects: ['shock'],
   hazards: [{ x: 150, y: 110, r: 28, damage: 0.35 }, { x: -170, y: -90, r: 28, damage: 0.35 }],
   weeds: [

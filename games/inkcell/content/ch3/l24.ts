@@ -16,6 +16,7 @@ export const L24: LevelDef = {
   intro: 'Bell cells whirl food in on springy stalks and snap shut when touched. Slip in between them and drain six with your sucker.',
   goal: { kind: 'all', goals: [{ kind: 'ring', part: 'sucker' }, { kind: 'drain', count: 6 }, { kind: 'grow', step: 2 }], text: 'Drain six cells, take the sucker from a glowing Bell, and grow two steps' },
   startStep: 0,
+  divide: { meals: 200 }, // only the dropped mutation lights it: divide and wear it at once (owner, 2026-11-30)
   expects: ['sucker'],
   hazards: [
     { x: 0, y: -170, r: 28, damage: 0.35 },

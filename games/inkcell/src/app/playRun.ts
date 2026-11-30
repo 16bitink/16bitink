@@ -4,7 +4,7 @@ import { MUSIC_LEVEL } from '../audio/musicPlan';
 import { CATALOGUE } from '../design/catalogue';
 import { SPECIES, type SpeciesId } from '../design/species';
 import { stats } from '../design/stats';
-import type { CellDesign, EyeLook, InkName, PartKind, Pattern, Trim, Unlocked } from '../design/types';
+import { BODY_SIZE_KEY, type BodySize, type CellDesign, type EyeLook, type InkName, type PartKind, type Pattern, type Trim, type Unlocked } from '../design/types';
 import { PlayScene } from '../scenes/PlayScene';
 import { InputHub } from '../scenes/input';
 import { Editor, type EditorResult } from '../ui/editor/editor';
@@ -45,7 +45,7 @@ export interface RunHooks {
   redesign(r: EditorResult, banked: number): void;
   divided(seconds: number): void;
   /** The bank and unlocks for a mid-level editor. */
-  bank(): { dna: number; unlocked: Unlocked; inks: readonly InkName[]; patterns: readonly Pattern[]; eyes: readonly EyeLook[]; trims: readonly Trim[]; seen: readonly string[] };
+  bank(): { dna: number; unlocked: Unlocked; inks: readonly InkName[]; patterns: readonly Pattern[]; eyes: readonly EyeLook[]; trims: readonly Trim[]; seen: readonly string[]; bodySize: BodySize };
 }
 
 export interface RunParts {
@@ -143,7 +143,7 @@ export class PlayRun {
           break;
         case 'ring': {
           const before = this.hooks.bank();
-          const owned = before.unlocked[e.part as PartKind] ?? 0;
+          const owned = e.part === BODY_SIZE_KEY ? (before.bodySize > 1 ? before.bodySize : 0) : (before.unlocked[e.part as PartKind] ?? 0);
           const first = !before.seen.includes('note:mutation');
           this.rings.push({ part: e.part, tier: e.tier });
           this.hooks.ring(e.part, e.tier, Math.round(this.seconds));
@@ -198,10 +198,10 @@ export class PlayRun {
   private openDivideEditor(design: CellDesign): void {
     this.editing = true;
     this.hooks.divided(Math.round(this.seconds));
-    const { dna, unlocked, inks, patterns, eyes, trims, seen } = this.hooks.bank();
+    const { dna, unlocked, inks, patterns, eyes, trims, seen, bodySize } = this.hooks.bank();
     const earned = Math.max(0, this.sim.view.dna - this.banked);
     new Editor(this.parts.editorRoot, {
-      design, bank: dna + earned, unlocked, inks, patterns, eyes, trims, seen, images: this.parts.images, sound: this.parts.sound,
+      design, bank: dna + earned, unlocked, inks, patterns, eyes, trims, bodySize, seen, images: this.parts.images, sound: this.parts.sound,
       title: 'Your daughter cell', kicker: 'Mitosis · spend protein, then swim on',
     }, (r) => {
       this.banked = this.sim.view.dna;

@@ -7,6 +7,7 @@ import { catchArms, escort, lurk, phototaxis } from './pond';
 import { allyIntent, circle, jump, roll } from './lake';
 import { preyOf, sees } from './prey';
 import { errandIntent } from './errand';
+import { shellUp } from './shell';
 
 /**
  * NPC behaviours. Each tick a cell gets a heading (or null = drift), a speed
@@ -18,6 +19,8 @@ export interface Intent {
   readonly heading: number | null;
   readonly speed: number;
   readonly mood: Cell['mood'];
+  /** Cap on the turn rate (rad/s) for this tick (a shelled cell turning its shell); default: the design's. */
+  readonly turn?: number;
 }
 
 const dist = (a: { x: number; y: number }, b: { x: number; y: number }): number => Math.hypot(a.x - b.x, a.y - b.y);
@@ -61,8 +64,8 @@ function canSeePlayer(w: World, c: Cell): boolean {
 function hunt(w: World, c: Cell, dt: number): Intent {
   const s = spec(c);
   const p = w.player;
-  // with sisters or a lost Euglena about, it hunts the nearest colony member it sees (else always the player)
-  const q = w.friends ? (preyOf(w, c) ?? p) : p;
+  // the nearest prey it sees: you, a sister or a lost Euglena, or (a biting hunter) a smaller cell of another kind
+  const q = preyOf(w, c) ?? p;
   const seesQ = (): boolean => (q === p ? canSeePlayer(w, c) : sees(w, c, q));
   c.aiT -= dt;
   if (canSeePlayer(w, c) && playerThreat(w, c)) {
@@ -151,6 +154,8 @@ export function decide(w: World, c: Cell, dt: number): Intent {
   if (c.behaviour === 'escort') return escort(w, c);
   const s = spec(c);
   if (c.focus !== 'in') return wander(w, c, s.wander * 0.7, dt);
+  const shell = shellUp(w, c, dt);
+  if (shell) return shell;
   switch (c.behaviour) {
     case 'hunt': return hunt(w, c, dt);
     case 'graze': return graze(w, c, dt);

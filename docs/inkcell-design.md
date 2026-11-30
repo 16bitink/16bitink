@@ -36,7 +36,7 @@ Under an old microscope, a drop of puddle water is a whole world. Your cell eats
 4. **Grow.** Meals fill the growth bar. A full bar is a size step: the cell grows, the camera zooms out, the size of life one step up rises into focus, the smallest fades out.
 5. **Find parts.** Some cells carry a **mutation**: a short glowing strand of DNA (a golden double helix). Eat or pop the cell and the mutation drops out of it, like loot: it bursts free, and you swim over and take it to unlock a part (or its next tier); your next daughter can wear it. A carrier glows gold, brightly and pulsing once you can eat it (owner, 2026-11-30: mutations drop from cells you beat, never lie loose in chapter 1; no helix orbiting the carrier, just the glow). (Owner, 2026-11-30: renamed from "gene ring"; players didn't read the bead loop as DNA. Code keeps the internal name `ring`; every player-facing word and picture says mutation.)
 6. **Divide.** After enough meals the Divide button lights up. The cell splits (mitosis animation), and the editor opens for the daughter. Spend protein on parts, reshape the body, recolour. Back in the water you play the daughter, at full health.
-7. **Danger.** Bigger cells and spiked ones hurt you. Three hearts per level life; losing them all hatches a new spore at the level's start of that size step (no lost design or protein). Three lives per level (InkCrab's rule); out of lives means retry the level. **Dividing gives back a lost life** (one more cell, up to three; the HUD's cell icons under the hearts; owner, 2026-11-30).
+7. **Danger.** Bigger cells and spiked ones hurt you. Hunters eat smaller cells of other kinds too (a food chain: you stay their first choice; their kills leave protein beads to scavenge), and armoured Forams turn their shell to whatever threatens them (owner, 2026-11-30). Three hearts per level life; losing them all hatches a new spore at the level's start of that size step (no lost design or protein). Three lives per level (InkCrab's rule); out of lives means retry the level. **Dividing gives back a lost life** (one more cell, up to three; the HUD's cell icons under the hearts; owner, 2026-11-30).
 
 ## Parts (12 kinds, tiers 1–3)
 
@@ -56,6 +56,8 @@ Under an old microscope, a drop of puddle water is a whole world. Your cell eats
 | Feelers | front | arrow to the nearest food or mutation |
 
 Each part has a protein cost per tier and a maximum count. Several mouths are allowed (omnivore), but mouths may not overlap, so the front arc limits how many fit. The editor steers cilia and plates to the body's sides (on long bodies they don't fit the pointed ends). Parts sit on the membrane at an angle (0 = front); spikes and plates work on the side they face. Buttons appear only when the design has that part (phone: one button per active part, ≥ 48 px).
+
+**Body size I–III** (owner, 2026-11-30: "once you get more mutations there is no space to add them"). An editor control above the gauges (three steps like a part card's Grade row, plus "Room N% used"), not a placed part. Each size shrinks every membrane and shell part's footprint ×0.8 (II = ×0.8, III = ×0.64: room +25%, +56%; parts keep their reach and effects), adds a heart, and costs ×0.9 turn and ×0.95 top speed (the heavier cell); all four numbers are `BODY_SIZE` in `src/design/bodySize.ts`. No protein cost: the slower cell is the price, so small-and-nimble vs big-and-loaded is a real choice. Downsizing is allowed while the parts still fit ("No room at size I: remove the Jaws"). The art draws one more folded membrane wall per size and the parts a touch narrower. Size II drops from Captain Zoe (L20), size III from Mossy (L30), next to the part each already drops; locked steps say "beat Captain Zoe" / "beat Mossy". Saved as `CellDesign.size` (missing = I, so old saves and NPCs are untouched) and the save's `bodySize` (a save that cleared L20/L30 is owed it). Presets: chapter 3 starts at II, chapter 4 on at III.
 
 **Body:** an outline with an aspect (round to long) and a bulge (heavier front or back), plus a colour wash (8 inks) and a pattern (plain, stipple, stripes, rings). The body's area sets mass and hearts slightly; long bodies turn slower.
 
@@ -145,7 +147,7 @@ Tier-III schedule (each part once): cilia 10, jaws 13, whip 15, spike 17, filter
 | 17 | Low Tide | the pool shrinks as the water drains; survive and grow | (mutation: Spike III from a Nipper) |
 | 18 | Forams' Garden | pop 4 Forams (armour only at the front) | (mutation: Filter III from a Foram) |
 | 19 | Spring Tide | night and the strongest tide together | (mutation: Eyespot III from a Glowbug) |
-| 20 | Captain Zoe | boss | (mutation: Shell plates III, dropped by Captain Zoe) |
+| 20 | Captain Zoe | boss; take both drops | (mutations: Shell plates III and **Body size II**, both dropped by Captain Zoe) |
 
 ### Chapter 3, Hot Spring (Levels 21–30)
 
@@ -167,7 +169,7 @@ Tier-III schedule (each part once): cilia 10, jaws 13, whip 15, spike 17, filter
 | 27 | The Crust | eat 30 from the mats near the heat | Jet III (mutation: Sulfur blob) |
 | 28 | Chimney | climb a chain of bubble columns to the top of the spring | starry eye look |
 | 29 | Boiling Point | everything, with eruptions on a fast beat | Sucker III (mutation: Sparker) |
-| 30 | Mossy | boss | Shock III (mutation: Mossy drops it) |
+| 30 | Mossy | boss; take both drops | Shock III and **Body size III** (mutations: Mossy drops both) |
 
 ### Chapter 4, Winter Pond (Levels 31–40)
 

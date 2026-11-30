@@ -1,4 +1,4 @@
-import { EYE_LOOKS, INKS, PART_KINDS, PATTERNS, SPECIES_IDS, TIERS, TRIMS } from '../design';
+import { BODY_SIZE_KEY, EYE_LOOKS, INKS, PART_KINDS, PATTERNS, SPECIES_IDS, TIERS, TRIMS } from '../design';
 import { BEHAVIOURS, type GoalDef, type LevelDef } from './types';
 
 /**
@@ -43,7 +43,7 @@ function goal(g: unknown, at: string, e: string[], steps: number, depth = 0): vo
       if (g.within !== undefined && !num(g.within, 0.5, 10)) e.push(`${at}.within: 0.5..10`);
       break;
     case 'grow': if (!int(g.step, 1, steps - 1)) e.push(`${at}: grow step must be 1..${steps - 1}`); break;
-    case 'ring': if (!one(PART_KINDS, g.part)) e.push(`${at}: unknown part`); break;
+    case 'ring': if (!one(PART_KINDS, g.part) && g.part !== BODY_SIZE_KEY) e.push(`${at}: unknown part`); break;
     case 'hasPart':
       if (!one(PART_KINDS, g.part)) e.push(`${at}: unknown part`);
       if (g.tier !== undefined && !TIERS.includes(g.tier as never)) e.push(`${at}.tier: 1-3`);
@@ -282,8 +282,9 @@ export function validateLevel(raw: unknown): LevelResult {
   }
   if (raw.boss !== undefined) boss(raw.boss, e, steps.length);
   if (raw.bossDrop !== undefined) {
-    const d = raw.bossDrop;
-    if (raw.boss === undefined || !isObj(d) || !one(PART_KINDS, d.part) || !TIERS.includes(d.tier as never)) e.push('bossDrop: part and tier 1-3, and only with a boss');
+    const list: unknown[] = Array.isArray(raw.bossDrop) ? raw.bossDrop : [raw.bossDrop];
+    const okDrop = (d: unknown): boolean => isObj(d) && TIERS.includes(d.tier as never) && (one(PART_KINDS, d.part) || (d.part === BODY_SIZE_KEY && d.tier !== 1));
+    if (raw.boss === undefined || list.length < 1 || list.length > 3 || !list.every(okDrop)) e.push('bossDrop: 1-3 drops of part and tier 1-3 (body: size 2-3), and only with a boss');
   }
   geometry(raw, e, 10 * 1.6 ** (int(raw.startStep, 0, 6) ? (raw.startStep as number) : 0));
   if (raw.weeds !== undefined) weeds(raw.weeds, e, int(raw.startStep, 0, 6) ? (raw.startStep as number) : 0);

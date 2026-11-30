@@ -23,7 +23,7 @@ import { shockBoss } from './bosses';
 import { cloudNear, coldMul, createIce, createShafts, poisonDose, stepIce, stepShafts, stepSnow } from './winter';
 import { alliesAct, alliesEat, alliesOf, divideSister, refreshSisters, spawnSister } from './lake';
 import { escortsDue, spawnEscort } from './pond';
-import { isFriend } from './prey';
+import { eats, isFriend } from './prey';
 import { NPC, POISON, HELIO } from './constants';
 import type { NpcSpecies } from '../level/types';
 import type { SimOptions } from './types';
@@ -162,7 +162,7 @@ function moveCells(w: World, dt: number): void {
     const s = statsOf(c.design);
     // sisters keep up with you (your speed and turn, whatever parts they wear)
     const ps = c.ally ? statsOf(w.player.design) : s;
-    swim(c, intent.heading, Math.max(s.topSpeed, ps.topSpeed) * c.r * intent.speed * coldMul(w, c), Math.max(s.turnRate, ps.turnRate), dt);
+    swim(c, intent.heading, Math.max(s.topSpeed, ps.topSpeed) * c.r * intent.speed * coldMul(w, c), Math.min(Math.max(s.turnRate, ps.turnRate), intent.turn ?? Infinity), dt);
     wall(w, c, c.r, dt);
     collideWeeds(w.weeds, c, c.r);
     npcGraze(w, c, dt);
@@ -192,7 +192,7 @@ function contacts(w: World, dt: number): void {
       const b = live[j]!;
       const lim = (a.r + b.r) * 0.9;
       if (Math.abs(a.x - b.x) > lim * 1.6 || Math.abs(a.y - b.y) > lim * 1.6) continue;
-      if (a.behaviour === 'engulf' || b.behaviour === 'engulf' || (w.friends > 0 && isFriend(a) !== isFriend(b))) contact(w, a, b, dt);
+      if (a.behaviour === 'engulf' || b.behaviour === 'engulf' || (w.friends > 0 && isFriend(a) !== isFriend(b)) || eats(a, b) || eats(b, a)) contact(w, a, b, dt);
       else {
         const d = Math.hypot(a.x - b.x, a.y - b.y);
         if (d < lim) separate(a, b, lim - d);

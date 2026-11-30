@@ -15,6 +15,7 @@ export const L19: LevelDef = {
   intro: 'A spring tide under a new moon: the strongest flow of the year, and no light but your own. Hug the sand grains and follow the Glowbugs.',
   goal: { kind: 'all', goals: [{ kind: 'survive', seconds: 150, in: 'dark' }, { kind: 'ring', part: 'eyespot' }, { kind: 'grow', step: 2 }], text: 'Survive the spring-tide night, take the eyespot from a Glowbug, grow two steps' },
   startStep: 0,
+  divide: { meals: 200 }, // only the dropped mutation lights it: divide and wear it at once (owner, 2026-11-30)
   expects: ['plates', 'jet'],
   twists: [
     { kind: 'current', mode: 'tide', angle: 0.5, strength: 3.0, period: 40, phase: 0.05, brings: 7 },

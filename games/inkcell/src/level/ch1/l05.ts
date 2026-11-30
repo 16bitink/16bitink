@@ -17,6 +17,7 @@ export const L05: LevelDef = {
   goal: { kind: 'all', goals: [{ kind: 'eat', count: 5, food: 'pollen' }, { kind: 'grow', step: 2 }, { kind: 'ring', part: 'jaws' }], text: 'Eat 5 pollen, grow two steps, take the jaws II' },
   reward: { patterns: ['stripes'] }, // parts only ever drop from a cell (owner, 2026-11-30)
   startStep: 0,
+  divide: { meals: 200 }, // only the dropped mutation lights it: divide and wear it at once (owner, 2026-11-30)
   expects: ['jaws'],
   twists: [{ kind: 'rain', every: 15, strength: 5, pollen: 3 }],
   steps: [

@@ -1,3 +1,4 @@
+import { BODY_SIZE, partSpan, sizeOf } from './bodySize';
 import { CATALOGUE, tierSpec, type Button, type Effects } from './catalogue';
 import { areaOf, outline, partInstances } from './geometry';
 import type { CellDesign, PartKind } from './types';
@@ -36,6 +37,10 @@ export interface CellStats {
   readonly cost: number;
   /** Copies per kind. */
   readonly counts: Readonly<Partial<Record<PartKind, number>>>;
+  /** Body size I-III (1 when the design has none). */
+  readonly size: number;
+  /** Share of the membrane ring its membrane parts cover (roomUsed). */
+  readonly room: number;
 }
 
 const ZERO: Required<Effects> = {
@@ -65,11 +70,13 @@ export function stats(design: CellDesign): CellStats {
   const mass = areaOf(outline(design)) / Math.PI + parts.length * BASE.partMass;
   const buttons = BUTTON_ORDER.filter((b) => parts.some((p) => CATALOGUE[p.kind].button === b));
   const diets = new Set(parts.map((p) => CATALOGUE[p.kind].diet).filter((d): d is NonNullable<typeof d> => !!d));
+  const size = sizeOf(design);
+  const steps = size - 1;
   const cost = design.parts.reduce((sum, p) => sum + tierSpec(p.kind, p.tier).cost * (p.mirror ? 2 : 1), 0);
   return {
-    topSpeed: (BASE.speed + totals.speed) / Math.sqrt(mass),
-    turnRate: (BASE.turn + totals.turn) / (1 + BASE.longTurn * (design.body.aspect - 1)),
-    hearts: BASE.hearts + (mass >= BASE.heartyMass ? 1 : 0),
+    topSpeed: ((BASE.speed + totals.speed) / Math.sqrt(mass)) * BODY_SIZE.speed ** steps,
+    turnRate: ((BASE.turn + totals.turn) / (1 + BASE.longTurn * (design.body.aspect - 1))) * BODY_SIZE.turn ** steps,
+    hearts: BASE.hearts + (mass >= BASE.heartyMass ? 1 : 0) + BODY_SIZE.hearts * steps,
     mass,
     view: BASE.view + Math.min(BASE.maxView, totals.view),
     buttons,
@@ -77,5 +84,16 @@ export function stats(design: CellDesign): CellStats {
     totals,
     cost,
     counts,
+    size,
+    room: roomUsed(design),
   };
+}
+
+/** Share of the membrane ring (0..1+) the design's membrane parts cover: the editor's "Room: 84% used". */
+export function roomUsed(design: CellDesign): number {
+  const size = sizeOf(design);
+  const used = partInstances(design)
+    .filter((p) => CATALOGUE[p.kind].layer === 'membrane')
+    .reduce((sum, p) => sum + 2 * partSpan(p.kind, p.tier, size), 0);
+  return used / (Math.PI * 2);
 }

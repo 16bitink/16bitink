@@ -55,6 +55,8 @@ export const CSS_EDITOR = `
 .ikc .ed-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: auto; }
 .ikc .ed-btns .btn { padding: 0 10px; }
 .ikc .ed-btns .done { grid-column: 1 / -1; }
+.ikc .ed-btns .pairs[hidden] { display: none; }
+.ikc .ed-btns .pairs[hidden] + .btn { grid-column: 1 / -1; } /* Undo takes the row while a part's card has its own pair button */
 .ikc .ed-btns .btn.on { background-color: var(--water); }
 .ikc .badges { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
 .ikc .upbadge { position: absolute; width: ${TOUCH.min}px; height: ${TOUCH.min}px; transform: translate(-50%, -50%); padding: 0; border: 0; background: transparent; cursor: pointer; pointer-events: auto; animation: ikc-upbob 1.6s ease-in-out infinite; }
@@ -80,7 +82,15 @@ export const CSS_EDITOR = `
 .ikc .pc-up[disabled] .pc-medal, .ikc .upall[disabled] .pc-medal { opacity: 0.55; filter: grayscale(0.6); }
 .ikc .pc-up[disabled] small, .ikc .upall[disabled] small { color: var(--madder-d); font-style: italic; font-weight: 600; }
 .ikc .upall-slot { display: flex; }
-.ikc .ed.carding .upall-slot, .ikc .ed.carding .gauges { display: none; }
+.ikc .ed.carding .upall-slot, .ikc .ed.carding .gauges, .ikc .ed.carding .bsize { display: none; }
+/* Body size I / II / III: a header (label, room used) over three grade chips, then who drops the next size. */
+.ikc .bsize { display: flex; flex-direction: column; gap: 4px; padding: 6px 10px 8px; border: 1.5px solid var(--ink); border-radius: 10px; background: #fbf6e8; }
+.ikc .bs-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; flex-wrap: wrap; min-width: 0; }
+.ikc .bs-head .kicker { font-size: 15px; }
+.ikc .bs-room { font-size: 15px; font-style: italic; color: var(--dim); white-space: nowrap; }
+.ikc .bs-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.ikc .bs-steps .pc-chip { min-width: 0; }
+.ikc .bs-lock { margin: 0; font: 600 17px/1.1 Caveat, cursive; color: #3d6774; overflow-wrap: anywhere; }
 /* The part card: a small plate in the right-hand panel. */
 .ikc .partcard:focus { outline: none; }
 .ikc .partcard { position: relative; display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; padding: 12px 14px 14px; border: 2px solid var(--ink); border-radius: 12px; background: #fbf6e8;
@@ -128,6 +138,18 @@ export const CSS_EDITOR = `
   .ikc .bank .big { font-size: 22px; }
   .ikc .bank .kicker, .ikc .bank .delta { font-size: 14px; }
   .ikc .gauge { grid-template-columns: 52px 1fr; }
+  /* Body size fits by giving up the bank's "worth" line and the second line of its kicker (Room loses "used"). */
+  .ikc .bsize { padding: 2px 6px 3px; gap: 1px; }
+  .ikc .bs-head { flex-wrap: nowrap; line-height: 1.15; }
+  .ikc .bs-head { gap: 4px; }
+  .ikc .bs-head .kicker { white-space: nowrap; letter-spacing: 0; font-size: 13px; }
+  .ikc .bs-room { font-size: 13px; letter-spacing: 0; }
+  .ikc .gauges { gap: 1px !important; }
+  .ikc .gauge .kicker { line-height: 16px; }
+  .ikc .gauge canvas { height: 15px !important; }
+  .ikc .bs-used, .ikc .bs-lock { display: none; }
+  .ikc .ed:not(.carding) .bank .worth { display: none; }
+  .ikc .bank .kicker { white-space: nowrap; letter-spacing: 0.02em; font-size: 13px; }
   .ikc .gauge .kicker { font-size: 14px; letter-spacing: 0.02em; }
   .ikc .gauges { gap: 2px; }
   .ikc .gauge canvas { height: 16px; }

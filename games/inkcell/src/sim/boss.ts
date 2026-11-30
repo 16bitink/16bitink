@@ -1,5 +1,5 @@
 import { tierSpec } from '../design';
-import type { BossDef, WhirlyDef } from '../level/types';
+import { bossDrops, type BossDef, type WhirlyDef } from '../level/types';
 import { stepMossy, stepZoe } from './bosses';
 import { hydraArms, stepDaff, stepHydra } from './bosses45';
 import { areaTouches, areasOf, type Body } from './body';
@@ -156,9 +156,9 @@ export function weakContact(w: World, b: Boss, f: { x: number; y: number; r: num
 export function defeat(w: World, b: Boss, pose: Boss['pose'] = 'defeated'): void {
   setPose(w, b, pose);
   w.dna += DNA.boss;
-  // the boss carried the level's mutation: it bursts out of it (owner, 2026-11-30: parts only ever drop from what you beat)
-  const drop = w.level.bossDrop;
-  if (drop && !ringOwned(w, drop)) releaseRing(w, drop, b.x, b.y);
+  // the boss carried the level's mutations: they burst out of it (owner, 2026-11-30: parts only ever drop from
+  // what you beat; Zoe and Mossy also carry a body size, so two burst out)
+  for (const drop of bossDrops(w.level)) if (!ringOwned(w, drop)) releaseRing(w, drop, b.x, b.y);
   const fr = PROTEIN_R * radiusAtStep(w.sizeStep);
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2;

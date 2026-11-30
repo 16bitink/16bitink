@@ -15,6 +15,7 @@ export const L18: LevelDef = {
   intro: 'A lush garden, grazed by Forams. Their shells are thick at the front and thin at the sides. Pop four.',
   goal: { kind: 'all', goals: [{ kind: 'pop', species: 'foram', count: 4 }, { kind: 'ring', part: 'filter' }, { kind: 'grow', step: 2 }], text: 'Pop four Forams (one carries the filter) and grow two steps' },
   startStep: 0,
+  divide: { meals: 200 }, // only the dropped mutation lights it: divide and wear it at once (owner, 2026-11-30)
   expects: ['plates', 'jet'],
   rocks: [
     { x: 90, y: 50, r: 22 }, { x: -110, y: -40, r: 24 }, { x: 20, y: -130, r: 20 }, { x: -150, y: 110, r: 26 },

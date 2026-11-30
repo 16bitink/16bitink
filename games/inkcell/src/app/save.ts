@@ -1,9 +1,9 @@
 import { settingsOf } from '../audio/soundSettings';
 import { SPECK } from '../design/species';
-import { EYE_LOOKS, INKS, PART_KINDS, PATTERNS, TIERS, TRIMS, type CellDesign, type EyeLook, type InkName, type PartKind, type Pattern, type Tier, type Trim, type Unlocked } from '../design/types';
+import { BODY_SIZE_KEY, BODY_SIZES, EYE_LOOKS, INKS, PART_KINDS, PATTERNS, TIERS, TRIMS, type BodySize, type CellDesign, type EyeLook, type InkName, type PartKind, type Pattern, type Tier, type Trim, type Unlocked } from '../design/types';
 import { validate } from '../design/validate';
 import { CH1_LEVELS } from '../level/index';
-import type { LevelDef, RewardDef } from '../level/types';
+import { bossDrops, type LevelDef, type RewardDef } from '../level/types';
 import { COLONY_PARTS, designKeys, EARNABLE_EYES, EARNABLE_TRIMS, grant, partKey, START_COLONY, START_EYES, START_INKS, START_PATTERNS, START_SEEN, START_TRIMS, START_UNLOCKED, unionColony, unionEyes, unionInks, unionPatterns, unionTrims, unionUnlocked, type Colony, type Owned } from './unlocks';
 
 export { START_UNLOCKED };
@@ -29,6 +29,8 @@ export interface SaveData {
   readonly trims: readonly Trim[];
   /** Chapter 5's colony rewards (sisters that stay, copy your look, share your parts). */
   readonly colony: Colony;
+  /** Largest body size unlocked (1; 2 from Captain Zoe, 3 from Mossy). Missing in older saves = 1, plus what cleared levels owe. */
+  readonly bodySize: BodySize;
   /** Keys of owned things the player has looked at in the editor (the rest wear a "new" mark). */
   readonly seen: readonly string[];
   readonly dna: number;
@@ -49,7 +51,7 @@ const settingsParts = (x: Obj): { sound: boolean; music: boolean } => {
   return { sound: s.effects, music: s.music };
 };
 
-export const newSave = (): SaveData => ({ v: SAVE_VERSION, unlocked: START_UNLOCKED, inks: START_INKS, patterns: START_PATTERNS, eyes: START_EYES, trims: START_TRIMS, colony: START_COLONY, seen: START_SEEN, dna: 0, design: SPECK, at: 0, done: [], sound: true, music: true });
+export const newSave = (): SaveData => ({ v: SAVE_VERSION, unlocked: START_UNLOCKED, inks: START_INKS, patterns: START_PATTERNS, eyes: START_EYES, trims: START_TRIMS, colony: START_COLONY, bodySize: 1, seen: START_SEEN, dna: 0, design: SPECK, at: 0, done: [], sound: true, music: true });
 
 export interface Loaded {
   readonly save: SaveData;
@@ -77,7 +79,9 @@ const parseList = <T extends string>(x: unknown, all: readonly T[], start: reado
   all.filter((k) => start.includes(k) || (Array.isArray(x) && x.includes(k)));
 
 /** The owned things of this save (what the editor and validate see). */
-export const ownedOf = (s: Pick<SaveData, 'unlocked' | 'inks' | 'patterns' | 'eyes' | 'trims' | 'colony'>): Owned => ({ unlocked: s.unlocked, inks: s.inks, patterns: s.patterns, eyes: s.eyes, trims: s.trims, colony: s.colony });
+export const ownedOf = (s: Pick<SaveData, 'unlocked' | 'inks' | 'patterns' | 'eyes' | 'trims' | 'colony' | 'bodySize'>): Owned => ({ unlocked: s.unlocked, inks: s.inks, patterns: s.patterns, eyes: s.eyes, trims: s.trims, colony: s.colony, bodySize: s.bodySize });
+
+const parseBodySize = (x: unknown): BodySize => ((BODY_SIZES as readonly unknown[]).includes(x) ? (x as BodySize) : 1);
 
 const parseColony = (x: unknown): Colony => {
   if (!isObj(x)) return START_COLONY;
@@ -91,7 +95,7 @@ const parseColony = (x: unknown): Colony => {
  * in the starting ink and pattern when only those were locked, else Speck.
  */
 function parseDesign(x: unknown, o: Owned): CellDesign {
-  const cos = { inks: o.inks, patterns: o.patterns, eyes: o.eyes, trims: o.trims };
+  const cos = { inks: o.inks, patterns: o.patterns, eyes: o.eyes, trims: o.trims, bodySize: o.bodySize };
   const r = validate(x, o.unlocked, cos);
   if (r.ok) return r.design;
   if (isObj(x)) {
@@ -100,7 +104,8 @@ function parseDesign(x: unknown, o: Owned): CellDesign {
     const eyeOk = (EYE_LOOKS as readonly unknown[]).includes(x.eyes) && (!EARNABLE_EYES.includes(x.eyes as EyeLook) || o.eyes.includes(x.eyes as EyeLook));
     const eyes = eyeOk ? x.eyes : undefined;
     const trim = (TRIMS as readonly unknown[]).includes(x.trim) && (x.trim === 'none' || o.trims.includes(x.trim as Trim)) ? x.trim : undefined;
-    const again = validate({ ...x, ink, pattern, eyes, trim }, o.unlocked, cos);
+    const size = parseBodySize(x.size) <= o.bodySize ? x.size : undefined;
+    const again = validate({ ...x, ink, pattern, eyes, trim, size }, o.unlocked, cos);
     if (again.ok) return again.design;
   }
   return SPECK;
@@ -109,13 +114,15 @@ function parseDesign(x: unknown, o: Owned): CellDesign {
 /** What a cleared level gave: its win-card reward plus the mutations that drop in it (parts come only from drops, owner 2026-11-30). */
 export function clearedGives(level: Pick<LevelDef, 'reward' | 'steps' | 'bossDrop'> | undefined): RewardDef | undefined {
   if (!level) return undefined;
-  const drops = [...level.steps.flatMap((st) => st.rings ?? []), ...(level.bossDrop ? [level.bossDrop] : [])].map((r) => ({ kind: r.part, tier: r.tier }));
-  return { ...level.reward, parts: [...(level.reward?.parts ?? []), ...drops] };
+  const all = [...level.steps.flatMap((st) => st.rings ?? []), ...bossDrops(level)];
+  const drops = all.flatMap((r) => (r.part === BODY_SIZE_KEY ? [] : [{ kind: r.part as PartKind, tier: r.tier }]));
+  const size = Math.max(level.reward?.bodySize ?? 1, ...all.filter((r) => r.part === BODY_SIZE_KEY).map((r) => r.tier)) as BodySize;
+  return { ...level.reward, parts: [...(level.reward?.parts ?? []), ...drops], ...(size > 1 ? { bodySize: size } : {}) };
 }
 
 /** Rewards and drops of the cleared levels in the bundled chapter: what an older save is owed. */
 function earnedBy(done: readonly number[]): Owned {
-  return done.reduce<Owned>((o, n) => grant(o, clearedGives(CH1_LEVELS[n - 1] as LevelDef | undefined)), { unlocked: START_UNLOCKED, inks: START_INKS, patterns: START_PATTERNS, eyes: START_EYES, trims: START_TRIMS, colony: START_COLONY });
+  return done.reduce<Owned>((o, n) => grant(o, clearedGives(CH1_LEVELS[n - 1] as LevelDef | undefined)), { unlocked: START_UNLOCKED, inks: START_INKS, patterns: START_PATTERNS, eyes: START_EYES, trims: START_TRIMS, colony: START_COLONY, bodySize: 1 });
 }
 
 /** Keys already looked at; an older save has seen what its cell wears, everything else is new to it. */
@@ -138,12 +145,13 @@ export function parseSaveObject(x: unknown): Loaded {
   const eyes = parseList(x.eyes, EARNABLE_EYES, START_EYES);
   const trims = parseList(x.trims, EARNABLE_TRIMS, START_TRIMS);
   const colony = parseColony(x.colony);
-  const owned: Owned = { unlocked, inks, patterns, eyes, trims, colony };
+  const bodySize = Math.max(parseBodySize(x.bodySize), owed?.bodySize ?? 1) as BodySize;
+  const owned: Owned = { unlocked, inks, patterns, eyes, trims, colony, bodySize };
   const design = parseDesign(x.design, owned);
   const dna = typeof x.dna === 'number' && Number.isFinite(x.dna) && x.dna >= 0 ? Math.floor(x.dna) : 0;
   const at = typeof x.at === 'number' && Number.isFinite(x.at) && x.at >= 0 ? x.at : 0;
   return {
-    save: { v: SAVE_VERSION, unlocked, inks, patterns, eyes, trims, colony, seen: parseSeen(x.seen, design, owned, owed !== null), dna, design, at, done, ...settingsParts(x) },
+    save: { v: SAVE_VERSION, unlocked, inks, patterns, eyes, trims, colony, bodySize, seen: parseSeen(x.seen, design, owned, owed !== null), dna, design, at, done, ...settingsParts(x) },
     problem: null,
   };
 }
@@ -168,6 +176,7 @@ export function mergeSave(mine: SaveData, theirs: SaveData): SaveData {
   const eyes = unionEyes(mine.eyes, theirs.eyes);
   const trims = unionTrims(mine.trims, theirs.trims);
   const colony = unionColony(mine.colony, theirs.colony);
+  const bodySize = Math.max(mine.bodySize, theirs.bodySize) as BodySize;
   const newer = theirs.at > mine.at ? theirs : mine;
   return {
     ...mine,
@@ -177,16 +186,18 @@ export function mergeSave(mine: SaveData, theirs: SaveData): SaveData {
     eyes,
     trims,
     colony,
+    bodySize,
     seen: [...new Set([...mine.seen, ...theirs.seen])],
     dna: newer.dna,
-    design: parseDesign(newer.design, { unlocked, inks, patterns, eyes, trims, colony }),
+    design: parseDesign(newer.design, { unlocked, inks, patterns, eyes, trims, colony, bodySize }),
     at: newer.at,
     done: parseDone([...mine.done, ...theirs.done]),
   };
 }
 
-/** A gene ring collected: the part's tier only ever rises. */
+/** A gene ring collected: the part's tier (or the body size, kind 'body') only ever rises. */
 export function recordRing(s: SaveData, kind: string, tier: number): SaveData {
+  if (kind === BODY_SIZE_KEY) return (BODY_SIZES as readonly number[]).includes(tier) && tier > s.bodySize ? { ...s, bodySize: tier as BodySize } : s;
   if (!(PART_KINDS as readonly string[]).includes(kind) || !isTier(tier)) return s;
   const k = kind as PartKind;
   if ((s.unlocked[k] ?? 0) >= tier) return s;
@@ -196,7 +207,7 @@ export function recordRing(s: SaveData, kind: string, tier: number): SaveData {
 /** A level won: its reward goes to the editor (idempotent). */
 export function recordReward(s: SaveData, reward: RewardDef | undefined): SaveData {
   const o = grant(ownedOf(s), reward);
-  return JSON.stringify(o) === JSON.stringify(ownedOf(s)) ? s : { ...s, unlocked: o.unlocked, inks: [...o.inks], patterns: [...o.patterns], eyes: [...o.eyes], trims: [...o.trims], colony: o.colony };
+  return JSON.stringify(o) === JSON.stringify(ownedOf(s)) ? s : { ...s, unlocked: o.unlocked, inks: [...o.inks], patterns: [...o.patterns], eyes: [...o.eyes], trims: [...o.trims], colony: o.colony, bodySize: o.bodySize };
 }
 
 /** A level that carries a reward (the paid chapters' LevelDefs fit). */

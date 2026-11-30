@@ -36,7 +36,8 @@ const OVER_DEPTH = { membrane: 1, shell: 2, inner: 3 } as const;
 function placementOf(design: CellDesign, part: PartInstance): Placement {
   const art = PART_ART[part.kind];
   const p = pointAt(design, part.angle);
-  const layout = partLayout(part.kind, part.tier);
+  const size = design.size ?? 1;
+  const layout = partLayout(part.kind, part.tier, size);
   const depth = art.layer === 'under' ? -1 : OVER_DEPTH[CATALOGUE[part.kind].layer];
   if (part.kind === 'eyespot') {
     // Eyes sit inside the membrane and look forward (no rotation), lit from the same side.
@@ -48,7 +49,7 @@ function placementOf(design: CellDesign, part: PartInstance): Placement {
     };
   }
   return {
-    part, variant: { kind: part.kind, tier: part.tier },
+    part, variant: { kind: part.kind, tier: part.tier, ...(size > 1 ? { size } : {}) },
     x: p.x, y: p.y, rotation: p.normal, flipY: part.flipped, ox: layout.ox, oy: layout.oy, depth,
   };
 }

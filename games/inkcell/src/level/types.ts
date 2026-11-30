@@ -1,4 +1,4 @@
-import type { EyeLook, InkName, Pattern, PartKind, SpeciesId, Tier, Trim } from '../design';
+import type { BodySize, EyeLook, InkName, MutationKey, Pattern, PartKind, SpeciesId, Tier, Trim } from '../design';
 
 /**
  * The level format. Plain JSON-able data: chapter 1 is bundled as TS files
@@ -37,7 +37,8 @@ export interface PopulationDef {
 }
 
 export interface RingDef {
-  readonly part: PartKind;
+  /** A part, or BODY_SIZE_KEY ('body', tier = the size II/III): only boss drops carry a body size. */
+  readonly part: MutationKey;
   readonly tier: Tier;
   /** A cell of this species carries the ring (one is added to the step's population, behaviour default). Pop or swallow it. */
   readonly carrier?: NpcSpecies;
@@ -280,7 +281,7 @@ export type BossDef = WhirlyDef | ZoeDef | MossyDef | HydraDef | DaffDef;
 export type GoalDef = (
   | { readonly kind: 'eat'; readonly count: number; readonly food: 'plant' | 'pollen' | 'diatom' | 'mat' | 'snow' | 'any' }
   | { readonly kind: 'grow'; readonly step: number }
-  | { readonly kind: 'ring'; readonly part: PartKind }
+  | { readonly kind: 'ring'; readonly part: MutationKey }
   | { readonly kind: 'pop'; readonly species: NpcSpecies; readonly count: number }
   | { readonly kind: 'divide'; readonly count: number }
   /** Wear this part; `tier` (default any) asks for at least that tier. */
@@ -330,7 +331,19 @@ export interface RewardDef {
    * `look` sisters copy your ink and pattern, `parts` sisters share your parts: 'tier1' (at tier I) or 'full'.
    */
   readonly colony?: { readonly size?: number; readonly look?: boolean; readonly parts?: 'tier1' | 'full' };
+  /** Body size unlocked (2 or 3): the boss drops of L20 and L30 (clearedGives). */
+  readonly bodySize?: BodySize;
 }
+
+/** One mutation a beaten boss drops: a part at a tier, or { part: 'body', tier: 2 | 3 } (a body size). */
+export interface BossDrop {
+  readonly part: MutationKey;
+  readonly tier: Tier;
+}
+
+/** A level's boss drops as a list (bossDrop may be one drop or several). */
+export const bossDrops = (l: Pick<LevelDef, 'bossDrop'>): readonly BossDrop[] =>
+  l.bossDrop === undefined ? [] : Array.isArray(l.bossDrop) ? (l.bossDrop as readonly BossDrop[]) : [l.bossDrop as BossDrop];
 
 export interface LevelDef {
   /** 'ch1-1' … */
@@ -347,8 +360,11 @@ export interface LevelDef {
   readonly steps: readonly StepDef[];
   readonly twists?: readonly TwistDef[];
   readonly boss?: BossDef;
-  /** The boss drops this mutation when beaten (it bursts out like any carrier's; pair it with a `ring` goal so the level waits for the pickup). */
-  readonly bossDrop?: { readonly part: PartKind; readonly tier: Tier };
+  /**
+   * The boss drops this mutation, or these (up to 3), when beaten: each bursts out like a carrier's. Pair every
+   * drop with a `ring` goal so the level waits for each pickup. `{ part: 'body', tier: 2 }` = body size II.
+   */
+  readonly bossDrop?: BossDrop | readonly BossDrop[];
   /** Algae strands and crust walls (solid, cells slide along them; bots steer round their ends). */
   readonly weeds?: readonly WeedDef[];
   /** Solid round boulders (sand grains): up to 24. */

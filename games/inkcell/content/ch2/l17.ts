@@ -15,6 +15,7 @@ export const L17: LevelDef = {
   intro: 'The tide is going out and the pool is shrinking. Eat, grow, and keep away from the Nippers as the water pulls in.',
   goal: { kind: 'all', goals: [{ kind: 'survive', seconds: 110 }, { kind: 'ring', part: 'spike' }, { kind: 'grow', step: 2 }], text: 'Survive the ebb, take the spike from a Nipper, grow two steps' },
   startStep: 0,
+  divide: { meals: 200 }, // only the dropped mutation lights it: divide and wear it at once (owner, 2026-11-30)
   expects: ['plates', 'jet'],
   twists: [{ kind: 'drain', keys: [{ at: 0, scale: 1 }, { at: 70, scale: 0.7 }, { at: 140, scale: 0.42 }] }],
   rocks: [

@@ -125,6 +125,18 @@ export const LEE_LENGTH = 4;
 /** Hunters chase a player up to this × their radius, and flee one bigger than FLEE_RATIO ×. */
 export const HUNT_MAX_RATIO = 1.12;
 export const FLEE_RATIO = 1.3;
+/**
+ * The food chain: a hunter with a biting mouth (jaws or sucker) also hunts other species no bigger than `ratio` × its
+ * radius (never its own kind, a boss, a friend or a first-level killer). Your (and your colony's) distance counts
+ * × `player`, so you stay its first choice; spiky cells (they sting biters) count × `spiky` farther, a poor meal.
+ */
+export const FOOD_CHAIN = { ratio: 0.9, player: 0.8, spiky: 1.6 } as const;
+/**
+ * Shelled cells (plates, the Foram): under threat they turn the shell to it at no more than `turn` rad/s (circle
+ * faster than that to reach the soft side) and back off at `backSpeed` own radii/s once it is within `back` × the
+ * two radii.
+ */
+export const SHELL = { turn: 0.7, back: 2.2, backSpeed: 0.25 } as const;
 export const CHASE_SECONDS = 4;
 export const REST_SECONDS = 3;
 export const DEFAULT_RESPAWN = 8;

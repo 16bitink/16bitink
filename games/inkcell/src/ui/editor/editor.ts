@@ -3,7 +3,8 @@ import type { WorldImages } from '../../art/world/images';
 import { WASHES } from '../../art/palette';
 import { CATALOGUE } from '../../design/catalogue';
 import { wrapAngle } from '../../design/geometry';
-import { BODY_LIMITS, EYE_LOOKS, FREE_EYE_LOOKS, INKS, PART_KINDS, PATTERNS, TRIMS, type CellDesign, type EyeLook, type InkName, type PartKind, type Pattern, type Tier, type Trim, type Unlocked } from '../../design/types';
+import { BODY_LIMITS, BODY_SIZES, EYE_LOOKS, FREE_EYE_LOOKS, INKS, PART_KINDS, PATTERNS, TRIMS, type BodySize, type CellDesign, type EyeLook, type InkName, type PartKind, type Pattern, type Tier, type Trim, type Unlocked } from '../../design/types';
+import { BODY_SIZE_FROM } from '../../design/bodySize';
 import type { SoundBoard } from '../../audio/sound';
 import { radiusAt } from '../../design/geometry';
 import { EARNABLE_EYES, EARNABLE_TRIMS, eyeKey, inkKey, ownedKeys, partKey, patternKey, START_COLONY, trimKey } from '../../app/unlocks';
@@ -12,7 +13,7 @@ import { ARROW, renderPartCard, ROMAN } from './partCard';
 import { EYE_LABEL, PATTERN_LABEL, TRIM_LABEL } from '../labels';
 import { GaugePanel } from './gauges';
 import {
-  available, costOf, gauges, move, openEditor, partNear, place, previewMove, previewPlace, remove, setEyes, setInk, setPattern, setTier, setTrim,
+  available, costOf, gauges, move, openEditor, partNear, place, previewMove, previewPlace, remove, setBodySize, setEyes, setInk, setPattern, setTier, setTrim,
   statsOf, toggleMirror, tryBody, undo, upgrade, upgradeAll, upgradeAllCost, upgradable, upgradeCost, upgradeTarget, type EditResult, type EditorState,
 } from './model';
 import { handlePoints, Slide, slideLayout, slotOf, type SlideState } from './slide';
@@ -37,6 +38,8 @@ export interface EditorOpts {
   /** Earned eye looks (beyond the four free ones) and membrane trims (missing = all). */
   readonly eyes?: readonly EyeLook[];
   readonly trims?: readonly Trim[];
+  /** Largest body size unlocked (missing = 1: only Captain Zoe and Mossy give more). */
+  readonly bodySize?: BodySize;
   /** Keys already looked at; owned things not in it wear a "new" mark. */
   readonly seen?: readonly string[];
   readonly images: WorldImages;
@@ -76,6 +79,10 @@ export class Editor {
   private pointer: { x: number; y: number } | null = null;
   private selected: number | null = null;
   private tab: 'parts' | 'look' = 'parts';
+  /**
+   * Whether new parts go on as mirrored pairs. The Pairs switch shows only while nothing is selected; with a part
+   * selected its card's own button splits or pairs that part (owner 2026-11-30: never two buttons for one thing).
+   */
   private pairs = true;
   private raf = 0;
   private t = 0;
@@ -85,14 +92,14 @@ export class Editor {
   private readonly off: (() => void)[] = [];
 
   constructor(parent: HTMLElement, private readonly o: EditorOpts, private readonly done: (r: EditorResult) => void) {
-    this.s = openEditor(o.design, o.bank, o.unlocked, { inks: o.inks, patterns: o.patterns, eyes: o.eyes, trims: o.trims });
+    this.s = openEditor(o.design, o.bank, o.unlocked, { inks: o.inks, patterns: o.patterns, eyes: o.eyes, trims: o.trims, bodySize: o.bodySize ?? 1 });
     this.el = document.createElement('div');
     this.el.className = 'ed';
     this.el.innerHTML = `
       <div class="ed-col left"><div class="tabs"><button class="tab on" data-act="tab" data-tab="parts">Parts</button><button class="tab" data-act="tab" data-tab="look">Look</button></div><div class="tray"></div><div class="look" hidden></div></div>
       <div class="ed-centre"><canvas class="slide"></canvas><div class="ed-head"><p class="kicker">${esc(o.kicker)}</p><p class="title" style="font-size:30px">${esc(o.title)}</p></div><div class="badges"></div><div class="ed-msg"></div></div>
-      <div class="ed-col right"><div class="bank"></div><div class="upall-slot"></div><div class="gauges"></div><section class="partcard" role="dialog" tabindex="-1" hidden></section>
-        <div class="ed-btns"><button class="btn plain pairs on" data-act="pairs">Pairs</button><button class="btn plain" data-act="undo">Undo</button><button class="btn go big done" data-act="done">Done</button></div></div>`;
+      <div class="ed-col right"><div class="bank"></div><div class="upall-slot"></div><div class="bsize"></div><div class="gauges"></div><section class="partcard" role="dialog" tabindex="-1" hidden></section>
+        <div class="ed-btns"><button class="btn plain pairs on" data-act="pairs" aria-pressed="true" title="New parts go on as mirrored pairs">Pairs</button><button class="btn plain" data-act="undo">Undo</button><button class="btn go big done" data-act="done">Done</button></div></div>`;
     parent.appendChild(this.el);
     this.canvas = this.el.querySelector<HTMLCanvasElement>('canvas.slide')!;
     this.slide = new Slide(this.canvas.getContext('2d')!, o.images);
@@ -102,7 +109,7 @@ export class Editor {
       pairs: (b) => {
         this.pairs = !this.pairs;
         b.classList.toggle('on', this.pairs);
-        if (this.selected !== null) this.apply(toggleMirror(this.s, this.selected));
+        b.setAttribute('aria-pressed', String(this.pairs));
       },
       undo: () => {
         this.s = undo(this.s);
@@ -132,7 +139,7 @@ export class Editor {
 
   private finish(): void {
     this.o.sound.play('place');
-    const r = { design: this.s.design, bank: available(this.s), viewed: ownedKeys({ unlocked: this.o.unlocked, inks: this.o.inks ?? INKS, patterns: this.o.patterns ?? PATTERNS, eyes: this.o.eyes ?? EARNABLE_EYES, trims: this.o.trims ?? EARNABLE_TRIMS, colony: START_COLONY }) };
+    const r = { design: this.s.design, bank: available(this.s), viewed: ownedKeys({ unlocked: this.o.unlocked, inks: this.o.inks ?? INKS, patterns: this.o.patterns ?? PATTERNS, eyes: this.o.eyes ?? EARNABLE_EYES, trims: this.o.trims ?? EARNABLE_TRIMS, colony: START_COLONY, bodySize: this.o.bodySize ?? 1 }) };
     this.destroy();
     this.done(r);
   }
@@ -274,9 +281,39 @@ export class Editor {
     const left = available(this.s);
     const delta = this.o.bank - left;
     const cost = costOf(this.s.design);
+    this.renderSize();
     bank.innerHTML = `<span class="kicker">Protein to spend</span><span class="big">${ICON.dna}${left}</span>
       <span class="delta ${delta > 0 ? 'spend' : delta < 0 ? 'refund' : ''}">${delta > 0 ? `− ${delta} for these changes` : delta < 0 ? `+ ${-delta} back from parts removed` : 'No changes yet'}</span><span class="dim worth" style="font-size:14px">This cell is worth ${cost} protein</span>`;
     this.renderUpAll(left);
+  }
+
+  /**
+   * Body size I / II / III above the gauges, like the part card's Grade row: a bigger body fits more parts but
+   * turns and swims slower (the gauges show it). Locked steps say which boss drops them. No protein cost: the
+   * slower cell is the price.
+   */
+  private renderSize(): void {
+    const box = this.el.querySelector<HTMLElement>('.bsize');
+    if (!box) return;
+    const cur = this.s.design.size ?? 1;
+    const top = this.o.bodySize ?? 1;
+    const room = Math.round(statsOf(this.s).room * 100);
+    const next = BODY_SIZES.find((n) => n > top);
+    box.innerHTML = `<div class="bs-head"><span class="kicker">Body size</span><span class="bs-room" title="How much of the membrane your parts cover">Room ${room}%<span class="bs-used"> used</span></span></div>
+      <div class="bs-steps" role="group" aria-label="Body size">${BODY_SIZES.map((n) => {
+        const own = n <= top;
+        const label = own ? `Body size ${ROMAN[n - 1]}` : `Body size ${ROMAN[n - 1]}: beat ${BODY_SIZE_FROM[n]}`;
+        return `<button class="pc-chip${n === cur ? ' on' : ''}${own ? '' : ' unfound'}" data-act="bsize" data-v="${n}" aria-pressed="${n === cur}" title="${esc(label)}" aria-label="${esc(label)}"${own ? '' : ' aria-disabled="true"'}>${ROMAN[n - 1]}</button>`;
+      }).join('')}</div>
+      ${next ? `<p class="bs-lock">${ROMAN[next - 1]}: beat ${esc(BODY_SIZE_FROM[next])}</p>` : '<p class="bs-lock">Bigger: more room, slower turns</p>'}`;
+    wire(box, { bsize: (b) => this.resize(Number(b.dataset.v) as BodySize) });
+  }
+
+  private resize(size: BodySize): void {
+    if (size === (this.s.design.size ?? 1)) return;
+    const r = setBodySize(this.s, size);
+    this.apply(r);
+    if (r.ok) this.say(size > 1 ? `Body size ${ROMAN[size - 1]}: more room, slower` : 'Body size I: small and nimble');
   }
 
   /** "Upgrade all N" under the protein box: a gold plate button with the count and the total cost. */
@@ -378,6 +415,7 @@ export class Editor {
     const p = this.selected === null ? undefined : this.s.design.parts[this.selected];
     if (!p) this.selected = null;
     const open = !!p && this.tab === 'parts';
+    this.el.querySelector<HTMLElement>('.ed-btns .pairs')?.toggleAttribute('hidden', open);
     const phone = this.isPhone();
     const focused = (document.activeElement as HTMLElement | null)?.closest('.partcard') ? (document.activeElement as HTMLElement).dataset.act : undefined;
     card.hidden = !open;

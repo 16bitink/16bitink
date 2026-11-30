@@ -5,7 +5,7 @@ import { ambientFor, MUSIC_LEVEL, trackFor, type MusicScreen } from '../audio/mu
 import { quickMute, settingsOf, settingsWith, type SoundKind, type SoundSettings } from '../audio/soundSettings';
 import { showSoundCard } from '../ui/soundCard';
 import { CATALOGUE } from '../design/catalogue';
-import type { PartKind, Tier } from '../design/types';
+import { BODY_SIZE_KEY, type PartKind, type Tier } from '../design/types';
 import { Editor } from '../ui/editor/editor';
 import { clear, injectStyles } from '../ui/dom';
 import { fillNewThumbs, newItemsHtml, upgradeNoteHtml, showBoot, showCard, showChapter, showLevelCard, showMenu, TURN_HTML } from '../ui/screens';
@@ -291,7 +291,7 @@ export class App {
     if (!this.images) return;
     this.music('editor');
     this.editor = new Editor(this.editorEl, {
-      design: this.save.design, bank: this.save.dna, unlocked: this.save.unlocked, inks: this.save.inks, patterns: this.save.patterns, eyes: this.save.eyes, trims: this.save.trims, seen: this.save.seen, images: this.images, sound: this.sound,
+      design: this.save.design, bank: this.save.dna, unlocked: this.save.unlocked, inks: this.save.inks, patterns: this.save.patterns, eyes: this.save.eyes, trims: this.save.trims, bodySize: this.save.bodySize, seen: this.save.seen, images: this.images, sound: this.sound,
       highlight, title: 'Redraw your cell', kicker: 'Plate of your cell · spend protein on parts',
     }, (r) => {
       this.editor = null;
@@ -303,7 +303,7 @@ export class App {
   private createSim(entry: LevelEntry): Sim {
     if (!entry.def) throw new Error(`level ${entry.meta.n} is not built`);
     const seed = (entry.meta.n * 2654435761 + Date.now()) >>> 0;
-    return createSim(entry.def as LevelDef, this.save.design, seed, { colony: this.save.colony, unlocked: this.save.unlocked });
+    return createSim(entry.def as LevelDef, this.save.design, seed, { colony: this.save.colony, unlocked: { ...this.save.unlocked, [BODY_SIZE_KEY]: this.save.bodySize } });
   }
 
   /** Dev only (?bot): the sim's bot plays, for screenshots and feel checks. */
@@ -349,13 +349,13 @@ export class App {
       toggleSound: () => this.toggleSound(),
       soundCard: (done) => this.soundCard(done),
       ring: (part, tier, seconds) => {
-        if ((this.save.unlocked[part as PartKind] ?? 0) < tier) this.ringsNew = [...this.ringsNew, { kind: part as PartKind, tier: tier as Tier }];
+        if (part !== BODY_SIZE_KEY && (this.save.unlocked[part as PartKind] ?? 0) < tier) this.ringsNew = [...this.ringsNew, { kind: part as PartKind, tier: tier as Tier }];
         this.persist(recordSeen(recordRing(this.save, part, tier), ['note:mutation']));
         this.track({ type: 'level_progress', ...ref, seconds, progress: `ring ${part} ${tier}` });
       },
       divided: (seconds) => this.track({ type: 'level_progress', ...ref, seconds, progress: 'divided' }),
       redesign: (r) => this.persist(recordDesign(this.save, r.design, r.bank, Date.now(), r.viewed)),
-      bank: () => ({ dna: this.save.dna, unlocked: this.save.unlocked, inks: this.save.inks, patterns: this.save.patterns, eyes: this.save.eyes, trims: this.save.trims, seen: this.save.seen }),
+      bank: () => ({ dna: this.save.dna, unlocked: this.save.unlocked, inks: this.save.inks, patterns: this.save.patterns, eyes: this.save.eyes, trims: this.save.trims, seen: this.save.seen, bodySize: this.save.bodySize }),
     }, this.save.sound || this.save.music);
   }
 

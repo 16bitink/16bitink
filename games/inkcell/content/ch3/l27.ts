@@ -15,6 +15,7 @@ export const L27: LevelDef = {
   intro: 'The mat cells grow on the crust, right beside the vents. Eat thirty of them and mind the heat.',
   goal: { kind: 'all', goals: [{ kind: 'ring', part: 'jet' }, { kind: 'eat', count: 30, food: 'mat' }], text: 'Eat thirty mat cells and take the jet from a glowing Sulfur blob' },
   startStep: 0,
+  divide: { meals: 200 }, // only the dropped mutation lights it: divide and wear it at once (owner, 2026-11-30)
   hazards: [
     { x: -120, y: -80, r: 30, damage: 0.22 },
     { x: 130, y: 20, r: 30, damage: 0.22, beat: { every: 15, offset: 8 } },

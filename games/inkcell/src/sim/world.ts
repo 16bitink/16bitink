@@ -163,12 +163,17 @@ export function lightRadius(w: World): number {
   return ((d?.light ?? 4) + eyes) * R;
 }
 
-/** Light sources besides the player's own pool: flashing cells, vents. */
+/** A carrier's glow lights this many of its radii in the dark. */
+const CARRIER_LIGHT = 2.6;
+
+/** Light sources besides the player's own pool: flashing cells, glowing mutation carriers, vents. */
 export function lightSources(w: World): LightView[] {
   const out: LightView[] = [];
   for (const c of w.cells) {
-    if (c.dead || c.glow <= 0 || c.focus === 'below') continue;
-    out.push({ id: c.id, x: c.x, y: c.y, r: GLOW.r * c.r * (0.4 + 0.6 * c.glow), strength: c.glow, kind: 'glow' });
+    if (c.dead || c.focus === 'below') continue;
+    if (c.glow > 0) out.push({ id: c.id, x: c.x, y: c.y, r: GLOW.r * c.r * (0.4 + 0.6 * c.glow), strength: c.glow, kind: 'glow' });
+    // a mutation carrier's gold glow shows in the dark too: the highlighted cell must never be lost (owner 2026-11-30)
+    else if (c.ring && c.focus === 'in') out.push({ id: c.id, x: c.x, y: c.y, r: CARRIER_LIGHT * c.r, strength: 0.5, kind: 'glow' });
   }
   for (const h of w.hazards) {
     const at = hazardPoint(h.def);

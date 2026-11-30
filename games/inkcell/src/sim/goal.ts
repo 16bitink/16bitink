@@ -1,5 +1,5 @@
 import { SPECIES } from '../design';
-import type { GoalDef } from '../level/types';
+import { bossDrops, type GoalDef } from '../level/types';
 import type { World } from './state';
 import { bossBeaten } from './boss';
 
@@ -14,7 +14,7 @@ const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n =
 
 const PART_NAMES: Record<string, string> = {
   whip: 'whip tail', cilia: 'cilia', jet: 'jet', filter: 'filter mouth', jaws: 'jaws', sucker: 'sucker', spike: 'spike',
-  toxin: 'toxin', shock: 'shock', plates: 'shell plates', eyespot: 'eyespot', feelers: 'feelers',
+  toxin: 'toxin', shock: 'shock', plates: 'shell plates', eyespot: 'eyespot', feelers: 'feelers', body: 'body size',
 };
 
 export function goalText(g: GoalDef): string {
@@ -47,8 +47,7 @@ export function goalText(g: GoalDef): string {
 function ringTier(w: World, part: string): number {
   let t = Infinity;
   for (const st of w.level.steps) for (const r of st.rings ?? []) if (r.part === part) t = Math.min(t, r.tier);
-  const drop = w.level.bossDrop;
-  if (drop && drop.part === part) t = Math.min(t, drop.tier);
+  for (const drop of bossDrops(w.level)) if (drop.part === part) t = Math.min(t, drop.tier);
   return t;
 }
 

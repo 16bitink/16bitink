@@ -6,7 +6,8 @@ import { SPECK, type CellDesign, type PlacedPart } from '../design';
  * before (docs/inkcell-design.md "New for the editor" tables). The lab and
  * tests run chapter N's levels from chapterStart(N), plus the level's
  * `expects` parts (tier I, where they fit) on top. Hand-placed so every
- * part fits (test/presets.test.ts validates them).
+ * part fits (test/presets.test.ts validates them). Body size follows the boss drops: II from chapter 3
+ * (Captain Zoe, L20), III from chapter 4 (Mossy, L30).
  */
 
 const one = (kind: PlacedPart['kind'], tier: PlacedPart['tier'], angle: number): PlacedPart => ({ kind, tier, angle });
@@ -21,6 +22,7 @@ export const CH2_START: CellDesign = {
 /** End of chapter 2: tier III mouths, whip III, shell plates III on both sides, jet II, one spike III. */
 export const CH3_START: CellDesign = {
   ...SPECK,
+  size: 2, // Captain Zoe (L20) drops body size II
   parts: [
     one('filter', 3, -0.46), one('jaws', 3, 0.44), pair('cilia', 2, 1.55), one('whip', 3, Math.PI), one('jet', 2, 2.6),
     one('spike', 3, -2.6), pair('plates', 3, 1.57), pair('eyespot', 3, 0.42),
@@ -30,6 +32,7 @@ export const CH3_START: CellDesign = {
 /** End of chapter 3: + jet III and shock III (the spike makes room for the shock); sucker III is owned but this build keeps jaws. */
 export const CH4_START: CellDesign = {
   ...SPECK,
+  size: 3, // Mossy (L30) drops body size III
   parts: [
     one('filter', 3, -0.46), one('jaws', 3, 0.44), pair('cilia', 1, 1.45), one('whip', 3, Math.PI), one('jet', 3, 2.45),
     one('shock', 3, -2.45), pair('plates', 3, 1.57), pair('eyespot', 3, 0.42),
@@ -45,6 +48,7 @@ export const CH4_START: CellDesign = {
  */
 export const CH4_OPEN: CellDesign = {
   ...SPECK,
+  size: 3,
   parts: [
     one('filter', 3, -0.74), one('jaws', 3, 0.7), one('cilia', 1, 1.6), one('whip', 3, Math.PI), one('jet', 3, 2.56),
     one('shock', 3, -1.75), pair('plates', 3, 1.57), pair('eyespot', 3, 0.42),
@@ -54,6 +58,7 @@ export const CH4_OPEN: CellDesign = {
 /** End of chapter 4 (every part reaches tier III by L39): feelers III between the mouths, toxin III left of the whip. Chapter 5 adds no parts. */
 export const CH5_START: CellDesign = {
   ...SPECK,
+  size: 3,
   parts: [
     one('filter', 3, -0.76), one('feelers', 3, 0), one('jaws', 3, 0.72), one('cilia', 1, 1.6), one('whip', 3, Math.PI), one('jet', 3, 2.56),
     one('toxin', 3, -2.56), one('shock', 3, -1.72), pair('plates', 3, 1.57), pair('eyespot', 3, 0.42),

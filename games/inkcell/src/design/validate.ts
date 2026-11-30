@@ -1,8 +1,9 @@
-import { BACK_ARC, CATALOGUE, FRONT_ARC, MAX_PARTS, MIRROR_MIN_GAP, tierSpec, type Slot } from './catalogue';
+import { partSpan, sizeOf } from './bodySize';
+import { BACK_ARC, CATALOGUE, FRONT_ARC, MAX_PARTS, MIRROR_MIN_GAP, type Slot } from './catalogue';
 import { partInstances, wrapAngle } from './geometry';
 import {
-  BODY_LIMITS, EYE_LOOKS, FREE_EYE_LOOKS, INKS, PART_KINDS, PATTERNS, TIERS, TRIMS,
-  type CellDesign, type EyeLook, type InkName, type PartInstance, type Pattern, type PlacedPart, type Trim, type Unlocked,
+  BODY_LIMITS, BODY_SIZES, EYE_LOOKS, FREE_EYE_LOOKS, INKS, PART_KINDS, PATTERNS, TIERS, TRIMS,
+  type BodySize, type CellDesign, type EyeLook, type InkName, type PartInstance, type Pattern, type PlacedPart, type Trim, type Unlocked,
 } from './types';
 
 export type ValidationResult =
@@ -17,6 +18,8 @@ export interface Cosmetics {
   readonly eyes?: readonly EyeLook[];
   /** Earned membrane trims beyond 'none' (missing = no limit). */
   readonly trims?: readonly Trim[];
+  /** Largest body size unlocked (missing = no limit). */
+  readonly bodySize?: BodySize;
 }
 
 /** Every kind at tier 3: for NPC species and tests. */
@@ -50,14 +53,28 @@ function parsePart(raw: unknown, i: number, unlocked: Unlocked, errors: string[]
   return mirror ? { kind, tier: t, angle, mirror } : { kind, tier: t, angle };
 }
 
-function overlaps(a: PartInstance, b: PartInstance): boolean {
+/** True when two copies on a body of this size share membrane (same layer, footprints touching). */
+export function overlaps(a: PartInstance, b: PartInstance, size: BodySize = 1): boolean {
   if (CATALOGUE[a.kind].layer !== CATALOGUE[b.kind].layer) return false;
   const gap = Math.abs(wrapAngle(a.angle - b.angle));
-  return gap < tierSpec(a.kind, a.tier).span + tierSpec(b.kind, b.tier).span;
+  return gap < partSpan(a.kind, a.tier, size) + partSpan(b.kind, b.tier, size);
+}
+
+/** Pairs of design.parts indices whose copies overlap at body size `size` (what a smaller body would not fit). */
+export function overlapsAt(design: CellDesign, size: BodySize): [number, number][] {
+  const copies = partInstances(design);
+  const out: [number, number][] = [];
+  copies.forEach((a, i) =>
+    copies.slice(i + 1).forEach((b) => {
+      if (overlaps(a, b, size) && !out.some(([x, y]) => x === a.source && y === b.source)) out.push([a.source, b.source]);
+    }),
+  );
+  return out;
 }
 
 function checkLayout(design: CellDesign, errors: string[]): void {
   const copies = partInstances(design);
+  const size = sizeOf(design);
   if (copies.length > MAX_PARTS) errors.push(`too many parts (${copies.length} > ${MAX_PARTS})`);
   for (const kind of PART_KINDS) {
     const n = copies.filter((p) => p.kind === kind).length;
@@ -65,7 +82,7 @@ function checkLayout(design: CellDesign, errors: string[]): void {
   }
   copies.forEach((a, i) =>
     copies.slice(i + 1).forEach((b) => {
-      if (overlaps(a, b)) errors.push(`parts ${a.source} and ${b.source} overlap`);
+      if (overlaps(a, b, size)) errors.push(`parts ${a.source} and ${b.source} overlap`);
     }),
   );
 }
@@ -78,7 +95,7 @@ function checkLayout(design: CellDesign, errors: string[]): void {
 export function validate(raw: unknown, unlocked: Unlocked, cosmetics: Cosmetics = {}): ValidationResult {
   const errors: string[] = [];
   if (!isObj(raw)) return { ok: false, errors: ['design is not an object'] };
-  const { body, ink, pattern, parts, eyes, trim } = raw;
+  const { body, ink, pattern, parts, eyes, trim, size } = raw;
   if (!isObj(body) || !inRange(body.aspect, BODY_LIMITS.aspect) || !inRange(body.bulge, BODY_LIMITS.bulge)) errors.push('bad body');
   if (!oneOf(INKS, ink)) errors.push('unknown ink');
   else if (cosmetics.inks && !cosmetics.inks.includes(ink)) errors.push(`ink ${ink} is locked`);
@@ -88,6 +105,8 @@ export function validate(raw: unknown, unlocked: Unlocked, cosmetics: Cosmetics 
   else if (eyes !== undefined && cosmetics.eyes && !FREE_EYE_LOOKS.includes(eyes) && !cosmetics.eyes.includes(eyes)) errors.push(`eye look ${eyes} is locked`);
   if (trim !== undefined && !oneOf(TRIMS, trim)) errors.push('unknown trim');
   else if (trim !== undefined && trim !== 'none' && cosmetics.trims && !cosmetics.trims.includes(trim)) errors.push(`trim ${trim} is locked`);
+  if (size !== undefined && !BODY_SIZES.includes(size as never)) errors.push('bad body size');
+  else if (size !== undefined && cosmetics.bodySize !== undefined && (size as number) > cosmetics.bodySize) errors.push(`body size ${size} is locked`);
   if (!Array.isArray(parts) || parts.length > MAX_PARTS) return { ok: false, errors: [...errors, 'bad parts list'] };
   const placed = parts.map((p, i) => parsePart(p, i, unlocked, errors));
   if (errors.length > 0) return { ok: false, errors };
@@ -99,6 +118,7 @@ export function validate(raw: unknown, unlocked: Unlocked, cosmetics: Cosmetics 
     parts: placed.filter((p): p is PlacedPart => p !== null),
     ...(eyes !== undefined ? { eyes: eyes as CellDesign['eyes'] } : {}),
     ...(trim !== undefined && trim !== 'none' ? { trim: trim as Trim } : {}),
+    ...(size !== undefined && size !== 1 ? { size: size as BodySize } : {}),
   };
   checkLayout(design, errors);
   return errors.length > 0 ? { ok: false, errors } : { ok: true, design };

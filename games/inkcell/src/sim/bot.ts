@@ -527,6 +527,13 @@ export function botDesign(design: CellDesign, add: readonly PartKind[], tiers: P
       const up = { ...d, parts: d.parts.map((p) => (p === own ? { ...p, tier: want } : p)) };
       return ok(up) ? up : d;
     }
+    // a sucker eats plants too: it takes the filter mouth's place, as a player would (at body size II+ there is room for
+    // both, and three mouths at the nose leave the sucker to fight the jaws for every cell)
+    const filter = kind === 'sucker' ? d.parts.find((p) => p.kind === 'filter' && !add.includes('filter')) : undefined;
+    if (filter) {
+      const swapped = { ...d, parts: d.parts.map((p) => (p === filter ? { ...p, kind, tier: want } : p)) };
+      if (ok(swapped)) return swapped;
+    }
     return place(d, kind, want) ?? place(spread(d), kind, want) ?? makeRoom(d, kind, want, add) ?? d;
   }, design);
 }

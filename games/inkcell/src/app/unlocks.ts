@@ -1,4 +1,4 @@
-import type { EyeLook, InkName, PartKind, Pattern, Tier, Trim, Unlocked } from '../design/types';
+import type { BodySize, EyeLook, InkName, PartKind, Pattern, Tier, Trim, Unlocked } from '../design/types';
 import { EYE_LOOKS, FREE_EYE_LOOKS, INKS, PART_KINDS, PATTERNS, TIERS, TRIMS } from '../design/types';
 import type { CellDesign } from '../design/types';
 import type { RewardDef } from '../level/types';
@@ -44,6 +44,8 @@ export interface Owned {
   readonly eyes: readonly EyeLook[];
   readonly trims: readonly Trim[];
   readonly colony: Colony;
+  /** Largest body size unlocked (1-3). */
+  readonly bodySize: BodySize;
 }
 
 /** Keys of the colony's rewards owned. */
@@ -61,7 +63,7 @@ export function ownedKeys(o: Owned): string[] {
   return [...keys, ...o.inks.map(inkKey), ...o.patterns.map(patternKey), ...o.eyes.map(eyeKey), ...o.trims.map(trimKey), ...colonyKeys(o.colony)];
 }
 
-export const START_SEEN: readonly string[] = ownedKeys({ unlocked: START_UNLOCKED, inks: START_INKS, patterns: START_PATTERNS, eyes: START_EYES, trims: START_TRIMS, colony: START_COLONY });
+export const START_SEEN: readonly string[] = ownedKeys({ unlocked: START_UNLOCKED, inks: START_INKS, patterns: START_PATTERNS, eyes: START_EYES, trims: START_TRIMS, colony: START_COLONY, bodySize: 1 });
 
 /** Owned things the player has not looked at yet. */
 export const unseenKeys = (o: Owned, seen: readonly string[]): string[] => ownedKeys(o).filter((k) => !seen.includes(k));
@@ -153,6 +155,7 @@ export function grant(o: Owned, r: RewardDef | undefined): Owned {
     eyes: unionEyes(o.eyes, r.eyes ?? []),
     trims: unionTrims(o.trims, r.trims ?? []),
     colony: r.colony ? unionColony(o.colony, { size: Math.max(0, Math.min(3, Math.floor(r.colony.size ?? 0))), look: r.colony.look === true, parts: r.colony.parts ?? 'none' }) : o.colony,
+    bodySize: Math.max(o.bodySize, Math.min(3, Math.floor(r.bodySize ?? 1))) as BodySize,
   };
 }
 

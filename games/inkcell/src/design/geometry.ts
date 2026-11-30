@@ -1,3 +1,4 @@
+import { partSpan, sizeOf } from './bodySize';
 import { CATALOGUE, tierSpec } from './catalogue';
 import type { BodyShape, CellDesign, PartInstance } from './types';
 
@@ -139,12 +140,14 @@ function areaFor(design: CellDesign, part: PartInstance): HitArea | null {
   const p = pointAt(design, part.angle);
   const out = (d: number, r: number): CircleShape => ({ kind: 'circle', x: p.x + p.nx * d, y: p.y + p.ny * d, r });
   const role = CATALOGUE[part.kind].diet ? 'mouth' : null;
-  if (role) return { role, part, shape: arc(part.angle, spec.span, spec.size) };
+  // a bigger body only frees room on the membrane: what a part does (a mouth's bite arc, the plates' cover) keeps its full span
+  const span = spec.span;
+  if (role) return { role, part, shape: arc(part.angle, span, spec.size) };
   switch (part.kind) {
     case 'spike':
       return { role: 'spike', part, shape: out(spec.size * (1 - TIP_FRACTION / 2), spec.size * TIP_FRACTION) };
     case 'plates':
-      return { role: 'plate', part, shape: arc(part.angle, spec.span, spec.size) };
+      return { role: 'plate', part, shape: arc(part.angle, span, spec.size) };
     case 'jet':
     case 'toxin':
       return { role: 'vent', part, shape: out(spec.size, VENT_RADIUS) };

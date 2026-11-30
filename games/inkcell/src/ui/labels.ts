@@ -27,4 +27,6 @@ export const PART_LINES: Readonly<Record<string, readonly [string, string?, stri
   plates: ['Takes less damage', 'Takes much less damage', 'Hard to hurt'],
   eyespot: ['See a little farther', 'See farther', 'See far'],
   feelers: ['Sense cells before you see them', 'Sense farther', 'Sense from afar'],
+  // the body-size mutation (BODY_SIZE_KEY): sizes II and III drop from Captain Zoe and Mossy
+  body: ['Room for more parts', 'Room for more parts', 'Room for even more parts'],
 };

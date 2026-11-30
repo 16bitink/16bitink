@@ -27,8 +27,8 @@ const STIPPLE = { density: 0.06, power: 3.2, floor: 0.06 } as const;
 /** The shadow crescent: offset of the lit copy of the outline (units). */
 const SHADE_SHIFT = { x: -0.16, y: -0.2 } as const;
 
-export const bodyKey = (design: Pick<CellDesign, 'body' | 'ink' | 'pattern' | 'trim'>, frame: number): string =>
-  `cell-body-${bodyHash(design)}${design.trim && design.trim !== 'none' ? `-${design.trim}` : ''}-${frame}`;
+export const bodyKey = (design: Pick<CellDesign, 'body' | 'ink' | 'pattern' | 'trim' | 'size'>, frame: number): string =>
+  `cell-body-${bodyHash(design)}${design.trim && design.trim !== 'none' ? `-${design.trim}` : ''}${design.size && design.size > 1 ? `-s${design.size}` : ''}-${frame}`;
 
 const at = (x: number, y: number): Pt => ({ x: C + x * UNIT_PX, y: C + y * UNIT_PX });
 const u = (v: number): number => v * UNIT_PX;
@@ -94,6 +94,21 @@ function membraneLines(f: BodyFrame, outer: readonly Pt[], inner: readonly Pt[])
   for (let i = 0; i < outer.length; i += MEMBRANE.tickEvery) pen.hair([outer[i]!, inner[i]!], 0.45, INK, 0.3);
   pen.hair([...inner, inner[0]!], MEMBRANE.inner, INK, 0.6);
   pen.closed(outer, MEMBRANE.outer, INK);
+}
+
+/**
+ * A bigger body (size II, III) wears a thicker, folded membrane: one more inner wall per size, with short
+ * pleat ticks between, so the cell reads as grown, not as its parts shrunk.
+ */
+function bodyFolds(f: BodyFrame, design: CellDesign, inner: readonly Pt[]): void {
+  const size = design.size ?? 1;
+  let outer = inner;
+  for (let k = 1; k < size; k++) {
+    const wall = membrane(design, MEMBRANE.gap * (1 + k * 1.3));
+    for (let i = k % 2; i < wall.length; i += MEMBRANE.tickEvery) f.pen.hair([outer[i]!, wall[i]!], 0.6, INK, 0.5);
+    f.pen.hair([...wall, wall[0]!], MEMBRANE.inner * 1.8, INK, 0.8);
+    outer = wall;
+  }
 }
 
 /** Hydra's gift: a frost-white double edge just outside the membrane with tiny ice teeth. */
@@ -183,6 +198,7 @@ export function drawBody(ctx: CanvasRenderingContext2D, design: CellDesign, fram
   shade(f, outer);
   highlight(f);
   membraneLines(f, outer, inner);
+  bodyFolds(f, design, inner);
   if (design.ink === 'gold') goldGlint(f);
   if (design.trim === 'frost') frostTrim(f, design);
 }

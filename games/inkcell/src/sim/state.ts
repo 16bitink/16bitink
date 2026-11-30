@@ -47,7 +47,7 @@ export interface Cell {
   aim: number; // locked heading (stalker charge)
   glow: number; // 0..1 light it gives off (dinoflagellate flash)
   home: { x: number; y: number } | null; // anchored cells (bell): the stalk's foot
-  bySucker: boolean; // the player's sucker dealt the last damage (drain goals)
+  bySucker: boolean; // the player's sucker drained it (drain goals: any kill by you after that counts)
   /** added (ch4/5): a colony sister; seconds left sick from a toxin dose; seconds in a cloud this dose; already counted as poisoned. */
   ally: boolean;
   sick: number;

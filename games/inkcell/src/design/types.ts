@@ -41,6 +41,14 @@ export const FREE_EYE_LOOKS: readonly EyeLook[] = ['bright', 'sleepy', 'grumpy',
 export const TRIMS = ['none', 'frost'] as const;
 export type Trim = (typeof TRIMS)[number];
 
+/** Body sizes I-III: each makes membrane/shell footprints smaller (room for more parts), adds a heart and slows the cell (BODY_SIZE in bodySize.ts). */
+export const BODY_SIZES = [1, 2, 3] as const;
+export type BodySize = (typeof BODY_SIZES)[number];
+/** The mutation key of a body-size unlock (rings, goals, boss drops): not a PartKind, so the tray never places it. */
+export const BODY_SIZE_KEY = 'body';
+/** What a mutation (ring, boss drop, ring goal) unlocks: a part, or a body size. */
+export type MutationKey = PartKind | typeof BODY_SIZE_KEY;
+
 export interface PlacedPart {
   readonly kind: PartKind;
   readonly tier: Tier;
@@ -66,6 +74,8 @@ export interface CellDesign {
   readonly eyes?: EyeLook;
   /** Membrane trim; defaults to 'none'. */
   readonly trim?: Trim;
+  /** Body size I-III; defaults to 1 (old saves and every NPC species). */
+  readonly size?: BodySize;
 }
 
 /** One drawn and simulated copy of a part (mirrored pairs expand to two). */

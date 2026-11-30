@@ -14,6 +14,7 @@ export const L13: LevelDef = {
   intro: 'Glass boxes on the sand: diatoms! Your jaws crack them open fast. Crack ten before lunch ends.',
   goal: { kind: 'all', goals: [{ kind: 'crack', count: 10 }, { kind: 'ring', part: 'jaws' }, { kind: 'grow', step: 2 }], text: 'Crack ten diatoms, take the jaws from a Comb larva, grow two steps' },
   startStep: 0,
+  divide: { meals: 200 }, // only the dropped mutation lights it: divide and wear it at once (owner, 2026-11-30)
   expects: ['plates', 'jet'],
   twists: [{ kind: 'current', mode: 'tide', angle: 0.6, strength: 1.0, period: 40, phase: 0.05, brings: 5 }],
   rocks: [

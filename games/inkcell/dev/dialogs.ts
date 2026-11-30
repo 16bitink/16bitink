@@ -53,7 +53,7 @@ const SPECK = SPECIES.speck.design;
 const rewardOf = (m: LevelMeta): NewItems => {
   const def = (PAID_LEVELS.find((l) => l.number === m.n) ?? null) as unknown as { reward?: Parameters<typeof newFromReward>[1] } | null;
   const reward = def?.reward;
-  return newFromReward({ unlocked: START_UNLOCKED, inks: START_INKS, patterns: START_PATTERNS, eyes: [], trims: [], colony: START_COLONY }, reward);
+  return newFromReward({ unlocked: START_UNLOCKED, inks: START_INKS, patterns: START_PATTERNS, eyes: [], trims: [], colony: START_COLONY, bodySize: 1 }, reward);
 };
 const count = (n: NewItems): number => n.parts.length + n.inks.length + n.patterns.length + n.eyes.length + n.trims.length + (n.colony ? Number(!!n.colony.size) + Number(!!n.colony.look) + Number(!!n.colony.parts) : 0);
 const richest = metas.reduce((a, b) => (count(rewardOf(b)) > count(rewardOf(a)) ? b : a));

@@ -9,6 +9,7 @@ import { SPECIES, SPECK, type CellDesign } from '../src/design';
 import { statsOf } from '../src/sim/body';
 import { MEAL, NPC, PLAYER_R0 } from '../src/sim/constants';
 import { CH1_BUILT, validateLevel, type LevelDef } from '../src/level';
+import { bossDrops } from '../src/level/types';
 import { botDesign, createBot, type BotSkill } from '../src/sim/bot';
 import { createSim } from '../src/sim/sim';
 import type { World } from '../src/sim/state';
@@ -79,10 +80,11 @@ export function labStart(level: LevelDef): CellDesign {
   return chapterStart(late ? level.chapter + 1 : level.chapter, { roomy: level.chapter === 4 });
 }
 
-/** The parts owned before level n: the starting set plus the rewards of levels 1..n-1 (so first plays keep their rings). */
+/** The parts owned before level n: the starting set plus every mutation dropped in levels 1..n-1 (parts only come from drops now; first plays keep their rings). */
 export function unlockedBefore(n: number): Readonly<Record<string, number>> {
   const all = [...CH1_BUILT, ...PAID_LEVELS].filter((l) => l.number < n);
-  return all.reduce<Unlocked>((u, l) => unionUnlocked(u, Object.fromEntries((l.reward?.parts ?? []).map((p) => [p.kind, p.tier]))), START_UNLOCKED);
+  const drops = (l: LevelDef) => [...l.steps.flatMap((st) => st.rings ?? []), ...bossDrops(l)].filter((r) => r.part !== 'body');
+  return all.reduce<Unlocked>((u, l) => unionUnlocked(u, Object.fromEntries(drops(l).map((r) => [r.part, r.tier]))), START_UNLOCKED);
 }
 
 export function runLevel(level: LevelDef, seed: number, skill: BotSkill = 'beginner', opts: { maxSeconds?: number; snaps?: number[]; start?: CellDesign; noColony?: boolean; unlocked?: Readonly<Record<string, number>> } = {}): RunResult {

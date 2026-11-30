@@ -17,6 +17,7 @@ export const L15: LevelDef = {
   goal: { kind: 'all', goals: [{ kind: 'reach', count: 3 }, { kind: 'ring', part: 'whip' }, { kind: 'grow', step: 2 }], text: 'Reach the three markers, take the whip from a Comb larva, grow two steps' },
   reward: { patterns: ['spots'] },
   startStep: 0,
+  divide: { meals: 200 }, // only the dropped mutation lights it: divide and wear it at once (owner, 2026-11-30)
   expects: ['plates', 'jet'],
   twists: [{ kind: 'current', mode: 'tide', angle: 0, strength: 2.6, period: 36, phase: 0.05, brings: 6 }],
   rocks: [

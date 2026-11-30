@@ -10,7 +10,7 @@ import type { Cell, Food, World } from './state';
 import type { RingDef } from '../level/types';
 import { allyMeal } from './lake';
 import { escortPopped } from './pond';
-import { isFriend } from './prey';
+import { eats, huntsCells, isFriend } from './prey';
 import { EXT_DRAG, VOLVOX } from './constants';
 
 /** You and your sisters: one colony (their pops count as yours). */
@@ -73,7 +73,8 @@ export function damage(w: World, target: Cell, amount: number, fromX: number, fr
   target.byPlayer = byPlayer;
   target.byAlly = !!by?.ally;
   w.events.push({ type: 'hurt', target: target.id, x: fromX, y: fromY });
-  target.bySucker = false; // the sucker drains directly (mouthOn), never through damage()
+  // bySucker stays once your sucker has drained it: finishing it with the jaws still counts as a drain (owner 2026-11-30, L24)
+  if (!byPlayer) target.bySucker = false;
   onHurt(target);
   packHurt(w, target);
   if (target.hp <= 0) pop(w, target);
@@ -156,10 +157,17 @@ function swallow(w: World, eater: Cell, prey: Cell, mouth = ''): void {
     playerMeal(w, 'cell', prey.x, prey.y, bonus);
     if (prey.ring) dropRing(w, prey);
     w.counters.pops[prey.species] = (w.counters.pops[prey.species] ?? 0) + 1;
-    if (mouth === 'sucker') w.counters.drains += 1;
+    if (mouth === 'sucker' || prey.bySucker) w.counters.drains += 1;
     if (prey.stun > 0) w.audit.dazedPops += 1;
-  } else if (prey.ring) {
-    dropRing(w, prey);
+  } else {
+    if (prey.ring) dropRing(w, prey);
+    if (huntsCells(eater)) {
+      // a food-chain meal: the hunter gulps it down and backs off a moment (nothing counts for you)
+      w.events.push({ type: 'bite', by: eater.id, target: prey.id, x: prey.x, y: prey.y });
+      eater.mood = 'bite';
+      eater.moodT = 0.3;
+      afterBite(eater);
+    }
   }
   scheduleRespawn(w, prey);
 }
@@ -236,10 +244,12 @@ export function contact(w: World, a: Cell, b: Cell, dt: number): void {
   const reach = Math.max(reachOf(a.design) * a.r, reachOf(b.design) * b.r);
   const g = gap(a, b);
   if (g > reach) return;
+  // the food chain: a biting hunter eats a smaller cell of another kind (and the prey's jaws or spikes answer back)
+  const chain = a !== w.player && b !== w.player && (eats(a, b) || eats(b, a));
   for (const [x, y] of [[a, b], [b, a]] as const) {
     if (!active(x) || y.dead) continue;
-    // NPCs only bother the player (and the colony); the blob also engulfs other cells.
-    if (x !== w.player && y !== w.player && x.behaviour !== 'engulf' && !isFriend(x) && !isFriend(y)) continue;
+    // NPCs bother the player (and the colony) and their food-chain prey; the blob also engulfs other cells.
+    if (x !== w.player && y !== w.player && x.behaviour !== 'engulf' && !isFriend(x) && !isFriend(y) && !chain) continue;
     // the colony never bites itself; a lost Euglena never bites anyone
     if ((colony(w, x) || isFriend(x)) && (colony(w, y) || isFriend(y))) continue;
     if (x.escortHome) continue;

@@ -16,8 +16,9 @@ export const L20: LevelDef = {
   chapter: 2,
   name: 'Captain Zoe',
   intro: 'Captain Zoe salutes, then charges! Duck behind a sand grain so Zoe rams it, and bite its tail while it is dizzy.',
-  goal: { kind: 'all', goals: [{ kind: 'boss' }, { kind: 'ring', part: 'plates' }], text: 'Make Captain Zoe ram the sand grains, bite its tail, take the plates it drops' },
-  bossDrop: { part: 'plates', tier: 3 },
+  goal: { kind: 'all', goals: [{ kind: 'boss' }, { kind: 'ring', part: 'plates' }, { kind: 'ring', part: 'body' }], text: 'Make Captain Zoe ram the sand grains, bite its tail, take both mutations it drops' },
+  // two mutations burst out: shell plates III and body size II (room for more parts)
+  bossDrop: [{ part: 'plates', tier: 3 }, { part: 'body', tier: 2 }],
   startStep: 0,
   expects: ['plates', 'jet'],
   twists: [{ kind: 'current', mode: 'tide', angle: Math.PI / 2, strength: 0.9, period: 50 }],

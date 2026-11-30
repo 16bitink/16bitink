@@ -15,6 +15,7 @@ export const L08: LevelDef = {
   goal: { kind: 'all', text: 'Grow four steps, take the spike II from a Puffball', goals: [{ kind: 'grow', step: 4 }, { kind: 'ring', part: 'spike' }] },
   reward: { inks: ['ochre'] }, // parts only ever drop from a cell (owner, 2026-11-30)
   startStep: 0,
+  divide: { meals: 200 }, // only the dropped mutation lights it: divide and wear it at once (owner, 2026-11-30)
   expects: ['jaws', 'spike', 'whip'],
   twists: [{ kind: 'rain', every: 18, strength: 3, pollen: 1 }],
   steps: [

@@ -1,9 +1,10 @@
 import { CATALOGUE, MIRROR_MIN_GAP, type Effects } from '../../design/catalogue';
 import { wrapAngle } from '../../design/geometry';
 import { stats, type CellStats } from '../../design/stats';
-import type { BodyShape, CellDesign, EyeLook, InkName, PartKind, Pattern, PlacedPart, Tier, Trim, Unlocked } from '../../design/types';
+import type { BodyShape, BodySize, CellDesign, EyeLook, InkName, PartKind, Pattern, PlacedPart, Tier, Trim, Unlocked } from '../../design/types';
+import { BODY_SIZE_FROM } from '../../design/bodySize';
 import { upgradeTier } from '../../app/unlocks';
-import { slotAllows, validate, type Cosmetics } from '../../design/validate';
+import { overlapsAt, slotAllows, validate, type Cosmetics } from '../../design/validate';
 
 /**
  * The editor's rules, without the DOM: every change is checked with
@@ -74,6 +75,26 @@ function reasonOf(errors: readonly string[]): string {
 }
 
 const withParts = (d: CellDesign, parts: readonly PlacedPart[]): CellDesign => ({ ...d, parts });
+
+const SIZE_ROMAN = ['I', 'II', 'III'] as const;
+
+/**
+ * Body size I-III: a bigger body gives every membrane part a smaller footprint (more room) but turns and swims
+ * slower; going back down is allowed only while every part still fits ("No room at size I: remove the Jaws").
+ */
+export function setBodySize(s: EditorState, size: BodySize): EditResult {
+  if (size === (s.design.size ?? 1)) return { ok: false, reason: `Already size ${SIZE_ROMAN[size - 1]}` };
+  const top = s.cosmetics.bodySize;
+  if (top !== undefined && size > top) return { ok: false, reason: `Beat ${BODY_SIZE_FROM[size]} for size ${SIZE_ROMAN[size - 1]}` };
+  const { size: _old, ...rest } = s.design;
+  const next: CellDesign = size > 1 ? { ...rest, size } : rest;
+  const clash = overlapsAt(next, size)[0];
+  if (clash) {
+    const part = s.design.parts[clash[1]] ?? s.design.parts[clash[0]];
+    return { ok: false, reason: `No room at size ${SIZE_ROMAN[size - 1]}: remove the ${part ? CATALOGUE[part.kind].name : 'extra part'}` };
+  }
+  return commit(s, next);
+}
 
 const partAt = (kind: PartKind, tier: Tier, angle: number, mirror: boolean): PlacedPart => {
   const a = wrapAngle(angle);
@@ -206,7 +227,7 @@ export function gauges(st: CellStats): Gauges {
   return {
     speed: clamp01(st.topSpeed / 5),
     turn: clamp01(st.turnRate / 6),
-    hearts: clamp01(st.hearts / 5),
+    hearts: clamp01(st.hearts / 6),
     bite: clamp01((st.totals.bite + st.totals.sting * 0.5 + st.totals.drain) / 5),
     armor: clamp01(st.totals.armor / 1.6),
     view: clamp01((st.view - 1) / 0.45),

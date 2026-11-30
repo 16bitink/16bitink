@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { INKCELL_PAID_LEVELS } from '../content/paid';
 import { ALL_UNLOCKED, SPECK, validate } from '../src/design';
 import { CH1_BUILT, validateLevel, type LevelDef } from '../src/level';
+import { bossDrops } from '../src/level/types';
 import { installPaidChapters } from '../src/app/levels';
 import { botDesign, createBot } from '../src/sim/bot';
 import { chapterStart } from '../src/sim/presets';
@@ -59,7 +60,8 @@ describe('paid levels', () => {
     expect(at(12).reward).toMatchObject({ inks: ['sky'] });
     expect(kinds(at(16))).toContain('dark');
     expect(at(20).boss?.kind).toBe('zoe');
-    expect(at(20).bossDrop).toEqual({ part: 'plates', tier: 3 });
+    expect(at(20).bossDrop).toEqual([{ part: 'plates', tier: 3 }, { part: 'body', tier: 2 }]);
+    expect(at(30).bossDrop).toEqual([{ part: 'shock', tier: 3 }, { part: 'body', tier: 3 }]);
     expect(at(13).goal).toMatchObject({ kind: 'all' });
     expect(JSON.stringify(at(13).goal)).toContain('"crack"');
     expect(at(14).steps[0]!.rings![0]).toMatchObject({ part: 'plates', tier: 2, carrier: 'stalker' });
@@ -148,7 +150,7 @@ describe('reward cosmetics', () => {
 
 describe('every part drops from a cell (owner, 2026-11-30)', () => {
   const all: LevelDef[] = [...CH1_BUILT, ...INKCELL_PAID_LEVELS];
-  const dropsOf = (l: LevelDef) => [...l.steps.flatMap((s) => s.rings ?? []), ...(l.bossDrop ? [{ ...l.bossDrop, carrier: 'boss' }] : [])];
+  const dropsOf = (l: LevelDef) => [...l.steps.flatMap((s) => s.rings ?? []), ...bossDrops(l).map((d) => ({ ...d, carrier: 'boss' }))];
 
   it('no win card hands out a part; every mutation is carried; every mutation level waits for the pickup', () => {
     expect(all.length).toBe(50);
@@ -158,6 +160,8 @@ describe('every part drops from a cell (owner, 2026-11-30)', () => {
       for (const r of drops) expect(r.carrier, `level ${l.number}: a loose ${r.part} mutation`).toBeTruthy();
       const goal = JSON.stringify(l.goal);
       for (const r of drops) expect(goal, `level ${l.number}: the goal must want the ${r.part} pickup`).toContain(`"part":"${r.part}"`);
+      // from level 4 (where Divide is taught) a mutation found in play lights Divide, so you can wear it at once; a boss's drop ends the level
+      if (l.number >= 4 && !l.boss && drops.length > 0) expect(l.divide, `level ${l.number}: no Divide to wear its mutation`).toBeDefined();
     }
   });
 });

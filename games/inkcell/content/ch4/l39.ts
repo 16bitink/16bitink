@@ -39,7 +39,7 @@ export const L39: LevelDef = {
         { species: 'euglena', count: 3, respawn: 12 },
         { species: 'frost', count: 3, chase: 4, respawn: 14 },
       ],
-      rings: [{ part: 'toxin', tier: 3, carrier: 'euglena' }],
+      rings: [{ part: 'toxin', tier: 3, carrier: 'euglena', at: { x: 70, y: -45 } }], // starts near you: in the cold dark a far one was never found
     },
     {
       drop: 350,

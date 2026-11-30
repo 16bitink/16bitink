@@ -21,6 +21,7 @@ export const L12: LevelDef = {
   goal: { kind: 'all', goals: [{ kind: 'ring', part: 'jet' }, { kind: 'grow', step: 3 }], text: 'Grow three steps, take the jet from a Comb larva' },
   reward: { inks: ['sky'] },
   startStep: 0,
+  divide: { meals: 200 }, // only the dropped mutation lights it: divide and wear it at once (owner, 2026-11-30)
   expects: ['plates'],
   twists: [{ kind: 'current', mode: 'tide', angle: 0, strength: 1.8, period: 44, phase: 0.05, brings: 8 }],
   rocks: [

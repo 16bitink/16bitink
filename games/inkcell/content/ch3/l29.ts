@@ -16,6 +16,7 @@ export const L29: LevelDef = {
   intro: 'Every vent erupts, one after another. Eat from the crust between blasts, ride the bubbles out, and grow three steps.',
   goal: { kind: 'all', goals: [{ kind: 'ring', part: 'sucker' }, { kind: 'eat', count: 20, food: 'mat' }, { kind: 'grow', step: 3 }], text: 'Eat twenty mat cells, take the sucker from a Sparker, and grow three steps' },
   startStep: 0,
+  divide: { meals: 200 }, // only the dropped mutation lights it: divide and wear it at once (owner, 2026-11-30)
   expects: ['shock'],
   hazards: [
     { x: -120, y: -80, r: 28, damage: 0.27, beat: { every: 10, offset: 4 } },

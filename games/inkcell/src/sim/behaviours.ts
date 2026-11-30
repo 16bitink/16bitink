@@ -3,6 +3,7 @@ import type { Cell, World } from './state';
 import type { NpcSpecies } from '../level/types';
 import { damage } from './combat';
 import { darkSight } from './world';
+import { isFriend, memberById, preyOf, sees as seesPrey } from './prey';
 
 /**
  * The paid chapters' NPC behaviours (ai.ts dispatches here):
@@ -45,7 +46,7 @@ export function charge(w: World, c: Cell, dt: number, wander: Wander): Intent {
       c.actT = STALKER.charge;
       c.aim = c.angle;
     }
-    return { heading: toward(c, p), speed: 0.05, mood: 'chase' };
+    return { heading: toward(c, memberById(w, c.prey) ?? p), speed: 0.05, mood: 'chase' };
   }
   if (c.act === 'charge') {
     const edge = Math.hypot(c.x, c.y) > w.dropR - c.r * 1.5;
@@ -66,9 +67,12 @@ export function charge(w: World, c: Cell, dt: number, wander: Wander): Intent {
   c.aiT -= dt;
   if (c.ai !== 'rest' || c.aiT <= 0) {
     c.ai = 'wander';
-    if (seesPlayer(w, c) && p.r <= c.r * HUNT_MAX_RATIO && p.invuln <= 0) {
+    // you, or (food chain) a smaller cell of another kind; it never went for sisters and still doesn't
+    const q = preyOf(w, c, (m) => !isFriend(m) && m.r <= c.r * HUNT_MAX_RATIO && m.invuln <= 0);
+    if (q) {
       c.act = 'aim';
       c.actT = STALKER.aim;
+      c.prey = q.id;
     }
   }
   return wander(w, c, s.wander * c.speedMul, dt);
@@ -182,15 +186,21 @@ export function pack(w: World, c: Cell, dt: number, wander: Wander): Intent {
   }
   const mates = w.cells.filter((o) => o !== c && !o.dead && o.species === c.species && o.focus === 'in' && dist(o, c) < DARTER.pack * c.r).length;
   if (c.ai === 'chase') {
-    if (c.aiT <= 0 || !sees || mates === 0) {
+    const q = memberById(w, c.prey) ?? p;
+    if (c.aiT <= 0 || !(q === p ? sees : seesPrey(w, c, q)) || mates === 0) {
       c.ai = 'rest';
       c.aiT = REST_SECONDS;
     }
-    return { heading: toward(c, { x: p.x + p.vx * 0.3, y: p.y + p.vy * 0.3 }), speed: s.rush * c.speedMul, mood: 'chase' };
+    return { heading: toward(c, { x: q.x + q.vx * 0.3, y: q.y + q.vy * 0.3 }), speed: s.rush * c.speedMul, mood: 'chase' };
   }
-  if (sees && mates > 0 && p.r <= c.r * HUNT_MAX_RATIO && p.invuln <= 0) {
-    c.ai = 'chase';
-    c.aiT = c.chase;
+  if (mates > 0) {
+    // you, or (food chain) a smaller cell of another kind; darters never went for sisters and still don't
+    const q = preyOf(w, c, (m) => !isFriend(m) && m.r <= c.r * HUNT_MAX_RATIO && m.invuln <= 0);
+    if (q) {
+      c.ai = 'chase';
+      c.aiT = c.chase;
+      c.prey = q.id;
+    }
   }
   return wander(w, c, s.wander * c.speedMul, dt);
 }

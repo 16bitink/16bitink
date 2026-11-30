@@ -16,8 +16,9 @@ export const L30: LevelDef = {
   chapter: 3,
   name: 'Mossy',
   intro: 'Mossy the water bear slurps up everything with its mouth tube. Shock it mid-slurp to make it cough. Three coughs and it curls up asleep.',
-  goal: { kind: 'all', goals: [{ kind: 'boss' }, { kind: 'ring', part: 'shock' }], text: 'Shock Mossy while it slurps: three coughs, then take the shock it drops' },
-  bossDrop: { part: 'shock', tier: 3 },
+  goal: { kind: 'all', goals: [{ kind: 'boss' }, { kind: 'ring', part: 'shock' }, { kind: 'ring', part: 'body' }], text: 'Shock Mossy while it slurps: three coughs, then take both mutations it drops' },
+  // two mutations burst out: shock III and body size III
+  bossDrop: [{ part: 'shock', tier: 3 }, { part: 'body', tier: 3 }],
   startStep: 0,
   expects: ['shock'],
   hazards: [{ x: 210, y: -150, r: 30, damage: 0.35 }, { x: -220, y: 140, r: 30, damage: 0.35 }],
