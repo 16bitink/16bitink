@@ -186,7 +186,10 @@ const CSS_HUD = `
 .ikc.phone .side .act .key { display: none; }
 .ikc.phone .side .act .lbl { position: static; transform: none; display: none; }
 .ikc.phone .side .divide { width: 76px; height: 76px; margin-top: auto; }
-.ikc.phone .stick-zone { display: block; flex: none; position: relative; margin-top: auto; width: ${STICK_MIN.base + 8}px; height: ${STICK_MIN.base + 8}px; align-self: center; touch-action: none; }
+/* the stick shows on every touch screen (owner 2026-11-30: tablets had none and touch never steers by pointer): bottom left of the water, or on a phone the foot of the left panel */
+.ikc.touch .stick-zone { display: block; position: absolute; z-index: 4; left: max(24px, env(safe-area-inset-left)); bottom: max(24px, env(safe-area-inset-bottom)); width: ${STICK_MIN.base + 8}px; height: ${STICK_MIN.base + 8}px; touch-action: none; }
+.ikc.phone .stick-zone { left: calc(max(8px, env(safe-area-inset-left)) + 3px); bottom: max(8px, env(safe-area-inset-bottom)); }
+.ikc.phone .side.left { padding-bottom: calc(max(8px, env(safe-area-inset-bottom)) + ${STICK_MIN.base + 12}px); }
 .ikc .stick-base { position: absolute; inset: 4px; border-radius: 50%; border: 2px solid ${INK}; background: radial-gradient(circle, rgba(201,224,222,0.7), rgba(201,224,222,0.25)); box-shadow: inset 0 0 0 5px ${PAPER}, inset 0 0 0 6px rgba(27,26,31,0.5); }
 .ikc .stick-knob { position: absolute; left: 50%; top: 50%; width: ${STICK_MIN.knob + 8}px; height: ${STICK_MIN.knob + 8}px; margin: -${(STICK_MIN.knob + 8) / 2}px; border-radius: 50%; border: 2px solid ${INK}; background: var(--teal); box-shadow: 0 3px 0 ${INK}; }
 .ikc .turn { display: none; position: absolute; inset: 0; z-index: 9; align-items: center; justify-content: center; background: rgba(231, 225, 211, 0.96); }

@@ -37,11 +37,12 @@ export class Hud {
     root.innerHTML = `
       <div class="hud-top">${this.statsHtml()}<div class="tools">${this.toolsHtml()}</div></div>
       <div class="actions"></div>
-      <div class="side left">${this.statsHtml()}<div class="stick-zone"><div class="stick-base"></div><div class="stick-knob"></div></div></div>
-      <div class="side right"><div class="row" style="gap:6px">${this.toolsHtml()}</div><div class="col center acts" style="gap:10px"></div></div>`;
+      <div class="side left">${this.statsHtml()}</div>
+      <div class="side right"><div class="row" style="gap:6px">${this.toolsHtml()}</div><div class="col center acts" style="gap:10px"></div></div>
+      <div class="stick-zone"><div class="stick-base"></div><div class="stick-knob"></div></div>`;
     [this.top, this.corner, this.left, this.right] = Array.from(root.children) as HTMLElement[] as [HTMLElement, HTMLElement, HTMLElement, HTMLElement];
     wire(root, { pause: () => hooks.pause(), sound: () => this.flipSound() });
-    this.bindStick(this.left.querySelector<HTMLElement>('.stick-zone')!);
+    this.bindStick(root.querySelector<HTMLElement>(':scope > .stick-zone')!);
   }
 
   private statsHtml(): string {

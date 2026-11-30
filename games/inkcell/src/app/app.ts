@@ -64,7 +64,7 @@ export class App {
   constructor(parent: HTMLElement, private readonly host: GameHost) {
     injectStyles();
     this.root = document.createElement('div');
-    this.root.className = 'ikc';
+    this.root.className = TOUCH ? 'ikc touch' : 'ikc';
     this.root.innerHTML = `<div class="stage" hidden></div><div class="hud" hidden></div><div class="toasts"></div><div class="screen"></div><div class="screen card" hidden></div><div class="editor-layer"></div>${TURN_HTML}`;
     parent.appendChild(this.root);
     [this.stageEl, this.hudEl, this.toastEl, this.screen, this.card, this.editorEl] = Array.from(this.root.children) as [HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement];

@@ -222,7 +222,7 @@ Level builders may change names and goals to fit the engine, but keep each level
 
 - Mouse: the cell swims towards the pointer at its parts' speed and slows to a drift when the pointer is on it. Click or Space: the active part's button (Dash/Toxin/Shock; if several, keys 1–3).
 - Keys: WASD / arrows steer, Space and 1–3 the active parts, E or D the Divide button when lit, Esc/P pause.
-- Phone: a fixed-base stick, a button per active part, a Divide button; landscape. Follow docs/mobile-playbook.md and `packages/game-sdk/src/phone.ts` from the start (targets 44–48 px, text ≥ 16/14, zoom the play view in, sound toggle on menu, map and pause card).
+- Phone: a fixed-base stick, a button per active part, a Divide button; landscape. Every touch screen gets the stick on the left (a tablet's floats at the bottom left of the water; a phone's sits at the foot of the left panel), since touch never steers by pointer. Follow docs/mobile-playbook.md and `packages/game-sdk/src/phone.ts` from the start (targets 44–48 px, text ≥ 16/14, zoom the play view in, sound toggle on menu, map and pause card).
 
 ## Build contract
 
