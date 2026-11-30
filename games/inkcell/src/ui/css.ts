@@ -173,6 +173,13 @@ const CSS_HUD = `
 .ikc.phone .side.right { right: 0; width: 118px; align-items: center; padding-right: max(8px, env(safe-area-inset-right)); box-shadow: inset 2px 0 0 ${INK}, inset 7px 0 0 ${PAPER}, inset 8px 0 0 ${INK}; }
 .ikc .side { display: none; }
 .ikc.phone .side { display: flex; }
+/* The water runs the full width (owner 2026-11-30: no paper columns blocking the sides); the HUD floats over it.
+   Left: one small paper card (hearts, goal, protein) with the stick below; right: bare buttons. Only the pieces take touches. */
+.ikc.phone .stage { left: 0; right: 0; }
+.ikc.phone .side { background: none; box-shadow: none; pointer-events: none; }
+.ikc.phone .side > * { pointer-events: auto; }
+.ikc.phone .side.left { top: max(6px, env(safe-area-inset-top)); bottom: auto; left: max(6px, env(safe-area-inset-left)); width: 146px; padding: 6px 8px 7px; background: rgba(246, 240, 226, 0.86); border: 1.5px solid ${INK}; border-radius: 10px; box-shadow: 0 2px 0 rgba(27, 26, 31, 0.35); }
+.ikc.phone .side.right { width: auto; padding-left: 0; box-shadow: none; }
 .ikc.phone .actions { display: none; }
 .ikc.phone .hearts svg { width: 22px; height: 20px; }
 .ikc.phone .lives svg { width: 18px; height: 18px; }
@@ -189,7 +196,6 @@ const CSS_HUD = `
 /* the stick shows on every touch screen (owner 2026-11-30: tablets had none and touch never steers by pointer): bottom left of the water, or on a phone the foot of the left panel */
 .ikc.touch .stick-zone { display: block; position: absolute; z-index: 4; left: max(24px, env(safe-area-inset-left)); bottom: max(24px, env(safe-area-inset-bottom)); width: ${STICK_MIN.base + 8}px; height: ${STICK_MIN.base + 8}px; touch-action: none; }
 .ikc.phone .stick-zone { left: calc(max(8px, env(safe-area-inset-left)) + 3px); bottom: max(8px, env(safe-area-inset-bottom)); }
-.ikc.phone .side.left { padding-bottom: calc(max(8px, env(safe-area-inset-bottom)) + ${STICK_MIN.base + 12}px); }
 .ikc .stick-base { position: absolute; inset: 4px; border-radius: 50%; border: 2px solid ${INK}; background: radial-gradient(circle, rgba(201,224,222,0.7), rgba(201,224,222,0.25)); box-shadow: inset 0 0 0 5px ${PAPER}, inset 0 0 0 6px rgba(27,26,31,0.5); }
 .ikc .stick-knob { position: absolute; left: 50%; top: 50%; width: ${STICK_MIN.knob + 8}px; height: ${STICK_MIN.knob + 8}px; margin: -${(STICK_MIN.knob + 8) / 2}px; border-radius: 50%; border: 2px solid ${INK}; background: var(--teal); box-shadow: 0 3px 0 ${INK}; }
 .ikc .turn { display: none; position: absolute; inset: 0; z-index: 9; align-items: center; justify-content: center; background: rgba(231, 225, 211, 0.96); }

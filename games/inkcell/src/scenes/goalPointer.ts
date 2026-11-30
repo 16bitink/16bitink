@@ -21,6 +21,9 @@ const INK = 0x1b1a1f;
 /** Edge margin in CSS px; on laptops the bottom one clears the corner part buttons (phones keep them in the side column). */
 const MARGIN = 40;
 const LAPTOP_BOTTOM = 124;
+/** Phones float the HUD over the water's sides (card + stick left, buttons right): the arrows stay inside them, CSS px. */
+const PHONE_LEFT = 170;
+const PHONE_RIGHT = 96;
 const ARROW_CSS = 22;
 
 /** A soft gold halo (radial wash, no outline), baked once. */
@@ -106,8 +109,8 @@ export function edgePoint(cam: ScreenCam, tx: number, ty: number): { x: number; 
   const angle = Math.atan2(sy, sx);
   // the inset box the arrow lives on, centred offsets in CSS px
   const m = Math.min(MARGIN, cam.cssW * 0.12, cam.cssH * 0.12);
-  const left = -hw + m;
-  const right = hw - m;
+  const left = -hw + (cam.phone ? Math.min(PHONE_LEFT, cam.cssW * 0.3) : m);
+  const right = hw - (cam.phone ? Math.min(PHONE_RIGHT, cam.cssW * 0.2) : m);
   const top = -hh + m;
   const bottom = hh - (cam.phone ? m : Math.min(LAPTOP_BOTTOM, cam.cssH * 0.2));
   const dx = Math.cos(angle);
