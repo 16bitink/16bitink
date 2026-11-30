@@ -2,7 +2,7 @@ import { isGameModule, isOfferPlace, type GameModule, type KeyValueStore } from 
 import { GAME_LOADERS } from '../../games/loaders';
 import { BUY_PARAM, isPendingBuy, signInUrl } from '../buyFlow';
 import { flushAnalytics, gameTag, track, trackGameEvent, trackLevelInput, trackPlayTime, trackSignIn, type LoadStage } from './analytics';
-import { canBuyHere, storePrice, syncAppPurchases, watchAppPurchases } from './appBilling';
+import { canBuyHere, closeInApp, storePrice, syncAppPurchases, watchAppPurchases } from './appBilling';
 import { buyFullGame, fetchMe, startCheckout } from './checkout';
 import { offerText } from './storeOffer';
 import { pointerKind, watchLevelInput } from './levelInput';
@@ -279,6 +279,8 @@ export function bootPlayer(game: string, fonts: readonly string[]): void {
           window.location.assign(signInUrl(window.location.pathname));
         },
         onExit: () => {
+          // In the app: back to its home screen (it has its own game pages).
+          if (closeInApp()) return;
           handle.destroy();
           window.location.assign(`/games/${game}`);
         },

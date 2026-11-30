@@ -36,6 +36,8 @@ interface InkApp {
   readonly getProducts?: (games: readonly string[]) => Promise<AppProduct[]>;
   readonly purchase?: (game: string, accountId: string) => Promise<AppPurchaseResult>;
   readonly getPurchases?: () => Promise<AppPurchase[]>;
+  /** Closes the game screen, back to the app's own home screen. */
+  readonly close?: () => Promise<unknown>;
 }
 
 type Billing = Required<Pick<InkApp, 'getProducts' | 'purchase' | 'getPurchases'>>;
@@ -44,6 +46,17 @@ const inkApp = (): InkApp | undefined => (window as unknown as { InkApp?: InkApp
 
 /** Inside the app (where web checkout must never show). */
 export const inApp = (): boolean => inkApp()?.isApp === true;
+
+/**
+ * Leaving a game inside the app: the app's home screen, not the website's game
+ * page (the app has its own). False outside the app, where the caller navigates.
+ */
+export function closeInApp(): boolean {
+  const app = inkApp();
+  if (app?.isApp !== true || typeof app.close !== 'function') return false;
+  void app.close().catch(() => undefined);
+  return true;
+}
 
 /**
  * Whether the full game may be offered here: always on the web, and in an
