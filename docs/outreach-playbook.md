@@ -81,6 +81,7 @@ Cold email got 1 reply from 10 (an angry one). Places that *ask* for games can't
 |---|---|---|
 | [Foundplay](https://foundplay.io/submit) | Paste the game's URL, sign in with an emailed code, publish | Free, no exclusivity, live right away, link goes to our site. Lists "AI-made originals" too, so no AI problem. Listed: InkCrab (Oct 12), InkFish (Oct 17), InkHeroes (Nov 8, picked up from an X post), InkSnake (Nov 15). By 2026-11-24 it had sent 56 visits and 55 started a game. Next: InkMine (text and clip ready 2026-11-24). Link each game as `/play/<slug>?via=foundplay`, which starts the game and gets counted |
 | Phaser | [Showcase forum](https://phaser.discourse.group/t/welcome-to-the-phaser-showcase-forum/19) post per game, Phaser Discord, [editor.phaser.io/share](https://editor.phaser.io/share) for their news | The dev angle: no image files, everything drawn by code. Their "made with Phaser" list reads itch.io metadata |
+| Astro showcase | The site's URL posted once in [withastro/roadmap discussion #521](https://github.com/withastro/roadmap/discussions/521); a weekly job adds sites to astro.build/showcase | One entry for the whole site. Posted 2026-11-30 |
 | Show HN | One post, from the owner's HN account | "Things people can run… without barriers such as signups" fits: the free levels need no account. Lead with how the ink is drawn by code; expect questions on AI and on the paid part, answer them plainly |
 | Reddit | r/WebGames, r/playmygame, r/IndieGaming, r/IndieDev, r/phaser, r/gamedev (Screenshot Saturday) | Owner's account. Read each sidebar first; r/WebGames wants no sign-ups and some account history. One game per post, days apart |
 
@@ -88,7 +89,11 @@ Cold email got 1 reply from 10 (an angry one). Places that *ask* for games can't
 
 - **itch.io**: the largest browser-game audience. Upload the free levels, tag the engine as Phaser, link to 16bit.ink for the rest (or sell on itch too: 10% cut by default, and itch handles payment).
 - **Newgrounds**: players vote on whether a game stays. Whether it allows links out to a paid version is unconfirmed, so check its upload rules first.
-- **Game Jolt, idev.games, klyo** (klyo also takes a plain URL, reviewed before listing).
+- **Rules checked 2026-11-30: none of these four takes a free chapter that links out to buy on 16bit.ink.**
+  - **Game Jolt:** its terms forbid content that will "Advertise any commercial products or activities, except where explicitly allowed by Game Jolt (such as under the Game Jolt Marketplace agreement)". Its site guidelines count "links to off-topic or monetized external websites" as spam. Selling there means its own Marketplace account.
+  - **iDev.Games:** hosted upload only. Its terms ban "games or content containing advertising (including pop-ups, banners, video ads, or redirect links)", and it offers its own PayPal shop for full versions. Ask the operator before uploading a build with a buy link.
+  - **klyo:** hosted only, even its "move from URL" option. Its terms ban "payments outside klyo tools", and klyo shows its own ads next to games. A "Demo" stage exists but needs the full game due in 7 or 30 days. The only link out is the creator profile's "Your site".
+  - **IndieDB and Newgrounds:** rules not read yet (a bot check and a timeout). Read them in a browser before listing.
 
 **Skip:** Poki (web-exclusive for 5 years by default), CrazyGames and GameDistribution/GameMonetize (their SDK and ads, no links out), Bounty Board Arcade ("every game in the Arcade is free").
 
