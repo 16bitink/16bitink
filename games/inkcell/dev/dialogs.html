@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>InkCell dialogs</title>
+  <link rel="icon" href="data:,">
+  <style>
+    html, body { margin: 0; background: #6b6558; font: 14px system-ui, sans-serif; }
+    .grid { display: grid; gap: 14px; padding: 10px; width: max-content; }
+    .cell { position: relative; }
+    .cell h3 { margin: 0 0 3px; color: #fff; font-size: 13px; }
+    .cell h3.bad { color: #ffb4a8; }
+    .clip { position: relative; overflow: hidden; }
+    .toast { animation: none !important; opacity: 1 !important; }
+    .toasts .toast { transform: none !important; }
+    .box { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  </style>
+</head>
+<body>
+  <div class="grid" id="grid"></div>
+  <script type="module" src="./dialogs.ts"></script>
+</body>
+</html>

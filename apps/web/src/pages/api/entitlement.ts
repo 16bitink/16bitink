@@ -17,7 +17,8 @@ export const GET: APIRoute = async ({ url, cookies }) => {
     // Only asks who this is when the switch is on, so the live site never pays for it.
     const user = allLevelsOpen ? await currentUser(cookies) : null;
     const cheats = devCheatsAllowed(optionalEnv('DEV_ALL_LEVELS'), url.hostname, user ? await findRole(user.userId) : null);
-    return json({ success: true, data: { unlocked: claims !== null, allLevelsOpen, cheats } });
+    const devTools = devUnlockAllowed(optionalEnv('DEV_UNLOCK'), url.hostname);
+    return json({ success: true, data: { unlocked: claims !== null, allLevelsOpen, cheats, devTools } });
   } catch (err) {
     console.error('[entitlement] check failed', err);
     return fail(500, 'Could not check ownership');

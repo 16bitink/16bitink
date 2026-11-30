@@ -73,6 +73,13 @@ const PRODUCTS = [
     unitAmount: 499,
     currency: 'usd',
   },
+  {
+    lookupKey: 'inkcell_full',
+    name: 'InkCell: Full Game',
+    description: 'The full InkCell game on 16bit.ink: all 50 levels, with the Tide Pool, the Hot Spring, the Winter Pond and the Old Lake after the free Puddle, and four more bosses. One-time purchase, no subscription.',
+    unitAmount: 499,
+    currency: 'usd',
+  },
 ];
 
 const key = process.env.STRIPE_SECRET_KEY;

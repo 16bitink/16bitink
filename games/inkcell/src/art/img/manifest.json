@@ -1,0 +1,573 @@
+{
+  "whirly-idle": {
+    "file": "whirly-idle.png",
+    "width": 959,
+    "height": 720,
+    "anchor": {
+      "x": 0.5,
+      "y": 1.0
+    },
+    "note": "anchor = foot; 2x of 360 px tall"
+  },
+  "whirly-pulling": {
+    "file": "whirly-pulling.png",
+    "width": 959,
+    "height": 720,
+    "anchor": {
+      "x": 0.5,
+      "y": 1.0
+    },
+    "note": "anchor = foot; 2x of 360 px tall"
+  },
+  "whirly-tired": {
+    "file": "whirly-tired.png",
+    "width": 959,
+    "height": 720,
+    "anchor": {
+      "x": 0.5,
+      "y": 1.0
+    },
+    "note": "anchor = foot; 2x of 360 px tall"
+  },
+  "whirly-defeated": {
+    "file": "whirly-defeated.png",
+    "width": 959,
+    "height": 720,
+    "anchor": {
+      "x": 0.5,
+      "y": 1.0
+    },
+    "note": "anchor = foot; 2x of 360 px tall"
+  },
+  "depth-paramecium": {
+    "file": "depth-paramecium.png",
+    "width": 311,
+    "height": 332,
+    "anchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "note": "single ink colour, alpha only: tint and blur in game"
+  },
+  "depth-rotifer": {
+    "file": "depth-rotifer.png",
+    "width": 210,
+    "height": 335,
+    "anchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "note": "single ink colour, alpha only: tint and blur in game"
+  },
+  "depth-waterflea": {
+    "file": "depth-waterflea.png",
+    "width": 390,
+    "height": 308,
+    "anchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "note": "single ink colour, alpha only: tint and blur in game"
+  },
+  "depth-copepod": {
+    "file": "depth-copepod.png",
+    "width": 411,
+    "height": 321,
+    "anchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "note": "single ink colour, alpha only: tint and blur in game"
+  },
+  "depth-hydra": {
+    "file": "depth-hydra.png",
+    "width": 306,
+    "height": 336,
+    "anchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "note": "single ink colour, alpha only: tint and blur in game"
+  },
+  "depth-vorticella": {
+    "file": "depth-vorticella.png",
+    "width": 217,
+    "height": 346,
+    "anchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "note": "single ink colour, alpha only: tint and blur in game"
+  },
+  "water-tile": {
+    "file": "water-tile.png",
+    "width": 512,
+    "height": 512,
+    "anchor": {
+      "x": 0,
+      "y": 0
+    },
+    "tile": true
+  },
+  "drop-edge": {
+    "file": "drop-edge.png",
+    "width": 2048,
+    "height": 128,
+    "anchor": {
+      "x": 0,
+      "y": 0.491
+    },
+    "note": "meniscus line at anchor y; water side is below; tiles horizontally (mirrored loop)"
+  },
+  "dry-glass": {
+    "file": "dry-glass.png",
+    "width": 1024,
+    "height": 192,
+    "anchor": {
+      "x": 0,
+      "y": 0
+    },
+    "tile": true
+  },
+  "menu-title": {
+    "file": "menu-title.webp",
+    "width": 1600,
+    "height": 900,
+    "anchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "note": "no text; title lettering is added by the game, upper-left is empty paper"
+  },
+  "zoe-idle": {
+    "file": "zoe-idle.png",
+    "width": 979,
+    "height": 720,
+    "anchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "note": "Captain Zoe; anchor = body centre; faces right"
+  },
+  "zoe-charging": {
+    "file": "zoe-charging.png",
+    "width": 979,
+    "height": 720,
+    "anchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "note": "Captain Zoe; anchor = body centre; faces right"
+  },
+  "zoe-dizzy": {
+    "file": "zoe-dizzy.png",
+    "width": 979,
+    "height": 720,
+    "anchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "note": "Captain Zoe; anchor = body centre; faces right"
+  },
+  "zoe-defeated": {
+    "file": "zoe-defeated.png",
+    "width": 979,
+    "height": 720,
+    "anchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "note": "Captain Zoe; anchor = body centre; faces right"
+  },
+  "mossy-walking": {
+    "file": "mossy-walking.png",
+    "width": 1466,
+    "height": 690,
+    "anchor": {
+      "x": 0.5,
+      "y": 1.0
+    },
+    "note": "Mossy; anchor = feet; faces right; 2.5x of source"
+  },
+  "mossy-slurping": {
+    "file": "mossy-slurping.png",
+    "width": 1466,
+    "height": 690,
+    "anchor": {
+      "x": 0.5,
+      "y": 1.0
+    },
+    "note": "Mossy; anchor = feet; faces right; 2.5x of source"
+  },
+  "mossy-coughing": {
+    "file": "mossy-coughing.png",
+    "width": 1466,
+    "height": 690,
+    "anchor": {
+      "x": 0.5,
+      "y": 1.0
+    },
+    "note": "Mossy; anchor = feet; faces right; 2.5x of source"
+  },
+  "mossy-tun": {
+    "file": "mossy-tun.png",
+    "width": 1466,
+    "height": 690,
+    "anchor": {
+      "x": 0.5,
+      "y": 1.0
+    },
+    "note": "Mossy; anchor = feet; faces right; 2.5x of source"
+  },
+  "hydra-idle": {
+    "file": "hydra-idle.png",
+    "width": 1076,
+    "height": 720,
+    "anchor": {
+      "x": 0.5,
+      "y": 1.0
+    },
+    "note": "Hydra; anchor = foot disc (rooted)"
+  },
+  "hydra-sweeping": {
+    "file": "hydra-sweeping.png",
+    "width": 1076,
+    "height": 720,
+    "anchor": {
+      "x": 0.5,
+      "y": 1.0
+    },
+    "note": "Hydra; anchor = foot disc (rooted)"
+  },
+  "hydra-curled": {
+    "file": "hydra-curled.png",
+    "width": 1076,
+    "height": 720,
+    "anchor": {
+      "x": 0.5,
+      "y": 1.0
+    },
+    "note": "Hydra; anchor = foot disc (rooted)"
+  },
+  "hydra-defeated": {
+    "file": "hydra-defeated.png",
+    "width": 1076,
+    "height": 720,
+    "anchor": {
+      "x": 0.5,
+      "y": 1.0
+    },
+    "note": "Hydra; anchor = foot disc (rooted)"
+  },
+  "daff-idle": {
+    "file": "daff-idle.png",
+    "width": 1110,
+    "height": 720,
+    "anchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "note": "Big Daff; anchor = body centre; faces right"
+  },
+  "daff-sweeping": {
+    "file": "daff-sweeping.png",
+    "width": 1110,
+    "height": 720,
+    "anchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "note": "Big Daff; anchor = body centre; faces right"
+  },
+  "daff-jumping": {
+    "file": "daff-jumping.png",
+    "width": 1110,
+    "height": 720,
+    "anchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "note": "Big Daff; anchor = body centre; faces right"
+  },
+  "daff-defeated": {
+    "file": "daff-defeated.png",
+    "width": 1110,
+    "height": 720,
+    "anchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "note": "Big Daff; anchor = body centre; faces right"
+  },
+  "depth-tidepool-zoea": {
+    "file": "depth-tidepool-zoea.png",
+    "width": 464,
+    "height": 345,
+    "anchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "note": "single ink colour, alpha only: tint and blur in game"
+  },
+  "depth-tidepool-nauplius": {
+    "file": "depth-tidepool-nauplius.png",
+    "width": 442,
+    "height": 339,
+    "anchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "note": "single ink colour, alpha only: tint and blur in game"
+  },
+  "depth-tidepool-combjelly": {
+    "file": "depth-tidepool-combjelly.png",
+    "width": 512,
+    "height": 326,
+    "anchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "note": "single ink colour, alpha only: tint and blur in game"
+  },
+  "depth-tidepool-diatoms": {
+    "file": "depth-tidepool-diatoms.png",
+    "width": 512,
+    "height": 105,
+    "anchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "note": "single ink colour, alpha only: tint and blur in game"
+  },
+  "depth-hotspring-tardigrade": {
+    "file": "depth-hotspring-tardigrade.png",
+    "width": 470,
+    "height": 256,
+    "anchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "note": "single ink colour, alpha only: tint and blur in game"
+  },
+  "depth-hotspring-vorticella": {
+    "file": "depth-hotspring-vorticella.png",
+    "width": 398,
+    "height": 321,
+    "anchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "note": "single ink colour, alpha only: tint and blur in game"
+  },
+  "depth-hotspring-sulfur": {
+    "file": "depth-hotspring-sulfur.png",
+    "width": 425,
+    "height": 318,
+    "anchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "note": "single ink colour, alpha only: tint and blur in game"
+  },
+  "depth-hotspring-stentor": {
+    "file": "depth-hotspring-stentor.png",
+    "width": 290,
+    "height": 345,
+    "anchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "note": "single ink colour, alpha only: tint and blur in game"
+  },
+  "depth-winterpond-hydra": {
+    "file": "depth-winterpond-hydra.png",
+    "width": 357,
+    "height": 348,
+    "anchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "note": "single ink colour, alpha only: tint and blur in game"
+  },
+  "depth-winterpond-heliozoa": {
+    "file": "depth-winterpond-heliozoa.png",
+    "width": 367,
+    "height": 342,
+    "anchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "note": "single ink colour, alpha only: tint and blur in game"
+  },
+  "depth-winterpond-euglena": {
+    "file": "depth-winterpond-euglena.png",
+    "width": 384,
+    "height": 323,
+    "anchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "note": "single ink colour, alpha only: tint and blur in game"
+  },
+  "depth-winterpond-ice": {
+    "file": "depth-winterpond-ice.png",
+    "width": 290,
+    "height": 307,
+    "anchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "note": "single ink colour, alpha only: tint and blur in game"
+  },
+  "depth-oldlake-daphnia": {
+    "file": "depth-oldlake-daphnia.png",
+    "width": 444,
+    "height": 338,
+    "anchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "note": "single ink colour, alpha only: tint and blur in game"
+  },
+  "depth-oldlake-volvox": {
+    "file": "depth-oldlake-volvox.png",
+    "width": 360,
+    "height": 351,
+    "anchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "note": "single ink colour, alpha only: tint and blur in game"
+  },
+  "depth-oldlake-copepod": {
+    "file": "depth-oldlake-copepod.png",
+    "width": 512,
+    "height": 298,
+    "anchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "note": "single ink colour, alpha only: tint and blur in game"
+  },
+  "depth-oldlake-fry": {
+    "file": "depth-oldlake-fry.png",
+    "width": 512,
+    "height": 146,
+    "anchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "note": "single ink colour, alpha only: tint and blur in game"
+  },
+  "water-tidepool": {
+    "file": "water-tidepool.png",
+    "width": 512,
+    "height": 512,
+    "anchor": {
+      "x": 0,
+      "y": 0
+    },
+    "tile": true
+  },
+  "water-tidepool-night": {
+    "file": "water-tidepool-night.png",
+    "width": 512,
+    "height": 512,
+    "anchor": {
+      "x": 0,
+      "y": 0
+    },
+    "tile": true,
+    "note": "derived from water-tidepool"
+  },
+  "water-hotspring": {
+    "file": "water-hotspring.png",
+    "width": 512,
+    "height": 512,
+    "anchor": {
+      "x": 0,
+      "y": 0
+    },
+    "tile": true
+  },
+  "water-winterpond": {
+    "file": "water-winterpond.png",
+    "width": 512,
+    "height": 512,
+    "anchor": {
+      "x": 0,
+      "y": 0
+    },
+    "tile": true
+  },
+  "water-oldlake": {
+    "file": "water-oldlake.png",
+    "width": 512,
+    "height": 512,
+    "anchor": {
+      "x": 0,
+      "y": 0
+    },
+    "tile": true
+  },
+  "chapter-1": {
+    "file": "chapter-1.webp",
+    "width": 1200,
+    "height": 675,
+    "anchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "note": "chapter map painting, no text"
+  },
+  "chapter-2": {
+    "file": "chapter-2.webp",
+    "width": 1200,
+    "height": 675,
+    "anchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "note": "chapter map painting, no text"
+  },
+  "chapter-3": {
+    "file": "chapter-3.webp",
+    "width": 1200,
+    "height": 675,
+    "anchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "note": "chapter map painting, no text"
+  },
+  "chapter-4": {
+    "file": "chapter-4.webp",
+    "width": 1200,
+    "height": 675,
+    "anchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "note": "chapter map painting, no text"
+  },
+  "chapter-5": {
+    "file": "chapter-5.webp",
+    "width": 1200,
+    "height": 675,
+    "anchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "note": "chapter map painting, no text"
+  },
+  "ending": {
+    "file": "ending.webp",
+    "width": 1600,
+    "height": 900,
+    "anchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "note": "ending painting, no text; cells -> fish fry swimming right"
+  }
+}

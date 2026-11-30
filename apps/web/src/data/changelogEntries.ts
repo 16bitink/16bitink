@@ -514,4 +514,13 @@ export const GAME_ENTRIES: Readonly<Record<string, readonly ChangelogEntry[]>> =
       ],
     },
   ],
+  inkcell: [
+    {
+      date: "2026-11-30",
+      title: "InkCell joins the catalog",
+      changes: [
+        "Added InkCell while we finish it: start as a speck in a drop of puddle water, eat, grow, divide and redraw your cell with new parts. 50 levels in 5 chapters. The first 10 levels are free.",
+      ],
+    },
+  ],
 };
