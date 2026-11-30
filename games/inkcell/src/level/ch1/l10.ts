@@ -15,8 +15,9 @@ export const L10: LevelDef = {
   chapter: 1,
   name: 'Whirly',
   intro: 'Whirly the rotifer spins its crown and pulls the whole drop in. Wait for it to tire.',
-  goal: { kind: 'boss', text: 'Survive Whirly, then bite its foot when it tires' },
-  reward: { parts: [{ kind: 'cilia', tier: 3 }], inks: ['violet'], patterns: ['rings'] }, // Whirly’s gift
+  goal: { kind: 'all', text: 'Beat Whirly: bite its foot when it tires, take its cilia', goals: [{ kind: 'boss' }, { kind: 'ring', part: 'cilia' }] },
+  bossDrop: { part: 'cilia', tier: 3 }, // Whirly's gift bursts out of it when beaten
+  reward: { inks: ['violet'], patterns: ['rings'] }, // the part drops from Whirly itself
   startStep: 0,
   expects: ['jaws'],
   steps: [

@@ -3,7 +3,8 @@ import type { BossDef, WhirlyDef } from '../level/types';
 import { stepMossy, stepZoe } from './bosses';
 import { hydraArms, stepDaff, stepHydra } from './bosses45';
 import { areaTouches, areasOf, type Body } from './body';
-import { damage } from './combat';
+import { damage, releaseRing } from './combat';
+import { ringOwned } from './spawn';
 import { BITE_COOLDOWN, DNA, EXT_DRAG, NIBBLE, PROTEIN_LIFE, PROTEIN_R, radiusAtStep } from './constants';
 import type { Boss, Cell, World } from './state';
 
@@ -155,6 +156,9 @@ export function weakContact(w: World, b: Boss, f: { x: number; y: number; r: num
 export function defeat(w: World, b: Boss, pose: Boss['pose'] = 'defeated'): void {
   setPose(w, b, pose);
   w.dna += DNA.boss;
+  // the boss carried the level's mutation: it bursts out of it (owner, 2026-11-30: parts only ever drop from what you beat)
+  const drop = w.level.bossDrop;
+  if (drop && !ringOwned(w, drop)) releaseRing(w, drop, b.x, b.y);
   const fr = PROTEIN_R * radiusAtStep(w.sizeStep);
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2;

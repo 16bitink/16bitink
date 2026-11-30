@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { INKCELL_PAID_LEVELS } from '../content/paid';
 import { ALL_UNLOCKED, SPECK, validate } from '../src/design';
-import { validateLevel, type LevelDef } from '../src/level';
+import { CH1_BUILT, validateLevel, type LevelDef } from '../src/level';
 import { installPaidChapters } from '../src/app/levels';
 import { botDesign, createBot } from '../src/sim/bot';
 import { chapterStart } from '../src/sim/presets';
@@ -59,7 +59,7 @@ describe('paid levels', () => {
     expect(at(12).reward).toMatchObject({ inks: ['sky'] });
     expect(kinds(at(16))).toContain('dark');
     expect(at(20).boss?.kind).toBe('zoe');
-    expect(at(20).reward?.parts?.[0]).toEqual({ kind: 'plates', tier: 3 });
+    expect(at(20).bossDrop).toEqual({ part: 'plates', tier: 3 });
     expect(at(13).goal).toMatchObject({ kind: 'all' });
     expect(JSON.stringify(at(13).goal)).toContain('"crack"');
     expect(at(14).steps[0]!.rings![0]).toMatchObject({ part: 'plates', tier: 2, carrier: 'stalker' });
@@ -72,16 +72,16 @@ describe('paid levels', () => {
     expect(JSON.stringify(at(22).goal)).toContain('"ride"');
     expect(at(23).steps[0]!.rings![0]).toMatchObject({ part: 'shock', carrier: 'sparker' });
     expect(JSON.stringify(at(24).goal)).toContain('"drain"');
-    expect(at(24).reward?.parts?.[0]).toEqual({ kind: 'sucker', tier: 2 });
+    expect(at(24).steps.some((st) => st.rings?.[0]?.carrier === 'bell')).toBe(true);
     expect(at(25).hazards!.every((h) => h.beat)).toBe(true);
     expect(at(25).reward?.patterns).toEqual(['scales']);
     expect(at(26).steps.at(-2)!.populations.some((p) => p.species === 'darter') || at(26).steps.at(-1)!.populations.some((p) => p.species === 'darter')).toBe(true);
     expect(at(26).steps.some((st) => st.rings?.[0]?.carrier === 'darter')).toBe(true);
-    expect(at(27).goal).toMatchObject({ kind: 'eat', food: 'mat', count: 30 });
+    expect(JSON.stringify(at(27).goal)).toContain('"food":"mat"');
     expect(at(28).lanes!.length).toBe(5);
     expect(at(28).reward?.eyes).toEqual(['starry']);
     expect(at(29).hazards!.every((h) => (h.beat?.every ?? 99) <= 10)).toBe(true);
-    expect(at(29).reward?.parts?.[0]).toEqual({ kind: 'sucker', tier: 3 });
+    expect(at(29).steps.some((st) => st.rings?.[0]?.carrier === 'sparker')).toBe(true);
     expect(at(30).boss?.kind).toBe('mossy');
   });
 
@@ -134,13 +134,30 @@ describe('reward cosmetics', () => {
   });
 
   it('chapter 4 levels 34-39 carry their signatures', () => {
-    expect(at(34).goal).toMatchObject({ kind: 'poison' });
+    expect(at(34).goal).toMatchObject({ kind: 'all', goals: [{ kind: 'poison' }, { kind: 'ring', part: 'feelers' }] });
     expect(at(35).ice!.length).toBeGreaterThan(0);
     expect(at(35).reward?.patterns).toEqual(['frost']);
     expect(JSON.stringify(at(37).goal)).toContain('"in":"dark"');
     expect(at(37).shafts!.every((s) => s.until !== undefined)).toBe(true);
     expect(at(38).markers!.length).toBe(5);
     expect(at(38).reward?.eyes).toEqual(['brave']);
-    expect(at(39).reward?.parts?.[0]).toEqual({ kind: 'toxin', tier: 3 });
+    expect(at(39).steps[0]!.rings![0]).toMatchObject({ part: 'toxin', tier: 3, carrier: 'euglena' });
+    expect(at(39).reward?.parts).toBeUndefined();
+  });
+});
+
+describe('every part drops from a cell (owner, 2026-11-30)', () => {
+  const all: LevelDef[] = [...CH1_BUILT, ...INKCELL_PAID_LEVELS];
+  const dropsOf = (l: LevelDef) => [...l.steps.flatMap((s) => s.rings ?? []), ...(l.bossDrop ? [{ ...l.bossDrop, carrier: 'boss' }] : [])];
+
+  it('no win card hands out a part; every mutation is carried; every mutation level waits for the pickup', () => {
+    expect(all.length).toBe(50);
+    for (const l of all) {
+      expect(l.reward?.parts, `level ${l.number}: a part on the win card`).toBeUndefined();
+      const drops = dropsOf(l);
+      for (const r of drops) expect(r.carrier, `level ${l.number}: a loose ${r.part} mutation`).toBeTruthy();
+      const goal = JSON.stringify(l.goal);
+      for (const r of drops) expect(goal, `level ${l.number}: the goal must want the ${r.part} pickup`).toContain(`"part":"${r.part}"`);
+    }
   });
 });

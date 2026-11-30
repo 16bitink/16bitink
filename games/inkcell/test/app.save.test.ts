@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseRemoteSave, accountBehind } from '../src/app/accountSync';
-import { cleared, levelOpen, mergeSave, newSave, parseSave, recordClear, recordDesign, recordDna, recordReward, recordRing, recordSeen, replayRewards, serializeSave, START_UNLOCKED, ownedOf } from '../src/app/save';
+import { cleared, clearedGives, levelOpen, mergeSave, newSave, parseSave, recordClear, recordDesign, recordDna, recordReward, recordRing, recordSeen, replayRewards, serializeSave, START_UNLOCKED, ownedOf } from '../src/app/save';
 import { newFromReward, NO_NEW, noneNew, unseenKeys, winNew } from '../src/app/unlocks';
 import { levelByNumber } from '../src/level';
 import { validate } from '../src/design/validate';
@@ -82,7 +82,7 @@ describe('save: inks, patterns and the "new" marks', () => {
   });
 
   it('a won level pays its reward once and marks it new until seen', () => {
-    const reward = levelByNumber(1)!.reward;
+    const reward = clearedGives(levelByNumber(1)); // the moss ink on the win card, and the whip tail that dropped in play
     expect(newFromReward(newSave(), reward)).toMatchObject({ parts: [{ kind: 'whip', tier: 1 }], inks: ['moss'] });
     const s = recordReward(newSave(), reward);
     expect(s.unlocked.whip).toBe(1);
@@ -116,8 +116,8 @@ describe('save: inks, patterns and the "new" marks', () => {
   });
 
   it('merge is a union of inks, patterns and seen keys, and the design stays valid', () => {
-    const a = recordSeen(recordReward(newSave(), levelByNumber(1)!.reward), ['ink:moss']);
-    const b = recordSeen(recordReward(newSave(), levelByNumber(2)!.reward), ['pattern:stipple']);
+    const a = recordSeen(recordReward(newSave(), clearedGives(levelByNumber(1))), ['ink:moss']);
+    const b = recordSeen(recordReward(newSave(), clearedGives(levelByNumber(2))), ['pattern:stipple']);
     const m = mergeSave(a, b);
     expect(m.inks).toEqual(['moss', 'teal']);
     expect(m.patterns).toEqual(['plain', 'stipple']);

@@ -35,6 +35,8 @@ export interface CellView {
   readonly ring?: string | null;
   /** added: the player could swallow this cell right now (combat's swallow rule: fading, or small enough for one of its mouths). */
   readonly edible?: boolean;
+  /** added: the player can hurt this cell right now: edible, or one of its mouths bites (jaws, sucker). Drives a carrier's bright glow. */
+  readonly attackable?: boolean;
   /** added (ch2+): special behaviour state: stalker aim|charge|recover, sparker charging|zap, bell whirl|snap, darter scatter. */
   readonly act?: string | null;
   /** added: 0..1 light it gives off (dinoflagellate flash). */
@@ -61,6 +63,8 @@ export interface RingView {
   readonly id: number; readonly part: string; readonly tier: number; readonly x: number; readonly y: number;
   /** added: world radius of the ring. */
   readonly r?: number;
+  /** added: seconds since it appeared (a dropped one pops in). */
+  readonly age?: number;
 }
 export interface CloudView { readonly id: number; readonly x: number; readonly y: number; readonly r: number; readonly life: number /*0..1*/ }
 /**
@@ -204,6 +208,8 @@ export type SimEvent =
   | { type: 'hurt'; target: number; x: number; y: number } // target 0 = player
   | { type: 'pop'; target: number; x: number; y: number; r: number }
   | { type: 'ring'; part: string; tier: number; x: number; y: number }
+  /** A popped or swallowed carrier lets its mutation go: it bursts out at (x, y). */
+  | { type: 'ringDrop'; part: string; tier: number; x: number; y: number }
   | { type: 'grow'; sizeStep: number }
   | { type: 'divideReady' }
   | { type: 'lifeGained' } // dividing gave back a lost life (lives never exceed 3)

@@ -14,14 +14,15 @@ export const L04: LevelDef = {
   intro: 'Eat until the Divide button glows. Your daughter cell can wear the jaws you found.',
   goal: {
     kind: 'all',
-    text: 'Divide once, add jaws, grow two steps',
+    text: 'Divide, add jaws, grow two steps, take the filter',
     goals: [
       { kind: 'divide', count: 1 },
       { kind: 'hasPart', part: 'jaws' },
       { kind: 'grow', step: 2 },
+      { kind: 'ring', part: 'filter' },
     ],
   },
-  reward: { parts: [{ kind: 'filter', tier: 2 }], inks: ['rose'] },
+  reward: { inks: ['rose'] }, // parts only ever drop from a cell (owner, 2026-11-30)
   startStep: 0,
   divide: { meals: 8 },
   steps: [
@@ -34,6 +35,7 @@ export const L04: LevelDef = {
         { species: 'grazer', count: 4 }, // with jaws, grazers become prey (bite them, eat the protein)
         { species: 'nipper', count: 1, chase: 3, respawn: 15 },
       ],
+      rings: [{ part: 'filter', tier: 2, carrier: 'grazer' }], // your new jaws' first kill: a glowing Grazer drops the filter mouth II
     },
     {
       drop: 320,

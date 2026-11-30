@@ -34,7 +34,7 @@ Under an old microscope, a drop of puddle water is a whole world. Your cell eats
    - Sucker: both, slower (drains a touching cell).
 3. **Protein.** Every meal gives protein, the editor's currency: the building blocks parts are made of (owner, 2026-11-30: renamed from "DNA points" so DNA means only the mutation you find; DNA is the recipe, proteins are the building blocks).
 4. **Grow.** Meals fill the growth bar. A full bar is a size step: the cell grows, the camera zooms out, the size of life one step up rises into focus, the smallest fades out.
-5. **Find parts.** Some cells carry a **mutation**: a short glowing strand of DNA (a golden double helix). Pop the cell and take the mutation to unlock a part (or its next tier); your next daughter can wear it. (Owner, 2026-11-30: renamed from "gene ring"; players didn't read the bead loop as DNA. Code keeps the internal name `ring`; every player-facing word and picture says mutation.)
+5. **Find parts.** Some cells carry a **mutation**: a short glowing strand of DNA (a golden double helix). Eat or pop the cell and the mutation drops out of it, like loot: it bursts free, and you swim over and take it to unlock a part (or its next tier); your next daughter can wear it. A carrier glows gold, brightly and pulsing once you can eat it (owner, 2026-11-30: mutations drop from cells you beat, never lie loose in chapter 1; no helix orbiting the carrier, just the glow). (Owner, 2026-11-30: renamed from "gene ring"; players didn't read the bead loop as DNA. Code keeps the internal name `ring`; every player-facing word and picture says mutation.)
 6. **Divide.** After enough meals the Divide button lights up. The cell splits (mitosis animation), and the editor opens for the daughter. Spend protein on parts, reshape the body, recolour. Back in the water you play the daughter, at full health.
 7. **Danger.** Bigger cells and spiked ones hurt you. Three hearts per level life; losing them all hatches a new spore at the level's start of that size step (no lost design or protein). Three lives per level (InkCrab's rule); out of lives means retry the level. **Dividing gives back a lost life** (one more cell, up to three; the HUD's cell icons under the hearts; owner, 2026-11-30).
 
@@ -88,32 +88,32 @@ Characters are funny creatures ([[characters-animals]]): every species has a fac
 | 3 | The Mutation | pop a Puffball and collect its mutation (jaws) | mutations unlock parts |
 | 4 | Divide | divide once and add jaws; grow 2 steps | Divide, the editor |
 | 5 | Raindrops | eat 5 pollen grains the rain brings and grow 2 steps (a drop every 12-18 s: telegraph, crest, pollen in its wake; dazed Nippers can be escaped or bitten) | rain is a gift: read the telegraph, ride or brace the crest, collect the pollen |
-| 6 | Spiky Business | collect the spike mutation; pop 3 Nippers | spikes |
-| 7 | Keep Up | escape a Blob (amoeba) chasing through the drop; collect the whip tail mutation | speed parts |
+| 6 | Spiky Business | eat the Grazer that carries the spike mutation; pop 3 Nippers | spikes |
+| 7 | Keep Up | escape a Blob (amoeba) chasing through the drop; eat the hunting Nipper that carries the whip tail mutation | speed parts |
 | 8 | Crowded | grow 4 steps in a busy drop | everything so far |
-| 9 | Through the Weeds | algae strands block the way; collect the eyespot mutation | vision |
+| 9 | Through the Weeds | algae strands block the way; catch the Grazer behind them that carries the eyespot mutation | vision |
 | 10 | Whirly | survive and beat the rotifer: dodge its pull, bite its tail when it tires | boss |
 
 Ch1 species: Green Beads (algae, plant food), Rods (bacteria, drift, tiny food), Grazers (filter mouth, harmless), Nippers (jaws, small hunters), Puffballs (spikes, defensive), Blobs (amoebas: big, slow, engulf anything smaller), Whirly.
 
 ### Something new after every level (owner, 2026-11-30)
 
-Every level ends with at least one new thing to try in the editor: a mutation found in play, or the level's reward on the win card. The win card names it ("New: Whip tail") with a **Redraw your cell** button that opens the editor at once, and the new item carries a "new" mark in the tray (and on the level card's Redraw button) until the player has seen it. Each level also pays enough protein to afford its new thing (costs live in `src/design/catalogue.ts`; the lowest beginner-bot DNA per level covers them, checked 2026-11-30).
+Every level ends with at least one new thing to try in the editor. Parts only ever come from mutations that drop from a glowing cell you beat (owner, 2026-11-30: never handed out on the win card); in levels 1-2, before Speck can kill anything, a Nipper darts in and pops the glowing cell for you, and bosses drop theirs when beaten. The win card adds the cosmetics (inks, patterns). The win card names it ("New: Whip tail") with a **Redraw your cell** button that opens the editor at once, and the new item carries a "new" mark in the tray (and on the level card's Redraw button) until the player has seen it. Each level also pays enough protein to afford its new thing (costs live in `src/design/catalogue.ts`; the lowest beginner-bot DNA per level covers them, checked 2026-11-30).
 
 Speck starts with filter 1, cilia 1, eyespot 1, the teal ink and the plain pattern.
 
 | Lvl | New for the editor | How |
 |---|---|---|
-| 1 | Whip tail I + moss ink | reward |
-| 2 | Cilia II + stipple pattern | reward |
+| 1 | Whip tail I + moss ink | mutation (a Nipper pops the glowing Grazer for you) + ink on the win card |
+| 2 | Cilia II + stipple pattern | mutation (a Nipper pops the glowing Grazer for you) + pattern |
 | 3 | Jaws I | mutation (Puffball) |
-| 4 | Filter mouth II + rose ink | reward |
-| 5 | Jaws II + stripes pattern | reward |
-| 6 | Spike I | mutation |
-| 7 | Whip tail II | mutation |
-| 8 | Spike II + ochre ink | reward |
-| 9 | Eyespot II | mutation |
-| 10 | Cilia III + rings pattern + violet ink (Whirly's gift) | reward |
+| 4 | Filter mouth II + rose ink | mutation (Grazer, your first jaws kill) + ink |
+| 5 | Jaws II + stripes pattern | mutation (Nipper, the rain knocks it silly) + pattern |
+| 6 | Spike I | mutation (Grazer) |
+| 7 | Whip tail II | mutation (Nipper) |
+| 8 | Spike II + ochre ink | mutation (Puffball) + ink |
+| 9 | Eyespot II | mutation (Grazer) |
+| 10 | Cilia III + rings pattern + violet ink | mutation dropped by Whirly when beaten + ink and pattern |
 
 The remaining inks (sky, madder, sepia) and tier-3 parts come with chapters 2–5. Inks and patterns stay locked until earned, so cosmetics are rewards too.
 
@@ -137,15 +137,15 @@ Tier-III schedule (each part once): cilia 10, jaws 13, whip 15, spike 17, filter
 | Lvl | Name | Goal | New for the editor |
 |---|---|---|---|
 | 11 | Rock Pool | grow 2 steps; a Foram carries a mutation | Shell plates I (mutation) |
-| 12 | The Tide Comes In | grow 3 steps while the tide turns | Jet vacuole I + sky ink |
-| 13 | Glass Lunch | crack 10 diatoms | Jaws III |
-| 14 | Stalker | dodge the Stalkers' charges, take the mutation from one | Shell plates II (mutation) |
-| 15 | Against the Tide | reach 3 shell markers in order | Spots pattern + Whip III |
-| 16 | Night Pool | grow 2 steps in the dark | Jet vacuole II (mutation) |
-| 17 | Low Tide | the pool shrinks as the water drains; survive and grow | Spike III |
-| 18 | Forams' Garden | pop 4 Forams (armour only at the front) | Filter III |
-| 19 | Spring Tide | night and the strongest tide together | Eyespot III |
-| 20 | Captain Zoe | boss | Shell plates III |
+| 12 | The Tide Comes In | grow 3 steps while the tide turns | Sky ink (mutation: Jet vacuole I from a Comb larva) |
+| 13 | Glass Lunch | crack 10 diatoms | (mutation: Jaws III from a Comb larva) |
+| 14 | Stalker | dodge the Stalkers' charges, take the mutation from one | (mutation: Shell plates II from a Stalker) |
+| 15 | Against the Tide | reach 3 shell markers in order | Spots pattern (mutation: Whip III from a Comb larva) |
+| 16 | Night Pool | grow 2 steps in the dark | (mutation: Jet vacuole II from a Glowbug) |
+| 17 | Low Tide | the pool shrinks as the water drains; survive and grow | (mutation: Spike III from a Nipper) |
+| 18 | Forams' Garden | pop 4 Forams (armour only at the front) | (mutation: Filter III from a Foram) |
+| 19 | Spring Tide | night and the strongest tide together | (mutation: Eyespot III from a Glowbug) |
+| 20 | Captain Zoe | boss | (mutation: Shell plates III, dropped by Captain Zoe) |
 
 ### Chapter 3, Hot Spring (Levels 21–30)
 
@@ -161,13 +161,13 @@ Tier-III schedule (each part once): cilia 10, jaws 13, whip 15, spike 17, filter
 | 21 | Warm Water | grow 2 steps beside the vents | Sucker I (mutation) |
 | 22 | Bubbles | ride 4 bubble columns, grow 2 steps | madder ink |
 | 23 | Sparkers | take the mutation from a Sparker | Shock organelle I (mutation) |
-| 24 | Bell Garden | drain 6 cells with the sucker between the Bell cells | Sucker II |
+| 24 | Bell Garden | drain 6 cells with the sucker between the Bell cells | Sucker II (mutation: Bell) |
 | 25 | Eruption | grow 3 steps while vents erupt | Scales pattern |
 | 26 | Darters | pop a pack of 3 Darters | Shock organelle II (mutation) |
-| 27 | The Crust | eat 30 from the mats near the heat | Jet III |
+| 27 | The Crust | eat 30 from the mats near the heat | Jet III (mutation: Sulfur blob) |
 | 28 | Chimney | climb a chain of bubble columns to the top of the spring | starry eye look |
-| 29 | Boiling Point | everything, with eruptions on a fast beat | Sucker III |
-| 30 | Mossy | boss | Shock III |
+| 29 | Boiling Point | everything, with eruptions on a fast beat | Sucker III (mutation: Sparker) |
+| 30 | Mossy | boss | Shock III (mutation: Mossy drops it) |
 
 ### Chapter 4, Winter Pond (Levels 31–40)
 
@@ -182,13 +182,13 @@ Tier-III schedule (each part once): cilia 10, jaws 13, whip 15, spike 17, filter
 |---|---|---|---|
 | 31 | Under the Ice | grow 2 steps, light to light | Feelers I (mutation) |
 | 32 | Moving Light | eat 25 snow algae as the shafts drift | sepia ink |
-| 33 | Sun Stars | take the mutation past the Sun-animalcules | Toxin gland I (mutation) |
-| 34 | Frost Nippers | poison 4 Frost Nippers | Feelers II |
+| 33 | Sun Stars | take the mutation past the Sun-animalcules | Toxin gland I (mutation: Euglena) |
+| 34 | Frost Nippers | poison 4 Frost Nippers | Feelers II (mutation: Euglena) |
 | 35 | Closing Ice | grow 3 steps before the ice closes the way | Frost pattern |
-| 36 | Lost Euglena | lead a lost Euglena back to the light | Toxin gland II (mutation) |
-| 37 | Long Night | the shafts fade; survive and eat by feelers | Feelers III |
+| 36 | Lost Euglena | lead a lost Euglena back to the light | Toxin gland II (mutation: Euglena) |
+| 37 | Long Night | the shafts fade; survive and eat by feelers | Feelers III (mutation: Euglena) |
 | 38 | Crystal Maze | reach the far crack through growing ice | brave eye look |
-| 39 | Deep Freeze | everything, colder | Toxin III |
+| 39 | Deep Freeze | everything, colder | Toxin III (mutation: Euglena) |
 | 40 | Hydra | boss | Hydra's gift: frost-white membrane trim (a body edge style) |
 
 ### Chapter 5, The Old Lake (Levels 41–50), the finale

@@ -4,7 +4,7 @@ import type { LevelDef } from '../../src/level/types';
  * Level 13, Glass Lunch: crack diatoms. Glass boxes (3 meals, DNA 4) that any
  * mouth eats ~6x slower, but jaws crack at half the normal time: the goal
  * counts cracks (`crack`). Sand grains shelter a slow tide that brings more
- * diatoms each flood. A Comb larva drifts about for a snack. Reward: jaws III.
+ * diatoms each flood. A Comb larva drifts about for a snack, and carries the jaws III mutation.
  */
 export const L13: LevelDef = {
   id: 'ch2-13',
@@ -12,8 +12,7 @@ export const L13: LevelDef = {
   chapter: 2,
   name: 'Glass Lunch',
   intro: 'Glass boxes on the sand: diatoms! Your jaws crack them open fast. Crack ten before lunch ends.',
-  goal: { kind: 'all', goals: [{ kind: 'crack', count: 10 }, { kind: 'grow', step: 2 }], text: 'Crack ten diatoms and grow two steps' },
-  reward: { parts: [{ kind: 'jaws', tier: 3 }] },
+  goal: { kind: 'all', goals: [{ kind: 'crack', count: 10 }, { kind: 'ring', part: 'jaws' }, { kind: 'grow', step: 2 }], text: 'Crack ten diatoms, take the jaws from a Comb larva, grow two steps' },
   startStep: 0,
   expects: ['plates', 'jet'],
   twists: [{ kind: 'current', mode: 'tide', angle: 0.6, strength: 1.0, period: 40, phase: 0.05, brings: 5 }],
@@ -43,6 +42,7 @@ export const L13: LevelDef = {
         { species: 'comb', count: 2, tier: 0, respawn: 10 },
         { species: 'nipper', count: 2, chase: 3, respawn: 14 },
       ],
+      rings: [{ part: 'jaws', tier: 3, carrier: 'comb', carrierTier: 0 }],
     },
     {
       drop: 460,

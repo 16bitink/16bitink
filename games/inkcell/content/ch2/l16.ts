@@ -7,8 +7,8 @@ import type { LevelDef } from '../../src/level/types';
  * what is lit. Glowbugs (dinoflagellates) flash blue for 2 s when anything
  * bumps them: a light source (SimView.dark.sources) that shows you the way,
  * but a flash that lights you also lets hunters see you at full range
- * (otherwise they see only 60% as far in the dark). The jet II ring lies
- * loose in the pool (the edge arrow points to it).
+ * (otherwise they see only 60% as far in the dark). A Glowbug carries the
+ * jet II mutation (it starts at the lower left; the edge arrow points to it).
  */
 export const L16: LevelDef = {
   id: 'ch2-16',
@@ -16,7 +16,7 @@ export const L16: LevelDef = {
   chapter: 2,
   name: 'Night Pool',
   intro: 'Night falls on the pool. Only a little light goes with you, and the Glowbugs flash when bumped: handy, but hunters see the flash too.',
-  goal: { kind: 'all', goals: [{ kind: 'ring', part: 'jet' }, { kind: 'grow', step: 2 }], text: 'Find the jet mutation in the dark and grow two steps' },
+  goal: { kind: 'all', goals: [{ kind: 'ring', part: 'jet' }, { kind: 'grow', step: 2 }], text: 'Find the jet in the dark, take it from a Glowbug, grow two steps' },
   startStep: 0,
   expects: ['plates', 'jet'],
   divide: { meals: 200 },
@@ -33,7 +33,7 @@ export const L16: LevelDef = {
         { species: 'dinoflagellate', count: 8, respawn: 14 },
         { species: 'nipper', count: 3, chase: 3, respawn: 14 },
       ],
-      rings: [{ part: 'jet', tier: 2, at: { x: -150, y: 110 } }],
+      rings: [{ part: 'jet', tier: 2, carrier: 'dinoflagellate', at: { x: -150, y: 110 } }],
     },
     {
       drop: 330,

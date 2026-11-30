@@ -59,7 +59,7 @@ describe('catalog sizes', () => {
     for (const g of playableGames()) {
       expect(g.size, g.slug).toBeDefined();
       expect(g.updated, g.slug).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-      expect(g.updated! >= g.released!, g.slug).toBe(true);
+      if (g.released) expect(g.updated! >= g.released, g.slug).toBe(true);
     }
   });
 

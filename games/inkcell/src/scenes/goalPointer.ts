@@ -42,6 +42,28 @@ export function ensureGlow(scene: Phaser.Scene): void {
 /** Scale for the glow image so it spans `radiusPx` (world px) around a cell. */
 export const glowScale = (radiusPx: number): number => (radiusPx * 2) / GLOW_PX;
 
+export const ATTACK_GLOW_KEY = 'fx-attack-glow';
+
+/**
+ * The "you can attack it" aura round a mutation carrier: deep amber, strongest just outside the cell's
+ * outline (drawn at ~2.2 cell radii, so the outline sits at 0.45), so it reads on the pale paper water.
+ */
+export function ensureAttackGlow(scene: Phaser.Scene): void {
+  ensureTexture(scene, ATTACK_GLOW_KEY, () => {
+    const c = document.createElement('canvas');
+    c.width = c.height = GLOW_PX;
+    const ctx = c.getContext('2d')!;
+    const g = ctx.createRadialGradient(GLOW_PX / 2, GLOW_PX / 2, 0, GLOW_PX / 2, GLOW_PX / 2, GLOW_PX / 2);
+    g.addColorStop(0, 'rgba(255, 200, 70, 0.5)');
+    g.addColorStop(0.44, 'rgba(244, 164, 28, 0.95)');
+    g.addColorStop(0.62, 'rgba(248, 182, 52, 0.42)');
+    g.addColorStop(1, 'rgba(248, 190, 70, 0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, GLOW_PX, GLOW_PX);
+    return c;
+  });
+}
+
 /** The nearest ring the player can take now: loose rings always, a carried one only when its cell is edible. */
 export function nearestRing(view: SimView): { x: number; y: number } | null {
   const p = view.player;

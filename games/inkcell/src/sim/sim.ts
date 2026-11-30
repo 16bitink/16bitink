@@ -11,6 +11,7 @@ import {
 import { goalDone } from './goal';
 import { createRng } from './rng';
 import { firstRain, rainOf, stepRain } from './rain';
+import { errandKills, triggerErrands } from './errand';
 import { fillPlants, placeLooseRings, ringOwned, respawnDue, spawnStep } from './spawn';
 import { newCell, type Cell, type World } from './state';
 import type { Sim, SimEvent, SimInput, SimView } from './types';
@@ -375,7 +376,7 @@ export function createSim(level: LevelDef, design: CellDesign, seed: number, opt
     weeds: [...buildWeeds(level.weeds, 1_000_000), ...rocksAsWeeds(level, 1_100_000)], boss: null, nextId: 1, events: [],
     baseDrop: level.steps[start]!.drop, flow: { x: 0, y: 0, share: 0 }, tideBrought: 0, dark: 0,
     hazards: createHazards(level, 1_200_000), lanes: createLanes(level, 1_300_000), markerNext: 0, extraDue: [], lastMeal: -99,
-    prev: { dash: false, toxin: false, shock: false, divide: false }, respawns: [], plantDue: [], rainNext: 0,
+    prev: { dash: false, toxin: false, shock: false, divide: false }, respawns: [], errands: [], plantDue: [], rainNext: 0,
     counters: {
       plants: 0, pollen: 0, eaten: 0, pops: {}, rings: [], divides: 0, diatoms: 0, mats: 0, rides: 0, drains: 0, hold: 0, darkT: 0,
       snow: 0, light: 0, escorted: 0, poisoned: {}, herded: 0, protect: 0, colonyMax: 0,
@@ -436,13 +437,15 @@ export function createSim(level: LevelDef, design: CellDesign, seed: number, opt
     stepRain(w, dt);
     if (w.boss) stepBoss(w, w.boss, dt);
     contacts(w, dt);
+    errandKills(w, pop);
+    triggerErrands(w);
     stepGlows(w, dt);
     eatFood(w, dt);
     if (w.colony.size > 0) alliesEat(w, dt);
     stepSnow(w, dt);
     stepMarkers(w);
     stepHold(w, dt, holdWithin(level));
-    takeRings(w);
+    takeRings(w, dt);
     lifecycles(w, dt);
     growthAndDivide(w);
     deathCheck(w);

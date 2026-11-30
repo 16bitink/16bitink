@@ -21,7 +21,7 @@ export interface Cell {
   ex: number; ey: number; // pushes (rain crests, pulls, knockback, dash)
   readonly tier: number;
   hp: number; maxHp: number;
-  readonly behaviour: Behaviour | 'player' | 'ally' | 'escort';
+  readonly behaviour: Behaviour | 'player' | 'ally' | 'escort' | 'errand';
   mood: Mood;
   focus: Focus;
   rise: number; // seconds left rising from 'below'
@@ -88,6 +88,12 @@ export interface Ring {
   readonly def: RingDef;
   x: number; y: number;
   readonly r: number;
+  /** A dropped mutation flies out of its cell (world units/s, decays). */
+  vx: number; vy: number;
+  /** Seconds before it can be picked up (a drop is seen before it is taken). */
+  hold: number;
+  /** Sim time it appeared. */
+  readonly born: number;
 }
 
 export interface Cloud { readonly id: number; x: number; y: number; readonly r: number; life: number; readonly hurt: number; readonly ally?: boolean }
@@ -188,6 +194,8 @@ export interface World {
   events: SimEvent[];
   prev: { dash: boolean; toxin: boolean; shock: boolean; divide: boolean };
   respawns: { key: string; at: number }[];
+  /** First levels: carriers marked for a killer (sim/errand.ts). */
+  errands: { carrier: number; at: number; sent: boolean }[];
   plantDue: number[]; // times eaten plant beads come back
   rainNext: number; // t of the next telegraph
   /** added (ch2+): the drop before any drain twist (dropR = baseDrop × drain scale). */

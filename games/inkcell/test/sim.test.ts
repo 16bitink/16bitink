@@ -152,8 +152,14 @@ describe('sim', () => {
     Object.assign(w.player, { x: foot.x + back.x * (foot.r + 10), y: foot.y + back.y * (foot.r + 10), angle: b.angle - 0.25, vx: 0, vy: 0, ex: 0, ey: 0 });
     const hit = run(s, 1, { ...IDLE_INPUT, steer: { x: -back.x, y: -back.y }, throttle: 0.5 });
     expect(hit).toContainEqual({ type: 'boss', what: 'hit' });
-    expect(hit).toContainEqual({ type: 'won' });
     expect(s.view.boss?.pose).toBe('defeated');
+    // Whirly drops its cilia III; the level waits until you take it
+    expect(hit.some((e) => e.type === 'ringDrop' && e.part === 'cilia' && e.tier === 3)).toBe(true);
+    expect(hit).not.toContainEqual({ type: 'won' });
+    const drop = w.rings[0]!;
+    w.rings[0]!.hold = 0;
+    Object.assign(w.player, { x: drop.x, y: drop.y });
+    expect(run(s, 0.6)).toContainEqual({ type: 'won' });
   });
 
   it('losing all hearts costs a life and respawns; no lives left loses the level', () => {
@@ -193,6 +199,57 @@ describe('sim', () => {
     let eaten = false;
     for (let i = 0; i < Math.round(20 / STEP) && !eaten; i++) eaten = s.step(bot.input(s.view)).some((e) => e.type === 'eat');
     expect(eaten).toBe(true);
+  });
+
+  it('a swallowed carrier drops its mutation: it bursts out, flies a little, and is taken only after a moment', () => {
+    const level = empty({ steps: [{ drop: 400, grow: 3, plants: 0, populations: [], rings: [{ part: 'spike', tier: 1, carrier: 'grazer', at: { x: 30, y: 0 } }] }, { drop: 500, grow: 3, plants: 0, populations: [] }] });
+    const s = sim(level);
+    const carrier = s.world.cells.find((c) => c.ring)!;
+    expect(carrier).toMatchObject({ x: 30, y: 0 });
+    (carrier as { speedMul: number }).speedMul = 0;
+    carrier.r = 3; // small enough to swallow whole
+    const events: SimEvent[] = [];
+    let dropT = -1;
+    let takeT = -1;
+    for (let i = 0; i < Math.round(12 / STEP) && takeT < 0; i++) {
+      for (const e of s.step(dropT < 0 ? forward : IDLE_INPUT)) {
+        events.push(e);
+        if (e.type === 'ringDrop') {
+          dropT = s.world.t;
+          expect(s.view.rings.length).toBe(1);
+          expect(s.view.rings[0]!.age).toBeLessThan(0.05);
+        }
+        if (e.type === 'ring') takeT = s.world.t;
+      }
+      if (dropT >= 0 && takeT < 0 && s.world.rings[0] && s.world.rings[0].hold === 0) s.world.player.x = s.world.rings[0].x, s.world.player.y = s.world.rings[0].y;
+    }
+    expect(dropT).toBeGreaterThan(0);
+    expect(takeT - dropT).toBeGreaterThanOrEqual(0.4); // seen before it is taken
+    expect(events.filter((e) => e.type === 'ring').length).toBe(1);
+  });
+
+  it('a carrier too big to swallow is attackable only once the player has a biting mouth (its glow says so)', () => {
+    const level = empty({ steps: [{ drop: 400, grow: 3, plants: 0, populations: [], rings: [{ part: 'spike', tier: 1, carrier: 'grazer', at: { x: 60, y: 0 } }] }, { drop: 500, grow: 3, plants: 0, populations: [] }] });
+    const plain = sim(level).view.cells.find((c) => c.ring)!;
+    expect(plain).toMatchObject({ edible: false, attackable: false });
+    const biter = sim(level, botDesign(SPECK, ['jaws'])).view.cells.find((c) => c.ring)!;
+    expect(biter).toMatchObject({ edible: false, attackable: true });
+  });
+
+  it('a carrier with a killer: once on screen a hunter pops it for you and leaves, never touching you', () => {
+    const level = empty({ steps: [{ drop: 400, grow: 3, plants: 0, populations: [], rings: [{ part: 'whip', tier: 1, carrier: 'grazer', killer: 'nipper', at: { x: 40, y: 0 } }] }, { drop: 500, grow: 3, plants: 0, populations: [] }] });
+    const s = sim(level);
+    const carrier = s.world.cells.find((c) => c.ring)!;
+    (carrier as { speedMul: number }).speedMul = 0;
+    const events = run(s, 8);
+    const pops = events.filter((e) => e.type === 'pop');
+    expect(pops.map((e) => (e as { target: number }).target)).toEqual([carrier.id]);
+    expect(events.some((e) => e.type === 'ringDrop' && e.part === 'whip')).toBe(true);
+    expect(events.filter((e) => (e.type === 'bite' || e.type === 'hurt') && (e as { target?: number }).target === 0)).toEqual([]);
+    expect(s.world.hearts).toBe(s.world.maxHearts);
+    const after = run(s, 20); // the killer swims off and is gone
+    expect(after.filter((e) => e.type === 'pop')).toEqual([]);
+    expect(s.world.cells.filter((c) => c.behaviour === 'errand')).toEqual([]);
   });
 
   it('taking a ring lights Divide in a level that has one', () => {

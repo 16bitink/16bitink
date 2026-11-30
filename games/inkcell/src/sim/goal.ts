@@ -22,7 +22,7 @@ export function goalText(g: GoalDef): string {
   switch (g.kind) {
     case 'eat': return `Eat ${plural(g.count, g.food === 'plant' ? 'green bead' : g.food === 'pollen' ? 'pollen grain' : g.food === 'diatom' ? 'diatom' : g.food === 'mat' ? 'mat bead' : g.food === 'snow' ? 'snow alga' : 'meal')}`;
     case 'grow': return g.step === 1 ? 'Grow one step' : `Grow ${g.step} steps`;
-    case 'ring': return `Collect the ${PART_NAMES[g.part] ?? g.part} ring`;
+    case 'ring': return `Take the ${PART_NAMES[g.part] ?? g.part} mutation`;
     case 'pop': return `Pop ${plural(g.count, SPECIES[g.species].name)}`;
     case 'divide': return g.count === 1 ? 'Divide once' : `Divide ${g.count} times`;
     case 'hasPart': return `Add ${PART_NAMES[g.part] ?? g.part}${g.tier && g.tier > 1 ? ` ${'I'.repeat(g.tier)}` : ''}`;
@@ -47,6 +47,8 @@ export function goalText(g: GoalDef): string {
 function ringTier(w: World, part: string): number {
   let t = Infinity;
   for (const st of w.level.steps) for (const r of st.rings ?? []) if (r.part === part) t = Math.min(t, r.tier);
+  const drop = w.level.bossDrop;
+  if (drop && drop.part === part) t = Math.min(t, drop.tier);
   return t;
 }
 

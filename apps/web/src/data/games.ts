@@ -476,8 +476,11 @@ export const GAMES: readonly CatalogGame[] = [
     status: 'playable',
     cover: '/covers/inkcell.png',
     loop: false,
-    released: '2026-12-06',
-    updated: '2026-12-06',
+    // Caveat letters the splash and every card in the game; without it macOS falls back to Apple Chancery, whose tall strokes ran into the cover.
+    fonts: { googleCss: 'family=Caveat:wght@500;600;700', await: ['32px Caveat', '600 32px Caveat', '700 32px Caveat'] },
+    // This week's game (owner, 2026-11-30): out today, so the home page leads with it and marks it New.
+    released: '2026-11-30',
+    updated: '2026-11-30',
     size: { chapters: 5, ready: 5, levels: 50 },
     demo: '10 levels free',
     price: '$4.99',

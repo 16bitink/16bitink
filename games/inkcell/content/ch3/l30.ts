@@ -8,7 +8,7 @@ import type { LevelDef } from '../../src/level/types';
  * pull ahead of the tube drags cells and food in; the tube's tip hurts)
  * → walking … A Shock that reaches Mossy (shock power × your radius from its
  * skin) during a slurp makes it cough (pose 'coughing'); `coughs` coughs and
- * it curls into a tun: you win. Bites do nothing: it is the shock lesson.
+ * it curls into a tun and drops Shock III: take it to win. Bites do nothing: it is the shock lesson.
  */
 export const L30: LevelDef = {
   id: 'ch3-30',
@@ -16,8 +16,8 @@ export const L30: LevelDef = {
   chapter: 3,
   name: 'Mossy',
   intro: 'Mossy the water bear slurps up everything with its mouth tube. Shock it mid-slurp to make it cough. Three coughs and it curls up asleep.',
-  goal: { kind: 'boss', text: 'Shock Mossy while it slurps: three coughs' },
-  reward: { parts: [{ kind: 'shock', tier: 3 }] },
+  goal: { kind: 'all', goals: [{ kind: 'boss' }, { kind: 'ring', part: 'shock' }], text: 'Shock Mossy while it slurps: three coughs, then take the shock it drops' },
+  bossDrop: { part: 'shock', tier: 3 },
   startStep: 0,
   expects: ['shock'],
   hazards: [{ x: 210, y: -150, r: 30, damage: 0.35 }, { x: -220, y: 140, r: 30, damage: 0.35 }],

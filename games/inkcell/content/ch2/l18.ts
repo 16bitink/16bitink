@@ -5,7 +5,7 @@ import type { LevelDef } from '../../src/level/types';
  * plates III at the front only (60% off hits from ahead), so the goal is to
  * pop four (`pop foram`) by biting their sides and backs; a Foram turns
  * slowly. The garden is thick with plants and Forams compete for the beads.
- * Reward: filter III.
+ * One Foram carries the filter III mutation.
  */
 export const L18: LevelDef = {
   id: 'ch2-18',
@@ -13,8 +13,7 @@ export const L18: LevelDef = {
   chapter: 2,
   name: 'Forams’ Garden',
   intro: 'A lush garden, grazed by Forams. Their shells are thick at the front and thin at the sides. Pop four.',
-  goal: { kind: 'all', goals: [{ kind: 'pop', species: 'foram', count: 4 }, { kind: 'grow', step: 2 }], text: 'Pop four Forams and grow two steps' },
-  reward: { parts: [{ kind: 'filter', tier: 3 }] },
+  goal: { kind: 'all', goals: [{ kind: 'pop', species: 'foram', count: 4 }, { kind: 'ring', part: 'filter' }, { kind: 'grow', step: 2 }], text: 'Pop four Forams (one carries the filter) and grow two steps' },
   startStep: 0,
   expects: ['plates', 'jet'],
   rocks: [
@@ -33,6 +32,7 @@ export const L18: LevelDef = {
         { species: 'dinoflagellate', count: 3 },
         { species: 'nipper', count: 1, chase: 3, respawn: 14 },
       ],
+      rings: [{ part: 'filter', tier: 3, carrier: 'foram' }],
     },
     {
       drop: 350,

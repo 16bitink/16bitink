@@ -6,7 +6,7 @@ import type { LevelDef } from '../../src/level/types';
  * something is always about to blow), mats grow only beside them, bubble
  * columns offer a way out, and Sparkers, Sulfur blobs and a Darter pack share
  * the water on the way up. Goal: eat twenty mat cells and grow three steps.
- * Reward: sucker III.
+ * A Sparker carries sucker III (ring goal).
  */
 export const L29: LevelDef = {
   id: 'ch3-29',
@@ -14,8 +14,7 @@ export const L29: LevelDef = {
   chapter: 3,
   name: 'Boiling Point',
   intro: 'Every vent erupts, one after another. Eat from the crust between blasts, ride the bubbles out, and grow three steps.',
-  goal: { kind: 'all', goals: [{ kind: 'eat', count: 20, food: 'mat' }, { kind: 'grow', step: 3 }], text: 'Eat twenty mat cells and grow three steps' },
-  reward: { parts: [{ kind: 'sucker', tier: 3 }] },
+  goal: { kind: 'all', goals: [{ kind: 'ring', part: 'sucker' }, { kind: 'eat', count: 20, food: 'mat' }, { kind: 'grow', step: 3 }], text: 'Eat twenty mat cells, take the sucker from a Sparker, and grow three steps' },
   startStep: 0,
   expects: ['shock'],
   hazards: [
@@ -53,6 +52,7 @@ export const L29: LevelDef = {
       plants: 44,
       nearHeat: 0.6,
       mats: 8,
+      rings: [{ part: 'sucker', tier: 3, carrier: 'sparker' }],
       populations: [
         { species: 'bacterium', count: 8, flock: true },
         { species: 'sparker', count: 2, respawn: 14 },

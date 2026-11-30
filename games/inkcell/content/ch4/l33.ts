@@ -3,7 +3,7 @@ import type { LevelDef } from '../../src/level/types';
 /**
  * Level 33, Sun Stars: Sun-animalcules (Heliozoa, behaviour `catch`) bask in the light. Their long thin arms
  * reach HELIO.reach own radii (CellView.reach): touch them and you are caught (a heart, held slow 1.2 s; Dash
- * breaks free), then the arms rest a moment. Here the toxin I ring lies loose in a shaft they drift into; once
+ * breaks free), then the arms rest a moment. Here the toxin I ring rides a Euglena in a shaft they drift into; once
  * you wear the gland, a cloud on their arms shuts them for 7 s (act 'shut').
  */
 export const L33: LevelDef = {
@@ -11,8 +11,8 @@ export const L33: LevelDef = {
   number: 33,
   chapter: 4,
   name: 'Sun Stars',
-  intro: 'Spiky Sun-animalcules bask in the light with long, thin, sticky arms. The toxin mutation lies among them.',
-  goal: { kind: 'all', goals: [{ kind: 'ring', part: 'toxin' }, { kind: 'grow', step: 2 }], text: 'Take the toxin mutation past the Sun-animalcules and grow two steps' },
+  intro: 'Spiky Sun-animalcules bask in the light with long, thin, sticky arms. A Euglena among them carries the toxin mutation.',
+  goal: { kind: 'all', goals: [{ kind: 'ring', part: 'toxin' }, { kind: 'grow', step: 2 }], text: 'Take the toxin from a Euglena past the Sun-animalcules and grow two steps' },
   startStep: 0,
   expects: ['feelers'],
   divide: { meals: 200 },
@@ -36,7 +36,7 @@ export const L33: LevelDef = {
         { species: 'euglena', count: 2, respawn: 12 },
         { species: 'frost', count: 1, chase: 3, respawn: 16 },
       ],
-      rings: [{ part: 'toxin', tier: 1, at: { x: 160, y: -70 } }],
+      rings: [{ part: 'toxin', tier: 1, carrier: 'euglena', at: { x: 160, y: -70 } }],
     },
     {
       drop: 340,

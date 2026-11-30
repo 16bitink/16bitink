@@ -35,9 +35,11 @@ describe('changelog', () => {
 
   it("starts each game's list on its release day and never before", () => {
     for (const g of playableGames()) {
+      // A game listed before its release day is set has no day to start from yet.
+      if (!g.released) continue;
       const entries = changelogFor(g.slug);
       expect(entries.at(-1)?.date).toBe(g.released);
-      for (const e of entries) expect(e.date >= (g.released ?? '')).toBe(true);
+      for (const e of entries) expect(e.date >= g.released).toBe(true);
     }
   });
 

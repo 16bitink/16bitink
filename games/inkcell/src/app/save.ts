@@ -3,7 +3,7 @@ import { SPECK } from '../design/species';
 import { EYE_LOOKS, INKS, PART_KINDS, PATTERNS, TIERS, TRIMS, type CellDesign, type EyeLook, type InkName, type PartKind, type Pattern, type Tier, type Trim, type Unlocked } from '../design/types';
 import { validate } from '../design/validate';
 import { CH1_LEVELS } from '../level/index';
-import type { RewardDef } from '../level/types';
+import type { LevelDef, RewardDef } from '../level/types';
 import { COLONY_PARTS, designKeys, EARNABLE_EYES, EARNABLE_TRIMS, grant, partKey, START_COLONY, START_EYES, START_INKS, START_PATTERNS, START_SEEN, START_TRIMS, START_UNLOCKED, unionColony, unionEyes, unionInks, unionPatterns, unionTrims, unionUnlocked, type Colony, type Owned } from './unlocks';
 
 export { START_UNLOCKED };
@@ -106,9 +106,16 @@ function parseDesign(x: unknown, o: Owned): CellDesign {
   return SPECK;
 }
 
-/** Rewards of the cleared levels in the bundled chapter: what an older save is owed. */
+/** What a cleared level gave: its win-card reward plus the mutations that drop in it (parts come only from drops, owner 2026-11-30). */
+export function clearedGives(level: Pick<LevelDef, 'reward' | 'steps' | 'bossDrop'> | undefined): RewardDef | undefined {
+  if (!level) return undefined;
+  const drops = [...level.steps.flatMap((st) => st.rings ?? []), ...(level.bossDrop ? [level.bossDrop] : [])].map((r) => ({ kind: r.part, tier: r.tier }));
+  return { ...level.reward, parts: [...(level.reward?.parts ?? []), ...drops] };
+}
+
+/** Rewards and drops of the cleared levels in the bundled chapter: what an older save is owed. */
 function earnedBy(done: readonly number[]): Owned {
-  return done.reduce<Owned>((o, n) => grant(o, (CH1_LEVELS[n - 1] as { reward?: RewardDef } | undefined)?.reward), { unlocked: START_UNLOCKED, inks: START_INKS, patterns: START_PATTERNS, eyes: START_EYES, trims: START_TRIMS, colony: START_COLONY });
+  return done.reduce<Owned>((o, n) => grant(o, clearedGives(CH1_LEVELS[n - 1] as LevelDef | undefined)), { unlocked: START_UNLOCKED, inks: START_INKS, patterns: START_PATTERNS, eyes: START_EYES, trims: START_TRIMS, colony: START_COLONY });
 }
 
 /** Keys already looked at; an older save has seen what its cell wears, everything else is new to it. */

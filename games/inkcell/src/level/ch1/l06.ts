@@ -1,8 +1,8 @@
 import type { LevelDef } from '../types';
 
 /**
- * Level 6, Spiky Business: a loose spike ring lies out in the drop. Taking
- * it lights the Divide button (a ring always does in a level with Divide;
+ * Level 6, Spiky Business: one Grazer carries the spike mutation. Swallow
+ * it and the mutation bursts out (a drop); taking it lights the Divide button (a ring always does in a level with Divide;
  * `divide.meals` is set high so only the ring lights it), the editor opens
  * and the daughter wears the spike. Nippers that bite a spiked cell sting
  * themselves (1 heart per touch, they have 2), and once you grow a step
@@ -13,10 +13,10 @@ export const L06: LevelDef = {
   number: 6,
   chapter: 1,
   name: 'Spiky Business',
-  intro: 'A spike mutation lies in the drop. Take it, divide, wear the spike, and let the Nippers learn.',
+  intro: 'One Grazer carries a spike mutation. Eat it, grab what drops, divide, wear the spike, and let the Nippers learn.',
   goal: {
     kind: 'all',
-    text: 'Take the spike mutation, wear it, pop 3 Nippers',
+    text: 'Eat the Grazer for its spike, wear it, pop 3 Nippers',
     goals: [
       { kind: 'ring', part: 'spike' },
       { kind: 'hasPart', part: 'spike' },
@@ -36,7 +36,7 @@ export const L06: LevelDef = {
         { species: 'grazer', count: 3 },
         { species: 'nipper', count: 3, chase: 4, respawn: 8 },
       ],
-      rings: [{ part: 'spike', tier: 1, at: { x: 75, y: -45 } }],
+      rings: [{ part: 'spike', tier: 1, carrier: 'grazer', at: { x: 75, y: -45 } }], // a teaching drop: starts near the centre
     },
     {
       // the last step: growth stops here; step-0 Nippers are now jaws-sized snacks, new ones keep coming

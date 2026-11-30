@@ -3,9 +3,9 @@ import type { LevelDef } from '../types';
 /**
  * Level 9, Through the Weeds: algae strands (weeds) cross the drop. They
  * are solid: cells and beads slide along them, so a Nipper on your tail
- * can be lost round a strand, and food behind one is a longer swim. The
- * eyespot ring (tier 2: you see further) lies behind the long strand south
- * of the start. Weeds are world units, so they look thinner as you grow
+ * can be lost round a strand, and food behind one is a longer swim. A
+ * Grazer behind the long strand south of the start carries the eyespot
+ * mutation (tier 2: you see further); eat it and grab the drop. Weeds are world units, so they look thinner as you grow
  * and the drop opens up new ones.
  */
 export const L09: LevelDef = {
@@ -13,10 +13,10 @@ export const L09: LevelDef = {
   number: 9,
   chapter: 1,
   name: 'Through the Weeds',
-  intro: 'Algae strands block the way. Swim round them, find the eyespot mutation and see further.',
+  intro: 'Algae strands block the way. A Grazer behind them carries an eyespot mutation: catch it and see further.',
   goal: {
     kind: 'all',
-    text: 'Find the eyespot mutation behind the weeds, grow two steps',
+    text: 'Catch the Grazer behind the weeds for its eyespot, grow two steps',
     goals: [
       { kind: 'ring', part: 'eyespot' },
       { kind: 'grow', step: 2 },
@@ -26,7 +26,7 @@ export const L09: LevelDef = {
   expects: ['jaws', 'spike', 'whip'],
   divide: { meals: 200 }, // the ring lights it: the editor can swap in the tier-2 eyespot
   weeds: [
-    { points: [{ x: -150, y: 85 }, { x: -60, y: 102 }, { x: 40, y: 92 }, { x: 140, y: 108 }], r: 7 }, // the long strand: the ring lies behind it
+    { points: [{ x: -150, y: 85 }, { x: -60, y: 102 }, { x: 40, y: 92 }, { x: 140, y: 108 }], r: 7 }, // the long strand: the carrier starts behind it
     { points: [{ x: -50, y: -80 }, { x: -95, y: -115 }, { x: -105, y: -160 }], r: 6 },
     { points: [{ x: 70, y: -55 }, { x: 125, y: -90 }, { x: 175, y: -85 }], r: 6 },
     { points: [{ x: -270, y: 10 }, { x: -195, y: -30 }, { x: -205, y: -120 }], r: 9 },
@@ -44,7 +44,7 @@ export const L09: LevelDef = {
         { species: 'grazer', count: 3 },
         { species: 'nipper', count: 2, chase: 4, respawn: 12 },
       ],
-      rings: [{ part: 'eyespot', tier: 2, at: { x: 0, y: 165 } }],
+      rings: [{ part: 'eyespot', tier: 2, carrier: 'grazer', at: { x: 0, y: 165 } }],
     },
     {
       drop: 360,

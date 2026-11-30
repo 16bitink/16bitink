@@ -253,3 +253,10 @@ BossView.target?: number | null;                          // cell id of the colo
 | { type: 'herd'; target: number; x: number; y: number }        // a Volvox reached the light
 | { type: 'boss'; what: 'sweep' | 'curl' | 'uncurl' | 'jump' | 'land' | 'watch' | ... }
 ```
+
+## Mutation drops (2026-11-30)
+
+- `RingView.age`: seconds since the ring appeared; a dropped one pops in (scale 0 → 1.25 → 1 over 0.4 s).
+- Event `ringDrop {part, tier, x, y}`: a popped or swallowed carrier let its mutation go at (x, y); the scene bursts and chimes there. `ring` still fires when the player takes it.
+- `CellView.attackable` (carriers only): the player can hurt it now (edible, or it wears jaws or a sucker). Carriers no longer have an orbiting helix: a gold glow under the cell, faint while `attackable` is false, a deep amber pulsing aura when it is true. The edge arrow still waits for `edible`.
+- `LevelDef.bossDrop {part, tier}`: a beaten boss releases it (same `ringDrop`). `RingDef.killer`: a hunter with behaviour `errand` pops the carrier once it is on screen and swims off; it never touches the player (CellView species as usual, no new view field).

@@ -5,7 +5,7 @@ import type { LevelDef } from '../../src/level/types';
  * radius over time (linear between keys, holding the last): the pool shrinks
  * to about half, squeezing food, hunters and you into less room. Hunters meet
  * you more often late on; the sand grains are refuges. Goal: survive the
- * ebb (`survive`) and grow two steps. Reward: spike III.
+ * ebb (`survive`) and grow two steps. A Nipper carries the spike III mutation.
  */
 export const L17: LevelDef = {
   id: 'ch2-17',
@@ -13,8 +13,7 @@ export const L17: LevelDef = {
   chapter: 2,
   name: 'Low Tide',
   intro: 'The tide is going out and the pool is shrinking. Eat, grow, and keep away from the Nippers as the water pulls in.',
-  goal: { kind: 'all', goals: [{ kind: 'survive', seconds: 110 }, { kind: 'grow', step: 2 }], text: 'Survive the ebb and grow two steps' },
-  reward: { parts: [{ kind: 'spike', tier: 3 }] },
+  goal: { kind: 'all', goals: [{ kind: 'survive', seconds: 110 }, { kind: 'ring', part: 'spike' }, { kind: 'grow', step: 2 }], text: 'Survive the ebb, take the spike from a Nipper, grow two steps' },
   startStep: 0,
   expects: ['plates', 'jet'],
   twists: [{ kind: 'drain', keys: [{ at: 0, scale: 1 }, { at: 70, scale: 0.7 }, { at: 140, scale: 0.42 }] }],
@@ -33,6 +32,7 @@ export const L17: LevelDef = {
         { species: 'dinoflagellate', count: 3 },
         { species: 'nipper', count: 2, chase: 3, respawn: 14 },
       ],
+      rings: [{ part: 'spike', tier: 3, carrier: 'nipper' }],
     },
     {
       drop: 380,

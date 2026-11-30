@@ -5,7 +5,7 @@ import type { LevelDef } from '../../src/level/types';
  * pool of light, Glowbugs that flash) and the strongest tide of the chapter
  * together: the flood washes in diatoms you cannot see until they are close,
  * and Stalkers charge out of the dark with the flow. Sand grains give lee.
- * Reward: eyespot III.
+ * A Glowbug carries the eyespot III mutation.
  */
 export const L19: LevelDef = {
   id: 'ch2-19',
@@ -13,8 +13,7 @@ export const L19: LevelDef = {
   chapter: 2,
   name: 'Spring Tide',
   intro: 'A spring tide under a new moon: the strongest flow of the year, and no light but your own. Hug the sand grains and follow the Glowbugs.',
-  goal: { kind: 'all', goals: [{ kind: 'survive', seconds: 150, in: 'dark' }, { kind: 'grow', step: 2 }], text: 'Survive the spring-tide night and grow two steps' },
-  reward: { parts: [{ kind: 'eyespot', tier: 3 }] },
+  goal: { kind: 'all', goals: [{ kind: 'survive', seconds: 150, in: 'dark' }, { kind: 'ring', part: 'eyespot' }, { kind: 'grow', step: 2 }], text: 'Survive the spring-tide night, take the eyespot from a Glowbug, grow two steps' },
   startStep: 0,
   expects: ['plates', 'jet'],
   twists: [
@@ -37,6 +36,7 @@ export const L19: LevelDef = {
         { species: 'nipper', count: 2, chase: 3, respawn: 14 },
         { species: 'stalker', count: 1, respawn: 20 },
       ],
+      rings: [{ part: 'eyespot', tier: 3, carrier: 'dinoflagellate' }],
     },
     {
       drop: 350,

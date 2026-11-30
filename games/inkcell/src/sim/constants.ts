@@ -36,6 +36,8 @@ export const PROTEIN_R = 0.22;
 export const EAT_RATE = 3; // food amount per second per point of `eat` (a bead is 1)
 export const PROTEIN_LIFE = 30;
 export const RING_R = 0.45; // player radii
+/** A dropped mutation: flung out at `speed` player radii/s (stops in ~`speed / drag` radii), takeable after `hold` s. */
+export const RING_DROP = { speed: 4.5, drag: 3, hold: 0.45 } as const;
 export const DNA = { plant: 1, protein: 2, speck: 1, pollen: 8, cell: 3, boss: 25, diatom: 4, mat: 1, snow: 2 } as const;
 export const MEAL = { plant: 1, protein: 1, speck: 0.5, pollen: 4, cell: 2, diatom: 3, mat: 1, snow: 1 } as const;
 /** Diatoms (glass boxes): radius in player radii; eating speed with a mouth that isn't jaws (jaws crack them: full speed). */

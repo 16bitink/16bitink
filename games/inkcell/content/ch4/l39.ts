@@ -2,8 +2,7 @@ import type { LevelDef } from '../../src/level/types';
 
 /**
  * Level 39, Deep Freeze: the whole chapter at once and colder. Drifting shafts, Sun-animalcules basking in them,
- * Frost Nippers in the dark, ice crystals closing in, and the toxin III ring lying loose in the dark (feelers'
- * pointer finds it). Goal: take the ring, spend 40 s in the light and grow two steps.
+ * Frost Nippers in the dark, ice crystals closing in, and the toxin III ring riding a Euglena. Goal: take the ring from the Euglena, spend 40 s in the light and grow two steps.
  */
 export const L39: LevelDef = {
   id: 'ch4-39',
@@ -11,7 +10,7 @@ export const L39: LevelDef = {
   chapter: 4,
   name: 'Deep Freeze',
   intro: 'The deepest cold of the winter. The light drifts, the stars bask in it, the Nippers wait and the ice closes in. Find the last toxin mutation.',
-  goal: { kind: 'all', goals: [{ kind: 'ring', part: 'toxin' }, { kind: 'light', seconds: 25 }, { kind: 'grow', step: 2 }], text: 'Take the toxin mutation, spend 25 seconds in the light and grow two steps' },
+  goal: { kind: 'all', goals: [{ kind: 'ring', part: 'toxin' }, { kind: 'light', seconds: 25 }, { kind: 'grow', step: 2 }], text: 'Take the toxin from a Euglena, spend 25 seconds in the light and grow two steps' },
   startStep: 0,
   expects: ['feelers', 'toxin'],
   divide: { meals: 200 },
@@ -56,5 +55,5 @@ export const L39: LevelDef = {
     },
     { drop: 460, grow: 20, plants: 40, snow: 20, populations: [{ species: 'heliozoa', count: 1 }, { species: 'euglena', count: 3 }, { species: 'frost', count: 2 }] },
   ],
-  reward: { parts: [{ kind: 'toxin', tier: 3 }] },
+  reward: {},
 };

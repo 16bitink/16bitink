@@ -14,8 +14,8 @@ export const L05: LevelDef = {
   chapter: 1,
   name: 'Raindrops',
   intro: 'Rain on the puddle! Each drop is bigger than your whole world. Watch for its wave: it brings golden pollen, and it knocks Nippers silly.',
-  goal: { kind: 'all', goals: [{ kind: 'eat', count: 5, food: 'pollen' }, { kind: 'grow', step: 2 }], text: 'Eat 5 pollen grains the rain brings and grow two steps' },
-  reward: { parts: [{ kind: 'jaws', tier: 2 }], patterns: ['stripes'] },
+  goal: { kind: 'all', goals: [{ kind: 'eat', count: 5, food: 'pollen' }, { kind: 'grow', step: 2 }, { kind: 'ring', part: 'jaws' }], text: 'Eat 5 pollen, grow two steps, take the jaws II' },
+  reward: { patterns: ['stripes'] }, // parts only ever drop from a cell (owner, 2026-11-30)
   startStep: 0,
   expects: ['jaws'],
   twists: [{ kind: 'rain', every: 15, strength: 5, pollen: 3 }],
@@ -29,6 +29,7 @@ export const L05: LevelDef = {
         { species: 'grazer', count: 3 },
         { species: 'nipper', count: 2, chase: 3, respawn: 12 },
       ],
+      rings: [{ part: 'jaws', tier: 2, carrier: 'nipper' }], // a glowing Nipper: a rain crest knocks it silly, then bite
     },
     {
       drop: 330,

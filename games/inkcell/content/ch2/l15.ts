@@ -6,7 +6,7 @@ import type { LevelDef } from '../../src/level/types';
  * SimView markers, next one numbered). A strong tide (2.6 radii/s, the
  * player swims ~3.7) makes the swim a push: go in the slack, creep up the
  * lee of the sand grains. Each flood washes diatoms in for the climb.
- * Reward: spots pattern + whip III.
+ * A Comb larva carries the whip III mutation; the win card has the spots pattern.
  */
 export const L15: LevelDef = {
   id: 'ch2-15',
@@ -14,8 +14,8 @@ export const L15: LevelDef = {
   chapter: 2,
   name: 'Against the Tide',
   intro: 'Three shell markers lie upstream. Reach them in order. The tide pushes you back: swim in the slack, and creep from sand grain to sand grain.',
-  goal: { kind: 'all', goals: [{ kind: 'reach', count: 3 }, { kind: 'grow', step: 2 }], text: 'Reach the three markers in order and grow two steps' },
-  reward: { parts: [{ kind: 'whip', tier: 3 }], patterns: ['spots'] },
+  goal: { kind: 'all', goals: [{ kind: 'reach', count: 3 }, { kind: 'ring', part: 'whip' }, { kind: 'grow', step: 2 }], text: 'Reach the three markers, take the whip from a Comb larva, grow two steps' },
+  reward: { patterns: ['spots'] },
   startStep: 0,
   expects: ['plates', 'jet'],
   twists: [{ kind: 'current', mode: 'tide', angle: 0, strength: 2.6, period: 36, phase: 0.05, brings: 6 }],
@@ -44,6 +44,7 @@ export const L15: LevelDef = {
         { species: 'comb', count: 2, tier: 0, respawn: 10 },
         { species: 'nipper', count: 2, chase: 3, respawn: 14 },
       ],
+      rings: [{ part: 'whip', tier: 3, carrier: 'comb', carrierTier: 0 }],
     },
     {
       drop: 460,

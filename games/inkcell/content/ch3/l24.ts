@@ -6,7 +6,7 @@ import type { LevelDef } from '../../src/level/types';
  * sucker must drain one while it is open (goal 'drain': sucker pops and
  * swallows, counted in SimView.drains). A cell grown back from a stalk keeps
  * the garden stocked (respawn). The sucker I ring (from L21) is already
- * worn (`expects`); the reward is Sucker II.
+ * worn (`expects`); a Bell carries Sucker II (ring goal).
  */
 export const L24: LevelDef = {
   id: 'ch3-24',
@@ -14,8 +14,7 @@ export const L24: LevelDef = {
   chapter: 3,
   name: 'Bell Garden',
   intro: 'Bell cells whirl food in on springy stalks and snap shut when touched. Slip in between them and drain six with your sucker.',
-  goal: { kind: 'all', goals: [{ kind: 'drain', count: 6 }, { kind: 'grow', step: 2 }], text: 'Drain six cells with the sucker and grow two steps' },
-  reward: { parts: [{ kind: 'sucker', tier: 2 }] },
+  goal: { kind: 'all', goals: [{ kind: 'ring', part: 'sucker' }, { kind: 'drain', count: 6 }, { kind: 'grow', step: 2 }], text: 'Drain six cells, take the sucker from a glowing Bell, and grow two steps' },
   startStep: 0,
   expects: ['sucker'],
   hazards: [
@@ -34,6 +33,7 @@ export const L24: LevelDef = {
       plants: 42,
       nearHeat: 0.3,
       mats: 8,
+      rings: [{ part: 'sucker', tier: 2, carrier: 'bell' }],
       populations: [
         { species: 'bacterium', count: 10, flock: true },
         { species: 'bell', count: 4, tier: 0, respawn: 10 },

@@ -27,7 +27,7 @@ describe('levels', () => {
     expect(at(7).steps[0]!.rings![0]!.tier).toBe(2);
     expect(JSON.stringify(at(7).goal)).toContain('"tier":2'); // wearing the ring's whip II is the goal
     expect(species(7).has('blob')).toBe(true);
-    expect(at(8).goal).toMatchObject({ kind: 'grow', step: 4 });
+    expect(JSON.stringify(at(8).goal)).toContain('"step":4');
     for (const sp of ['nipper', 'puffball', 'blob', 'grazer'] as const) expect(species(8).has(sp), sp).toBe(true);
     expect(at(9).weeds?.length).toBeGreaterThan(0);
     expect(rings(9)).toEqual(['eyespot']);
@@ -56,15 +56,22 @@ describe('level rewards: something new after every level', () => {
   const at = (n: number) => levelByNumber(n)!;
   const ringsOf = (n: number) => at(n).steps.flatMap((s) => s.rings ?? []).map((r) => `${r.part}${r.tier}`);
 
-  it('matches the design table: a reward or a ring on every level', () => {
-    expect(at(1).reward).toEqual({ parts: [{ kind: 'whip', tier: 1 }], inks: ['moss'] });
-    expect(at(2).reward).toEqual({ parts: [{ kind: 'cilia', tier: 2 }], patterns: ['stipple'] });
-    expect(at(4).reward).toEqual({ parts: [{ kind: 'filter', tier: 2 }], inks: ['rose'] });
-    expect(at(5).reward).toEqual({ parts: [{ kind: 'jaws', tier: 2 }], patterns: ['stripes'] });
-    expect(at(8).reward).toEqual({ parts: [{ kind: 'spike', tier: 2 }], inks: ['ochre'] });
-    expect(at(10).reward).toEqual({ parts: [{ kind: 'cilia', tier: 3 }], inks: ['violet'], patterns: ['rings'] });
-    expect([ringsOf(3), ringsOf(6), ringsOf(7), ringsOf(9)]).toEqual([['jaws1'], ['spike1'], ['whip2'], ['eyespot2']]);
-    for (const n of [3, 6, 7, 9]) expect(at(n).reward, `level ${n} is a ring level`).toBeUndefined();
+  it('matches the design table: parts only ever drop from a cell, the win card gives cosmetics', () => {
+    expect(at(1).reward).toEqual({ inks: ['moss'] });
+    expect(at(2).reward).toEqual({ patterns: ['stipple'] });
+    expect(at(4).reward).toEqual({ inks: ['rose'] });
+    expect(at(5).reward).toEqual({ patterns: ['stripes'] });
+    expect(at(8).reward).toEqual({ inks: ['ochre'] });
+    expect(at(10).reward).toEqual({ inks: ['violet'], patterns: ['rings'] });
+    expect([1, 2, 3, 4, 5, 6, 7, 8, 9].map(ringsOf)).toEqual([['whip1'], ['cilia2'], ['jaws1'], ['filter2'], ['jaws2'], ['spike1'], ['whip2'], ['spike2'], ['eyespot2']]);
+    expect(at(10).bossDrop).toEqual({ part: 'cilia', tier: 3 });
+    for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+      expect(at(n).reward?.parts, `level ${n} hands out no part`).toBeUndefined();
+      expect(at(n).steps.flatMap((st) => st.rings ?? []).every((r) => r.carrier), `level ${n}: every mutation drops from a cell`).toBe(true);
+      expect(JSON.stringify(at(n).goal), `level ${n} waits for the pickup`).toContain('"kind":"ring"');
+    }
+    // while Speck has no jaws (levels 1-2), a hunter kills the glowing carrier for you
+    for (const n of [1, 2]) expect(at(n).steps[0]!.rings![0]!.killer).toBe('nipper');
   });
 
   it('validates a reward and refuses junk', () => {

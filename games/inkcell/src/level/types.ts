@@ -43,7 +43,9 @@ export interface RingDef {
   readonly carrier?: NpcSpecies;
   /** Carrier tier (defaults to the step). */
   readonly carrierTier?: number;
-  /** Or a loose ring at this point (world units). */
+  /** First levels, while the player cannot kill yet: once the carrier is on screen a hunter of this species darts in, pops it (the mutation drops) and swims off. */
+  readonly killer?: NpcSpecies;
+  /** Where a carrier starts, or (no carrier) a loose ring at this point (world units). Chapter 1 never uses loose rings: mutations drop from cells. */
   readonly at?: { readonly x: number; readonly y: number };
 }
 
@@ -345,6 +347,8 @@ export interface LevelDef {
   readonly steps: readonly StepDef[];
   readonly twists?: readonly TwistDef[];
   readonly boss?: BossDef;
+  /** The boss drops this mutation when beaten (it bursts out like any carrier's; pair it with a `ring` goal so the level waits for the pickup). */
+  readonly bossDrop?: { readonly part: PartKind; readonly tier: Tier };
   /** Algae strands and crust walls (solid, cells slide along them; bots steer round their ends). */
   readonly weeds?: readonly WeedDef[];
   /** Solid round boulders (sand grains): up to 24. */

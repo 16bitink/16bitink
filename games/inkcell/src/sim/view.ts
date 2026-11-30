@@ -24,6 +24,28 @@ function edibleByPlayer(c: Cell, w: World, focus: CellView['focus']): boolean {
   return areasOf(p.design).some((a) => a.role === 'mouth' && swallowsWhole(a.part.kind, ratio, c.focus));
 }
 
+/** Biting mouths hurt a cell too big to swallow (combat: jaws bite, the sucker drains). */
+const BITERS = new Set(['jaws', 'sucker']);
+
+/** Does the player wear a biting mouth (cached per design object: views are built every frame). */
+const bitesCache = new WeakMap<object, boolean>();
+function playerBites(w: World): boolean {
+  const d = w.player.design;
+  let b = bitesCache.get(d);
+  if (b === undefined) {
+    b = areasOf(d).some((a) => a.role === 'mouth' && BITERS.has(a.part.kind));
+    bitesCache.set(d, b);
+  }
+  return b;
+}
+
+/** Can the player hurt `c` right now: swallow it, or bite it with jaws or a sucker. Only carriers need it (their glow). */
+function attackableByPlayer(c: Cell, w: World, focus: CellView['focus'], edible: boolean): boolean {
+  if (edible) return true;
+  if (focus !== 'in' || c.dead) return false;
+  return playerBites(w);
+}
+
 function cellView(c: Cell, w: World): CellView {
   const isPlayer = c === w.player;
   const focus = c.focus === 'in' && c.rise > 0 ? 'below' : c.focus;
@@ -31,7 +53,11 @@ function cellView(c: Cell, w: World): CellView {
     id: c.id, species: c.species, design: c.design, x: c.x, y: c.y, angle: c.angle, r: c.r, tier: c.tier,
     hp: isPlayer ? w.hearts : Math.max(0, c.hp), maxHp: isPlayer ? w.maxHearts : c.maxHp,
     mood: c.mood, focus, ring: c.ring?.part ?? null,
-    ...(isPlayer ? {} : { edible: !c.ally && !c.escortHome && edibleByPlayer(c, w, focus) }),
+    ...(isPlayer ? {} : ((): Pick<CellView, 'edible' | 'attackable'> => {
+      const friend = c.ally || !!c.escortHome;
+      const edible = !friend && edibleByPlayer(c, w, focus);
+      return c.ring ? { edible, attackable: !friend && attackableByPlayer(c, w, focus, edible) } : { edible };
+    })()),
     ...(c.sick > 0 ? { act: 'sick', poison: Math.min(1, c.sick / POISON.sick) } : c.act ? { act: c.act } : {}),
     ...(c.behaviour === 'catch' ? { reach: c.act === 'shut' ? c.r * 1.1 : armReach(c) } : {}),
     ...(c.ally ? { ally: true } : {}),
@@ -139,7 +165,7 @@ export function buildView(w: World): SimView {
       focus: f.focus === 'in' && f.rise > 0 ? 'below' : f.focus,
       ...(f.cracked ? { cracked: true } : {}),
     })),
-    rings: w.rings.map((r) => ({ id: r.id, part: r.def.part, tier: r.def.tier, x: r.x, y: r.y, r: r.r })),
+    rings: w.rings.map((r) => ({ id: r.id, part: r.def.part, tier: r.def.tier, x: r.x, y: r.y, r: r.r, age: w.t - r.born })),
     clouds: w.clouds.map((c) => ({ id: c.id, x: c.x, y: c.y, r: c.r, life: Math.max(0, c.life / 4) })),
     rain: rainView(w),
     boss: bossView(w),

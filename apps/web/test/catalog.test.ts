@@ -10,6 +10,12 @@ import { PAID_CONTENT } from '../src/games/content.server';
 import { GAME_LOADERS } from '../src/games/loaders';
 import { GAME_VERSIONS } from '../src/games/versions';
 
+/**
+ * Games with a release day. An undated playable game (InkCell until its day is set) is listed at
+ * every date, after the dated ones, so the replays of past home pages below look at dated games only.
+ */
+const dated = (games: readonly CatalogGame[]): readonly string[] => games.filter((g) => g.released).map((g) => g.slug);
+
 describe('catalog', () => {
   it('has unique, URL-safe slugs', () => {
     expect(new Set(GAMES.map((g) => g.slug)).size).toBe(GAMES.length);
@@ -29,9 +35,9 @@ describe('catalog', () => {
   });
 
   it('lists InkGecko on the home page from its release day, Oct 22 (UTC), and every other playable game before', () => {
-    expect(listedGames(new Date('2026-10-21T23:59:59Z')).map((g) => g.slug)).toEqual(['inkfish', 'inkcrab', 'inkmine']);
-    expect(listedGames(new Date('2026-10-22T00:00:00Z')).map((g) => g.slug)).toEqual(['inkfish', 'inkcrab', 'inkmine', 'inkgecko']);
-    expect(listedGames(new Date('2026-11-01T00:00:00Z')).map((g) => g.slug)).toEqual(['inkfish', 'inkcrab', 'inkmine', 'inkgecko', 'inksnake', 'inkpin']);
+    expect(dated(listedGames(new Date('2026-10-21T23:59:59Z')))).toEqual(['inkfish', 'inkcrab', 'inkmine']);
+    expect(dated(listedGames(new Date('2026-10-22T00:00:00Z')))).toEqual(['inkfish', 'inkcrab', 'inkmine', 'inkgecko']);
+    expect(dated(listedGames(new Date('2026-11-01T00:00:00Z')))).toEqual(['inkfish', 'inkcrab', 'inkmine', 'inkgecko', 'inksnake', 'inkpin']);
   });
 
   it('lists InkHeroes from Sunday, Nov 8 (UTC), not the day before', () => {
@@ -40,16 +46,16 @@ describe('catalog', () => {
   });
 
   it('puts the newest game first on the home page, so this week\'s game is the featured one', () => {
-    expect(homeGames(new Date('2026-10-21T23:59:59Z')).map((g) => g.slug)).toEqual(['inkmine', 'inkcrab', 'inkfish']);
-    expect(homeGames(new Date('2026-10-22T00:00:00Z')).map((g) => g.slug)).toEqual(['inkgecko', 'inkmine', 'inkcrab', 'inkfish']);
-    expect(homeGames(new Date('2026-11-01T00:00:00Z')).map((g) => g.slug)).toEqual(['inkpin', 'inksnake', 'inkgecko', 'inkmine', 'inkcrab', 'inkfish']);
-    expect(homeGames(new Date('2026-11-08T00:00:00Z')).map((g) => g.slug)).toEqual(['inkheroes', 'inkpin', 'inksnake', 'inkgecko', 'inkmine', 'inkcrab', 'inkfish']);
+    expect(dated(homeGames(new Date('2026-10-21T23:59:59Z')))).toEqual(['inkmine', 'inkcrab', 'inkfish']);
+    expect(dated(homeGames(new Date('2026-10-22T00:00:00Z')))).toEqual(['inkgecko', 'inkmine', 'inkcrab', 'inkfish']);
+    expect(dated(homeGames(new Date('2026-11-01T00:00:00Z')))).toEqual(['inkpin', 'inksnake', 'inkgecko', 'inkmine', 'inkcrab', 'inkfish']);
+    expect(dated(homeGames(new Date('2026-11-08T00:00:00Z')))).toEqual(['inkheroes', 'inkpin', 'inksnake', 'inkgecko', 'inkmine', 'inkcrab', 'inkfish']);
   });
 
   it('heads the home page with the newest game and the most played one, each labelled, then the rest newest first', () => {
     const home = homeListings(new Date('2026-11-02T12:00:00Z'));
     expect(home.top.map((t) => [t.game.slug, t.label])).toEqual([['inkpin', 'new'], [MOST_PLAYED, 'popular']]);
-    expect(home.rest.map((g) => g.slug)).toEqual(['inksnake', 'inkgecko', 'inkmine', 'inkcrab']);
+    expect(dated(home.rest)).toEqual(['inksnake', 'inkgecko', 'inkmine', 'inkcrab']);
   });
 
   it('still calls the newest game the latest once its new week is over', () => {
@@ -57,11 +63,15 @@ describe('catalog', () => {
     const before = homeListings(new Date('2026-11-21T00:00:00Z'));
     expect(before.top[0]).toMatchObject({ label: 'new' });
     expect(before.top[0]!.game.slug).toBe('inktanks');
-    // InkBrick came out Nov 22; its new week is over on Nov 30.
+    // InkBrick came out Nov 22 and is new through Nov 29.
     expect(homeListings(new Date('2026-11-23T00:00:00Z')).top[0]).toMatchObject({ label: 'new' });
-    const after = homeListings(new Date('2026-11-30T00:00:00Z'));
+    // InkCell, this week's game, takes the top on Nov 30, new through Dec 7, then it is the latest.
+    const inkcellWeek = homeListings(new Date('2026-11-30T00:00:00Z'));
+    expect(inkcellWeek.top[0]).toMatchObject({ label: 'new' });
+    expect(inkcellWeek.top[0]!.game.slug).toBe('inkcell');
+    const after = homeListings(new Date('2026-12-08T00:00:00Z'));
     expect(after.top[0]).toMatchObject({ label: 'latest' });
-    expect(after.top[0]!.game.slug).toBe('inkbrick');
+    expect(after.top[0]!.game.slug).toBe('inkcell');
   });
 
   it('lists InkTanks from Sunday, Nov 15 (UTC), first on the home page', () => {
@@ -73,7 +83,7 @@ describe('catalog', () => {
     // InkFish alone was out on its release week.
     const home = homeListings(new Date('2026-10-05T00:00:00Z'));
     expect(home.top.map((t) => [t.game.slug, t.label])).toEqual([['inkfish', 'new']]);
-    expect(home.rest).toEqual([]);
+    expect(dated(home.rest)).toEqual([]);
   });
 
   it('names a most played game that is in the catalog', () => {
@@ -93,8 +103,20 @@ describe('catalog', () => {
     }
   });
 
-  it('dates every playable game, so the newest can be marked', () => {
-    for (const g of playableGames()) expect(g.released, g.slug).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  it('dates every released playable game, so the newest can be marked', () => {
+    for (const g of playableGames().filter((x) => x.released)) expect(g.released, g.slug).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+
+  it('lists a playable game with no release day yet after the dated ones, never marked new', () => {
+    const now = new Date('2026-12-01T00:00:00Z');
+    const undated = playableGames().filter((g) => !g.released);
+    for (const g of undated) {
+      expect(listedGames(now), g.slug).toContain(g);
+      expect(isNew(g, now), g.slug).toBe(false);
+    }
+    const order = homeGames(now);
+    const firstUndated = order.findIndex((g) => !g.released);
+    if (firstUndated >= 0) expect(order.slice(firstUndated).every((g) => !g.released)).toBe(true);
   });
 
   it('marks a game new for its first eight days, counted from the start of its release day (UTC)', () => {

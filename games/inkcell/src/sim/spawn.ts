@@ -78,9 +78,13 @@ export function spawnStep(w: World, step: number, below: boolean): void {
       const c = spawnMember(w, step, i, below, ringOwned(w, ring) ? null : ring);
       // carriers are not replaced when popped
       c.popKey = '';
+      if (ring.at) {
+        c.x = ring.at.x;
+        c.y = ring.at.y;
+      }
     } else {
       const tier = ring.carrierTier ?? step;
-      const at = spot(w, w.dropR * 0.8, VIEW_RADII * radiusAtStep(w.sizeStep) * 0.6);
+      const at = ring.at ?? spot(w, w.dropR * 0.8, VIEW_RADII * radiusAtStep(w.sizeStep) * 0.6);
       w.cells.push(newCell(w, {
         species, design: SPECIES[species].design, x: at.x, y: at.y, r: SPECIES[species].size * radiusAtStep(tier), tier,
         hp: NPC[species].hp, behaviour: NPC[species].behaviour, focus: below ? 'below' : 'in', ring: given,
@@ -93,7 +97,7 @@ export function spawnStep(w: World, step: number, below: boolean): void {
 export function placeLooseRings(w: World, step: number): void {
   for (const ring of w.level.steps[step]?.rings ?? []) {
     if (ring.carrier || !ring.at || ringOwned(w, ring)) continue;
-    w.rings.push({ id: w.nextId++, def: ring, x: ring.at.x, y: ring.at.y, r: RING_R * radiusAtStep(step) });
+    w.rings.push({ id: w.nextId++, def: ring, x: ring.at.x, y: ring.at.y, r: RING_R * radiusAtStep(step), vx: 0, vy: 0, hold: 0, born: w.t });
   }
 }
 

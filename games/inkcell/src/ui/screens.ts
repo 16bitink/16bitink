@@ -1,10 +1,12 @@
 import { CATALOGUE } from '../design/catalogue';
 import { SPECIES, type SpeciesId } from '../design/species';
 import type { CellDesign, PartKind } from '../design/types';
+import type { LevelFace } from '../app/levelFace';
 import { CHAPTER_BLURBS, CHAPTER_NAMES, LEVELS_PER_CHAPTER, type LevelMeta } from '../app/levels';
 import type { NewItems } from '../app/unlocks';
 import { drawCell } from '../art/compose';
 import { cellThumb, esc, hiCanvas, ICON, partThumb, render } from './dom';
+import { fillTrail, trailHtml } from './chapterMap';
 import { CHAPTER_ART } from './chapterArt';
 import { COLONY_PARTS_LABEL, EYE_LABEL, INKS_LABEL, PATTERN_LABEL, TRIM_LABEL } from './labels';
 
@@ -57,18 +59,13 @@ export interface ChapterInfo {
   readonly chips: readonly ChapterChip[];
   readonly price?: string;
   readonly sound: boolean;
+  /** The player's own cell, shown on the current stop (falls back to the speck). */
+  readonly design?: CellDesign;
+  /** The picture on each stop (see levelFaces). */
+  readonly faces?: readonly LevelFace[];
 }
 
-const LEVEL_SPECIES: readonly SpeciesId[] = ['speck', 'nipper', 'puffball', 'speck', 'grazer', 'puffball', 'blob', 'nipper', 'grazer', 'speck'];
-
 export function showChapter(root: HTMLElement, info: ChapterInfo, acts: { level(n: number): void; back(): void; sound(): void; locked(ch: number): void; chapter(ch: number): void }): void {
-  const tiles = info.levels.map((m, i) => {
-    const open = info.open(m.n);
-    return `<button class="lvl ${info.done(m.n) ? 'done' : ''}" data-act="lvl" data-n="${m.n}" ${open ? '' : 'disabled'}>
-      <span class="num">Level ${m.n}</span>
-      ${open ? `<span class="thumb" data-sp="${LEVEL_SPECIES[i % LEVEL_SPECIES.length]}" data-boss="${m.boss ? 1 : 0}"></span>` : ICON.lock}
-      <span class="name">${esc(m.name)}</span>${info.done(m.n) ? '<span class="seal">✓</span>' : ''}</button>`;
-  }).join('');
   const chips = CHAPTER_NAMES.map((name, i) => {
     const ch = i + 1;
     const state = info.chips[i] ?? 'soon';
@@ -86,7 +83,7 @@ export function showChapter(root: HTMLElement, info: ChapterInfo, acts: { level(
           <div><p class="kicker">Chapter ${ROMAN[info.chapter - 1]} · levels ${(info.chapter - 1) * LEVELS_PER_CHAPTER + 1}–${info.chapter * LEVELS_PER_CHAPTER}</p><h2 class="title">${esc(CHAPTER_NAMES[info.chapter - 1] ?? '')}</h2></div></div>
         <div class="row"><p class="dim" style="font-style:italic">${esc(CHAPTER_BLURBS[info.chapter - 1] ?? '')}</p><button class="btn icon-btn" data-act="sound" aria-label="Sound">${ICON.sound(info.sound)}</button></div>
       </div>
-      <div class="levels">${tiles}</div>
+      ${trailHtml(info)}
       <div class="chapters">${chips}</div>
     </div>`, {
     lvl: (el) => acts.level(Number(el.dataset.n)),
@@ -95,10 +92,7 @@ export function showChapter(root: HTMLElement, info: ChapterInfo, acts: { level(
     locked: (el) => acts.locked(Number(el.dataset.ch)),
     chapter: (el) => acts.chapter(Number(el.dataset.ch)),
   });
-  for (const span of root.querySelectorAll<HTMLElement>('.thumb')) {
-    const sp = SPECIES[span.dataset.sp as SpeciesId] ?? SPECIES.speck;
-    span.replaceWith(cellThumb(sp.design, 76, -Math.PI / 2 + 0.3, 0.4));
-  }
+  fillTrail(root, info);
 }
 
 export interface CardInfo {

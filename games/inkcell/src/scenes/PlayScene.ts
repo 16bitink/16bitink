@@ -17,7 +17,7 @@ import { PlayCamera, zoomFor } from './camera';
 import { Fx } from './fx';
 import type { InputHub, PlayerOnScreen } from './input';
 import { meterOn, PerfMeter } from './perf';
-import { edgePoint, ensureGlow, glowScale, GLOW_KEY, GoalPointer } from './goalPointer';
+import { ATTACK_GLOW_KEY, edgePoint, ensureAttackGlow, ensureGlow, glowScale, GLOW_KEY, GoalPointer } from './goalPointer';
 import { chapterFood, ChapterLayers, preloadChapter } from './chapters';
 import { CRUST_FRAMES, crustKey } from '../art/ch3/ch3Art';
 import { buildStrand } from './strand';
@@ -88,7 +88,6 @@ export class PlayScene extends Phaser.Scene {
   private readonly cloudViews = new Map<number, Phaser.GameObjects.Image>();
   /** In the Winter Pond's cold light: a faint sickly glow under each toxin cloud, so it reads in the dark. */
   private readonly cloudGlows = new Map<number, Phaser.GameObjects.Image>();
-  private readonly carried = new Map<number, Phaser.GameObjects.Image>();
   private readonly glows = new Map<number, Phaser.GameObjects.Image>();
   private goal!: GoalPointer;
   private readonly weedViews = new Map<number, Phaser.GameObjects.Container>();
@@ -146,6 +145,7 @@ export class PlayScene extends Phaser.Scene {
     this.rainLayer = this.add.container(0, 0, [this.rainShadow, this.rainArrow]).setDepth(46);
     this.fx = new Fx(this, this.fxLayer);
     ensureGlow(this);
+    ensureAttackGlow(this);
     this.goal = new GoalPointer(this, this.fxLayer);
     this.cameras.main.transparent = true;
     this.front = this.cameras.add(0, 0, this.scale.width, this.scale.height);
@@ -298,6 +298,12 @@ export class PlayScene extends Phaser.Scene {
       case 'ring':
         this.fx.stars(e.x * WU, e.y * WU, pr * 1.4, 12);
         s.play('ring');
+        break;
+      case 'ringDrop':
+        // the carrier lets its mutation go: a golden burst where it was, the helix pops out (drawRings scales it in)
+        this.fx.popRing(e.x * WU, e.y * WU, pr * 0.9);
+        this.fx.stars(e.x * WU, e.y * WU, pr * 0.9, 8);
+        s.play('ring', 1.25, this.pan(e.x)); // a lighter chime; the pickup rings out at full
         break;
       case 'grow':
         this.startGrow(view);
@@ -646,7 +652,7 @@ export class PlayScene extends Phaser.Scene {
         this.ringViews.set(r.id, im);
       }
       const bob = Math.sin(this.t * 2 + r.id) * 0.08;
-      im.setTexture(ringKey(frame)).setPosition(r.x * WU, r.y * WU).setScale((size / (FOOD_SIZE.ring * UNIT_PX)) * (1 + bob));
+      im.setTexture(ringKey(frame)).setPosition(r.x * WU, r.y * WU).setScale((size / (FOOD_SIZE.ring * UNIT_PX)) * (1 + bob) * popIn(r.age ?? 1));
       if (this.t > this.nextTwinkle) {
         const a = Math.random() * Math.PI * 2;
         this.fx.twinkle(r.x * WU + Math.cos(a) * size, r.y * WU + Math.sin(a) * size, size * 0.45);
@@ -767,33 +773,25 @@ export class PlayScene extends Phaser.Scene {
     }
   }
 
-  /** A gene ring orbiting the cell that carries it, so the player knows whom to pop. */
+  /**
+   * A mutation carrier glows gold (owner, 2026-11-30: no helix orbiting it). Faint and still while you cannot
+   * hurt it yet; a bright, pulsing halo once you can swallow or bite it now (CellView.attackable), so the glow says "attack".
+   */
   private drawCarried(view: SimView): void {
-    const frame = Math.floor(this.t * RING_FPS) % RING_FRAMES;
     const seen = new Set<number>();
     for (const c of view.cells) {
       if (!c.ring || c.focus === 'below') continue;
       seen.add(c.id);
-      let im = this.carried.get(c.id);
-      if (!im) {
-        im = this.add.image(0, 0, ringKey(0));
-        this.top.add(im);
-        this.carried.set(c.id, im);
-      }
       let glow = this.glows.get(c.id);
       if (!glow) {
         glow = this.add.image(0, 0, GLOW_KEY);
         this.main.addAt(glow, 0);
         this.glows.set(c.id, glow);
       }
-      glow.setPosition(c.x * WU, c.y * WU).setScale(glowScale(c.r * WU * 2.1)).setAlpha(0.75 + 0.25 * Math.sin(this.t * 2.6 + c.id));
-      const a = this.t * 1.8 + c.id;
-      const d = c.r * 1.35;
-      im.setTexture(ringKey(frame)).setPosition((c.x + Math.cos(a) * d) * WU, (c.y + Math.sin(a) * d) * WU).setScale((c.r * 0.45 * WU) / (FOOD_SIZE.ring * UNIT_PX));
-    }
-    for (const [id, im] of this.carried) if (!seen.has(id)) {
-      im.destroy();
-      this.carried.delete(id);
+      const pulse = Math.sin(this.t * 5 + c.id);
+      const size = c.attackable ? 2.25 + 0.15 * pulse : 1.8;
+      glow.setTexture(c.attackable ? ATTACK_GLOW_KEY : GLOW_KEY)
+        .setPosition(c.x * WU, c.y * WU).setScale(glowScale(c.r * WU * size)).setAlpha(c.attackable ? 0.8 + 0.2 * pulse : 0.45);
     }
     for (const [id, im] of this.glows) if (!seen.has(id)) {
       im.destroy();
@@ -834,4 +832,11 @@ export class PlayScene extends Phaser.Scene {
       v.destroy();
     }
   }
+}
+
+/** A dropped mutation pops in: 0 → 1.25 → 1 over its first 0.4 s (an older or placed one is just 1). */
+function popIn(age: number): number {
+  if (age >= 0.4) return 1;
+  const k = age / 0.4;
+  return k < 0.6 ? (k / 0.6) * 1.25 : 1.25 - ((k - 0.6) / 0.4) * 0.25;
 }

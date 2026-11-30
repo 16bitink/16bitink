@@ -5,7 +5,7 @@ import type { LevelDef } from '../../src/level/types';
  * A Darter chases only while a mate is within 9 radii and scatters when you
  * swim at it or a mate is hurt: shock the pack (or catch one alone), then
  * bite. 'pop' counts Darters popped or swallowed; one of them carries the
- * shock II ring (the reward). Respawn is slow so the pack stays three.
+ * shock II ring. Respawn is slow so the pack stays three.
  */
 export const L26: LevelDef = {
   id: 'ch3-26',

@@ -1,5 +1,6 @@
 import { PHONE_MEDIA, STICK_MIN, TOUCH } from '@16bitink/game-sdk';
 import { CSS_EDITOR } from './editor/editorCss';
+import { CSS_TRAIL } from './mapCss';
 
 /**
  * InkCell's screens as finished scientific plates (Haeckel's Kunstformen):
@@ -85,15 +86,6 @@ const CSS_MAP = `
 .ikc .chapter-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
 .ikc .chapter-head { padding: 12px 14px; border: 1.5px solid ${INK}; border-radius: 10px; background: linear-gradient(90deg, rgba(251, 246, 232, 0.96) 28%, rgba(251, 246, 232, 0.55) 60%, rgba(251, 246, 232, 0.12)), var(--art, none) center / cover; }
 .ikc .chapter-head .dim { background: rgba(251, 246, 232, 0.82); padding: 2px 8px; border-radius: 6px; }
-.ikc .levels { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
-.ikc .lvl { position: relative; aspect-ratio: 1 / 1.08; ${PLATE} padding: 10px 8px 8px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; font: inherit; color: inherit; transition: transform 0.12s; }
-@media (hover: hover) { .ikc .lvl:hover:not([disabled]) { transform: translateY(-3px) rotate(-0.4deg); } }
-.ikc .lvl .num { font: italic 600 15px ${SERIF}; font-variant: small-caps; letter-spacing: 0.12em; color: var(--dim); }
-.ikc .lvl canvas { width: 72%; height: auto; aspect-ratio: 1; }
-.ikc .lvl .name { font-weight: 600; font-size: 18px; line-height: 1.05; }
-.ikc .lvl.done .seal { position: absolute; right: 10px; top: 8px; width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--teal-d); color: var(--teal-d); font-size: 16px; line-height: 23px; background: rgba(134, 192, 180, 0.35); }
-.ikc .lvl[disabled] { cursor: default; filter: grayscale(0.7); opacity: 0.6; }
-.ikc .lvl .lock { width: 30px; height: 30px; }
 .ikc .chapters { display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
 .ikc .chip { font: 600 17px ${SERIF}; min-height: ${TOUCH.min}px; padding: 0 14px; border: 1.5px solid ${INK}; border-radius: 999px; background: ${PAPER}; display: inline-flex; align-items: center; gap: 8px; color: inherit; cursor: pointer; }
 .ikc .chip.on { background: var(--water); }
@@ -106,7 +98,7 @@ const CSS_MAP = `
 .ikc .specimen canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; }
 .ikc .caption { font-style: italic; font-size: 15px; color: var(--dim); text-align: center; margin-top: 6px; }
 .ikc .goal { display: flex; gap: 10px; align-items: baseline; padding: 10px 14px; border-left: 3px double ${INK}; background: rgba(201, 224, 222, 0.45); font-weight: 600; }
-@media (min-width: 1200px) and (min-height: 800px) { .ikc .card-plate, .ikc .screen.card .plate { transform: scale(1.22); max-height: calc(100% / 1.22); } .ikc .chapter { transform: scale(1.08); } }
+@media (min-width: 1200px) and (min-height: 800px) { .ikc .card-plate, .ikc .screen.card .plate { transform: scale(1.22); max-height: calc(100% / 1.22); } }
 .ikc .offer-price { font: italic 700 34px ${SERIF}; }
 `;
 
@@ -153,6 +145,24 @@ const CSS_HUD = `
 .ikc .divide .meter { position: absolute; inset: 10px; border-radius: 50%; background: conic-gradient(rgba(152, 114, 38, 0.35) var(--m, 0%), transparent 0); pointer-events: none; }
 .ikc .stick-zone { display: none; }
 .ikc.playing:not(.phone) .stage { top: 72px; }
+.ikc .pickup { position: absolute; left: 50%; top: 2%; z-index: 7; transform: translateX(-50%); ${PLATE} padding: 10px 26px 12px 14px; max-width: min(92%, 640px); display: grid; grid-template-columns: auto 1fr; grid-auto-flow: dense; column-gap: 14px; align-items: center; text-align: left; pointer-events: none; animation: ikc-pickup 0.32s cubic-bezier(0.2, 1.3, 0.4, 1) both; transition: opacity 0.4s ease; }
+/* a short, wide banner (owner 2026-11-30): picture left, words right, so it never reaches the player in the middle */
+.ikc .pickup > * { grid-column: 2; }
+.ikc .pickup .pk-pic { grid-column: 1; grid-row: 1 / span 5; }
+.ikc .pickup.out { opacity: 0; }
+.ikc .pickup .pk-kicker { font-variant: small-caps; letter-spacing: 0.14em; font-size: 15px; color: var(--dim); }
+.ikc .pickup .pk-pic { display: block; line-height: 0; align-self: center; }
+.ikc .pickup .pk-name { font-size: 28px; font-style: italic; font-weight: 700; line-height: 1.1; overflow-wrap: anywhere; }
+.ikc .pickup .pk-what { font-size: 18px; line-height: 1.2; }
+.ikc .pickup .pk-how { font-size: 15px; color: var(--dim); font-style: italic; line-height: 1.2; }
+.ikc .pickup .pk-note { font-size: 14px; color: var(--dim); line-height: 1.2; margin-top: 2px; }
+@keyframes ikc-pickup { 0% { opacity: 0; transform: translateX(-50%) scale(0.85); } 100% { opacity: 1; transform: translateX(-50%) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .ikc .pickup { animation: none; transition: none; } }
+.ikc.phone .pickup { top: 0; padding: 6px 18px 8px 10px; column-gap: 10px; max-width: 70%; }
+.ikc.phone .pickup .pk-kicker { font-size: 14px; }
+.ikc.phone .pickup .pk-name { font-size: 20px; }
+.ikc.phone .pickup .pk-what { font-size: 16px; }
+.ikc.phone .pickup .pk-how, .ikc.phone .pickup .pk-note { font-size: 14px; }
 .ikc .toasts { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
 .ikc.playing:not(.phone) .toasts { top: 72px; }
 .ikc.phone .toasts { left: 150px; right: 118px; }
@@ -196,14 +206,9 @@ const CSS_PHONE = `
   .ikc .menu-box { top: 18px; left: 22px; gap: 10px; }
   .ikc .chapter-head { margin-bottom: 8px; padding: 6px 8px; }
   .ikc .chapter-head .dim { display: none; }
-  .ikc .levels { gap: 6px; }
-  .ikc .lvl { aspect-ratio: auto; height: 112px; padding: 4px 4px 6px; }
-  .ikc .lvl canvas { width: 54px !important; height: 54px !important; }
   .ikc .chapters { margin-top: 8px; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; }
   .ikc .chip { font-size: 16px; }
   .ikc .chip .dim { display: none; }
-  .ikc .lvl .name { font-size: 15px; }
-  .ikc .lvl .num { font-size: 14px; }
   .ikc .card-plate { grid-template-columns: 150px 1fr; gap: 16px; }
   .ikc .specimen { width: 150px; height: 150px; }
   .ikc .btn { font-size: 19px; }
@@ -212,4 +217,4 @@ const CSS_PHONE = `
 }
 `;
 
-export const CSS = CSS_BASE + CSS_MENU + CSS_MAP + CSS_HUD + CSS_EDITOR + CSS_PHONE;
+export const CSS = CSS_BASE + CSS_MENU + CSS_MAP + CSS_TRAIL + CSS_HUD + CSS_EDITOR + CSS_PHONE;

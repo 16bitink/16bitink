@@ -16,9 +16,10 @@ import type { SimInput, SimView } from './contract';
 import type { Sim } from './contract';
 import { chapterOne, installPaidChapters, LEVELS_PER_CHAPTER, type LevelEntry } from './levels';
 import { PlayRun, type RunOutcome } from './playRun';
-import { cleared, levelOpen, ownedOf, parseSave, recordClear, recordDesign, recordDna, recordReward, recordRing, recordSeen, replayRewards, SAVE_KEY, serializeSave, type SaveData } from './save';
+import { cleared, clearedGives, levelOpen, ownedOf, parseSave, recordClear, recordDesign, recordDna, recordReward, recordRing, recordSeen, replayRewards, SAVE_KEY, serializeSave, type SaveData } from './save';
 import { colonyKeys, winNew, NO_NEW, noneNew, unseenKeys, upgradableParts, type NewItems, type Owned } from './unlocks';
 import { chapterChips, chapterEntries, firstOpenChapter, MAX_CHAPTER } from './chapters';
+import { levelFaces } from './levelFace';
 import { Stage } from './stage';
 import { DevMeter, PERF_ON } from '../scenes/perf';
 
@@ -131,7 +132,7 @@ export class App {
 
   /** Pays again the rewards of cleared paid levels (a save from another device, or from before they paid). */
   private replayPaid(): void {
-    const levels = this.paid.map((p) => ({ number: p.meta.n, reward: (p.def as LevelDef | null)?.reward }));
+    const levels = this.paid.map((p) => ({ number: p.meta.n, reward: clearedGives((p.def as LevelDef | null) ?? undefined) }));
     const next = replayRewards(this.save, levels);
     if (next !== this.save) this.persist(next);
   }
@@ -253,7 +254,8 @@ export class App {
     showChapter(this.screen, {
       chapter, levels: chapterEntries(all, chapter), done: (n) => cleared(this.save, n),
       open: (n) => open(n) && levelOpen(this.save, n, this.host.allLevelsOpen === true),
-      chips: chapterChips(all, chapter, owned, this.canBuy), price: this.host.price, sound: this.save.sound || this.save.music,
+      chips: chapterChips(all, chapter, owned, this.canBuy), price: this.host.price, sound: this.save.sound || this.save.music, design: this.save.design,
+      faces: levelFaces(chapterEntries(all, chapter).map((m) => all.find((l) => l.meta.n === m.n)?.def ?? null), chapter),
     }, {
       level: (n) => this.levelCard(n),
       back: () => this.menu(),

@@ -8,7 +8,7 @@ import type { CellDesign, EyeLook, InkName, PartKind, Pattern, Trim, Unlocked } 
 import { PlayScene } from '../scenes/PlayScene';
 import { InputHub } from '../scenes/input';
 import { Editor, type EditorResult } from '../ui/editor/editor';
-import { partThumb } from '../ui/dom';
+import { PickupCards } from '../ui/pickupCard';
 import { Hud } from '../ui/hud';
 import { openHint } from '../scenes/bossOpen';
 import { showCard, toast } from '../ui/screens';
@@ -80,7 +80,10 @@ export class PlayRun {
     if (document.hidden) this.pause();
   };
 
+  private readonly pickups: PickupCards;
+
   constructor(private readonly parts: RunParts, private readonly meta: LevelMeta, private readonly sim: Sim, private readonly hooks: RunHooks, soundOn: boolean) {
+    this.pickups = new PickupCards(parts.toastRoot);
     const area = parts.stage.game.canvas.parentElement ?? parts.hudRoot;
     this.hub = new InputHub(area, parts.touch, { pause: () => this.togglePause(), mute: () => hooks.toggleSound() });
     this.hud = new Hud(parts.hudRoot, {
@@ -139,13 +142,15 @@ export class PlayRun {
           if (e.target === 0) this.lastHit = `${HIT_VERB[e.type]} by ${this.speciesOf(e.by, view)}`;
           break;
         case 'ring': {
+          const before = this.hooks.bank();
+          const owned = before.unlocked[e.part as PartKind] ?? 0;
+          const first = !before.seen.includes('note:mutation');
           this.rings.push({ part: e.part, tier: e.tier });
           this.hooks.ring(e.part, e.tier, Math.round(this.seconds));
-          const name = CATALOGUE[e.part as PartKind]?.name ?? e.part;
-          const pic = CATALOGUE[e.part as PartKind] ? partThumb(e.part as PartKind, Math.min(3, Math.max(1, e.tier)) as 1 | 2 | 3, view.player.design.ink, 56) : undefined;
-          const first = !this.hooks.bank().seen.includes('note:mutation');
-          toast(this.parts.toastRoot, `New part: ${name}!`, 'Mutation found', pic);
-          if (first) setTimeout(() => toast(this.parts.toastRoot, 'A strand of DNA from a popped cell: your next daughter can wear it.', 'Mutation'), 2600);
+          this.pickups.show({
+            part: e.part, tier: e.tier, ink: view.player.design.ink, owned: owned,
+            canDivide: this.meta.divide !== false, first, phone: this.parts.touch,
+          });
           break;
         }
         case 'grow':
@@ -242,6 +247,7 @@ export class PlayRun {
 
   destroy(): void {
     this.over = true;
+    this.pickups.destroy();
     this.parts.sound.setHum(false);
     document.removeEventListener('visibilitychange', this.onHidden);
     this.hub.destroy();

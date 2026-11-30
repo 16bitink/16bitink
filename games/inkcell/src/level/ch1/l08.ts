@@ -12,8 +12,8 @@ export const L08: LevelDef = {
   chapter: 1,
   name: 'Crowded',
   intro: 'Busy water: hunters, spikes, a Blob and rain. Weave through the crowd and keep growing.',
-  goal: { kind: 'grow', step: 4, text: 'Grow four steps in the crowd' },
-  reward: { parts: [{ kind: 'spike', tier: 2 }], inks: ['ochre'] },
+  goal: { kind: 'all', text: 'Grow four steps, take the spike II from a Puffball', goals: [{ kind: 'grow', step: 4 }, { kind: 'ring', part: 'spike' }] },
+  reward: { inks: ['ochre'] }, // parts only ever drop from a cell (owner, 2026-11-30)
   startStep: 0,
   expects: ['jaws', 'spike', 'whip'],
   twists: [{ kind: 'rain', every: 18, strength: 3, pollen: 1 }],
@@ -28,6 +28,7 @@ export const L08: LevelDef = {
         { species: 'nipper', count: 2, chase: 3, respawn: 12 },
         { species: 'puffball', count: 2 },
       ],
+      rings: [{ part: 'spike', tier: 2, carrier: 'puffball' }], // a glowing Puffball: mind its tips, bite its side
     },
     {
       drop: 340,

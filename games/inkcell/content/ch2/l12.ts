@@ -9,7 +9,8 @@ import type { LevelDef } from '../../src/level/types';
  * the flow drops to ~12%. `brings`: each flood washes 8 diatoms (3 meals
  * each) in from upstream, just off screen: face the tide to meet them. Swim with it to fly across the pool, brace against
  * it, or hide behind a grain while you eat. Speck swims ~3.7 radii/s with the
- * chapter 2 design, so strength 1.5 is felt but never a wall.
+ * chapter 2 design, so strength 1.5 is felt but never a wall. A Comb larva
+ * carries the jet I mutation (step 2); the win card keeps only the sky ink.
  */
 export const L12: LevelDef = {
   id: 'ch2-12',
@@ -17,8 +18,8 @@ export const L12: LevelDef = {
   chapter: 2,
   name: 'The Tide Comes In',
   intro: 'The tide pulls the pool one way, rests, then pulls it back. Ride it, or hide behind a sand grain while you eat.',
-  goal: { kind: 'grow', step: 3, text: 'Grow three steps while the tide turns' },
-  reward: { parts: [{ kind: 'jet', tier: 1 }], inks: ['sky'] },
+  goal: { kind: 'all', goals: [{ kind: 'ring', part: 'jet' }, { kind: 'grow', step: 3 }], text: 'Grow three steps, take the jet from a Comb larva' },
+  reward: { inks: ['sky'] },
   startStep: 0,
   expects: ['plates'],
   twists: [{ kind: 'current', mode: 'tide', angle: 0, strength: 1.8, period: 44, phase: 0.05, brings: 8 }],
@@ -47,6 +48,7 @@ export const L12: LevelDef = {
         { species: 'foram', count: 1 },
         { species: 'nipper', count: 2, chase: 3, respawn: 14 },
       ],
+      rings: [{ part: 'jet', tier: 1, carrier: 'comb', carrierTier: 0 }],
     },
     {
       drop: 460,

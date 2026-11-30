@@ -1,6 +1,6 @@
 # InkCell level kit
 
-For agents writing levels. You should not need to read `src/sim`. Worked examples: `games/inkcell/src/level/ch1/l01.ts` (eat), `l02` (hunters), `l03` (ring by growing), `l04` (divide), `l05` (rain), `l06` (loose ring → Divide → wear it), `l07` (Blob + whip), `l08` (everything), `l09` (weeds), `l10` (boss). Format: `src/level/types.ts`. Register a level in `src/level/ch1/index.ts` (`CH1_BUILT`); `CH1_LEVELS[n-1]` is level n.
+For agents writing levels. You should not need to read `src/sim`. Worked examples: `games/inkcell/src/level/ch1/l01.ts` (eat), `l02` (hunters), `l03` (ring by growing), `l04` (divide), `l05` (rain), `l06` (a carried ring drops → Divide → wear it), `l07` (Blob + whip), `l08` (everything), `l09` (weeds), `l10` (boss). Format: `src/level/types.ts`. Register a level in `src/level/ch1/index.ts` (`CH1_BUILT`); `CH1_LEVELS[n-1]` is level n.
 
 ## Format (short example)
 
@@ -59,7 +59,7 @@ Measure again with `lab -- --species` after any catalogue change.
 - Mouth arcs come from the design's hit areas. Filter: plant beads (+ snacks). Jaws: protein beads, bite bigger cells (1 heart, 0.6 s cooldown). Sucker: everything, drains.
 - Size rule (other radius ÷ yours): < 0.6 any mouth swallows whole; < 0.85 jaws/sucker swallow; bigger is bitten. You are never swallowed (bitten instead).
 - Spikes hurt whatever touches the tip (and knock it back); plates cut damage from their side (t1 30%).
-- Popped cells burst into 2-6 protein beads (30 s life) and drop their ring. Swallowing a carrier takes the ring directly.
+- Popped cells burst into 2-6 protein beads (30 s life) and drop their ring. A swallowed carrier drops it too (owner, 2026-11-30: a mutation is a drop, never a silent pickup): it bursts out (`ringDrop` event), flies ~1.5 player radii and can be taken after 0.45 s (`RING_DROP`).
 - Meals: plant 1, protein 1, swallowed cell 2, pollen 4. DNA: plant 1, protein 2, pollen 8, cell 3 + size bonus, Whirly 25. A bead takes ~0.33 s to eat with a tier-1 mouth, a pollen grain ~0.75 s.
 - Pollen (rain only): radius 0.55 player radii, any mouth eats it, stays 45 s.
 
@@ -169,7 +169,8 @@ All 50 inside the win, time and death targets. Hearts over ~3.5: (L7 eased 4.6 t
 - Rings that need wearing: the bot's editor only adds parts a `hasPart` goal names, so a "take X and wear it" level wants `all [ring X, hasPart X, …]` plus `divide` (the ring lights it). Speck already has tier-1 eyespots, so `hasPart eyespot` is always true; use a tier-2 eyespot ring.
 - The bot's editor puts a spike where it fits first (about 0.67 rad, front side), and the whip on the tail; a spike placed on the tail would leave no room for the whip.
 - Spikes barely change the beginner bot's numbers (0-5 stings a run): it flees Nippers instead of letting them bite the spike. Count Nipper pops from the step after (step-0 Nippers become jaws-sized prey: add them to the next step as `tier: 0`, slower, quick respawn).
-- A loose ring off screen at the start can be found last; put a teaching ring within ~100 wu of the centre (L6), a search ring further (L7, L9).
+- Parts never come from `reward.parts` any more (owner, 2026-11-30): every part is a carried ring (or a boss's `bossDrop`), and every level with one has a `ring` goal so it can't be won without the pickup. While the player can't hurt the carrier yet (levels 1-2), give the ring `killer: 'nipper'`: once the carrier is on screen (or after 25 s) a Nipper darts in from beyond it, pops it and swims off, never touching the player (sim/errand.ts). Rewards keep cosmetics and colony grants.
+- Chapter 1 has no loose rings: every mutation drops from a cell you eat or pop (L3 Puffball, L6 Grazer, L7 a hunting Nipper, L9 a Grazer behind the weeds). A carrier with `at` starts there: put a teaching carrier within ~100 wu of the centre (L6), a search one further (L7, L9). Carriers glow gold, a pulsing amber aura once you can hurt them (`attackable`); loose rings stay for paid levels that already use them.
 - Blobs: `speed` 1.25 at step 0 is a real chase (~1.3 hearts/run); 1.35 drops the win share to 85%.
 - Weeds: keep both ends of a strand at least 3 player radii inside the drop of the step it matters in. A strand that meets the edge makes a pocket; the bot then only goes round the open end.
 - Tune species speeds only in `src/sim/constants.ts` (`NPC`); part numbers only in `src/design/catalogue.ts`; then re-run every level.

@@ -92,6 +92,7 @@ function step(s: unknown, i: number, e: string[], steps: number, prevDrop: numbe
       const loose = isObj(r.at) && num(r.at.x, -5000, 5000) && num(r.at.y, -5000, 5000);
       if (!one(NPCS, r.carrier) && !loose) e.push(`${ra}: needs a carrier species or an at point`);
       if (r.carrierTier !== undefined && !int(r.carrierTier, 0, steps)) e.push(`${ra}.carrierTier: bad`);
+      if (r.killer !== undefined && (!one(NPCS, r.killer) || !one(NPCS, r.carrier))) e.push(`${ra}.killer: an NPC species, and only on a carried ring`);
     });
   }
   return typeof s.drop === 'number' ? s.drop : prevDrop;
@@ -280,6 +281,10 @@ export function validateLevel(raw: unknown): LevelResult {
     else raw.twists.forEach((t, i) => twist(t, i, e));
   }
   if (raw.boss !== undefined) boss(raw.boss, e, steps.length);
+  if (raw.bossDrop !== undefined) {
+    const d = raw.bossDrop;
+    if (raw.boss === undefined || !isObj(d) || !one(PART_KINDS, d.part) || !TIERS.includes(d.tier as never)) e.push('bossDrop: part and tier 1-3, and only with a boss');
+  }
   geometry(raw, e, 10 * 1.6 ** (int(raw.startStep, 0, 6) ? (raw.startStep as number) : 0));
   if (raw.weeds !== undefined) weeds(raw.weeds, e, int(raw.startStep, 0, 6) ? (raw.startStep as number) : 0);
   if (raw.divide !== undefined && (!isObj(raw.divide) || !num(raw.divide.meals, 1, 200))) e.push('divide.meals: 1..200');

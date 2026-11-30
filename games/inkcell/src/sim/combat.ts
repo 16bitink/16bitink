@@ -4,9 +4,10 @@ import { packHurt } from './behaviours';
 import { areaTouches, areasOf, armorToward, gap, mouthReaches, reachOf, surfaceR } from './body';
 import {
   BITE_COOLDOWN, BITE_KNOCK, DEFAULT_RESPAWN, DNA, EAT_RATE, HEAL_PER_MEAL, JAWS_SWALLOW, MEAL, NPC_INVULN, PLAYER_INVULN,
-  POLLEN_EAT, PROTEIN_LIFE, DIATOM_SLOW, EXTRA_RESPAWN, PROTEIN_R, RING_R, SNACK_RATIO, STING_KNOCK, radiusAtStep,
+  POLLEN_EAT, PROTEIN_LIFE, DIATOM_SLOW, EXTRA_RESPAWN, PROTEIN_R, RING_DROP, RING_R, SNACK_RATIO, STING_KNOCK, radiusAtStep,
 } from './constants';
 import type { Cell, Food, World } from './state';
+import type { RingDef } from '../level/types';
 import { allyMeal } from './lake';
 import { escortPopped } from './pond';
 import { isFriend } from './prey';
@@ -105,11 +106,23 @@ export function pop(w: World, c: Cell): void {
   scheduleRespawn(w, c);
 }
 
+/** A carrier lets its mutation go: it bursts out of the cell, flies a little way and can be taken a moment later (a drop, never a silent pickup). */
 function dropRing(w: World, c: Cell): void {
   const def = c.ring;
   if (!def) return;
   c.ring = null;
-  w.rings.push({ id: w.nextId++, def, x: c.x, y: c.y, r: RING_R * radiusAtStep(w.sizeStep) });
+  releaseRing(w, def, c.x, c.y);
+}
+
+/** A mutation bursts out at (x, y): from a popped or swallowed carrier, or a beaten boss. */
+export function releaseRing(w: World, def: RingDef, x: number, y: number): void {
+  const a = w.rng() * Math.PI * 2;
+  const v = RING_DROP.speed * radiusAtStep(w.sizeStep);
+  w.rings.push({
+    id: w.nextId++, def, x, y, r: RING_R * radiusAtStep(w.sizeStep),
+    vx: Math.cos(a) * v, vy: Math.sin(a) * v, hold: RING_DROP.hold, born: w.t,
+  });
+  w.events.push({ type: 'ringDrop', part: def.part, tier: def.tier, x, y });
 }
 
 export function takeRing(w: World, def: { part: string; tier: number }, x: number, y: number): void {
@@ -141,10 +154,7 @@ function swallow(w: World, eater: Cell, prey: Cell, mouth = ''): void {
   } else if (eater === w.player) {
     const bonus = Math.round((prey.r / eater.r) * 2);
     playerMeal(w, 'cell', prey.x, prey.y, bonus);
-    if (prey.ring) {
-      takeRing(w, prey.ring, prey.x, prey.y);
-      prey.ring = null;
-    }
+    if (prey.ring) dropRing(w, prey);
     w.counters.pops[prey.species] = (w.counters.pops[prey.species] ?? 0) + 1;
     if (mouth === 'sucker') w.counters.drains += 1;
     if (prey.stun > 0) w.audit.dazedPops += 1;
@@ -233,6 +243,8 @@ export function contact(w: World, a: Cell, b: Cell, dt: number): void {
     // the colony never bites itself; a lost Euglena never bites anyone
     if ((colony(w, x) || isFriend(x)) && (colony(w, y) || isFriend(y))) continue;
     if (x.escortHome) continue;
+    // a first-level killer is on an errand: it never touches the player, either way
+    if ((x.behaviour === 'errand' || y.behaviour === 'errand') && (x === w.player || y === w.player)) continue;
     for (const area of areasOf(x.design)) {
       if (y.dead) break;
       if (area.role === 'mouth') {
@@ -338,10 +350,28 @@ export function npcGraze(w: World, c: Cell, dt: number): void {
   }
 }
 
-/** The player picks up loose rings by touching them. */
-export function takeRings(w: World): void {
+/** Dropped mutations fly out and settle (kept inside the drop); the player picks up loose ones by touching them. */
+export function takeRings(w: World, dt: number): void {
   const p = w.player;
+  const drag = Math.exp(-RING_DROP.drag * dt);
+  for (const ring of w.rings) {
+    ring.hold = Math.max(0, ring.hold - dt);
+    if (ring.vx === 0 && ring.vy === 0) continue;
+    ring.x += ring.vx * dt;
+    ring.y += ring.vy * dt;
+    ring.vx *= drag;
+    ring.vy *= drag;
+    if (Math.hypot(ring.vx, ring.vy) < 0.5) ring.vx = ring.vy = 0;
+    const d = Math.hypot(ring.x, ring.y);
+    const max = w.dropR - ring.r * 2;
+    if (d > max && d > 0) {
+      ring.x *= max / d;
+      ring.y *= max / d;
+      ring.vx = ring.vy = 0;
+    }
+  }
   w.rings = w.rings.filter((ring) => {
+    if (ring.hold > 0) return true;
     const d = Math.hypot(ring.x - p.x, ring.y - p.y);
     if (d > surfaceR(p, ring.x, ring.y) + ring.r * 0.6) return true;
     takeRing(w, ring.def, ring.x, ring.y);

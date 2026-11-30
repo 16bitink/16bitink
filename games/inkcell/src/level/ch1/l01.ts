@@ -11,16 +11,17 @@ export const L01: LevelDef = {
   number: 1,
   chapter: 1,
   name: 'First Bites',
-  intro: 'A drop of puddle water, and you: a speck. Swim towards the green beads and eat.',
+  intro: 'A drop of puddle water, and you: a speck. Swim towards the green beads and eat. Keep an eye on the glowing cell.',
   goal: {
     kind: 'all',
-    text: 'Eat 25 green beads and grow one step',
+    text: 'Eat 25 green beads, grow a step, take the whip tail',
     goals: [
       { kind: 'eat', count: 25, food: 'plant' },
       { kind: 'grow', step: 1 },
+      { kind: 'ring', part: 'whip' },
     ],
   },
-  reward: { parts: [{ kind: 'whip', tier: 1 }], inks: ['moss'] },
+  reward: { inks: ['moss'] }, // parts only ever drop from a cell (owner, 2026-11-30)
   startStep: 0,
   steps: [
     {
@@ -32,6 +33,9 @@ export const L01: LevelDef = {
         { species: 'bacterium', count: 10, flock: true }, // drifting snacks: any mouth swallows them
         { species: 'grazer', count: 3 }, // harmless company that competes for beads
       ],
+      // the first mutation: Speck can't kill yet, so once this glowing Grazer is on screen a Nipper darts in,
+      // pops it in front of you and swims off (it never touches you); the whip tail drops for you to take
+      rings: [{ part: 'whip', tier: 1, carrier: 'grazer', killer: 'nipper', at: { x: 55, y: -35 } }],
     },
     {
       // the preview: seen 'below' during step 0, in focus at the moment you win

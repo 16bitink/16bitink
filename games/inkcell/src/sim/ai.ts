@@ -6,6 +6,7 @@ import { darkSight } from './world';
 import { catchArms, escort, lurk, phototaxis } from './pond';
 import { allyIntent, circle, jump, roll } from './lake';
 import { preyOf, sees } from './prey';
+import { errandIntent } from './errand';
 
 /**
  * NPC behaviours. Each tick a cell gets a heading (or null = drift), a speed
@@ -142,6 +143,7 @@ function engulf(w: World, c: Cell, dt: number): Intent {
 }
 
 export function decide(w: World, c: Cell, dt: number): Intent {
+  if (c.behaviour === 'errand') return errandIntent(w, c);
   if (c.behaviour === 'zap' && c.focus === 'in') return zap(w, c, dt, wander); // handles its own stun (a shock resets its beat)
   if (c.stun > 0) return { heading: null, speed: 0, mood: 'stunned' };
   if (c.behaviour === 'anchor') return anchor(w, c, dt);

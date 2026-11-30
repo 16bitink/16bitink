@@ -11,9 +11,9 @@ export const L02: LevelDef = {
   number: 2,
   chapter: 1,
   name: 'Company',
-  intro: 'Nippers hunt in this drop. Keep your hearts: dodge their jaws and keep eating.',
-  goal: { kind: 'grow', step: 2, text: 'Grow two steps' },
-  reward: { parts: [{ kind: 'cilia', tier: 2 }], patterns: ['stipple'] },
+  intro: 'Nippers hunt in this drop. Keep your hearts: dodge their jaws and keep eating. Watch the glowing cell: a Nipper wants it too.',
+  goal: { kind: 'all', text: 'Grow two steps and take the cilia mutation', goals: [{ kind: 'grow', step: 2 }, { kind: 'ring', part: 'cilia' }] },
+  reward: { patterns: ['stipple'] }, // parts only ever drop from a cell (owner, 2026-11-30)
   startStep: 0,
   steps: [
     {
@@ -25,6 +25,8 @@ export const L02: LevelDef = {
         { species: 'grazer', count: 3 },
         { species: 'nipper', count: 2, chase: 3, speed: 0.9, respawn: 12 }, // two gentle hunters to learn on
       ],
+      // still no jaws: a Nipper kills the glowing Grazer for you and the cilia II drop out
+      rings: [{ part: 'cilia', tier: 2, carrier: 'grazer', killer: 'nipper', at: { x: -70, y: 55 } }],
     },
     {
       drop: 320,
