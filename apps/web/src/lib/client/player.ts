@@ -2,7 +2,7 @@ import { isGameModule, isOfferPlace, type GameModule, type KeyValueStore } from 
 import { GAME_LOADERS } from '../../games/loaders';
 import { BUY_PARAM, isPendingBuy, signInUrl } from '../buyFlow';
 import { flushAnalytics, gameTag, track, trackGameEvent, trackLevelInput, trackPlayTime, trackSignIn, type LoadStage } from './analytics';
-import { canBuyHere, closeInApp, storePrice, syncAppPurchases, watchAppPurchases } from './appBilling';
+import { canBuyHere, closeInApp, inApp, storePrice, syncAppPurchases, watchAppPurchases } from './appBilling';
 import { buyFullGame, fetchMe, startCheckout } from './checkout';
 import { offerText } from './storeOffer';
 import { pointerKind, watchLevelInput } from './levelInput';
@@ -225,7 +225,9 @@ export function bootPlayer(game: string, fonts: readonly string[]): void {
     track({ type: 'play_tap', ...tag, ms: Math.round(attempt.start) });
     let step: LoadStage = 'download';
     // Must be requested synchronously inside the click for browsers to allow it; never awaited.
-    void goFullscreen(stage);
+    // Not in the app: its game screen is full-screen already and the app holds each game's
+    // orientation itself (fullscreen inside its web view let the screen rotate freely).
+    if (!inApp()) void goFullscreen(stage);
     // The last moment a reload costs the player nothing: once the game mounts, it plays on the files it has.
     const newerP = newerBuildServed();
     try {
