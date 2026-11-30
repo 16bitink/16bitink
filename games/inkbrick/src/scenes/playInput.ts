@@ -11,7 +11,7 @@ import type { StickSource } from '../ui/stick';
  */
 export const KEY_SPEED = 900;
 /** Board px/s at the stick's full deflection. */
-export const STICK_SPEED = 1100;
+export const STICK_SPEED = 820;
 
 export class PlayInput {
   enabled = true;

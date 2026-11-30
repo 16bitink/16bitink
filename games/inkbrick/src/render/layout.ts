@@ -14,6 +14,8 @@ export interface PadRect {
   readonly y: number;
   readonly w: number;
   readonly h: number;
+  /** Where the stick's base sits in the strip: by the left edge (the left thumb, portrait) or in the middle (the right band). */
+  readonly align: 'left' | 'center';
 }
 
 export interface BoardLayout {
@@ -47,7 +49,7 @@ export function boardLayout(vw: number, vh: number, controls = 0): BoardLayout {
     const w = BOARD_W * fullH;
     const x = (vw - w) / 2;
     const padH = Math.max(controls, vh * SIDE_PAD_SHARE);
-    const pad = controls > 0 ? { x: x + w, y: vh - padH, w: sideBand, h: padH } : null;
+    const pad = controls > 0 ? { x: x + w, y: vh - padH, w: sideBand, h: padH, align: 'center' as const } : null;
     return { x, y: 0, scale: fullH, w, h: vh, mode: 'side', pad };
   }
   const scale = Math.min(vw / BOARD_W, (vh - TOP_STRIP - controls) / BOARD_H, fullH);
@@ -58,7 +60,7 @@ export function boardLayout(vw: number, vh: number, controls = 0): BoardLayout {
   if (controls > 0) {
     // The strip above, the board, then everything left over for the thumb.
     const y = TOP_STRIP + Math.max(0, spare - TOP_STRIP - controls) * ABOVE_SHARE;
-    return { x, y, scale, w, h, mode: 'top', pad: { x: 0, y: y + h, w: vw, h: vh - y - h } };
+    return { x, y, scale, w, h, mode: 'top', pad: { x: 0, y: y + h, w: vw, h: vh - y - h, align: 'left' } };
   }
   // With a strip, push the board below it; otherwise centre it.
   const y = spare >= TOP_STRIP ? TOP_STRIP + (spare - TOP_STRIP) / 2 : spare / 2;

@@ -3,12 +3,14 @@ import type { PadRect } from '../render/layout';
 /**
  * The thumbstick on touch screens: a raft only moves sideways, so it's a
  * one-axis stick, a pill with a knob that springs back to the middle. It
- * floats: the base centres where the thumb lands in its strip (under the
- * board), and drags along when the thumb runs past the knob's travel, so
- * turning back reverses the raft at once. Deflection sets the raft's speed,
- * slow near the middle for fine aiming. A short, still tap throws the stone,
- * so the thumb never has to leave the strip. Sizes in CSS px
- * (docs/mobile-playbook.md: knob 48+, base 120+).
+ * works like a regular joystick: the base stays put (by the strip's left
+ * edge under the board, for the left thumb; in the middle of a wide
+ * screen's right band) and the knob follows the thumb within its travel.
+ * Past a small dead zone the raft moves at a steady speed: a light push is
+ * a slower nudge, and most of the travel is full speed, so the speed
+ * doesn't wander with the thumb. A short, still tap anywhere in the strip
+ * throws the stone. Sizes in CSS px (docs/mobile-playbook.md: knob 48+,
+ * base 120+).
  */
 export const STICK = {
   /** The knob's diameter. */
@@ -18,9 +20,15 @@ export const STICK = {
   /** The pill's height. */
   height: 72,
   /** Deflection (share of the travel) that reads as nothing. */
-  dead: 0.1,
-  /** Speed rises as deflection to this power: gentle near the middle. */
-  curve: 1.6,
+  dead: 0.15,
+  /** Deflection from which the raft goes at full speed. */
+  full: 0.6,
+  /** Speed (share of full) just past the dead zone: a nudge, never a crawl. */
+  floor: 0.45,
+  /** The pill's left edge from the strip's left edge, when it sits on the left. */
+  inset: 20,
+  /** A touch this far (px) beyond the pill's ends still grabs the knob. */
+  grab: 36,
 } as const;
 
 /** A touch this short (ms) that moved this little (px) is a tap. */
@@ -31,17 +39,23 @@ const TAP_KEEP_MS = 300;
 
 /** The stick's reading for a knob `dx` px from the middle: -1 (full left) .. 1 (full right). */
 export function stickValue(dx: number, travel: number): number {
-  const t = Math.max(-1, Math.min(1, dx / travel));
-  const a = Math.abs(t);
+  const a = Math.min(1, Math.abs(dx) / travel);
   if (a <= STICK.dead) return 0;
-  return Math.sign(t) * ((a - STICK.dead) / (1 - STICK.dead)) ** STICK.curve;
+  const t = Math.min(1, (a - STICK.dead) / (STICK.full - STICK.dead));
+  return Math.sign(dx) * (STICK.floor + (1 - STICK.floor) * t);
 }
 
-/** The base's middle after the thumb moved to `x`: dragged along once the thumb is past the travel. */
-export function followOrigin(origin: number, x: number, travel: number): number {
-  if (x - origin > travel) return x - travel;
-  if (origin - x > travel) return x + travel;
-  return origin;
+const HALF_W = STICK.travel + STICK.knob / 2;
+
+/** The base's middle (px from the strip's left) for a strip `w` wide. */
+export function homeX(w: number, align: PadRect['align']): number {
+  if (align === 'left' && w >= HALF_W * 2 + STICK.inset) return STICK.inset + HALF_W;
+  return w / 2;
+}
+
+/** Whether a touch at `x` takes hold of the stick (else it can only tap to throw). */
+export function grabs(x: number, home: number): boolean {
+  return Math.abs(x - home) <= HALF_W + STICK.grab;
 }
 
 export function isTap(ms: number, moved: number): boolean {
@@ -55,15 +69,15 @@ export interface StickSource {
   takeTap(): boolean;
 }
 
-const HALF_W = STICK.travel + STICK.knob / 2;
-
 export class Stick implements StickSource {
   private readonly el: HTMLElement;
   private readonly base: HTMLElement;
   private readonly knob: HTMLElement;
   private rect: PadRect | null = null;
   private pointer: number | null = null;
-  private origin = 0;
+  /** Whether the held touch steers (it landed on the stick) or can only tap. */
+  private steering = false;
+  private home = 0;
   private x = 0;
   private startX = 0;
   private downAt = 0;
@@ -94,11 +108,13 @@ export class Stick implements StickSource {
       return;
     }
     Object.assign(this.el.style, { left: `${rect.x}px`, top: `${rect.y}px`, width: `${rect.w}px`, height: `${rect.h}px` });
+    this.home = homeX(rect.w, rect.align);
     if (this.pointer === null) this.rest();
+    else this.draw(true);
   }
 
   value(): number {
-    return this.pointer === null ? 0 : stickValue(this.x - this.origin, STICK.travel);
+    return this.pointer === null || !this.steering ? 0 : stickValue(this.x - this.home, STICK.travel);
   }
 
   takeTap(): boolean {
@@ -110,6 +126,7 @@ export class Stick implements StickSource {
   /** Lets go (pause, a card over the game): the raft stops. */
   release(): void {
     this.pointer = null;
+    this.steering = false;
     this.tapAt = Number.NEGATIVE_INFINITY;
     this.rest();
   }
@@ -122,13 +139,6 @@ export class Stick implements StickSource {
     return e.clientX - this.el.getBoundingClientRect().left;
   }
 
-  /** A strip narrower than the pill (a small tablet's side band) keeps the base in its middle, as at rest. */
-  private clampOrigin(x: number): number {
-    const w = this.rect?.w ?? HALF_W * 2;
-    if (w < HALF_W * 2) return w / 2;
-    return Math.max(HALF_W, Math.min(w - HALF_W, x));
-  }
-
   private readonly down = (e: PointerEvent): void => {
     // A second finger is ignored, unless the first press lost its pointerup (then the new one takes over).
     if (this.pointer !== null && !e.isPrimary) return;
@@ -136,10 +146,10 @@ export class Stick implements StickSource {
     this.pointer = e.pointerId;
     this.x = this.localX(e);
     this.startX = this.x;
-    this.origin = this.clampOrigin(this.x);
+    this.steering = grabs(this.x, this.home);
     this.downAt = this.now();
     this.moved = 0;
-    this.draw(true);
+    if (this.steering) this.draw(true);
     // Keeps the thumb's moves coming when it slides off the strip; best effort (an already-lifted pointer throws).
     try {
       this.el.setPointerCapture(e.pointerId);
@@ -152,33 +162,33 @@ export class Stick implements StickSource {
     if (e.pointerId !== this.pointer) return;
     this.x = this.localX(e);
     this.moved = Math.max(this.moved, Math.abs(this.x - this.startX));
-    this.origin = this.clampOrigin(followOrigin(this.origin, this.x, STICK.travel));
-    this.draw(true);
+    if (this.steering) this.draw(true);
   };
 
   private readonly up = (e: PointerEvent): void => {
     if (e.pointerId !== this.pointer) return;
     if (isTap(this.now() - this.downAt, this.moved)) this.tapAt = this.now();
     this.pointer = null;
+    this.steering = false;
     this.rest();
   };
 
   private readonly cancel = (e: PointerEvent): void => {
     if (e.pointerId !== this.pointer) return;
     this.pointer = null;
+    this.steering = false;
     this.rest();
   };
 
-  /** The base in the middle of its strip, the knob centred, faded. */
+  /** The knob centred on the base, faded. */
   private rest(): void {
-    this.origin = (this.rect?.w ?? 0) / 2;
-    this.x = this.origin;
+    this.x = this.home;
     this.draw(false);
   }
 
   private draw(active: boolean): void {
-    const dx = Math.max(-STICK.travel, Math.min(STICK.travel, this.x - this.origin));
-    this.base.style.left = `${this.origin - HALF_W}px`;
+    const dx = Math.max(-STICK.travel, Math.min(STICK.travel, this.x - this.home));
+    this.base.style.left = `${this.home - HALF_W}px`;
     this.knob.style.transform = `translateX(${dx}px)`;
     this.el.classList.toggle('active', active);
   }
