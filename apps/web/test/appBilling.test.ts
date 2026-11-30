@@ -55,3 +55,21 @@ describe('whether to offer the full game', () => {
     expect(canBuyHere()).toBe(false);
   });
 });
+
+describe('leaving a game in the app', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('closes the app’s game screen instead of opening the website’s game page', async () => {
+    const { closeInApp } = await import('../src/lib/client/appBilling');
+    const close = vi.fn(async () => true);
+    vi.stubGlobal('window', { InkApp: { isApp: true, close } });
+    expect(closeInApp()).toBe(true);
+    expect(close).toHaveBeenCalledOnce();
+  });
+
+  it('leaves navigation to the page outside the app', async () => {
+    const { closeInApp } = await import('../src/lib/client/appBilling');
+    vi.stubGlobal('window', {});
+    expect(closeInApp()).toBe(false);
+  });
+});
