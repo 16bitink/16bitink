@@ -38,16 +38,23 @@ interface Access {
   readonly allLevelsOpen: boolean;
   /** Local dev only: DEV_ALL_LEVELS on localhost, for a signed-in admin. */
   readonly cheats: boolean;
+  /** Local dev only: DEV_UNLOCK on localhost, for developer overlays (FPS meter). */
+  readonly devTools: boolean;
 }
 
 async function checkAccess(game: string): Promise<Access> {
   try {
     const data = await getJson<Partial<Access>>(`/api/entitlement?game=${encodeURIComponent(game)}`);
-    return { unlocked: data.unlocked === true, allLevelsOpen: data.allLevelsOpen === true, cheats: data.cheats === true };
+    return {
+      unlocked: data.unlocked === true,
+      allLevelsOpen: data.allLevelsOpen === true,
+      cheats: data.cheats === true,
+      devTools: data.devTools === true,
+    };
   } catch (err) {
     // Offline or server hiccup: the free chapter still plays.
     console.warn('[16bit.ink] ownership check failed', err);
-    return { unlocked: false, allLevelsOpen: false, cheats: false };
+    return { unlocked: false, allLevelsOpen: false, cheats: false, devTools: false };
   }
 }
 
@@ -231,7 +238,7 @@ export function bootPlayer(game: string, fonts: readonly string[]): void {
     try {
       // Play's price, if it answers in time: else the site's (the game only shows it on its offer).
       const playPrice = settlePrice(storePriceP);
-      const [module, { unlocked, allLevelsOpen, cheats }, accountSaves, me, , newer, storeP] = await Promise.all([engineP, accessP, progressP, meP, fontP, newerP, playPrice]);
+      const [module, { unlocked, allLevelsOpen, cheats, devTools }, accountSaves, me, , newer, storeP] = await Promise.all([engineP, accessP, progressP, meP, fontP, newerP, playPrice]);
       if (newer && reloadOntoNewBuild()) {
         attempt = null;
         status.textContent = 'Updating to the latest version…';
@@ -253,6 +260,7 @@ export function bootPlayer(game: string, fonts: readonly string[]): void {
         unlocked,
         allLevelsOpen,
         cheats,
+        devTools,
         track: (event) => {
           trackGameEvent(tag, event);
           inputs.onGameEvent(event);

@@ -90,6 +90,11 @@ export interface GameHost {
    */
   readonly cheats?: boolean;
   /**
+   * Local development only (DEV_UNLOCK on localhost): the game may show its
+   * developer overlays, such as an FPS meter. Never true on the live site.
+   */
+  readonly devTools?: boolean;
+  /**
    * Records a gameplay moment for the site's own analytics. Fire and
    * forget: it never throws and never blocks the game. Absent in dev
    * harnesses and tests.

@@ -14,6 +14,7 @@ import { INKTANKS_PAID_LEVELS } from '@16bitink/inktanks/content';
 import { INKPIN_PAID_CHAPTERS } from '@16bitink/inkpin/content';
 import { INKMINE_PAID_PLANETS } from '@16bitink/inkmine/content';
 import { INKSNAKE_PAID_CHAPTERS } from '@16bitink/inksnake/content';
+import { INKCELL_PAID_LEVELS } from '@16bitink/inkcell/content';
 
 export const PAID_CONTENT: Readonly<Record<string, unknown>> = {
   inkfish: INKFISH_FULL_CHAPTERS,
@@ -25,4 +26,6 @@ export const PAID_CONTENT: Readonly<Record<string, unknown>> = {
   inkheroes: INKHEROES_PAID_MAPS,
   inktanks: INKTANKS_PAID_LEVELS,
   inkbrick: INKBRICK_PAID_LEVELS,
+  // Chapters 2-5 as LevelDef JSON (validated again in the game); unbuilt levels are simply absent.
+  inkcell: INKCELL_PAID_LEVELS,
 };
