@@ -86,6 +86,10 @@ export const SCREENS_CSS = `
 .ikt .fam .bpline { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 6px; } .ikt .fam .bar.wide { grid-column: 1 / -1; }
 .ikt .fam .bpline .big { font-size: 24px; }
 .ikt .fam .acts .btn { flex: 1 1 100%; display: flex; flex-direction: column; align-items: center; line-height: 1.15; }
+/* A narrow column (phones) lets the blueprint cost drop under its label instead of spilling past the button's edges. */
+.ikt .screen .fam .acts .btn { min-width: 0; padding-left: 6px; padding-right: 6px; }
+.ikt .fam .acts .btn > span:first-child { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: 0.35em; max-width: 100%; }
+.ikt .fam .acts .btn .why2 { white-space: normal; text-align: center; max-width: 100%; }
 .ikt .screen .btn.dim { filter: none; opacity: 0.55; background: #4a4030; box-shadow: inset 0 -4px 0 #2e271c, 0 0 0 4px var(--ink); color: #c9bda0; }
 .ikt .screen .btn.dim:hover { filter: none; }
 .ikt .btn .why2 { font-size: 12px; color: var(--red); }
