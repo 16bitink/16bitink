@@ -180,6 +180,9 @@ const CSS_HUD = `
 .ikc.phone .side > * { pointer-events: auto; }
 .ikc.phone .side.left { top: max(6px, env(safe-area-inset-top)); bottom: auto; left: max(6px, env(safe-area-inset-left)); width: 146px; padding: 6px 8px 7px; background: rgba(246, 240, 226, 0.86); border: 1.5px solid ${INK}; border-radius: 10px; box-shadow: 0 2px 0 rgba(27, 26, 31, 0.35); }
 .ikc.phone .side.right { width: auto; padding-left: 0; box-shadow: none; }
+/* Part buttons and Divide in the thumb's corner: the main part button lowest, Divide on top; a short screen wraps them leftwards, never up into sound/pause. */
+.ikc.phone .side.right .acts { margin-top: auto; align-self: flex-end; flex-direction: column-reverse; flex-wrap: wrap-reverse; align-content: flex-start; max-height: calc(100% - 76px); column-gap: 10px; }
+.ikc.phone .side.right .acts .divide { margin-top: 0; }
 .ikc.phone .actions { display: none; }
 .ikc.phone .hearts svg { width: 22px; height: 20px; }
 .ikc.phone .lives svg { width: 18px; height: 18px; }
