@@ -7,7 +7,7 @@
  */
 import { ART_STYLE } from '../art/style';
 import { CSS_PAINT } from './cssPaint';
-import { CSS_STICK } from './stickCss';
+import { CSS_DRAG } from './dragPadCss';
 import { CSS_TURN } from './turnUpright';
 
 const INK = '#1b1a1f';
@@ -202,4 +202,4 @@ const CSS_VARIETY = `
 `;
 
 /** The screens' style sheet for the active art set (src/art/style.ts). */
-export const CSS = (ART_STYLE === 'ink' ? CSS_INK : CSS_PAINT) + CSS_VARIETY + CSS_STICK + CSS_TURN;
+export const CSS = (ART_STYLE === 'ink' ? CSS_INK : CSS_PAINT) + CSS_VARIETY + CSS_DRAG + CSS_TURN;

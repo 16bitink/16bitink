@@ -1,6 +1,6 @@
 /**
- * A touch screen with no mouse (phones, tablets): the raft gets the
- * thumbstick and the hints say "Tap". Dev pages may force it with ?stick=1|0.
+ * A touch screen with no mouse (phones, tablets): the raft is dragged
+ * by a finger (src/ui/dragPad.ts) and the hints say "Tap". Dev pages may force it with ?stick=1|0.
  */
 function fromQuery(): boolean | null {
   if (typeof location === 'undefined') return null;

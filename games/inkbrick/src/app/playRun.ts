@@ -8,7 +8,7 @@ import type { LevelDef, SimInput } from '../sim/types';
 import { clear } from '../ui/dom';
 import { Hud, type HudInfo } from '../ui/hud';
 import { showPause } from '../ui/results';
-import { Stick } from '../ui/stick';
+import { DragPad } from '../ui/dragPad';
 import { TOUCH_SCREEN } from '../ui/touch';
 import { watchTurned } from '../ui/turnUpright';
 import type { Shells } from './save';
@@ -70,17 +70,17 @@ export class PlayRun {
   private autopilot: ((port: SimPort) => SimInput) | undefined;
   /** Stops pausing when a phone is turned on its side. */
   private readonly unwatchTurn: () => void;
-  /** Touch screens only: the thumbstick under the board. */
-  private readonly stick: Stick | null;
+  /** Touch screens only: the strip under the board that the thumb drags the raft on. */
+  private readonly pad: DragPad | null;
 
   constructor(private readonly parts: RunParts, private readonly spec: RunSpec, private readonly hooks: RunHooks) {
     this.soundOn = spec.soundOn;
     this.port = simPort(spec.level);
     if (import.meta.env.DEV) void this.devBot(spec.level);
-    this.stick = TOUCH_SCREEN && parts.hudRoot.parentElement ? new Stick(parts.hudRoot.parentElement) : null;
+    this.pad = TOUCH_SCREEN && parts.hudRoot.parentElement ? new DragPad(parts.hudRoot.parentElement) : null;
     this.hud = new Hud(parts.hudRoot, spec.hud, { pause: () => this.pause(), cheatWin: () => this.finish({ result: 'win', seconds: this.lastT, breakIn: null, heartsLost: 0 }) });
     this.scene = parts.stage.startPlay((key) => new PlayScene(key, {
-      level: spec.level, port: this.port, autopilot: (p) => this.autopilot?.(p) ?? null, looks: spec.looks, sound: parts.sound, surround: spec.surround, stick: this.stick,
+      level: spec.level, port: this.port, autopilot: (p) => this.autopilot?.(p) ?? null, looks: spec.looks, sound: parts.sound, surround: spec.surround, drag: this.pad,
       hooks: {
         hud: (h) => {
           this.lastT = h.t;
@@ -89,7 +89,7 @@ export class PlayRun {
         layout: (l) => {
           this.layout = l;
           this.hud.setLayout(l);
-          this.stick?.place(l.pad);
+          this.pad?.place(l.pad);
         },
         end: (o) => this.finish(o),
         pauseKey: () => (this.paused ? this.resume() : this.pause()),
@@ -124,7 +124,7 @@ export class PlayRun {
     if (this.over || this.paused) return;
     this.paused = true;
     this.scene.setPaused(true);
-    this.stick?.release();
+    this.pad?.release();
     this.drawPause();
   }
 
@@ -151,7 +151,7 @@ export class PlayRun {
     if (this.over) return;
     this.over = true;
     this.scene.setPaused(true);
-    this.stick?.release();
+    this.pad?.release();
     this.hooks.end(o);
   }
 
@@ -172,7 +172,7 @@ export class PlayRun {
     document.removeEventListener('visibilitychange', this.hidden);
     this.unwatchTurn();
     this.hud.destroy();
-    this.stick?.destroy();
+    this.pad?.destroy();
     this.parts.stage.endPlay();
   }
 }

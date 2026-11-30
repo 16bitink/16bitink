@@ -1,17 +1,25 @@
 import Phaser from 'phaser';
 import { STEP, type SimInput } from '../sim/types';
-import type { StickSource } from '../ui/stick';
+import { dragTo, type DragSource } from '../ui/dragPad';
 
 /**
  * The raft's controls: the mouse's x drives it directly; the arrows or A/D
- * move it at 900 px/s; on a touch screen the thumbstick under the board sets
- * its speed (a finger on the board would hide the raft and the stone, so
- * there a touch only throws). A click, tap or Space launches; Esc or P
- * pauses. `take` is called once per sim step.
+ * move it at 900 px/s; on a touch screen a finger anywhere (the strip under
+ * the board or the board itself) drags it by its movement, like a trackpad
+ * (src/ui/dragPad.ts). A click, a tap or Space launches; Esc or P pauses.
+ * `take` is called once per sim step.
  */
 export const KEY_SPEED = 900;
-/** Board px/s at the stick's full deflection. */
-export const STICK_SPEED = 820;
+
+/** How screen (game px) positions map to the board, for the scene's current layout. */
+export interface InputView {
+  /** Screen (game px) x to board px. */
+  toBoardX(screenX: number): number;
+  /** Screen (game px) x to CSS px. */
+  toCss(screenX: number): number;
+  /** Board px per CSS px. */
+  boardPerCss(): number;
+}
 
 export class PlayInput {
   enabled = true;
@@ -22,20 +30,31 @@ export class PlayInput {
 
   constructor(
     scene: Phaser.Scene,
-    private readonly toBoardX: (screenX: number) => number,
+    private readonly view: InputView,
     onPause: () => void,
-    private readonly stick: StickSource | null = null,
+    private readonly drag: DragSource | null = null,
   ) {
-    // With a stick, a finger on the board doesn't steer: only the mouse does.
-    const steers = (p: Phaser.Input.Pointer): boolean => this.stick === null || !p.wasTouch;
+    // On a touch screen fingers drag; a mouse (a tablet's trackpad) still points.
+    const drags = (p: Phaser.Input.Pointer): boolean => this.drag !== null && p.wasTouch;
+    const id = (p: Phaser.Input.Pointer): string => `board:${p.id}`;
     scene.input.on('pointermove', (p: Phaser.Input.Pointer) => {
-      if (this.enabled && steers(p)) this.target = this.toBoardX(p.x);
+      if (drags(p)) this.drag!.move(id(p), view.toCss(p.x));
+      else if (this.enabled) this.target = view.toBoardX(p.x);
     });
     scene.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
+      if (drags(p)) {
+        this.drag!.down(id(p), view.toCss(p.x));
+        return;
+      }
       if (!this.enabled) return;
-      if (steers(p)) this.target = this.toBoardX(p.x);
+      this.target = view.toBoardX(p.x);
       this.launch = true;
     });
+    const lift = (p: Phaser.Input.Pointer): void => {
+      if (drags(p)) this.drag!.up(id(p));
+    };
+    scene.input.on('pointerup', lift);
+    scene.input.on('pointerupoutside', lift);
     const down = (e: KeyboardEvent): void => {
       const k = e.key.toLowerCase();
       if (k === 'escape' || k === 'p') {
@@ -74,12 +93,12 @@ export class PlayInput {
 
   /** This step's input, given where the raft is now. */
   take(current: number): SimInput {
-    const pushed = this.stick?.value() ?? 0;
-    if (pushed !== 0) this.target = null;
-    const paddleX = this.keyDir !== 0
-      ? current + this.keyDir * KEY_SPEED * STEP
-      : pushed !== 0 ? current + pushed * STICK_SPEED * STEP : (this.target ?? current);
-    const launch = this.launch || (this.enabled && (this.stick?.takeTap() ?? false));
+    const dx = this.drag?.takeDx() ?? 0;
+    const tapped = this.drag?.takeTap() ?? false;
+    // From the raft's real place (the sim keeps it off the walls), so a swipe back moves it back at once.
+    if (dx !== 0 && this.enabled) this.target = dragTo(current, dx, this.view.boardPerCss());
+    const paddleX = this.keyDir !== 0 ? current + this.keyDir * KEY_SPEED * STEP : (this.target ?? current);
+    const launch = this.launch || (this.enabled && tapped);
     this.launch = false;
     return { paddleX, launch };
   }

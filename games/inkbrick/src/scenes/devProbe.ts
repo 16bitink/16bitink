@@ -11,6 +11,8 @@ export interface IbProbe {
   readonly marks: Record<string, number>;
   /** Feeds a fake sim event to the scene (visual checks of events a bot rarely causes). */
   emit?: (e: SimEvent) => void;
+  /** The raft's x (board px) as of the last frame, for control checks. */
+  raftX: number;
   fps(): { readonly avg: number; readonly p95: number; readonly worstMs: number; readonly n: number };
 }
 
@@ -24,11 +26,12 @@ export class DevProbe {
   private clock = 0;
 
   constructor() {
-    this.probe = { marks: this.marks, fps: () => this.stats() };
+    this.probe = { marks: this.marks, raftX: 0, fps: () => this.stats() };
     (window as unknown as { __ib: IbProbe }).__ib = this.probe;
   }
 
-  frame(deltaMs: number): void {
+  frame(deltaMs: number, raftX: number): void {
+    this.probe.raftX = raftX;
     this.clock += deltaMs;
     this.times.push(deltaMs);
     if (this.times.length > SAMPLES) this.times.shift();
