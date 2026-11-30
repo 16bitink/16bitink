@@ -41,6 +41,15 @@ Each page: an opening answer of 60 words at most naming our game and the classic
 
 `/games-without-ads` (data in `apps/web/src/data/noAdsGames.ts`, page in `apps/web/src/pages/games-without-ads.astro`): our games straight from the catalog, each linking to its "games like" pages, then other places with no ads (Apple Arcade, Netflix Games, Google Play Pass, Lichess), each in its maker's own words. Why free games have ads, how to tell before you play, kids. Linked from every page's footer. Built Nov 29, 2026. Only list a place whose own page (or a solid source) says it has no ads: itch.io allows developer ads and NYT Games shows ads, so neither is on it. Tests in `apps/web/test/noAdsGames.test.ts`.
 
+## How it's drawn (the page other sites can link to)
+
+`/how-its-drawn` (data in `apps/web/src/data/howItsDrawn.ts`, page in `apps/web/src/pages/how-its-drawn.astro`): a technical write-up of how InkFish and InkSnake draw their pen-and-ink look in code, with no image files. It's for developers, so it's the page to pitch for links (Phaser's news page, Show HN, r/gamedev), not a game page. Linked from every page's footer. Built Nov 30, 2026.
+
+- **Only claim "drawn in code" for games that are.** InkFish and InkSnake are described; InkCrab, InkGecko and InkMine also draw in code; InkBrick, InkCell, InkHeroes and InkTanks load image files, and the page says so.
+- **Every number comes from the code**, and a separate fact-check agent reads the code again before each update (the first check found 3 real errors, such as "no art is drawn during play": InkFish draws some fish, glows and birds mid-level).
+- **Code excerpts are quoted exactly.** `apps/web/test/howItsDrawn.test.ts` fails when a quoted line no longer appears in its file, so an excerpt can't drift from the code. It also fails on "hand-drawn" anywhere but the FAQ answer that says the art isn't.
+- **Figures are rendered by the games' own drawing code** (`drawFish`, `CORN.drawStrip`), in a browser on the game's dev server, importing `/@fs/<repo>/games/<slug>/src/art/…`. Re-render them when the art changes.
+
 ## Candidate pages
 
 From keyword research on Nov 29, 2026 with the free-seo tools: Google autocomplete for the phrases, Google Trends (US, 12 months) for interest, and Bing Webmaster keyword data for real counts. The keywords are saved in the free-seo store (project `16bitink`, `en`; load with `keywords_load`; tier: high ≥1,000, mid 100–999, low 1–99, zero). Every candidate still goes through "Adding a page" below.

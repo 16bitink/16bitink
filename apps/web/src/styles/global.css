@@ -110,7 +110,7 @@ h3 { font-size: 1.9rem; }
   margin-top: 80px; padding-block: 32px; border-top: 2px dashed var(--ink-faint);
   font-size: 0.9rem; color: var(--ink-soft); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
 }
-.site-footer .links { display: flex; gap: 20px; }
+.site-footer .links { display: flex; flex-wrap: wrap; gap: 8px 20px; }
 
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;

@@ -9,6 +9,7 @@ import { COMPANY } from '../data/company';
 import { findGame, isPurchasable, listedGames, type CatalogGame } from '../data/games';
 import { FLASH_GAMES, FLASH_PAGE } from '../data/flashGames';
 import { listedGamesLike, ourTitle, type GamesLikePage } from '../data/gamesLike';
+import { HOW_ITS_DRAWN } from '../data/howItsDrawn';
 import { AD_FREE_ELSEWHERE, NO_ADS_PAGE } from '../data/noAdsGames';
 
 /** Pages that are private, per player or for machines: nothing to find in a search. */
@@ -48,6 +49,7 @@ export function sitemapXml(
     ...gamesLike.map((p) => urlEntry(new URL(`/games-like/${p.slug}`, site), p.updated)),
     urlEntry(new URL('/flash-games', site), FLASH_PAGE.updated),
     urlEntry(new URL('/games-without-ads', site), NO_ADS_PAGE.updated),
+    urlEntry(new URL('/how-its-drawn', site), HOW_ITS_DRAWN.updated),
     ...INFO_PATHS.map((p) => urlEntry(new URL(p, site))),
   ];
   return ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">', ...entries, '</urlset>', ''].join('\n');
@@ -285,4 +287,22 @@ export function noAdsJsonLd(site: URL, games: readonly CatalogGame[] = listedGam
       itemListElement: items.map((item, i) => ({ '@type': 'ListItem', position: i + 1, ...item })),
     },
   ];
+}
+
+export const howItsDrawnTitle = (): string => 'Pen-and-Ink Game Art Drawn in Code, No Image Files | 16bit.ink';
+
+/** A TechArticle: who wrote it, when, and what it is about. */
+export function howItsDrawnJsonLd(site: URL): Record<string, unknown> {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'TechArticle',
+    headline: HOW_ITS_DRAWN.heading,
+    description: HOW_ITS_DRAWN.description,
+    url: new URL('/how-its-drawn', site).href,
+    datePublished: HOW_ITS_DRAWN.published,
+    dateModified: HOW_ITS_DRAWN.updated,
+    author: { '@type': 'Person', name: HOW_ITS_DRAWN.author, url: new URL('/about', site).href },
+    publisher: publisher(site),
+    about: ['Procedural art', 'HTML5 Canvas', 'Phaser'],
+  };
 }
