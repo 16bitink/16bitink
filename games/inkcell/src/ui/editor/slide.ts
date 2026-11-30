@@ -108,6 +108,12 @@ export class Slide {
     return this.bg;
   }
 
+  /** Drops the baked glass and red ghosts: a phone that let go of the GPU while minimised hands them back blank. */
+  invalidate(): void {
+    this.bg = null;
+    this.redCache.clear();
+  }
+
   draw(l: SlideLayout, s: SlideState, dpr: number): void {
     const { ctx } = this;
     const { under, over } = this.layers(l, dpr);

@@ -28,7 +28,7 @@ export function ensureGlow(scene: Phaser.Scene): void {
   ensureTexture(scene, GLOW_KEY, () => {
     const c = document.createElement('canvas');
     c.width = c.height = GLOW_PX;
-    const ctx = c.getContext('2d')!;
+    const ctx = c.getContext('2d', { willReadFrequently: true })!;
     const g = ctx.createRadialGradient(GLOW_PX / 2, GLOW_PX / 2, GLOW_PX * 0.12, GLOW_PX / 2, GLOW_PX / 2, GLOW_PX / 2);
     g.addColorStop(0, 'rgba(255, 226, 140, 0.75)');
     g.addColorStop(0.55, 'rgba(246, 214, 120, 0.32)');
@@ -52,7 +52,7 @@ export function ensureAttackGlow(scene: Phaser.Scene): void {
   ensureTexture(scene, ATTACK_GLOW_KEY, () => {
     const c = document.createElement('canvas');
     c.width = c.height = GLOW_PX;
-    const ctx = c.getContext('2d')!;
+    const ctx = c.getContext('2d', { willReadFrequently: true })!;
     const g = ctx.createRadialGradient(GLOW_PX / 2, GLOW_PX / 2, 0, GLOW_PX / 2, GLOW_PX / 2, GLOW_PX / 2);
     g.addColorStop(0, 'rgba(255, 200, 70, 0.5)');
     g.addColorStop(0.44, 'rgba(244, 164, 28, 0.95)');
@@ -149,7 +149,7 @@ export class GoalPointer {
     ensureTexture(scene, EUGLENA_KEY, () => {
       const c = document.createElement('canvas');
       c.width = c.height = EUGLENA_PX;
-      drawCell(c.getContext('2d')!, SPECIES.euglena.design, { x: EUGLENA_PX / 2, y: EUGLENA_PX / 2, radius: EUGLENA_PX * 0.2, facing: -Math.PI / 4, time: 0.2 });
+      drawCell(c.getContext('2d', { willReadFrequently: true })!, SPECIES.euglena.design, { x: EUGLENA_PX / 2, y: EUGLENA_PX / 2, radius: EUGLENA_PX * 0.2, facing: -Math.PI / 4, time: 0.2 });
       return c;
     });
     this.lostIcon = scene.add.image(0, 0, EUGLENA_KEY).setVisible(false);

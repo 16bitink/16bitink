@@ -37,9 +37,19 @@ export class SoundBoard {
     this.musicOn = settings.music;
     const unlock = (): void => {
       this.ensure();
-      void this.ctx?.resume();
+      if (!document.hidden) void this.ctx?.resume().catch(() => undefined);
     };
     for (const type of ['pointerdown', 'keydown', 'touchend'] as const) window.addEventListener(type, unlock, { passive: true });
+    // Minimised, another tab or the phone locked: everything goes quiet, and comes back where it was.
+    document.addEventListener('visibilitychange', () => this.onVisibility());
+    window.addEventListener('pagehide', () => void this.ctx?.suspend().catch(() => undefined));
+    window.addEventListener('pageshow', () => this.onVisibility());
+  }
+
+  private onVisibility(): void {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    void (document.hidden ? ctx.suspend() : ctx.resume()).catch(() => undefined);
   }
 
   get isMuted(): boolean {

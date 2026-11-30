@@ -23,7 +23,7 @@ export const LIGHT_KEYS = {
 function radial(stops: readonly (readonly [number, string])[]): HTMLCanvasElement {
   const c = document.createElement('canvas');
   c.width = c.height = LIGHT_PX;
-  const ctx = c.getContext('2d')!;
+  const ctx = c.getContext('2d', { willReadFrequently: true })!;
   const h = LIGHT_PX / 2;
   const g = ctx.createRadialGradient(h, h, 0, h, h, h);
   for (const [at, col] of stops) g.addColorStop(at, col);

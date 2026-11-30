@@ -35,7 +35,8 @@ export const CSS_EDITOR = `
 .ikc .sw.locked { opacity: 0.22; filter: grayscale(0.6); cursor: default; border-style: dashed; }
 .ikc .chip.locked { opacity: 0.5; cursor: default; border-style: dashed; }
 .ikc .pcard.full { opacity: 0.55; }
-.ikc .look { display: flex; flex-direction: column; gap: 12px; overflow-y: auto; min-height: 0; flex: 1; }
+.ikc .look { display: flex; flex-direction: column; gap: 12px; overflow-y: auto; overflow-x: hidden; min-height: 0; flex: 1; padding-right: 4px; }
+.ikc .tray { overflow-x: hidden; }
 .ikc .look h4 { margin: 0; font-variant: small-caps; letter-spacing: 0.12em; font-size: 15px; color: var(--dim); font-weight: 600; }
 .ikc .swatches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .ikc .sw { height: ${TOUCH.min}px; border-radius: 50%; border: 1.5px solid var(--ink); cursor: pointer; box-shadow: inset 0 0 0 3px rgba(255,255,255,0.35); }
@@ -43,11 +44,12 @@ export const CSS_EDITOR = `
 .ikc .chips { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .ikc .chips .chip { justify-content: center; min-width: 0; padding: 0 8px; }
 .ikc .chips .chip.on { background: var(--water); box-shadow: 0 2px 0 var(--ink); }
-.ikc .slider { display: grid; grid-template-columns: 70px 1fr; align-items: center; gap: 8px; }
-.ikc .slider input { width: 100%; accent-color: #3d7d74; height: ${TOUCH.min}px; }
+.ikc .slider { display: grid; grid-template-columns: 70px minmax(0, 1fr); align-items: center; gap: 8px; }
+.ikc .slider input { width: 100%; min-width: 0; margin: 0; accent-color: #3d7d74; height: ${TOUCH.min}px; }
 .ikc .bank { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1.5px solid var(--ink); border-radius: 10px; background: #fbf6e8; }
 .ikc .bank .big { font: italic 700 30px inherit; font-family: inherit; display: flex; align-items: center; gap: 8px; }
 .ikc .bank .big svg { width: 20px; height: 28px; }
+.ikc .bank .delta .ds { display: none; }
 .ikc .bank .delta.spend { color: var(--madder-d); } .ikc .bank .delta.refund { color: var(--teal-d); }
 .ikc .gauges { display: flex; flex-direction: column; gap: 6px; }
 .ikc .gauge { display: grid; grid-template-columns: 64px 1fr; align-items: center; gap: 8px; }
@@ -154,6 +156,11 @@ export const CSS_EDITOR = `
   .ikc .gauges { gap: 2px; }
   .ikc .gauge canvas { height: 16px; }
   .ikc .ed-btns .btn { min-height: ${TOUCH.comfy}px; font-size: 17px; }
+  /* A short screen scrolls the right column, but Pairs, Undo and Done stay pinned to its foot (Done must always be reachable). */
+  .ikc .ed-col.right { overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding-bottom: 0; }
+  .ikc .ed-btns { position: sticky; bottom: 0; z-index: 3; margin-top: auto; padding: 6px 0 max(8px, env(safe-area-inset-bottom)); background: var(--paper); box-shadow: 0 -6px 6px -4px var(--paper); }
+  .ikc .bank .delta { white-space: nowrap; }
+  .ikc .bank .delta .dl { display: none; } .ikc .bank .delta .ds { display: inline; }
   .ikc .upall { min-height: ${TOUCH.min}px; padding: 3px 10px; }
   .ikc .upall .pw { display: none; }
   .ikc .ed.has-upall:not(.carding) .bank .worth { display: none; }

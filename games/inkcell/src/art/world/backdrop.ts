@@ -122,14 +122,15 @@ export class Backdrop {
   readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D;
   private water: HTMLCanvasElement;
-  private readonly dry: HTMLCanvasElement;
-  private readonly edge: HTMLCanvasElement;
+  private dry: HTMLCanvasElement;
+  private edge: HTMLCanvasElement;
   private soft: readonly HTMLCanvasElement[];
   private glaze = WATER_GLAZE;
-  private readonly base: BakedLook;
+  private base: BakedLook;
   /** Chapter looks baked once each (canvas copies, soft silhouettes). */
   private readonly looks = new Map<string, BakedLook>();
-  private readonly crest: HTMLCanvasElement;
+  private crest: HTMLCanvasElement;
+  private look: BackdropLook | null = null;
 
   constructor(parent: HTMLElement, private readonly images: BackdropImages) {
     this.canvas = document.createElement('canvas');
@@ -142,10 +143,26 @@ export class Backdrop {
     this.soft = images.depth.map((img) => softCopy(img, DEPTH_TINT));
     this.base = { water: this.water, soft: this.soft, glaze: WATER_GLAZE };
     this.crest = crestCanvas();
+    // A phone that let go of the GPU while minimised hands the baked copies back blank: bake them again on return.
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) this.rebake();
+    });
+  }
+
+  private rebake(): void {
+    this.water = toCanvas(this.images.water);
+    this.dry = toCanvas(this.images.dry);
+    this.edge = toCanvas(this.images.edge);
+    this.soft = this.images.depth.map((img) => softCopy(img, DEPTH_TINT));
+    this.base = { water: this.water, soft: this.soft, glaze: WATER_GLAZE };
+    this.crest = crestCanvas();
+    this.looks.clear();
+    this.setLook(this.look);
   }
 
   /** Switches to a chapter's water and depth (null = the puddle of chapter 1). Bakes a look the first time. */
   setLook(look: BackdropLook | null): void {
+    this.look = look;
     let b = this.base;
     if (look) {
       b = this.looks.get(look.key) ?? {

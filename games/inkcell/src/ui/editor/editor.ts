@@ -283,7 +283,7 @@ export class Editor {
     const cost = costOf(this.s.design);
     this.renderSize();
     bank.innerHTML = `<span class="kicker">Protein to spend</span><span class="big">${ICON.dna}${left}</span>
-      <span class="delta ${delta > 0 ? 'spend' : delta < 0 ? 'refund' : ''}">${delta > 0 ? `− ${delta} for these changes` : delta < 0 ? `+ ${-delta} back from parts removed` : 'No changes yet'}</span><span class="dim worth" style="font-size:14px">This cell is worth ${cost} protein</span>`;
+      <span class="delta ${delta > 0 ? 'spend' : delta < 0 ? 'refund' : ''}">${delta > 0 ? `− ${delta} <span class="dl">for these changes</span><span class="ds">spent</span>` : delta < 0 ? `+ ${-delta} <span class="dl">back from parts removed</span><span class="ds">back</span>` : 'No changes yet'}</span><span class="dim worth" style="font-size:14px">This cell is worth ${cost} protein</span>`;
     this.renderUpAll(left);
   }
 
@@ -527,6 +527,11 @@ export class Editor {
     on('pointercancel', () => this.cancelDrag());
     on('resize', () => this.renderCard());
     on('keydown', (e) => this.onKey(e));
+    const back = (): void => {
+      if (!document.hidden) this.slide.invalidate();
+    };
+    document.addEventListener('visibilitychange', back);
+    this.off.push(() => document.removeEventListener('visibilitychange', back));
   }
 
   private downOnSlide(e: PointerEvent): void {

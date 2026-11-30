@@ -187,7 +187,9 @@ export function makeCanvas(w: number, h: number): { canvas: HTMLCanvasElement; c
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
-  const ctx = canvas.getContext('2d');
+  // Baked art lives in memory, not on the GPU: a phone that drops the GPU when the game is minimised
+  // would otherwise hand back blank canvases, and every cell drawn from them would be gone.
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (!ctx) throw new Error('2D canvas is not available');
   return { canvas, ctx };
 }
