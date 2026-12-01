@@ -11,8 +11,8 @@ export const agarIo: GamesLikePage = {
     'If you like Agar.io’s rule of eating what’s smaller and running from what’s bigger, try InkFish. You’re a fish in a single-player level game: no other players, no ads, free to start in any browser, phone included. Agar.io suits you better if you want to compete against real people online.',
   oursWhy: [
     'InkFish shares Agar.io’s core rule: you start small, anything smaller is food, anything bigger can eat you, and every meal makes you grow. The difference is who is in the water. Every fish in InkFish is a computer-controlled animal, so there is no leaderboard to climb, no one to be eaten by on purpose and no lobby to wait in. You play one level at a time, and each level starts you small again.',
-    'Around that rule it adds ideas of its own: you dash to escape, chained meals build an Ink Frenzy, fishing hooks and jellyfish drift through, and things sink from above, like a battery that shocks predators. There are a hundred levels across ten zones. It runs in any browser with no ads: the first ten levels are free and the rest is a one-time $4.99.',
-    'If what you love about Agar.io is beating other people, InkFish is not that, and Agar.io or Slither.io is the better pick. If you wanted the same “grow and survive” feeling in short levels that you can finish and put down, with nobody else involved, InkFish is built for that.',
+    'It adds ideas of its own: you dash to escape, meals chained together build an Ink Frenzy, fishing hooks and jellyfish drift through, and things sink from above, like a battery that shocks predators. There are a hundred levels across ten zones. It runs in any browser with no ads: the first ten levels are free and the rest is a one-time $4.99.',
+    'If what you love about Agar.io is beating other people, InkFish is not that; stay with Agar.io or Slither.io. But if you want the same “grow and survive” feeling in short levels you can finish and put down, with nobody else involved, that is what InkFish is for.',
   ],
   alternatives: [
     {
@@ -46,7 +46,7 @@ export const agarIo: GamesLikePage = {
     { label: 'Goal', classic: 'Reach the top of the leaderboard; if all your cells are eaten you restart small', ours: 'Grow from fry to the top of the food chain, level after level' },
     { label: 'Structure', classic: 'Endless rounds in a shared arena', ours: '100 levels across ten zones, each with its own hazards and goal' },
     { label: 'Plays on', classic: 'Browser, iPhone, iPad, Android', ours: 'Any browser: computer, phone or tablet' },
-    { label: 'Ads', classic: 'Yes: ads pay for its servers, and its App Store listing lists “Advertising”', ours: 'None, ever' },
+    { label: 'Ads', classic: 'Yes: ads pay for its servers, and its App Store listing lists “Advertising”', ours: 'None' },
     { label: 'Price', classic: 'Free, with in-app purchases (coins, skins, a $7.99 subscription on iPhone)', ours: 'First 10 levels free; full game $4.99 one-time' },
   ],
   sections: [

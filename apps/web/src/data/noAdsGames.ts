@@ -64,7 +64,7 @@ export const AD_FREE_ELSEWHERE: readonly AdFreeOption[] = [
     name: 'Lichess',
     platforms: 'Browser, plus apps for iPhone and Android',
     price: 'Free; paid for by donations',
-    why: 'Free online chess run by a non-profit and paid for by donations. Its app listing promises “no ads, no tracking, no paywalls”. Proof that a free game can live without ads if enough players chip in.',
+    why: 'Free online chess run by a non-profit and paid for by donations. Its app listing promises “no ads, no tracking, no paywalls”: a free game living on donations alone.',
     url: 'https://lichess.org/',
   },
 ];

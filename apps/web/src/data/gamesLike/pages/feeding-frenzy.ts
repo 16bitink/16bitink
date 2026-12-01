@@ -10,7 +10,7 @@ export const feedingFrenzy: GamesLikePage = {
   answer:
     'If you miss Feeding Frenzy, try InkFish: you start as the smallest fish, eat anything smaller and grow until the fish that hunted you become lunch, chaining meals into an Ink Frenzy. It plays free in any browser, with no ads. For more, try Feeding Frenzy 2, SHARK! SHARK! and Hungry Shark World.',
   oursWhy: [
-    'InkFish plays the same way at heart: you start as a doodle-sized fry, eat anything smaller than you and grow until the fish that hunted you become lunch. Chain meals quickly and you build an Ink Frenzy, our own take on the frenzy bonus.',
+    'InkFish plays the same way: you start as a doodle-sized fry and eat anything smaller than you, until the fish that hunted you are the ones you eat. Chain meals quickly and you build an Ink Frenzy, our own take on the frenzy bonus.',
     'Each level has its own surprises: fishing hooks and jellyfish drift through, and things sink from above, like a battery that shocks predators or a plastic bag you really shouldn’t eat. There are a hundred levels across ten zones, playable in any browser on a computer or phone, with no ads: the first ten levels are free and the rest is a one-time $4.99.',
   ],
   alternatives: [
@@ -61,7 +61,7 @@ export const feedingFrenzy: GamesLikePage = {
     { label: 'Levels', classic: '40, playing five different sea creatures', ours: '100, across ten zones' },
     { label: 'The bonus', classic: 'Eat fast for a Feeding Frenzy, keep it up for a Double Frenzy', ours: 'Chain meals into an Ink Frenzy' },
     { label: 'Hazards', classic: 'Depth charges, mines and jellyfish', ours: 'Fishing hooks, jellyfish and things sinking from above' },
-    { label: 'Ads', classic: 'None: it is a paid game', ours: 'None, ever' },
+    { label: 'Ads', classic: 'None: it is a paid game', ours: 'None' },
     { label: 'Price', classic: '$4.99 on the Xbox Store', ours: 'First 10 levels free; full game $4.99 one-time' },
   ],
   sections: [

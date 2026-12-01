@@ -10,7 +10,7 @@ export const snake: GamesLikePage = {
   answer:
     'If you miss Snake, try InkSnake: steer a snake that never stops, eat to grow longer and never bite your own body, with real snakes, coiling round prey too big to swallow and a hawk diving at you. It plays free in any browser, with no ads. Google’s own Snake game still plays the classic rules.',
   oursWhy: [
-    'InkSnake keeps the rules everyone learned on a Nokia: the snake never stops, every meal makes it longer, and biting your own body ends the run. Then it makes the snake real. You start as a corn snake on a farm, swallowing mice and frogs whole, and you can watch each meal slide down its body. A rat is too big to swallow, so you circle round it and squeeze.',
+    'InkSnake keeps the rules everyone learned on a Nokia: the snake never stops, every meal makes it longer, and biting your own body ends the run. On top of those rules, the snake itself is real: you start as a corn snake on a farm, swallowing mice and frogs whole, and you can watch each meal slide down its body. A rat is too big to swallow, so you circle round it and squeeze.',
     'Crows peck your tail, a red-tailed hawk circles and dives, and each of the ten chapters is a new species with its own trick: a hognose that plays dead, a sidewinder that buries itself in the dunes, a flying snake gliding between treetops. It runs in any browser with no ads: the farm’s ten levels are free and the rest is a one-time $4.99.',
   ],
   alternatives: [
@@ -60,7 +60,7 @@ export const snake: GamesLikePage = {
     { label: 'Plays on', classic: 'Nokia phones; today, Google’s Snake in a browser', ours: 'Any browser: computer, phone or tablet' },
     { label: 'The snake', classic: 'A line of pixels', ours: 'Ten real species, from a corn snake to an anaconda' },
     { label: 'Danger', classic: 'The walls and your own body', ours: 'Your own body, plus crows, a hawk and a boss in every chapter' },
-    { label: 'Ads', classic: 'None on Nokia phones or in Google’s version', ours: 'None, ever' },
+    { label: 'Ads', classic: 'None on Nokia phones or in Google’s version', ours: 'None' },
     { label: 'Price', classic: 'Came free with the phone; Google’s version is free', ours: 'First 10 levels free; full game $4.99 one-time' },
   ],
   sections: [

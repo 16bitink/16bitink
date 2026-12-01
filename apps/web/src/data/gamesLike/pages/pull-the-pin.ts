@@ -10,8 +10,8 @@ export const pullThePin: GamesLikePage = {
   answer:
     'If you like Pull the Pin or the pin puzzle from the ads, but not the ads, try InkPin: pull golden pins in the right order so the gold pours down to Nib, a raccoon ruin explorer, while lava and guards miss him. It plays free in any browser, with no ads.',
   oursWhy: [
-    'InkPin is a whole game made of the puzzle those ads showed. Each level is a cut-away ruin: tap or drag a golden pin out, and whatever it held starts to fall. Water, lava, gold and gas are simulated for real and always do the same thing, so a loss comes from your order, never from luck. Water turns lava to stone, gas blasts cracked walls, coins pour like sand.',
-    'Where the ad puzzles ask only which pin comes first, InkPin also asks how much: some pins push back in to cut a flow mid-pour. You walk Nib too, a raccoon ruin explorer, and every level can be finished by walking, with no precise jumps or timing. The guards are grumpy animals, and a failed level is funny, never gory. The first ten levels are free; the full game is a one-time $4.99, with three ruins and 30 levels today and more ruins planned as free updates. No ads, no energy timers, no sign-up. InkPin is not connected to Popcore, the makers of Pull the Pin, or to the studios that make the mobile ads.',
+    'InkPin is a whole game made of the puzzle those ads showed. Each level is a cut-away ruin: tap or drag a golden pin out, and whatever it held starts to fall. Water, lava, gold and gas are simulated for real and always do the same thing, so a lost level is down to your order, not luck. Water turns lava to stone, gas blasts cracked walls, coins pour like sand.',
+    'Where the ad puzzles ask only which pin comes first, InkPin also asks how much: some pins push back in to cut a flow mid-pour. You walk Nib too, a raccoon ruin explorer, and every level can be finished by walking, with no precise jumps or timing. The guards are grumpy animals, and a failed level is played for laughs, without gore. The first ten levels are free; the full game is a one-time $4.99, with three ruins and 30 levels today and more ruins planned as free updates. No ads, no energy timers, no sign-up. InkPin is not connected to Popcore, the makers of Pull the Pin, or to the studios that make the mobile ads.',
   ],
   alternatives: [
     {
@@ -53,7 +53,7 @@ export const pullThePin: GamesLikePage = {
     { label: 'Hero', classic: 'None: the balls are the goal', ours: 'Nib, a raccoon ruin explorer, whom you also walk and jump' },
     { label: 'Size', classic: 'About 200 million Android installs (AppGoblin’s estimate)', ours: 'New: 30 levels in three ruins, more planned' },
     { label: 'Plays on', classic: 'iPhone, iPad and Android; Rollic lists a version on CrazyGames', ours: 'Any browser: computer, phone or tablet' },
-    { label: 'Ads', classic: 'Ad-supported: the App Store lists Advertising and sells Remove Ads for $7.99', ours: 'None, ever' },
+    { label: 'Ads', classic: 'Ad-supported: the App Store lists Advertising and sells Remove Ads for $7.99', ours: 'None' },
     { label: 'Price', classic: 'Free with in-app purchases', ours: 'First 10 levels free; full game $4.99 one-time' },
   ],
   sections: [

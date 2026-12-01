@@ -10,8 +10,8 @@ export const heroesOfMightAndMagic3: GamesLikePage = {
   answer:
     'If you miss Heroes of Might and Magic III, try InkHeroes: a hero rides a map taking mines and treasure, your towns grow one building a day and hire each week’s troops, and battles are fought on hexes, sieges included. Its first chapter is free in any browser, with no ads. For more, try Olden Era and Songs of Conquest.',
   oursWhy: [
-    'InkHeroes plays like Heroes III at heart. A hero rides across the map taking sawmills and gold mines and opening treasure chests; back in town you build one thing a day, from a guardhouse to a griffin tower, and hire each week’s troops. Fights happen on a hex field with retaliation, shooters, flyers, morale, luck and spells, and a Catapult brings down town walls.',
-    'What it changes is the size. Each map is hand-made with one clear goal, and every number is shown before you commit, so it plays well in short sittings, on a phone too. All of chapter 1, The Border March, is free in any browser with no ads: three maps that grow into one land, a second hero to hire, and a rival lord who races you for towns and retreats to fight again. It is in early access, and more chapters, each a new people with its own heroes and troops, are on the way.',
+    'InkHeroes plays like Heroes III. A hero rides across the map taking sawmills and gold mines and opening treasure chests; back in town you build one thing a day, from a guardhouse to a griffin tower, and hire each week’s troops. Fights happen on a hex field with retaliation, shooters, flyers, morale, luck and spells, and a Catapult brings down town walls.',
+    'What changes is the size: each map is hand-made with one clear goal, and every number is shown before you commit, so it plays well in short sittings, on a phone too. All of chapter 1, The Border March, is free in any browser with no ads: three maps that grow into one land, a second hero to hire, and a rival lord who races you for towns and retreats to fight again. It is in early access, and more chapters, each a new people with its own heroes and troops, are on the way.',
   ],
   alternatives: [
     {
@@ -69,7 +69,7 @@ export const heroesOfMightAndMagic3: GamesLikePage = {
     { label: 'A map is', classic: 'Hours on a big map', ours: 'Hand-made and short, with one clear goal' },
     { label: 'Towns', classic: 'Eight kinds, nine with Armageddon’s Blade', ours: 'One people for now, the Greeks; more on the way' },
     { label: 'Battles', classic: 'Hexes, with spells, morale and luck', ours: 'Hexes, with retaliation, shooters, flyers, morale, luck, spells and sieges' },
-    { label: 'Ads', classic: 'None: it is a paid game', ours: 'None, ever' },
+    { label: 'Ads', classic: 'None: it is a paid game', ours: 'None' },
     { label: 'Price', classic: 'Complete edition $9.99 on Steam', ours: 'Chapter 1 free (early access)' },
   ],
   sections: [

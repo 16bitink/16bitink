@@ -10,7 +10,7 @@ export const battleCity: GamesLikePage = {
   answer:
     'If you miss Battle City, try InkTanks: a single-player top-down tank campaign of 50 hand-made missions, where you drive and aim freely, swap in parts enemies drop and upgrade your tank. Chapter 1 is free in any browser, with no ads. To play Namco’s own game, see Arcade Archives VS. BATTLE CITY.',
   oursWhy: [
-    'InkTanks shares Battle City’s view from above and its walls you can shoot apart: buildings and walls break, and bigger guns such as the Cannon and Rockets break brick. Some missions hold a position against waves, and some end at your own base, with cement walls and gun towers on your side. Beyond that it is a different game. Your tank drives and aims in any direction (WASD drives, the mouse aims, and on a phone you use twin sticks), not on a four-direction grid. Each of the 50 missions has one goal, such as blowing up fuel stacks, escorting a supply truck, holding a bridge or hunting an enemy ace.',
+    'InkTanks shares Battle City’s view from above and its walls you can shoot apart: buildings and walls break, and bigger guns such as the Cannon and Rockets break brick. Some missions hold a position against waves, and some end at your own base, with cement walls and gun towers on your side. The rest is a different game: your tank drives and aims in any direction (WASD drives, the mouse aims, and on a phone you use twin sticks), not on a four-direction grid. Each of the 50 missions has one goal, such as blowing up fuel stacks, escorting a supply truck, holding a bridge or hunting an enemy ace.',
     'Your tank is a gun, a hull and a drive. Enemies drop their parts and you swap them in mid-mission, and every part has a counter. They also leave blueprints, which you keep win or lose and spend in the workshop to upgrade your tank for good. There are three medals per mission and ranks from Private to General, and you command a young badger’s tank against rival animal clans. There is no two-player mode: InkTanks is single-player only. Chapter 1, the Meadowlands, is ten free missions with no sign-up. The full game is $4.99 one-time, with no subscription and no ads.',
   ],
   alternatives: [
@@ -54,7 +54,7 @@ export const battleCity: GamesLikePage = {
     { label: 'Controls', classic: 'Tank turns and fires in four directions', ours: 'Drive and aim in any direction: WASD and mouse, or twin sticks on a phone' },
     { label: 'Your tank', classic: 'Gets stars from power-ups that upgrade its gun', ours: 'A gun, a hull and a drive, swapped from enemy drops, plus workshop upgrades' },
     { label: 'Players', classic: 'One or two players', ours: 'One player only' },
-    { label: 'Ads', classic: 'None mentioned on the official store pages for the paid re-releases', ours: 'None, ever' },
+    { label: 'Ads', classic: 'None mentioned on the official store pages for the paid re-releases', ours: 'None' },
     { label: 'Price', classic: 'Paid re-releases: for example $7.99 for Arcade Archives VS. BATTLE CITY', ours: 'Chapter 1 (10 missions) free; full game $4.99 one-time' },
   ],
   sections: [

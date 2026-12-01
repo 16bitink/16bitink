@@ -70,7 +70,7 @@ export const motherload: GamesLikePage = {
     { label: 'What you dig for', classic: 'Cash for upgrades and items', ours: 'Ore to print repairs and gear: there is no money' },
     { label: 'Story', classic: 'Light, with a twist deep down', ours: 'A crash-landing, aliens to meet and a way home to find' },
     { label: 'Plays on', classic: 'Computer browsers, through a Flash emulator', ours: 'Any browser: computer, phone or tablet' },
-    { label: 'Ads', classic: 'In the free browser versions; the paid Goldium Edition has none', ours: 'None, ever' },
+    { label: 'Ads', classic: 'In the free browser versions; the paid Goldium Edition has none', ours: 'None' },
     { label: 'Price', classic: 'Free in a browser; Goldium Edition $9.99', ours: 'First world free; full game $4.99 one-time' },
   ],
   sections: [

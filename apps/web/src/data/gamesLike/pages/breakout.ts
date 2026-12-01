@@ -67,7 +67,7 @@ export const breakout: GamesLikePage = {
       madeBy: 'grapefrukt games',
       platforms: 'iPhone, iPad and Android, Nintendo Switch, PC (Steam)',
       price: 'Paid',
-      why: 'A cousin rather than a copy: shoot balls down a shaft to break numbered blocks and dig to a planet’s core, with a limited number of shots and upgrades between runs.',
+      why: 'A relative, not a copy: shoot balls down a shaft to break numbered blocks and dig to a planet’s core, with a limited number of shots and upgrades between runs.',
       url: 'https://store.steampowered.com/app/1268370/holedown/',
     },
     {
@@ -123,7 +123,7 @@ export const breakout: GamesLikePage = {
     {
       heading: 'Is Idle Breakout like Breakout?',
       paragraphs: [
-        'Only in how it looks. Idle Breakout, by Kodiqi (2019), is an idle game: you click bricks for money and spend it on balls that break bricks on their own, then on upgrades, so it keeps playing while you are away. It is free on Kodiqi’s itch.io page and on Poki, where ads show around it. InkBrick isn’t an idle game: you steer every bounce yourself.',
+        'Only in how it looks: Idle Breakout, by Kodiqi (2019), is an idle game: you click bricks for money and spend it on balls that break bricks on their own, then on upgrades, so it keeps playing while you are away. It is free on Kodiqi’s itch.io page and on Poki, where ads show around it. InkBrick isn’t an idle game: you steer every bounce yourself.',
       ],
     },
   ],

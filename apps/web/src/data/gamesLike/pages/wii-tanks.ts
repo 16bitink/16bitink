@@ -35,7 +35,7 @@ export const wiiTanks: GamesLikePage = {
       madeBy: 'Petite Games, published by Ratalaika Games, 2019',
       platforms: 'Nintendo Switch, PlayStation 4, Xbox One, Xbox Series X|S, Steam',
       price: '$4.99 on the Switch eShop',
-      why: 'A tank arena game with 60 levels and a two-player battle mode, in a toy-box setting. A cousin rather than a copy of the Wii game.',
+      why: 'A tank arena game with 60 levels and a two-player battle mode, in a toy-box setting. A relative of the Wii game, not a copy of it.',
       url: 'https://www.nintendo.com/us/store/products/attack-of-the-toy-tanks-switch/',
     },
   ],
@@ -46,7 +46,7 @@ export const wiiTanks: GamesLikePage = {
     { label: 'Players', classic: 'One or two, on the same screen', ours: 'One only: no two-player, no online' },
     { label: 'Goal of a level', classic: 'Destroy every enemy tank', ours: 'A different goal each mission: escort, hold, raid, ace hunt, rescue and more' },
     { label: 'Your tank', classic: 'One tank, with mines', ours: 'Gun, hull and drive you swap in from enemy drops; upgrades kept between missions' },
-    { label: 'Ads', classic: 'A disc game, so none in the game itself', ours: 'None, ever' },
+    { label: 'Ads', classic: 'A disc game, so none in the game itself', ours: 'None' },
     { label: 'Price', classic: 'Wii Play was sold on a disc; the minigame is not sold on its own', ours: 'First 10 missions free; full game $4.99 one-time' },
   ],
   sections: [

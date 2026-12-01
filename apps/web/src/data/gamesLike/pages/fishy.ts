@@ -11,7 +11,7 @@ export const fishy: GamesLikePage = {
     'If you miss Fishy, the old XGen Flash game, try InkFish: you start as the smallest fish, eat anything smaller and grow until you rule the water. It plays free in any browser, phone included, with no ads. You can still play the original on XGen’s site, and Agar.io plays by the same rule.',
   oursWhy: [
     'InkFish keeps Fishy’s simple rule: anything smaller is food, anything bigger is trouble. You start as a doodle-sized fry and eat your way up until the fish that hunted you become lunch, steering with the mouse or a finger instead of the arrow keys.',
-    'Around that rule it builds levels with their own surprises: chained meals build an Ink Frenzy, fishing hooks and jellyfish drift through, and things sink from above, like a battery that shocks predators. There are a hundred levels across ten zones, playable in any browser, with no ads: the first ten levels are free and the rest is a one-time $4.99.',
+    'The levels around that rule add hazards of their own: meals chained together build an Ink Frenzy, fishing hooks and jellyfish drift through, and things sink from above, like a battery that shocks predators. There are a hundred levels across ten zones, playable in any browser, with no ads: the first ten levels are free and the rest is a one-time $4.99.',
   ],
   alternatives: [
     {
@@ -53,7 +53,7 @@ export const fishy: GamesLikePage = {
     { label: 'Goal', classic: 'Become the biggest fish in the pond', ours: 'Grow from fry to the top of the food chain, level after level' },
     { label: 'Levels', classic: 'A run of levels, plus Fishy Classic without them', ours: '100, across ten zones, with hooks, jellyfish and things sinking from above' },
     { label: 'Plays on', classic: 'Computer browsers through a Flash emulator; iPhone and iPad since 2018', ours: 'Any browser: computer, phone or tablet' },
-    { label: 'Ads', classic: 'Ad banners around the free browser version', ours: 'None, ever' },
+    { label: 'Ads', classic: 'Ad banners around the free browser version', ours: 'None' },
     { label: 'Price', classic: 'Free in a browser; $0.99 on iPhone', ours: 'First 10 levels free; full game $4.99 one-time' },
   ],
   sections: [

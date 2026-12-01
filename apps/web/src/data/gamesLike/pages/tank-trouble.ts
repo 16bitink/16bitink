@@ -10,8 +10,8 @@ export const tankTrouble: GamesLikePage = {
   answer:
     'If you like Tank Trouble, try InkTanks: a single-player tank war campaign with 50 hand-made missions, free to start in any browser, with no ads. It has no two-player or online mode. For playing with friends, stay with Tank Trouble, or try Tank Maniacs or Tank Blazers.',
   oursWhy: [
-    'InkTanks is not a Tank Trouble clone, and the difference is the point. Tank Trouble is a game for several people at one screen or online; InkTanks is for one player. It is a top-down tank war in pixel art, and each of its 50 missions has one clear goal: blow up fuel stacks, escort a supply truck, hold a bridge, hunt an enemy ace and more. Shells do not bounce off walls here. Walls, buildings and bushes are cover instead: bushes hide you, enemies go from calm to suspicious to alert, and a tank that is ambushed takes double damage. You drive with WASD and aim with the mouse, or use twin sticks on a phone.',
-    'Your tank is a gun, a hull and a drive, and enemies drop their parts so you can swap them in mid-mission. They also leave blueprints, kept win or lose, that you spend in the workshop to upgrade your tank for good. There are five chapters, each with its own rival clan, terrain, new gun and boss, three medals per mission and ranks from Private to General. You command a young badger’s tank, and the rival clans are animals too. Choose Tank Trouble or the games below if you want a rival on the next chair; choose InkTanks if you want a campaign of your own. Chapter 1, ten missions, is free with no sign-up, and the full game is a one-time $4.99, with no ads.',
+    'InkTanks is not a Tank Trouble clone. Tank Trouble is a game for several people at one screen or online; InkTanks is for one player. It is a top-down tank war in pixel art, and each of its 50 missions has one clear goal: blow up fuel stacks, escort a supply truck, hold a bridge, hunt an enemy ace and more. Shells do not bounce off walls here. Walls, buildings and bushes are cover instead: bushes hide you, enemies go from calm to suspicious to alert, and a tank that is ambushed takes double damage. You drive with WASD and aim with the mouse, or use twin sticks on a phone.',
+    'Your tank is a gun, a hull and a drive, and enemies drop their parts so you can swap them in mid-mission. They also leave blueprints, kept win or lose, that you spend in the workshop to upgrade your tank for good. There are five chapters, each with its own rival clan, terrain, new gun and boss, three medals per mission and ranks from Private to General. You command a young badger’s tank, and the rival clans are animals too. For a rival on the next chair, Tank Trouble or the games below are the ones; InkTanks is a campaign of your own. Chapter 1, ten missions, is free with no sign-up, and the full game is a one-time $4.99, with no ads.',
   ],
   alternatives: [
     {
@@ -54,7 +54,7 @@ export const tankTrouble: GamesLikePage = {
     { label: 'Shape of a game', classic: 'Short battles between tanks in a maze', ours: '50 hand-made missions in 5 chapters, each with one goal' },
     { label: 'Shells and walls', classic: 'Shells bounce off the maze walls', ours: 'Shells do not bounce; walls, buildings and bushes are cover' },
     { label: 'Your tank', classic: 'A tank in a maze; the shop sells accessories, gold, dimitrium and premium', ours: 'A gun, a hull and a drive: swap in enemy parts mid-mission, and upgrade at the workshop with blueprints' },
-    { label: 'Ads', classic: 'Yes: its privacy policy says it uses Google AdSense to show ads', ours: 'None, ever' },
+    { label: 'Ads', classic: 'Yes: its privacy policy says it uses Google AdSense to show ads', ours: 'None' },
     { label: 'Price', classic: 'Free to play in a browser; the shop sells extras', ours: 'Chapter 1 (10 missions) free; full game $4.99 one-time' },
   ],
   sections: [

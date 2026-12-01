@@ -74,7 +74,7 @@ export const GAMES: readonly CatalogGame[] = [
     kind: 'fish-eat-fish game',
     fansOf: {
       games: ['Feeding Frenzy', 'Hungry Shark'],
-      how: 'It plays the same way at heart: you start as the smallest fish in the water, eat anything smaller than you and grow until the fish that hunted you become lunch. InkFish adds its own ideas: chained meals build an Ink Frenzy, hooks and jellyfish drift through, and things sink from above, like a battery that shocks predators.',
+      how: 'It plays the same way: you start as the smallest fish in the water, eat anything smaller than you and grow until the fish that hunted you become lunch. InkFish adds its own ideas: chained meals build an Ink Frenzy, hooks and jellyfish drift through, and things sink from above, like a battery that shocks predators.',
     },
     genre: ['Arcade', 'Casual', 'Survival'],
     short: 'fish',
@@ -284,12 +284,12 @@ export const GAMES: readonly CatalogGame[] = [
     kind: 'pin puzzle game',
     fansOf: {
       games: ['Pull the Pin', 'Homescapes'],
-      how: 'It is the pin puzzle from those mobile ads: pull golden pins in the right order so the treasure flows to the hero and the danger misses him. Here it is the whole game — 50 pin puzzles, no town to renovate, no ad after every pull. Every level is read-it-then-pull: water, lava, gold and the guards always do the same thing, so a loss comes from your order, never from luck.',
+      how: 'It is the pin puzzle from those mobile ads: pull golden pins in the right order so the treasure flows to the hero and the danger misses him. Here it is the whole game: 50 pin puzzles, no town to renovate, no ad after every pull. Every level is read-it-then-pull: water, lava, gold and the guards always do the same thing, so a lost level is down to your order, not luck.',
     },
     genre: ['Puzzle', 'Casual'],
     short: 'pin',
     description: [
-      'The pin puzzle from the mobile ads, made into a whole game — and without the ads. Nib, a raccoon ruin explorer, goes after the treasure of five lost ruins: pull the golden pins in the right order so the gold pours down to him and the lava, bad air and the ruins’ animal guards never touch him.',
+      'The pin puzzle from the mobile ads, made into a whole game, without the ads. Nib, a raccoon ruin explorer, goes after the treasure of five lost ruins: pull the golden pins in the right order so the gold pours down to him and the lava, bad air and the ruins’ animal guards never touch him.',
       'Everything is simulated for real: water cools lava into stone, gas blasts cracked walls, coins pour like sand. Gate pins push back in to cut a flow mid-pour, pins block pins, and some rooms are two screens tall. Get the relic, sweep the room for gold, and get Nib out.',
     ],
     status: 'playable',
@@ -328,7 +328,7 @@ export const GAMES: readonly CatalogGame[] = [
     kind: 'strategy game',
     fansOf: {
       games: ['Heroes of Might and Magic III'],
-      how: 'Yes, it plays like Heroes III at heart: heroes ride across the map taking mines and treasure, your towns build one thing a day and hire each week’s troops, and fights happen on a hex field with retaliation, shooters, flyers, morale, luck, spells and sieges. InkHeroes makes it short and phone-sized: a campaign of hand-made maps with one clear goal each, a rival lord who races you for towns and retreats to fight another day, and every number shown before you commit.',
+      how: 'Yes, it plays like Heroes III: heroes ride across the map taking mines and treasure, your towns build one thing a day and hire each week’s troops, and fights happen on a hex field with retaliation, shooters, flyers, morale, luck, spells and sieges. InkHeroes makes it short and phone-sized: a campaign of hand-made maps with one clear goal each, a rival lord who races you for towns and retreats to fight another day, and every number shown before you commit.',
     },
     genre: ['Strategy', 'Turn-based', 'Fantasy'],
     short: 'heroes',

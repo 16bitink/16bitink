@@ -10,8 +10,8 @@ export const slitherIo: GamesLikePage = {
   answer:
     'If you loved growing a huge snake in slither.io, try InkSnake: the same eat-and-grow feeling, but alone, in levels, as real snake species with a trick each. It plays free in any browser, with no ads. For crowds of other players, stay with slither.io, Wormate.io or Agar.io.',
   oursWhy: [
-    'InkSnake is not a slither.io clone, and the difference is the point. There is no server and no other players: every level is a small board with a goal, usually to grow to a target length, and usually three lives to do it in. You steer with the mouse or your finger, the snake never stops, and each meal shows as a lump that slides down its body. Some prey is too big to swallow, so you circle round it and squeeze.',
-    'Each of the ten chapters is a new real snake with its own trick: a hognose that plays dead, a sidewinder that buries itself in sand, a flying snake that glides between treetops, up to a king cobra and an anaconda. The hunters are animals that really eat snakes, such as hawks, crows and cats. Choose slither.io if you want the thrill of a crowd and a leaderboard; choose InkSnake if you want a game you can finish at your own pace, with no one to bump into. The first ten levels are free and the full game is a one-time $4.99, with no ads.',
+    'InkSnake is not a slither.io clone. There is no server and no other players: every level is a small board with a goal, usually to grow to a target length, and usually three lives to do it in. You steer with the mouse or your finger, the snake never stops, and each meal shows as a lump that slides down its body. Some prey is too big to swallow, so you circle round it and squeeze.',
+    'Each of the ten chapters is a new real snake with its own trick: a hognose that plays dead, a sidewinder that buries itself in sand, a flying snake that glides between treetops, up to a king cobra and an anaconda. The hunters are animals that really eat snakes, such as hawks, crows and cats. If you want the thrill of a crowd and a leaderboard, stay with slither.io; InkSnake is for finishing a game at your own pace, with no one to bump into. The first ten levels are free and the full game is a one-time $4.99, with no ads.',
   ],
   alternatives: [
     {
@@ -46,7 +46,7 @@ export const slitherIo: GamesLikePage = {
     { label: 'Shape of a game', classic: 'One endless round: grow until another snake’s body ends you', ours: 'Levels with a goal, usually three lives each; 100 levels in ten chapters' },
     { label: 'The snake', classic: 'A snake you steer round a big arena', ours: 'Real species, from a corn snake to an anaconda, each with its own trick' },
     { label: 'Danger', classic: 'Other players’ snakes, and the map border', ours: 'Your own body, plus hawks, crows, cats and a boss in every chapter' },
-    { label: 'Ads', classic: 'Ads after a death, which the iPhone app removes for $3.99; sources disagree on whether every version still shows them', ours: 'None, ever' },
+    { label: 'Ads', classic: 'Ads after a death, which the iPhone app removes for $3.99; sources disagree on whether every version still shows them', ours: 'None' },
     { label: 'Price', classic: 'Free; the iPhone app sells a $3.99 Remove Ads purchase', ours: 'First 10 levels free; full game $4.99 one-time' },
   ],
   sections: [

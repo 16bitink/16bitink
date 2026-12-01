@@ -11,7 +11,7 @@ export const zuma: GamesLikePage = {
     'If you miss Zuma, try InkGecko: a gecko spits marbles into a rolling chain, three of a colour pop, and closing a gap rolls the line back for a combo. It plays free in any browser, with no ads at all. For more, try Zuma’s Revenge!, Luxor and Tumblebugs.',
   oursWhy: [
     'InkGecko is a marble shooter of the same family. A line of coloured marbles rolls along a garden path towards an old well, and your gecko spits marbles into it. Three of a colour pop, and when the colours either side of a gap match, the line rolls back for a combo. Its skin turns the colour of the marble in its mouth.',
-    'Each of its ten gardens adds a trick of its own, from tunnels and twined pairs to chameleon marbles and bank shots off barn walls, and each garden ends with a boss. There are no ads, not between levels and not ever: the first garden’s ten levels are free and the rest is a one-time $4.99. Many free marble shooters online are paid for with ads instead; Megazuma on Playgama, for one, shows an ad before the game even starts.',
+    'Each of its ten gardens adds a trick of its own, from tunnels and twined pairs to chameleon marbles and bank shots off barn walls, and each garden ends with a boss. There are no ads anywhere: the first garden’s ten levels are free and the rest is a one-time $4.99. Many free marble shooters online are paid for with ads instead; Megazuma on Playgama, for one, shows an ad before the game even starts.',
   ],
   alternatives: [
     {
@@ -43,7 +43,7 @@ export const zuma: GamesLikePage = {
       madeBy: 'Taito, 2023',
       platforms: 'Switch, PC',
       price: 'Paid',
-      why: 'A cousin rather than a twin: you aim and match colours the same way, but at a grid of bubbles creeping down instead of a rolling chain.',
+      why: 'Not a twin, but close: you aim and match colours the same way, at a grid of bubbles creeping down instead of a rolling chain.',
       url: 'https://store.steampowered.com/app/3990960/',
     },
     {
@@ -61,7 +61,7 @@ export const zuma: GamesLikePage = {
     { label: 'Where', classic: 'Jungle temples; the chain heads for a golden skull', ours: 'Ten gardens; the chain heads for an old well' },
     { label: 'Extras', classic: 'Backwards, Slow-down, Accuracy and Explosion balls', ours: 'A new trick in every garden and a boss at the end of each' },
     { label: 'Plays on', classic: 'Windows (Zuma Deluxe on Steam, which also lists an old Mac version)', ours: 'Any browser: computer, phone or tablet' },
-    { label: 'Ads', classic: 'None in Zuma Deluxe, a paid game; free copies online, like Megazuma, show them', ours: 'None, ever' },
+    { label: 'Ads', classic: 'None in Zuma Deluxe, a paid game; free copies online, like Megazuma, show them', ours: 'None' },
     { label: 'Price', classic: '$4.99 on Steam', ours: 'First 10 levels free; full game $4.99 one-time' },
   ],
   sections: [

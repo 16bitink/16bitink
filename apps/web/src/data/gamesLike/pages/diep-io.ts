@@ -10,8 +10,8 @@ export const diepIo: GamesLikePage = {
   answer:
     'If you like diep.io’s tanks and upgrades, try InkTanks: a single-player tank war in pixel art, with 50 missions instead of an arena. Chapter 1 is free in any browser, with no ads. For other players, stay with diep.io, Arras.io or Tanki Online.',
   oursWhy: [
-    'InkTanks shares diep.io’s controls, not its arena: WASD drives and the mouse aims and fires, with twin sticks on a phone. There are no other players and no server. You play 50 hand-made missions in five chapters, each with one clear goal such as blowing up fuel stacks, escorting a supply truck, holding a bridge or hunting an enemy ace, and a mission takes 3 to 5 minutes. In diep.io you level up and pick a class, and that build ends when you die. In InkTanks you build your tank from a gun, a hull and a drive, and enemies drop their parts so you can swap them in mid-mission.',
-    'What you earn stays. Enemies leave blueprints, which you keep whether you win or lose and spend in the workshop to unlock parts and upgrade your tank for good, from Mk I to Mk V. Every part trades something away, and damage depends on the target’s drive, so there is always a counter. If you want to meet other people, diep.io or the games below are the better pick. If you want a tank game you can finish, with something to carry over from every mission, InkTanks is built for that. Chapter 1, the Meadowlands, is 10 free missions with no sign-up; the full game is $4.99 one-time, with no subscription and no ads.',
+    'InkTanks uses diep.io’s controls but not its arena: WASD drives and the mouse aims and fires, with twin sticks on a phone. There are no other players and no server. You play 50 hand-made missions in five chapters, each with one clear goal such as blowing up fuel stacks, escorting a supply truck, holding a bridge or hunting an enemy ace, and a mission takes 3 to 5 minutes. In diep.io you level up and pick a class, and that build ends when you die. In InkTanks you build your tank from a gun, a hull and a drive, and enemies drop their parts so you can swap them in mid-mission.',
+    'Progress carries over. Enemies leave blueprints, which you keep whether you win or lose and spend in the workshop to unlock parts and upgrade your tank for good, from Mk I to Mk V. Every part trades something away, and damage depends on the target’s drive, so a counter always exists. For other people to play against, diep.io or the games below are the better pick; for a tank game you can finish, with something to carry over from every mission, InkTanks is the one. Chapter 1, the Meadowlands, is 10 free missions with no sign-up; the full game is $4.99 one-time, with no subscription and no ads.',
   ],
   alternatives: [
     {
@@ -46,7 +46,7 @@ export const diepIo: GamesLikePage = {
     { label: 'Upgrades', classic: 'Level up, spend stat points and pick a class at levels 15, 30 and 45; your build is lost when you die', ours: 'Swap enemy parts mid-mission; blueprints kept win or lose unlock parts and upgrades for good' },
     { label: 'Controls', classic: 'Keyboard and mouse in a browser; also an iPhone app', ours: 'WASD and mouse; twin sticks on a phone' },
     { label: 'Plays on', classic: 'Browser, iPhone, Android', ours: 'Any browser: computer, phone or tablet' },
-    { label: 'Ads', classic: 'The iPhone listing lists third-party advertising in its privacy section; a reviewer there mentions ads', ours: 'None, ever' },
+    { label: 'Ads', classic: 'The iPhone listing lists third-party advertising in its privacy section; a reviewer there mentions ads', ours: 'None' },
     { label: 'Price', classic: 'Free; the iPhone listing shows no in-app purchases', ours: 'Chapter 1 free; full game $4.99 one-time' },
   ],
   sections: [
@@ -90,7 +90,7 @@ export const diepIo: GamesLikePage = {
     },
     {
       q: 'What games are like diep.io?',
-      a: 'Arras.io is a fan-made, diep.io-style game with more content. Tanki Online is a tank shooter with a build-your-tank system. Mope.io has a similar level-up-and-evolve feel. InkTanks is the pick for a single-player campaign. The first three are online with other players.',
+      a: 'Arras.io is a fan-made, diep.io-style game with more content. Tanki Online is a tank shooter with a build-your-tank system. Mope.io has a similar level-up-and-evolve feel. InkTanks is the one for a single-player campaign. The first three are online with other players.',
     },
     {
       q: 'Does diep.io have ads?',
