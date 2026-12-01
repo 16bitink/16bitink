@@ -683,6 +683,71 @@ const SHORTS: Readonly<Record<string, () => Promise<Short>>> = {
     const { createCrows } = await import('./crows/render');
     return createCrows(ctx);
   },
+  gulpgull: async () => {
+    await loadCaptionFont();
+    const { createGulpGull } = await import('./gulpgull/render');
+    return createGulpGull(ctx);
+  },
+  gulplion: async () => {
+    await loadCaptionFont();
+    const { createGulpLion } = await import('./gulplion/render');
+    return createGulpLion(ctx);
+  },
+  eelhorses: async () => {
+    await loadCaptionFont();
+    const { createEelHorses } = await import('./eelhorses/render');
+    return createEelHorses(ctx);
+  },
+  gullrabbit: async () => {
+    await loadCaptionFont();
+    const { createGullRabbit } = await import('./gullrabbit/render');
+    return createGullRabbit(ctx);
+  },
+  pelicanpigeon: async () => {
+    await loadCaptionFont();
+    const { createPelicanPigeon } = await import('./pelicanpigeon/render');
+    return createPelicanPigeon(ctx);
+  },
+  gulpangler: async () => {
+    await loadCaptionFont();
+    const { createGulpAngler } = await import('./gulpangler/render');
+    return createGulpAngler(ctx);
+  },
+  gulpboxfish: async () => {
+    await loadCaptionFont();
+    const { createGulpBoxfish } = await import('./gulpboxfish/render');
+    return createGulpBoxfish(ctx);
+  },
+  tigerfish: async () => {
+    await loadCaptionFont();
+    const { createTigerfish } = await import('./tigerfish/render');
+    return createTigerfish(ctx);
+  },
+  slimemould: async () => {
+    await loadCaptionFont();
+    const { createSlimeMould } = await import('./slimemould/render');
+    return createSlimeMould(ctx);
+  },
+  puffin: async () => {
+    await loadCaptionFont();
+    const { createPuffin } = await import('./puffin/render');
+    return createPuffin(ctx);
+  },
+  bearfish: async () => {
+    await loadCaptionFont();
+    const { createBearFish } = await import('./bearfish/render');
+    return createBearFish(ctx);
+  },
+  bearink: async () => {
+    await loadCaptionFont();
+    const { createBearInk } = await import('./bearink/render');
+    return createBearInk(ctx);
+  },
+  bearanim: async () => {
+    await loadCaptionFont();
+    const { createBearAnim } = await import('./bearanim/render');
+    return createBearAnim(ctx);
+  },
 };
 
 const name = params.get('short') ?? 'chain';

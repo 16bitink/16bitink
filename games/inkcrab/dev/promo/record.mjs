@@ -66,6 +66,7 @@ const VARIANTS = [
   { name: 'inkcrab-dewy-maldives', query: '&short=crabmaldives', start: 0 },
   { name: 'inkcrab-dewy-night', query: '&short=crabnight', start: 0 },
   { name: 'inkcrab-dewy-dig', query: '&short=crabdig', start: 0 },
+  { name: 'inkcrab-hermit-crab-bottle-cap', query: '&short=capcrab', start: 0 },
 ];
 const chosen = only ? VARIANTS.filter((v) => v.name.includes(only)) : VARIANTS.filter((v) => !v.onlyByName);
 if (chosen.length === 0) throw new Error(`No variant name contains "${only}": ${VARIANTS.map((v) => v.name).join(', ')}`);

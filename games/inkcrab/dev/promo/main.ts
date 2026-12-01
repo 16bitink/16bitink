@@ -114,6 +114,11 @@ const SHORTS: Readonly<Record<string, () => Promise<Short>>> = {
     const { createCrabDig } = await import('./crabdig/render');
     return createCrabDig(ctx);
   },
+  capcrab: async () => {
+    await loadCaptionFont();
+    const { createCapCrab } = await import('./capcrab/render');
+    return createCapCrab(ctx);
+  },
 };
 
 const name = params.get('short') ?? 'kit';

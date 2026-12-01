@@ -184,6 +184,51 @@ const SHORTS: Readonly<Record<string, () => Promise<Short>>> = {
     const { createTitanoboa } = await import('./titanoboa/render');
     return createTitanoboa(ctx);
   },
+  gulppiranha: async () => {
+    await loadCaptionFont();
+    const { createGulpPiranha } = await import('./gulppiranha/render');
+    return createGulpPiranha(ctx);
+  },
+  gulpegret: async () => {
+    await loadCaptionFont();
+    const { createGulpEgret } = await import('./gulpegret/render');
+    return createGulpEgret(ctx);
+  },
+  gulprat: async () => {
+    await loadCaptionFont();
+    const { createGulpRat } = await import('./gulprat/render');
+    return createGulpRat(ctx);
+  },
+  meerkat: async () => {
+    await loadCaptionFont();
+    const { createMeerkat } = await import('./meerkat/render');
+    return createMeerkat(ctx);
+  },
+  mongoose: async () => {
+    await loadCaptionFont();
+    const { createMongoose } = await import('./mongoose/render');
+    return createMongoose(ctx);
+  },
+  gulpbat: async () => {
+    await loadCaptionFont();
+    const { createGulpBat } = await import('./gulpbat/render');
+    return createGulpBat(ctx);
+  },
+  gulpegg: async () => {
+    await loadCaptionFont();
+    const { createGulpEgg } = await import('./gulpegg/render');
+    return createGulpEgg(ctx);
+  },
+  gulpgecko: async () => {
+    await loadCaptionFont();
+    const { createGulpGecko } = await import('./gulpgecko/render');
+    return createGulpGecko(ctx);
+  },
+  timon: async () => {
+    await loadCaptionFont();
+    const { createTimon } = await import('./timon/render');
+    return createTimon(ctx);
+  },
 };
 
 const name = params.get('short') ?? 'kit';

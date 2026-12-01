@@ -159,6 +159,19 @@ const VARIANTS = [
   { name: 'inkfish-dewy-ducks', query: '&short=devducks', start: 0 },
   { name: 'inkfish-dewy-quit', query: '&short=devquit', start: 0 },
   { name: 'inkfish-dewy-weekend', query: '&short=devweekend', start: 0 },
+  { name: 'inkfish-how-did-that-fit-seagull', query: '&short=gulpgull', start: 0 },
+  { name: 'inkfish-how-did-that-fit-lionfish', query: '&short=gulplion', start: 0 },
+  { name: 'inkfish-electric-eels-horses', query: '&short=eelhorses', start: 0 },
+  { name: 'inkfish-gull-rabbit', query: '&short=gullrabbit', start: 0 },
+  { name: 'inkfish-pelican-pigeon', query: '&short=pelicanpigeon', start: 0 },
+  { name: 'inkfish-how-did-that-fit-boxfish', query: '&short=gulpboxfish', start: 0 },
+  { name: 'inkfish-how-did-that-fit-anglerfish', query: '&short=gulpangler', start: 0 },
+  { name: 'inkfish-tigerfish-catches-birds', query: '&short=tigerfish', start: 0 },
+  { name: 'inkroad-slime-mould-tokyo', query: '&short=slimemould', start: 0 },
+  { name: 'inkfish-puffin-62-fish', query: '&short=puffin', start: 0 },
+  { name: 'inkfish-bear-golden-fish', query: '&short=bearfish', start: 0 },
+  { name: 'inkfish-bear-golden-fish-ink', query: '&short=bearink', start: 0 },
+  { name: 'inkfish-bear-golden-fish-anim', query: '&short=bearanim', start: 0 },
   // Long-form (16:9, not looping): recorded once from 0 to the end, its sound brought up to YouTube's -14 LUFS.
   // Only with --only (it takes ~25 minutes): a plain `pnpm promo` re-records the shorts.
   { name: 'inkfish-long-descent', page: 'longform.html', query: '&video=descent', start: 0, audioFilter: 'loudnorm=I=-14:TP=-1.5:LRA=11', onlyByName: true },
@@ -170,6 +183,7 @@ const VARIANTS = [
   { name: 'inkfish-long-survival', page: 'longform.html', query: '&video=survival', start: 0, audioFilter: 'loudnorm=I=-14:TP=-1.5:LRA=11', onlyByName: true },
   { name: 'inkfish-long-everysize', page: 'longform.html', query: '&video=everysize', start: 0, audioFilter: 'loudnorm=I=-14:TP=-1.5:LRA=11', onlyByName: true },
   { name: 'inkfish-long-sharksize', page: 'longform.html', query: '&video=sharksize', start: 0, audioFilter: 'loudnorm=I=-14:TP=-1.5:LRA=11', onlyByName: true },
+  { name: 'inkfish-long-whalesize', page: 'longform.html', query: '&video=whalesize', start: 0, audioFilter: 'loudnorm=I=-14:TP=-1.5:LRA=11', onlyByName: true },
 ];
 const chosen = only ? VARIANTS.filter((v) => v.name.includes(only)) : VARIANTS.filter((v) => !v.onlyByName);
 if (chosen.length === 0) throw new Error(`No variant name contains "${only}": ${VARIANTS.map((v) => v.name).join(', ')}`);
