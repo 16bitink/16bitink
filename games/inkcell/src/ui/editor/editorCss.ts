@@ -15,7 +15,7 @@ export const CSS_EDITOR = `
 .ikc .tab { flex: 1; font: 600 18px var(--serif, inherit); font-family: inherit; min-height: ${TOUCH.min}px; border: 1.5px solid var(--ink); border-radius: 10px 10px 0 0; background: #e9e1cd; cursor: pointer; color: inherit; font-variant: small-caps; letter-spacing: 0.08em; }
 .ikc .tab.on { background: var(--water); }
 .ikc .tray { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; overflow-y: auto; padding: 2px 2px 8px; min-height: 0; flex: 1; align-content: start; }
-.ikc .pcard { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px 6px; border: 1.5px solid var(--ink); border-radius: 10px; background: #fbf6e8; cursor: grab; touch-action: none; font: inherit; color: inherit; }
+.ikc .pcard { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px 6px; border: 1.5px solid var(--ink); border-radius: 10px; background: #fbf6e8; cursor: grab; touch-action: pan-y; font: inherit; color: inherit; }
 .ikc .pcard:hover:not(.locked) { background: #fffaf0; box-shadow: 0 3px 0 var(--ink); transform: translateY(-1px); }
 .ikc .pcard canvas { pointer-events: none; }
 .ikc .pcard .pn { font-weight: 600; font-size: 16px; line-height: 1.05; text-align: center; }
@@ -37,6 +37,8 @@ export const CSS_EDITOR = `
 .ikc .pcard.full { opacity: 0.55; }
 .ikc .look { display: flex; flex-direction: column; gap: 12px; overflow-y: auto; overflow-x: hidden; min-height: 0; flex: 1; padding-right: 4px; }
 .ikc .tray { overflow-x: hidden; }
+/* The tray and the Look list scroll with a finger: a card pans vertically (a sideways pull drags the part out), and the scroll stays inside the panel. */
+.ikc .tray, .ikc .look { touch-action: pan-y; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 .ikc .look h4 { margin: 0; font-variant: small-caps; letter-spacing: 0.12em; font-size: 15px; color: var(--dim); font-weight: 600; }
 .ikc .swatches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .ikc .sw { height: ${TOUCH.min}px; border-radius: 50%; border: 1.5px solid var(--ink); cursor: pointer; box-shadow: inset 0 0 0 3px rgba(255,255,255,0.35); }
