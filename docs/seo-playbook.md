@@ -78,6 +78,23 @@ Not new pages:
 4. Tests, then a look at the page at desktop and phone width.
 5. After deploy: Search Console → URL Inspection → Request indexing.
 
+## Indexing (checked December 3, 2026)
+
+Search Console and Bing Webmaster Tools are connected to Claude's `search-console` tool (Google property `sc-domain:16bit.ink`, Bing `https://16bit.ink/`). After running `npx -y search-console-mcp@2.1.4 setup --engine=google|bing`, reconnect it with `/mcp`.
+
+What the first check found:
+
+- **Google knew little of the site.** About 360 impressions and 41 clicks in 3 months. `/games/inksnake`, `/games/inkfish`, `/games-like/snake`, `/slither-io`, `/breakout` and `/games-without-ads` were "unknown to Google"; `/games/inkbrick` and `/how-its-drawn` "Discovered – currently not indexed". The sitemap itself was fine (43 pages, no errors).
+- **Google indexed the bare `/play/<slug>` game screens** (about 40 words) instead of the game pages (about 800 words), because the play screen had no canonical. It now points to `/games/<slug>`.
+- **Bing had no sitemap and had never found the "games like" pages**, and counted 0 links from other sites. The sitemap and 30 pages were submitted to Bing on December 3.
+- So the next lever is **links from other sites**, not more pages: directories, AlternativeTo listings, Reddit, Show HN for `/how-its-drawn`.
+
+Tools:
+
+- **IndexNow** (Bing, Yandex and others): `pnpm --filter @16bitink/web indexnow` sends every page in the live sitemap; add `--since YYYY-MM-DD` to send only pages changed since then. Run it after a deploy that adds or changes pages, not every day. The key file is `apps/web/public/<key>.txt`.
+- **Google** has no submission API for normal pages: use URL Inspection → Request indexing in Search Console (about 10 a day).
+- **`/llms.txt`** lists the games, the "games like" pages and the guides for AI assistants, built from the catalog (`apps/web/src/lib/llms.ts`), so new games and pages join it by themselves.
+
 ## Ranking in Google and AI answers
 
 - Answer first: each section opens with a sentence that answers its heading alone. AI answers quote these.

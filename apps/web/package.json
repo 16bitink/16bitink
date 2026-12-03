@@ -17,7 +17,8 @@
     "typecheck": "astro check",
     "covers": "node scripts/covers.mjs",
     "loops": "node scripts/loops.mjs",
-    "gameplay": "node scripts/gameplay/record.mjs"
+    "gameplay": "node scripts/gameplay/record.mjs",
+    "indexnow": "node scripts/indexnow.mjs"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.10",

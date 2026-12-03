@@ -27,6 +27,8 @@ const fontFamilies = ['family=Silkscreen', game.fonts?.googleCss].filter(Boolean
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <title>Play {game.title} | 16bit.ink</title>
     <meta name="description" content={game.tagline} />
+    <!-- The game page is the one to index: it has the description, FAQ and structured data; this is only the game screen. -->
+    <link rel="canonical" href={new URL(`/games/${game.slug}`, Astro.site).href} />
     <meta name="theme-color" content={theme.paper} />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
