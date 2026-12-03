@@ -36,11 +36,11 @@ try {
 } catch (err) {
   console.error('[account] could not load invoices', err);
 }
-// The Sunday email: on or off, from here as easily as it was joined (one tap).
+// The email updates: on or off, from here as easily as it was joined (one tap).
 const reader = await sundayReader(session);
 const SUNDAY_MESSAGES: Record<string, { readonly text: string; readonly ok: boolean }> = {
-  done: { text: 'You’re on the list. See you on Sunday!', ok: true },
-  off: { text: 'You’re off the list. No more Sunday emails.', ok: true },
+  done: { text: 'You’re on the list. We’ll write when there’s something new.', ok: true },
+  off: { text: 'You’re off the list. No more emails from us.', ok: true },
   error: { text: 'Something went wrong on our side. Please try again in a minute.', ok: false },
   invalid: { text: 'Something went wrong on our side. Please try again in a minute.', ok: false },
 };
@@ -79,22 +79,22 @@ const sundayOutcome = SUNDAY_MESSAGES[Astro.url.searchParams.get('sunday') ?? ''
     )}
     {reader && (
       <div id="sunday" class="sunday-setting">
-        <p class="pixel-label">Sunday email</p>
+        <p class="pixel-label">Email updates</p>
         {sundayOutcome && <p class:list={['sunday-outcome', { failed: !sundayOutcome.ok }]} role={sundayOutcome.ok ? 'status' : 'alert'}>{sundayOutcome.text}</p>}
         {reader.subscribed ? (
           <>
-            <p>We email <strong>{reader.email}</strong> once on Sunday, when a new game is out.</p>
+            <p>We email <strong>{reader.email}</strong> only when there’s a new game, a new chapter or a big update.</p>
             <form method="post" action="/api/unsubscribe">
-              <button class="btn" type="submit">Stop the Sunday email</button>
+              <button class="btn" type="submit">Stop these emails</button>
             </form>
           </>
         ) : (
           <>
-            <p>Get one short email on Sunday, when a new game is out. Nothing else, and you can stop it here any time.</p>
+            <p>Get a short email when there’s a new game, a new chapter or a big update. Nothing else, and you can stop it here any time.</p>
             <form method="post" action="/api/subscribe">
               <input type="hidden" name="from" value="/account" />
               <input type="hidden" name="email" value={reader.email} />
-              <button class="btn btn-ink" type="submit">Email me new games</button>
+              <button class="btn btn-ink" type="submit">Email me what’s new</button>
             </form>
           </>
         )}

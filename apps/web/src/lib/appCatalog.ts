@@ -18,7 +18,7 @@ import { formatDay, freeLine, gameDates, gameSize } from './gameFacts';
 export type AppOrientation = 'any' | 'landscape' | 'portrait';
 
 /** The home page's sticker on a top game. */
-const STICKERS: Record<HomeLabel, string> = { new: 'New this week', latest: 'Newest', popular: 'Most played' };
+const STICKERS: Record<HomeLabel, string> = { new: 'New', popular: 'Most played' };
 
 /** A game as a card: the home page's, and the "More games" list on a game's page. */
 export interface AppGame {
@@ -29,7 +29,7 @@ export interface AppGame {
   readonly blurb: string;
   /** Cover art, 16:9: 640 wide for phones, 1200 for tablets. Absolute URLs. */
   readonly cover: { readonly small: string; readonly large: string } | null;
-  /** "New this week", "Newest" or "Most played" on a top game; null elsewhere. */
+  /** "New" or "Most played" on a top game; null elsewhere. */
   readonly sticker: string | null;
   /** What plays free, as the home card says it: "10 of 100 levels free". */
   readonly free: string;
@@ -54,9 +54,9 @@ export interface AppDaily {
 export interface AppHome {
   /** Every daily open somewhere on Earth now: the app picks one open on the phone's date. */
   readonly dailies: readonly AppDaily[];
-  /** The newest game, then the most played. */
+  /** A game still new, then the most played: two at most. */
   readonly top: readonly AppGame[];
-  /** "More games": every other listed game, newest first. */
+  /** "More games": a most played game that didn't fit on top, then every other listed game, newest first. */
   readonly rest: readonly AppGame[];
 }
 

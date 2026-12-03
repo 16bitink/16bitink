@@ -19,7 +19,7 @@ const updates = allUpdates(games, now);
   <section class="changelog">
     <p class="pixel-label">Changelog</p>
     <h1>What’s new</h1>
-    <p class="intro">Every update to every game, newest first. A new game comes out every Sunday.</p>
+    <p class="intro">Every update to every game, newest first.</p>
     <p class="games">
       Just one game:
       {games.map((g, i) => <>{i > 0 && ' · '}<a href={`/games/${g.slug}/changelog`}>{g.title}</a></>)}

@@ -41,7 +41,7 @@ export interface CatalogGame {
   readonly style?: ArtStyle;
   /** Has a silent gameplay loop in src/assets/loops/ (made by scripts/loops.mjs), played over the cover. */
   readonly loop?: boolean;
-  /** Release day (YYYY-MM-DD, UTC): the home page marks a game "New" for NEW_FOR_DAYS from it. */
+  /** Release day (YYYY-MM-DD, UTC): the home page marks a game "New" from it until newUntil. */
   readonly released?: string;
   /** Last day the game itself changed (YYYY-MM-DD, UTC): its newest changelog entry's day (data/changelog.ts). */
   readonly updated?: string;
@@ -478,7 +478,7 @@ export const GAMES: readonly CatalogGame[] = [
     loop: false,
     // Caveat letters the splash and every card in the game; without it macOS falls back to Apple Chancery, whose tall strokes ran into the cover.
     fonts: { googleCss: 'family=Caveat:wght@500;600;700', await: ['32px Caveat', '600 32px Caveat', '700 32px Caveat'] },
-    // This week's game (owner, 2026-11-30): out today, so the home page leads with it and marks it New.
+    // Out Monday 2026-11-30: the home page leads with it, marked New, until Sunday 2026-12-06 (newUntil).
     released: '2026-11-30',
     updated: '2026-11-30',
     size: { chapters: 5, ready: 5, levels: 50 },
@@ -527,16 +527,28 @@ export function isPurchasable(game: CatalogGame | undefined): game is CatalogGam
   return game?.status === 'playable' && typeof game.stripeLookupKey === 'string';
 }
 
-/** A new game comes out every Sunday: it stays marked new until the next one has had a day. */
-export const NEW_FOR_DAYS = 8;
+/**
+ * A new game is marked new, and leads the home page, until the first Sunday (UTC)
+ * at least six days after its release day: a Sunday release gets its whole week,
+ * and the home page always changes on a Sunday.
+ */
+const NEW_AT_LEAST_DAYS = 6;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** Out, and released within the last NEW_FOR_DAYS days. */
+/** When a game stops being new: a timestamp, NaN when undated or unreadable. */
+export function newUntil(game: CatalogGame): number {
+  const released = game.released ? Date.parse(`${game.released}T00:00:00Z`) : Number.NaN;
+  if (!Number.isFinite(released)) return Number.NaN;
+  const earliest = released + NEW_AT_LEAST_DAYS * DAY_MS;
+  const toSunday = (7 - new Date(earliest).getUTCDay()) % 7;
+  return earliest + toSunday * DAY_MS;
+}
+
+/** Out, and not yet past its new days (see newUntil). */
 export function isNew(game: CatalogGame, now: Date): boolean {
   const released = game.released ? Date.parse(`${game.released}T00:00:00Z`) : Number.NaN;
   if (!Number.isFinite(released)) return false;
-  const age = now.getTime() - released;
-  return age >= 0 && age < NEW_FOR_DAYS * DAY_MS;
+  return now.getTime() >= released && now.getTime() < newUntil(game);
 }
 
 /** Out by `now`: its release day has begun (UTC). Undated games are out. */
@@ -568,17 +580,18 @@ export function newestFirst(games: readonly CatalogGame[]): CatalogGame[] {
   return [...games].sort((a, b) => key(b) - key(a) || 0);
 }
 
-/** The home page's games: this week's game first (the featured one), then the rest newest first. */
+/** Every listed game, newest first: the "More games" lists and the order the home page starts from. */
 export const homeGames = (now: Date): CatalogGame[] => newestFirst(listedGames(now));
 
 /**
- * The game most people play, set by hand from `traffic`. On 2026-11-02, over 30 days,
- * 235 of 342 players played InkFish, more than three times the next game (InkSnake, 70).
+ * The games most people play, most first, set by hand from `traffic`. Over the 28 days
+ * to 2026-12-03, InkFish had 110 players and InkSnake 53; the next, InkCrab, had 20.
+ * They hold the top of the home page (owner, 2026-12-03).
  */
-export const MOST_PLAYED = 'inkfish';
+export const MOST_PLAYED: readonly string[] = ['inkfish', 'inksnake'];
 
-/** What a top card on the home page says about its game. `latest` is the newest game once its new week is over. */
-export type HomeLabel = 'new' | 'latest' | 'popular';
+/** What a top card on the home page says about its game. */
+export type HomeLabel = 'new' | 'popular';
 
 export interface HomeCard {
   readonly game: CatalogGame;
@@ -586,20 +599,25 @@ export interface HomeCard {
 }
 
 export interface HomeListings {
-  /** The newest game, then the most played (one card when they are the same game). */
+  /** A game still new (see newUntil), then the most played: two cards at most. */
   readonly top: readonly HomeCard[];
-  /** Every other listed game, newest first. */
+  /** Any most played game that didn't fit on top, then every other listed game, newest first. */
   readonly rest: readonly CatalogGame[];
 }
 
+const TOP_CARDS = 2;
+
 /** The home page: two labelled games at the top, then the rest. */
 export function homeListings(now: Date): HomeListings {
-  const [newest, ...others] = homeGames(now);
-  if (!newest) return { top: [], rest: [] };
-  const popular = others.find((g) => g.slug === MOST_PLAYED);
+  const games = homeGames(now);
+  const newest = games[0];
+  const fresh = newest && isNew(newest, now) ? [newest] : [];
+  const popular = MOST_PLAYED.flatMap((slug) => games.filter((g) => g.slug === slug && !fresh.includes(g)));
   const top: HomeCard[] = [
-    { game: newest, label: isNew(newest, now) ? 'new' : 'latest' },
-    ...(popular ? [{ game: popular, label: 'popular' as const }] : []),
-  ];
-  return { top, rest: others.filter((g) => g !== popular) };
+    ...fresh.map((game) => ({ game, label: 'new' as const })),
+    ...popular.map((game) => ({ game, label: 'popular' as const })),
+  ].slice(0, TOP_CARDS);
+  const onTop = new Set(top.map((c) => c.game));
+  const waiting = popular.filter((g) => !onTop.has(g));
+  return { top, rest: [...waiting, ...games.filter((g) => !onTop.has(g) && !waiting.includes(g))] };
 }
