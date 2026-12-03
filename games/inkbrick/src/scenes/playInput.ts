@@ -1,12 +1,12 @@
 import Phaser from 'phaser';
 import { STEP, type SimInput } from '../sim/types';
-import { dragTo, type DragSource } from '../ui/dragPad';
+import { dragTo, STICK, type DragSource } from '../ui/dragPad';
 
 /**
  * The raft's controls: the mouse's x drives it directly; the arrows or A/D
- * move it at 900 px/s; on a touch screen a finger anywhere (the strip under
- * the board or the board itself) drags it by its movement, like a trackpad
- * (src/ui/dragPad.ts). A click, a tap or Space launches; Esc or P pauses.
+ * move it at 900 px/s; on a touch screen a thumb held left or right on the
+ * strip under the board moves it at one speed, and a finger on the board
+ * drags it by its movement, like a trackpad (src/ui/dragPad.ts). A click, a tap or Space launches; Esc or P pauses.
  * `take` is called once per sim step.
  */
 export const KEY_SPEED = 900;
@@ -97,7 +97,12 @@ export class PlayInput {
     const tapped = this.drag?.takeTap() ?? false;
     // From the raft's real place (the sim keeps it off the walls), so a swipe back moves it back at once.
     if (dx !== 0 && this.enabled) this.target = dragTo(current, dx, this.view.boardPerCss());
-    const paddleX = this.keyDir !== 0 ? current + this.keyDir * KEY_SPEED * STEP : (this.target ?? current);
+    const stick = this.enabled ? (this.drag?.dir() ?? 0) : 0;
+    if (stick !== 0) this.target = null;
+    const paddleX =
+      this.keyDir !== 0 ? current + this.keyDir * KEY_SPEED * STEP
+      : stick !== 0 ? current + stick * STICK.speed * STEP
+      : (this.target ?? current);
     const launch = this.launch || (this.enabled && tapped);
     this.launch = false;
     return { paddleX, launch };

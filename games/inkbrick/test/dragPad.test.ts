@@ -2,7 +2,7 @@ import { TOUCH } from '@16bitink/game-sdk';
 import { describe, expect, it } from 'vitest';
 import { boardLayout, THUMB_STRIP, TOP_STRIP } from '../src/render/layout';
 import { BOARD_H, BOARD_W } from '../src/sim/types';
-import { Drag, DRAG, dragTo, isTap } from '../src/ui/dragPad';
+import { Drag, DRAG, dragTo, isTap, STICK, stickDir, trail } from '../src/ui/dragPad';
 
 function clock(): { now: () => number; at: (t: number) => void } {
   let t = 0;
@@ -81,6 +81,66 @@ describe('finger drag', () => {
   it('draws a rail a thumb fits in', () => {
     expect(DRAG.rail).toBeGreaterThanOrEqual(TOUCH.comfy);
     expect(THUMB_STRIP).toBeGreaterThanOrEqual(DRAG.rail + TOUCH.gap * 2);
+  });
+});
+
+describe('the strip as a one-speed stick', () => {
+  it('steers as soon as the thumb leaves the tiny dead zone, and only gives a direction', () => {
+    expect(stickDir(100, 100 + STICK.dead)).toBe(0);
+    expect(stickDir(100, 100 + STICK.dead + 1)).toBe(1);
+    expect(stickDir(100, 100 + 80)).toBe(1);
+    expect(stickDir(100, 100 - STICK.dead - 1)).toBe(-1);
+    expect(STICK.dead).toBeLessThanOrEqual(8);
+  });
+
+  it('keeps steering while the thumb is held still off the middle', () => {
+    const d = new Drag(clock().now);
+    d.down('pad', 100, true);
+    expect(d.dir()).toBe(0);
+    d.move('pad', 110);
+    expect(d.dir()).toBe(1);
+    expect(d.dir()).toBe(1);
+    expect(d.takeDx()).toBe(0);
+    d.up('pad');
+    expect(d.dir()).toBe(0);
+  });
+
+  it('turns back after a short move, however far the thumb was pushed', () => {
+    const d = new Drag(clock().now);
+    d.down('pad', 100, true);
+    d.move('pad', 260);
+    expect(d.dir()).toBe(1);
+    d.move('pad', 260 - STICK.follow);
+    expect(d.dir()).toBe(0);
+    d.move('pad', 260 - STICK.follow - STICK.dead - 1);
+    expect(d.dir()).toBe(-1);
+    expect(trail(100, 260)).toBe(260 - STICK.follow);
+  });
+
+  it('moves the raft faster than the fastest stone, slower than the keys', () => {
+    expect(STICK.speed).toBeGreaterThan(640);
+    expect(STICK.speed).toBeLessThan(900);
+  });
+
+  it('a still tap on the strip throws, and the board still drags', () => {
+    const c = clock();
+    const d = new Drag(c.now);
+    d.down('pad', 100, true);
+    c.at(100);
+    d.up('pad');
+    expect(d.takeTap()).toBe(true);
+    d.down('board', 100);
+    d.move('board', 130);
+    expect(d.dir()).toBe(0);
+    expect(d.takeDx()).toBe(30);
+  });
+
+  it('stops on release (pause)', () => {
+    const d = new Drag(clock().now);
+    d.down('pad', 100, true);
+    d.move('pad', 140);
+    d.release();
+    expect(d.dir()).toBe(0);
   });
 });
 

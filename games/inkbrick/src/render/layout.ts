@@ -4,7 +4,7 @@ import { BOARD_H, BOARD_W } from '../sim/types';
  * Where the 540 x 960 board sits on the screen. Landscape: centred at full
  * height, the HUD in the side bands beside it. Portrait (phones): as wide as
  * fits, the HUD in the strip above it (or over the board's empty top rows
- * when there's no strip). On a touch screen the thumb gets `pad` to drag the
+ * when there's no strip). On a touch screen the thumb gets `pad` to steer the
  * raft on (src/ui/dragPad.ts): the strip under the board (portrait) or the
  * low part of the right band (landscape), so the finger needn't cover the
  * raft or the stone. Pure, in CSS px.
@@ -24,7 +24,7 @@ export interface BoardLayout {
   readonly w: number;
   readonly h: number;
   readonly mode: 'side' | 'top';
-  /** Where the thumb drags, or null without one (mouse and keys). */
+  /** Where the thumb steers, or null without one (mouse and keys). */
   readonly pad: PadRect | null;
 }
 
