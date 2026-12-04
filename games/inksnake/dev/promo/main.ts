@@ -229,6 +229,11 @@ const SHORTS: Readonly<Record<string, () => Promise<Short>>> = {
     const { createTimon } = await import('./timon/render');
     return createTimon(ctx);
   },
+  powerline: async () => {
+    await loadCaptionFont();
+    const { createPowerline } = await import('./powerline/render');
+    return createPowerline(ctx);
+  },
 };
 
 const name = params.get('short') ?? 'kit';
