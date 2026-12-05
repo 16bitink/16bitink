@@ -29,6 +29,7 @@ games/inkroad/dev/art/raw
 games/inkroad/dev/art/ui/raw
 games/inkroad/dev/audio/raw
 games/inkcell/dev/music/raw
+games/inkfish/dev/music/raw
 # InkCell: review screenshots and raw generated sheets (regenerable); the cut art ships from src/art/img
 games/inkcell/dev/shots
 games/inkcell/dev/art/sheets

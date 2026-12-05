@@ -8,7 +8,7 @@ import { ITEM_INFO, type ItemId } from '../levels/items';
 export type SfxId =
   | 'eat' | 'eatBig' | 'dash' | 'grow' | 'hurt' | 'zap' | 'hooked' | 'free' | 'splash'
   | 'squawk' | 'powerup' | 'yuck' | 'boom' | 'clang' | 'drop' | 'frenzy' | 'spotted'
-  | 'smash' | 'lash' | 'win' | 'lose' | 'click' | 'rustle' | 'lunge' | 'suck';
+  | 'smash' | 'lash' | 'win' | 'lose' | 'click' | 'rustle' | 'lunge' | 'suck' | 'burp';
 
 /** The sound of an item's own effect, on top of the power-up cheer for good ones. */
 const ITEM_EFFECT_SFX: Readonly<Partial<Record<ItemId, SfxId>>> = {
@@ -26,8 +26,23 @@ export function itemSfx(kind: ItemId): SfxId[] {
 export const MIN_GAP_MS: Readonly<Record<SfxId, number>> = {
   eat: 45, eatBig: 200, dash: 120, grow: 400, hurt: 200, zap: 140, hooked: 300, free: 300, splash: 120,
   squawk: 350, powerup: 150, yuck: 200, boom: 200, clang: 150, drop: 60, frenzy: 250, spotted: 600,
-  smash: 200, lash: 300, win: 1000, lose: 1000, click: 40, rustle: 250, lunge: 300, suck: 600,
+  smash: 200, lash: 300, win: 1000, lose: 1000, click: 40, rustle: 250, lunge: 300, suck: 600, burp: 1800,
 };
+
+/** A meal at least this share of your own size is big enough to burp after. */
+export const BURP_SHARE = 0.55;
+/** The burp comes this long after the gulp, ms. */
+export const BURP_DELAY_MS = 380;
+
+/** Whether a meal of `mealSize` is big enough, for a fish of `playerSize`, to burp after. */
+export function burpsAfter(mealSize: number, playerSize: number): boolean {
+  return mealSize >= playerSize * BURP_SHARE;
+}
+
+/** A little fish hiccups, a big one rumbles. */
+export function burpPitch(playerSize: number): number {
+  return Math.min(1.4, Math.max(0.5, pitchForSize(playerSize) * 0.85));
+}
 
 /** Pitch multiplier for a meal: little fish make a high "plip", big ones a deep gulp. */
 export function pitchForSize(size: number): number {

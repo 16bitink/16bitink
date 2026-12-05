@@ -119,7 +119,7 @@ describe('promo short: ink frenzy (all-you-can-eat buffet)', () => {
     expect(PLAYER_LEN).toBeGreaterThanOrEqual(170);
   });
 
-  it('climbs the multiplier by the game’s frenzy rules, to x5 and "INK FRENZY!" at the payoff', () => {
+  it('climbs the multiplier by the game’s frenzy rules, to x5 and "Ink Frenzy!" at the payoff', () => {
     let state = initialFrenzy;
     let last = MEALS[0]!.at;
     for (const m of MEALS) {
@@ -142,12 +142,12 @@ describe('promo short: ink frenzy (all-you-can-eat buffet)', () => {
       expect(multiplierAt(t).mult).toBe(last.combo);
     }
     expect(MEALS[MEALS.length - 1]!.text).toMatch(/×5$/);
-    expect(frenzyLabel(MAX_MULTIPLIER)).toBe('INK FRENZY!');
+    expect(frenzyLabel(MAX_MULTIPLIER)).toBe('Ink Frenzy');
     // The payoff lands 40-50% of the way in, with the shout up and the HUD's label at the game's values after.
     expect(FRENZY_AT / LOOP_S).toBeGreaterThan(0.4);
     expect(FRENZY_AT / LOOP_S).toBeLessThan(0.5);
     expect(frenzyShout(FRENZY_AT + 0.3)!.alpha).toBe(1);
-    expect(multiplierAt(FRENZY_AT + 0.5)).toEqual({ mult: 4, label: 'Frenzy' });
+    expect(multiplierAt(FRENZY_AT + 0.5)).toEqual({ mult: 4, label: 'Ink Frenzy' });
     expect(meterAt(FRENZY_AT)).toBe(1);
     expect(meterAt(FRENZY_AT + 1)).toBeCloseTo(1 - 0.06, 6);
   });

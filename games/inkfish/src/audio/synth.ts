@@ -184,6 +184,12 @@ const RECIPES: Readonly<Record<SfxId, (v: Voice) => void>> = {
     noise(v, { dur: 0.9, gain: 0.55, filter: 'lowpass', from: 300, to: 1600, attack: 0.25 });
     tone(v, { from: 70, to: 120, dur: 0.8, gain: 0.25, attack: 0.2 });
   },
+  // A full fish's burp: a low wobbling croak with a bubbly pop at the end, soft and silly.
+  burp: (v) => {
+    tone(v, { type: 'sawtooth', from: 150, to: 105, dur: 0.32, gain: 0.16, attack: 0.03, vibrato: { depth: 18, rate: 26 } });
+    noise(v, { dur: 0.3, gain: 0.12, filter: 'bandpass', from: 420, to: 260, q: 3, attack: 0.03 });
+    tone(v, { from: 700, to: 1100, dur: 0.05, gain: 0.08, delay: 0.3 });
+  },
   // A pencil tick.
   click: (v) => noise(v, { dur: 0.03, gain: 0.25, filter: 'bandpass', from: 2800, q: 2 }),
 };

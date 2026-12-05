@@ -22,7 +22,7 @@ import { drawSwimmer } from '../swimmer';
 export const SCORE_INK: TextInk = { fill: '#1f3f8a', halo: INK_ON_PAPER.halo };
 export const GROWTH_INK: TextInk = { fill: '#a3342b', halo: INK_ON_PAPER.halo };
 
-/** A floating game text ("Bigger!", "+10 ×2", "INK FRENZY!") centred at (x, y). */
+/** A floating game text ("Bigger!", "+10 ×2", "Ink Frenzy!") centred at (x, y). */
 export function drawFloatText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, alpha: number, colours: TextInk): void {
   drawTextLine(ctx, text, Math.max(size * 2, Math.min(VIDEO.width - size * 2, x)), y, size, 700, alpha, colours);
 }

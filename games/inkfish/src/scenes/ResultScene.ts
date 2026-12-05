@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { screenScene, viewSize } from './hidpi';
-import { getChapters, getHost, trackOffer } from '../host';
+import { getChapters, getHost, getSound, trackOffer } from '../host';
 import { ART_RES, birdKey, ensureBirdTextures, fishKey } from '../art/textures';
 import { PAN_SIZE } from '../art/deathArt';
 import { bodyProportions } from '../art/fishArt';
@@ -11,6 +11,8 @@ import type { PlayerFishId, SpeciesId } from '../levels/types';
 import { deathText, type Death } from '../logic/deaths';
 import type { BirdId } from '../logic/birds';
 import { blotsFor } from '../logic/growth';
+import type { MealTally } from '../logic/meals';
+import { foodBank } from './foodBank';
 import { loadSave, recordResult } from '../logic/save';
 import { commitSave } from '../logic/accountSave';
 import { allLevels } from '../levels/chapters';
@@ -28,6 +30,8 @@ export interface ResultData {
   readonly player?: PlayerFishId;
   /** The level's clip, being made while this screen shows. */
   readonly clip?: ClipJob;
+  /** What was eaten, for the food bank on a win. */
+  readonly meals?: MealTally;
 }
 
 const DEAD_TINT = 0xb3ab9c;
@@ -129,6 +133,7 @@ export class ResultScene extends Phaser.Scene {
 
   create(data: ResultData): void {
     screenScene(this);
+    getSound(this)?.music('result');
     const host = getHost(this);
     const levels = allLevels(getChapters(this));
     const level = levels[data.levelIndex];
@@ -168,7 +173,7 @@ export class ResultScene extends Phaser.Scene {
     const blots = blotsFor(level, data.seconds);
     commitSave(host, recordResult(loadSave(host.storage), level.id, data.score, blots));
     const g = this.add.graphics();
-    for (let i = 0; i < 3; i++) drawBlot(g, -60 + i * 60, -40, 22, i < blots, i * 7 + 1);
+    for (let i = 0; i < 3; i++) drawBlot(g, -60 + i * 60, -78, 20, i < blots, i * 7 + 1);
     // Your fish, well fed, bobbing above the title.
     const me = this.add.image(0, -282, fishKey(data.player ?? 'inkling', 'light', 0)).setScale(fitBox(data.player ?? 'inkling', 140, 80));
     this.tweens.add({ targets: me, y: me.y - 8, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
@@ -176,28 +181,29 @@ export class ResultScene extends Phaser.Scene {
     const isDemoEnd = !next && !host.unlocked && level.id === DEMO_CHAPTER.levels.at(-1)?.id;
     // The last free level is a milestone: cheer the whole free chapter, not just this meal.
     const title = isDemoEnd ? 'Tide pool conquered!' : 'Full belly!';
-    root.add([me, inkText(this, 0, -200, title, isDemoEnd ? 64 : 76, BLUE_INK), inkText(this, 0, -120, `Score ${data.score} · ${Math.round(data.seconds)}s`, 32), g]);
+    root.add([me, inkText(this, 0, -200, title, isDemoEnd ? 64 : 76, BLUE_INK), inkText(this, 0, -130, `Score ${data.score} · ${Math.round(data.seconds)}s`, 32), g]);
+    root.add(foodBank(this, data.meals ?? [], 0));
 
     if (isDemoEnd) {
       trackOffer(this, 'free_end');
       root.add([
-        inkText(this, 0, 30, 'The ocean keeps going… deeper, darker, and drawn by hand.', 26),
-        inkText(this, 0, 64, `${LOCKED_CHAPTER_TEASERS.reduce((n, c) => n + c.levelCount, 0)} more levels in ${LOCKED_CHAPTER_TEASERS.length} deeper zones, with new fish to play.`, 22, '#5b5446'),
-        inkButton(this, 0, 130, host.price ? `Unlock the full ocean · ${host.price}` : 'Unlock the full ocean', () => host.onBuy('free_end'), { width: 400, color: RED_INK }),
-        inkText(this, 0, 182, host.signedIn ? 'One-time purchase: no subscription, no ads.' : 'Sign in, then pay once: no subscription, no ads.', 20, '#5b5446'),
-        inkButton(this, 0, 240, 'Level select', menu),
+        inkText(this, 0, 74, 'The ocean keeps going… deeper, darker, and drawn by hand.', 26),
+        inkText(this, 0, 106, `${LOCKED_CHAPTER_TEASERS.reduce((n, c) => n + c.levelCount, 0)} more levels in ${LOCKED_CHAPTER_TEASERS.length} deeper zones, with new fish to play.`, 22, '#5b5446'),
+        inkButton(this, 0, 164, host.price ? `Unlock the full ocean · ${host.price}` : 'Unlock the full ocean', () => host.onBuy('free_end'), { width: 400, color: RED_INK }),
+        inkText(this, 0, 214, host.signedIn ? 'One-time purchase: no subscription, no ads.' : 'Sign in, then pay once: no subscription, no ads.', 20, '#5b5446'),
+        inkButton(this, 0, 268, 'Level select', menu),
       ]);
       return;
     }
     root.add([
-      next ? inkButton(this, 0, 50, 'Next level →', () => goto('Game', { levelIndex: data.levelIndex + 1 })) : inkText(this, 0, 50, 'You finished every level. Bravo!', 30),
-      inkButton(this, 0, 120, 'Replay', retry),
-      inkButton(this, 0, 190, 'Level select', menu),
+      next ? inkButton(this, 0, 86, 'Next level →', () => goto('Game', { levelIndex: data.levelIndex + 1 })) : inkText(this, 0, 86, 'You finished every level. Bravo!', 30),
+      inkButton(this, 0, 152, 'Replay', retry),
+      inkButton(this, 0, 218, 'Level select', menu),
     ]);
     const signIn = host.onSignIn;
     if (!host.signedIn && signIn) {
       // Signed out, every win offers to keep the progress: a small button, never in the way of the next level.
-      root.add(inkButton(this, 0, 256, 'Sign in to save your progress', () => signIn(), { width: 300, height: 44, size: 22, color: BLUE_INK }));
+      root.add(inkButton(this, 0, 278, 'Sign in to save your progress', () => signIn(), { width: 300, height: 44, size: 22, color: BLUE_INK }));
     }
   }
 

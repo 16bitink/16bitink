@@ -1,4 +1,6 @@
 import type { KeyValueStore } from '@16bitink/game-sdk';
+import { MusicPlayer } from './music';
+import { musicLevelFor, trackFor, type MusicScreen } from './musicPlan';
 import { canPlay, parseSoundSettings, SOUND_KEY, spatial, type SfxId, type View } from './recipes';
 import { synthesize } from './synth';
 
@@ -15,14 +17,24 @@ export interface PlayOpts {
   readonly gain?: number;
 }
 
+/** Where the music is wanted: the screen, and the chapter of a level in play. */
+interface MusicWish {
+  readonly screen: MusicScreen;
+  readonly chapter: number;
+}
+
 /**
  * The game's sound: one audio context per mounted game, created on the first
  * click or key press (browsers block audio before that), quiet while the tab
- * is hidden, muted when the player says so (remembered in storage).
+ * is hidden, muted when the player says so (remembered in storage). The one
+ * switch mutes the effects and the background music together; music that is
+ * muted isn't even downloaded.
  */
 export class SoundBoard {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
+  private player: MusicPlayer | null = null;
+  private musicWish: MusicWish | null = null;
   private readonly last = new Map<string, number>();
   private mutedNow: boolean;
   private readonly unlock = (): void => this.start();
@@ -50,6 +62,23 @@ export class SoundBoard {
     } catch {
       // Storage full or blocked: the setting just won't survive a reload.
     }
+    this.applyMusic();
+  }
+
+  /** Sets the background music for a screen (and a level's chapter); it loops until another screen asks for something else. */
+  music(screen: MusicScreen, chapter = 1): void {
+    this.musicWish = { screen, chapter };
+    this.applyMusic();
+  }
+
+  private applyMusic(): void {
+    const wish = this.musicWish;
+    if (!this.player) return;
+    if (!wish || this.mutedNow) {
+      this.player.stop();
+      return;
+    }
+    this.player.play(trackFor(wish.screen, wish.chapter), musicLevelFor(wish.screen));
   }
 
   play(id: SfxId, opts: PlayOpts = {}): void {
@@ -72,9 +101,11 @@ export class SoundBoard {
     window.removeEventListener('pointerdown', this.unlock, { capture: true });
     window.removeEventListener('keydown', this.unlock, { capture: true });
     document.removeEventListener('visibilitychange', this.onVisibility);
+    this.player?.stop();
     void this.ctx?.close().catch(() => undefined);
     this.ctx = null;
     this.master = null;
+    this.player = null;
   }
 
   private start(): void {
@@ -88,6 +119,9 @@ export class SoundBoard {
     this.master = this.ctx.createGain();
     this.master.gain.value = this.mutedNow ? 0 : MASTER;
     this.master.connect(this.ctx.destination);
+    // The music has its own way out: its level isn't the effects' master.
+    this.player = new MusicPlayer(this.ctx, this.ctx.destination);
+    this.applyMusic();
   }
 }
 

@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { crispText, DPR, screenZoom, toView, uiCamera, viewSize } from './hidpi';
 import { BOIL_FPS, BOIL_FRAMES, ensureFishTextures, fishKey } from '../art/textures';
 import { dropUnusedArt, trackArt } from '../art/artCache';
-import { getChapters, getFullError, getHost, trackOffer } from '../host';
+import { getChapters, getFullError, getHost, getSound, trackOffer } from '../host';
 import { guidePages, guideProgress, type GuidePage } from '../guide';
 import { allLevels } from '../levels/chapters';
 import { LEVELS_PER_CHAPTER, ZONE_INFO, ZONE_NIGHT } from '../levels/zones';
@@ -47,8 +47,12 @@ export class MenuScene extends Phaser.Scene {
 
   create(): void {
     crispText(this);
+    // Phaser keeps this scene object between visits: forget the last visit's zone,
+    // or coming back to the same chapter never paints the new tabs and captions.
+    Object.assign(this, { activeZone: -1, dragStart: null, dragged: false });
     // Notes the drawings the map uses, so the next boot can decode them ahead (art/artCache.ts).
     const stopArt = trackArt('menu');
+    getSound(this)?.music('menu');
     const host = getHost(this);
     const owned = getChapters(this);
     const levels = allLevels(owned);
