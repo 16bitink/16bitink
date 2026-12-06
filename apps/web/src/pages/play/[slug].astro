@@ -2,6 +2,7 @@
 import GameTitle from '../../components/GameTitle.astro';
 import { findGame, isPurchasable } from '../../data/games';
 import { appleTouchIcon } from '../../lib/manifest';
+import { GAME_LOADERS } from '../../games/loaders';
 import { GAME_VERSIONS } from '../../games/versions';
 import { coverSrcset, coverVariant } from '../../lib/covers';
 
@@ -12,7 +13,9 @@ import { coverSrcset, coverVariant } from '../../lib/covers';
 export const prerender = false;
 
 const game = findGame(Astro.params.slug ?? '');
-if (!game || game.status !== 'playable') return new Response('Not found', { status: 404 });
+// A game still in the sketchbook opens here only in local dev, so it can be tried in the real page.
+const sketchInDev = import.meta.env.DEV && game?.status === 'sketching' && game.slug in GAME_LOADERS;
+if (!game || (game.status !== 'playable' && !sketchInDev)) return new Response('Not found', { status: 404 });
 Astro.response.headers.set('cache-control', 'no-cache');
 const theme = game.theme ?? { paper: '#f4eddc', ink: '#1b1a1f', accent: '#1f3f8a' };
 const version = GAME_VERSIONS[game.slug];

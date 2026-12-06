@@ -1,0 +1,1965 @@
+[
+ {
+  "id": "y1.as.read-write-statements",
+  "year": 1,
+  "strand": "as",
+  "text": "read, write and interpret mathematical statements involving addition (+), subtraction (−) and equals (=) signs",
+  "rtp": [
+   "1AS-2"
+  ]
+ },
+ {
+  "id": "y1.as.bonds-within-20",
+  "year": 1,
+  "strand": "as",
+  "text": "represent and use number bonds and related subtraction facts within 20",
+  "rtp": [
+   "1NF-1",
+   "1AS-1"
+  ]
+ },
+ {
+  "id": "y1.as.add-sub-to-20",
+  "year": 1,
+  "strand": "as",
+  "text": "add and subtract one-digit and two-digit numbers to 20, including 0",
+  "rtp": [
+   "1NF-1",
+   "1AS-2"
+  ]
+ },
+ {
+  "id": "y1.as.one-step-missing-number",
+  "year": 1,
+  "strand": "as",
+  "text": "solve one-step problems that involve addition and subtraction, using concrete objects and pictorial representations, and missing number problems such as 7 = ? − 9",
+  "rtp": [
+   "1AS-2"
+  ]
+ },
+ {
+  "id": "y1.frac.half",
+  "year": 1,
+  "strand": "frac",
+  "text": "recognise, find and name a half as 1 of 2 equal parts of an object, shape or quantity",
+  "rtp": []
+ },
+ {
+  "id": "y1.frac.quarter",
+  "year": 1,
+  "strand": "frac",
+  "text": "recognise, find and name a quarter as 1 of 4 equal parts of an object, shape or quantity",
+  "rtp": []
+ },
+ {
+  "id": "y1.geom.recognise-2d",
+  "year": 1,
+  "strand": "geom",
+  "text": "recognise and name common 2-D and 3-D shapes, including:  2-D shapes [for example, rectangles (including squares), circles and triangles]",
+  "rtp": [
+   "1G-1",
+   "1G-2"
+  ]
+ },
+ {
+  "id": "y1.geom.recognise-3d",
+  "year": 1,
+  "strand": "geom",
+  "text": "recognise and name common 3-D shapes: 3-D shapes [for example, cuboids (including cubes), pyramids and spheres]",
+  "rtp": [
+   "1G-1",
+   "1G-2"
+  ]
+ },
+ {
+  "id": "y1.md.one-step-with-support",
+  "year": 1,
+  "strand": "md",
+  "text": "solve one-step problems involving multiplication and division, by calculating the answer using concrete objects, pictorial representations and arrays with the support of the teacher",
+  "rtp": []
+ },
+ {
+  "id": "y1.meas.compare-length",
+  "year": 1,
+  "strand": "meas",
+  "text": "compare, describe and solve practical problems for:  lengths and heights [for example, long/short, longer/shorter, tall/short, double/half]",
+  "rtp": []
+ },
+ {
+  "id": "y1.meas.compare-mass",
+  "year": 1,
+  "strand": "meas",
+  "text": "compare, describe and solve practical problems for: mass/weight [for example, heavy/light, heavier than, lighter than]",
+  "rtp": []
+ },
+ {
+  "id": "y1.meas.compare-capacity",
+  "year": 1,
+  "strand": "meas",
+  "text": "compare, describe and solve practical problems for: capacity and volume [for example, full/empty, more than, less than, half, half full, quarter]",
+  "rtp": []
+ },
+ {
+  "id": "y1.meas.compare-time",
+  "year": 1,
+  "strand": "meas",
+  "text": "compare, describe and solve practical problems for: time [for example, quicker, slower, earlier, later]",
+  "rtp": []
+ },
+ {
+  "id": "y1.meas.measure-length",
+  "year": 1,
+  "strand": "meas",
+  "text": "measure and begin to record the following:  lengths and heights",
+  "rtp": []
+ },
+ {
+  "id": "y1.meas.measure-mass",
+  "year": 1,
+  "strand": "meas",
+  "text": "measure and begin to record: mass/weight",
+  "rtp": []
+ },
+ {
+  "id": "y1.meas.measure-capacity",
+  "year": 1,
+  "strand": "meas",
+  "text": "measure and begin to record: capacity and volume",
+  "rtp": []
+ },
+ {
+  "id": "y1.meas.measure-time",
+  "year": 1,
+  "strand": "meas",
+  "text": "measure and begin to record: time (hours, minutes, seconds)",
+  "rtp": []
+ },
+ {
+  "id": "y1.meas.coins-notes",
+  "year": 1,
+  "strand": "meas",
+  "text": "recognise and know the value of different denominations of coins and notes",
+  "rtp": []
+ },
+ {
+  "id": "y1.meas.sequence-events",
+  "year": 1,
+  "strand": "meas",
+  "text": "sequence events in chronological order using language [for example, before and after, next, first, today, yesterday, tomorrow, morning, afternoon and evening]",
+  "rtp": []
+ },
+ {
+  "id": "y1.meas.date-language",
+  "year": 1,
+  "strand": "meas",
+  "text": "recognise and use language relating to dates, including days of the week, weeks, months and years",
+  "rtp": []
+ },
+ {
+  "id": "y1.meas.time-hour-half-past",
+  "year": 1,
+  "strand": "meas",
+  "text": "tell the time to the hour and half past the hour and draw the hands on a clock face to show these times",
+  "rtp": []
+ },
+ {
+  "id": "y1.npv.count-to-100",
+  "year": 1,
+  "strand": "npv",
+  "text": "count to and across 100, forwards and backwards, beginning with 0 or 1, or from any given number",
+  "rtp": [
+   "1NPV-1"
+  ]
+ },
+ {
+  "id": "y1.npv.read-write-100-count-2-5-10",
+  "year": 1,
+  "strand": "npv",
+  "text": "count, read and write numbers to 100 in numerals; count in multiples of 2s, 5s and 10s",
+  "rtp": [
+   "1NPV-1",
+   "1NF-2"
+  ]
+ },
+ {
+  "id": "y1.npv.one-more-less",
+  "year": 1,
+  "strand": "npv",
+  "text": "given a number, identify 1 more and 1 less",
+  "rtp": [
+   "1NPV-1"
+  ]
+ },
+ {
+  "id": "y1.npv.represent-number-line-language",
+  "year": 1,
+  "strand": "npv",
+  "text": "identify and represent numbers using objects and pictorial representations including the number line, and use the language of: equal to, more than, less than (fewer), most, least",
+  "rtp": [
+   "1NPV-2"
+  ]
+ },
+ {
+  "id": "y1.npv.read-write-1-20-words",
+  "year": 1,
+  "strand": "npv",
+  "text": "read and write numbers from 1 to 20 in numerals and words",
+  "rtp": [
+   "1NPV-2"
+  ]
+ },
+ {
+  "id": "y1.pos.turns-position-direction",
+  "year": 1,
+  "strand": "pos",
+  "text": "describe position, direction and movement, including whole, half, quarter and three-quarter turns",
+  "rtp": []
+ },
+ {
+  "id": "y2.as.solve-concrete-pictorial",
+  "year": 2,
+  "strand": "as",
+  "text": "solve problems with addition and subtraction:  using concrete objects and pictorial representations, including those involving numbers, quantities and measures",
+  "rtp": [
+   "2AS-2"
+  ]
+ },
+ {
+  "id": "y2.as.mental-written-methods",
+  "year": 2,
+  "strand": "as",
+  "text": "applying their increasing knowledge of mental and written methods",
+  "rtp": [
+   "2AS-3",
+   "2AS-4"
+  ]
+ },
+ {
+  "id": "y2.as.recall-facts-20",
+  "year": 2,
+  "strand": "as",
+  "text": "recall and use addition and subtraction facts to 20 fluently, and derive and use related facts up to 100",
+  "rtp": [
+   "2NF-1",
+   "2AS-1"
+  ]
+ },
+ {
+  "id": "y2.as.add-sub-two-digit-ones",
+  "year": 2,
+  "strand": "as",
+  "text": "add and subtract numbers using concrete objects, pictorial representations, and mentally, including:  a two-digit number and 1s",
+  "rtp": [
+   "2AS-3"
+  ]
+ },
+ {
+  "id": "y2.as.add-sub-two-digit-tens",
+  "year": 2,
+  "strand": "as",
+  "text": "add and subtract: a two-digit number and 10s",
+  "rtp": [
+   "2AS-3"
+  ]
+ },
+ {
+  "id": "y2.as.add-sub-two-two-digit",
+  "year": 2,
+  "strand": "as",
+  "text": "add and subtract: 2 two-digit numbers",
+  "rtp": [
+   "2AS-4"
+  ]
+ },
+ {
+  "id": "y2.as.add-three-one-digit",
+  "year": 2,
+  "strand": "as",
+  "text": "add and subtract: adding 3 one-digit numbers",
+  "rtp": [
+   "2AS-1"
+  ]
+ },
+ {
+  "id": "y2.as.commutative-addition",
+  "year": 2,
+  "strand": "as",
+  "text": "show that addition of 2 numbers can be done in any order (commutative) and subtraction of 1 number from another cannot",
+  "rtp": []
+ },
+ {
+  "id": "y2.as.inverse-check-missing",
+  "year": 2,
+  "strand": "as",
+  "text": "recognise and use the inverse relationship between addition and subtraction and use this to check calculations and solve missing number problems",
+  "rtp": []
+ },
+ {
+  "id": "y2.frac.unit-and-simple-fractions",
+  "year": 2,
+  "strand": "frac",
+  "text": "recognise, find, name and write fractions 1/3, 1/4, 2/4 and 3/4 of a length, shape, set of objects or quantity",
+  "rtp": []
+ },
+ {
+  "id": "y2.frac.write-simple-fractions-equivalence",
+  "year": 2,
+  "strand": "frac",
+  "text": "write simple fractions, for example 1/2 of 6 = 3 and recognise the equivalence of 2/4 and 1/2",
+  "rtp": []
+ },
+ {
+  "id": "y2.geom.properties-2d",
+  "year": 2,
+  "strand": "geom",
+  "text": "identify and describe the properties of 2-D shapes, including the number of sides, and line symmetry in a vertical line",
+  "rtp": [
+   "2G-1"
+  ]
+ },
+ {
+  "id": "y2.geom.properties-3d",
+  "year": 2,
+  "strand": "geom",
+  "text": "identify and describe the properties of 3-D shapes, including the number of edges, vertices and faces",
+  "rtp": [
+   "2G-1"
+  ]
+ },
+ {
+  "id": "y2.geom.2d-on-3d",
+  "year": 2,
+  "strand": "geom",
+  "text": "identify 2-D shapes on the surface of 3-D shapes, [for example, a circle on a cylinder and a triangle on a pyramid]",
+  "rtp": [
+   "2G-1"
+  ]
+ },
+ {
+  "id": "y2.geom.compare-sort",
+  "year": 2,
+  "strand": "geom",
+  "text": "compare and sort common 2-D and 3-D shapes and everyday objects",
+  "rtp": [
+   "2G-1"
+  ]
+ },
+ {
+  "id": "y2.md.recall-2-5-10-odd-even",
+  "year": 2,
+  "strand": "md",
+  "text": "recall and use multiplication and division facts for the 2, 5 and 10 multiplication tables, including recognising odd and even numbers",
+  "rtp": [
+   "2MD-1"
+  ]
+ },
+ {
+  "id": "y2.md.write-statements",
+  "year": 2,
+  "strand": "md",
+  "text": "calculate mathematical statements for multiplication and division within the multiplication tables and write them using the multiplication (×), division (÷) and equals (=) signs",
+  "rtp": [
+   "2MD-1"
+  ]
+ },
+ {
+  "id": "y2.md.commutative-multiplication",
+  "year": 2,
+  "strand": "md",
+  "text": "show that multiplication of 2 numbers can be done in any order (commutative) and division of 1 number by another cannot",
+  "rtp": []
+ },
+ {
+  "id": "y2.md.solve-problems",
+  "year": 2,
+  "strand": "md",
+  "text": "solve problems involving multiplication and division, using materials, arrays, repeated addition, mental methods, and multiplication and division facts, including problems in contexts",
+  "rtp": [
+   "2MD-1",
+   "2MD-2"
+  ]
+ },
+ {
+  "id": "y2.meas.standard-units",
+  "year": 2,
+  "strand": "meas",
+  "text": "choose and use appropriate standard units to estimate and measure length/height in any direction (m/cm); mass (kg/g); temperature (°C); capacity (litres/ml) to the nearest appropriate unit, using rulers, scales, thermometers and measuring vessels",
+  "rtp": []
+ },
+ {
+  "id": "y2.meas.compare-order-record",
+  "year": 2,
+  "strand": "meas",
+  "text": "compare and order lengths, mass, volume/capacity and record the results using >, < and =",
+  "rtp": []
+ },
+ {
+  "id": "y2.meas.pounds-pence",
+  "year": 2,
+  "strand": "meas",
+  "text": "recognise and use symbols for pounds (£) and pence (p); combine amounts to make a particular value",
+  "rtp": []
+ },
+ {
+  "id": "y2.meas.coin-combinations",
+  "year": 2,
+  "strand": "meas",
+  "text": "find different combinations of coins that equal the same amounts of money",
+  "rtp": []
+ },
+ {
+  "id": "y2.meas.money-problems-change",
+  "year": 2,
+  "strand": "meas",
+  "text": "solve simple problems in a practical context involving addition and subtraction of money of the same unit, including giving change",
+  "rtp": []
+ },
+ {
+  "id": "y2.meas.compare-sequence-intervals",
+  "year": 2,
+  "strand": "meas",
+  "text": "compare and sequence intervals of time",
+  "rtp": []
+ },
+ {
+  "id": "y2.meas.time-five-minutes",
+  "year": 2,
+  "strand": "meas",
+  "text": "tell and write the time to five minutes, including quarter past/to the hour and draw the hands on a clock face to show these times",
+  "rtp": []
+ },
+ {
+  "id": "y2.meas.minutes-hours-day",
+  "year": 2,
+  "strand": "meas",
+  "text": "know the number of minutes in an hour and the number of hours in a day",
+  "rtp": []
+ },
+ {
+  "id": "y2.npv.count-2-3-5-10",
+  "year": 2,
+  "strand": "npv",
+  "text": "count in steps of 2, 3, and 5 from 0, and in 10s from any number, forward and backward",
+  "rtp": [
+   "1NF-2"
+  ]
+ },
+ {
+  "id": "y2.npv.place-value-two-digit",
+  "year": 2,
+  "strand": "npv",
+  "text": "recognise the place value of each digit in a two-digit number (10s, 1s)",
+  "rtp": [
+   "2NPV-1"
+  ]
+ },
+ {
+  "id": "y2.npv.represent-number-line",
+  "year": 2,
+  "strand": "npv",
+  "text": "identify, represent and estimate numbers using different representations, including the number line",
+  "rtp": [
+   "2NPV-2"
+  ]
+ },
+ {
+  "id": "y2.npv.compare-order-100",
+  "year": 2,
+  "strand": "npv",
+  "text": "compare and order numbers from 0 up to 100; use <, > and = signs",
+  "rtp": [
+   "2NPV-2"
+  ]
+ },
+ {
+  "id": "y2.npv.read-write-100",
+  "year": 2,
+  "strand": "npv",
+  "text": "read and write numbers to at least 100 in numerals and in words",
+  "rtp": [
+   "2NPV-1"
+  ]
+ },
+ {
+  "id": "y2.npv.place-value-problems",
+  "year": 2,
+  "strand": "npv",
+  "text": "use place value and number facts to solve problems",
+  "rtp": [
+   "2NPV-1",
+   "2NPV-2"
+  ]
+ },
+ {
+  "id": "y2.pos.patterns-sequences",
+  "year": 2,
+  "strand": "pos",
+  "text": "order and arrange combinations of mathematical objects in patterns and sequences",
+  "rtp": []
+ },
+ {
+  "id": "y2.pos.position-direction-vocab",
+  "year": 2,
+  "strand": "pos",
+  "text": "use mathematical vocabulary to describe position, direction and movement, including movement in a straight line and distinguishing between rotation as a turn and in terms of right angles for quarter, half and three-quarter turns (clockwise and anti-clockwise)",
+  "rtp": []
+ },
+ {
+  "id": "y2.stats.pictograms-tally-tables",
+  "year": 2,
+  "strand": "stats",
+  "text": "interpret and construct simple pictograms, tally charts, block diagrams and tables",
+  "rtp": []
+ },
+ {
+  "id": "y2.stats.ask-answer-count-sort",
+  "year": 2,
+  "strand": "stats",
+  "text": "ask and answer simple questions by counting the number of objects in each category and sorting the categories by quantity",
+  "rtp": []
+ },
+ {
+  "id": "y2.stats.total-compare-categories",
+  "year": 2,
+  "strand": "stats",
+  "text": "ask-and-answer questions about totalling and comparing categorical data",
+  "rtp": []
+ },
+ {
+  "id": "y3.as.mental-three-digit-ones",
+  "year": 3,
+  "strand": "as",
+  "text": "add and subtract numbers mentally, including:  a three-digit number and 1s",
+  "rtp": [
+   "3NF-1"
+  ]
+ },
+ {
+  "id": "y3.as.mental-three-digit-tens",
+  "year": 3,
+  "strand": "as",
+  "text": "add and subtract mentally: a three-digit number and 10s",
+  "rtp": [
+   "3NF-3",
+   "3AS-1"
+  ]
+ },
+ {
+  "id": "y3.as.mental-three-digit-hundreds",
+  "year": 3,
+  "strand": "as",
+  "text": "add and subtract mentally: a three-digit number and 100s",
+  "rtp": [
+   "3NF-3"
+  ]
+ },
+ {
+  "id": "y3.as.columnar-three-digit",
+  "year": 3,
+  "strand": "as",
+  "text": "add and subtract numbers with up to 3 digits, using formal written methods of columnar addition and subtraction",
+  "rtp": [
+   "3AS-2"
+  ]
+ },
+ {
+  "id": "y3.as.estimate-inverse",
+  "year": 3,
+  "strand": "as",
+  "text": "estimate the answer to a calculation and use inverse operations to check answers",
+  "rtp": [
+   "3AS-3"
+  ]
+ },
+ {
+  "id": "y3.as.solve-missing-number",
+  "year": 3,
+  "strand": "as",
+  "text": "solve problems, including missing number problems, using number facts, place value, and more complex addition and subtraction",
+  "rtp": [
+   "3AS-1",
+   "3AS-3"
+  ]
+ },
+ {
+  "id": "y3.frac.count-tenths",
+  "year": 3,
+  "strand": "frac",
+  "text": "count up and down in tenths; recognise that tenths arise from dividing an object into 10 equal parts and in dividing one-digit numbers or quantities by 10",
+  "rtp": [
+   "3F-1"
+  ]
+ },
+ {
+  "id": "y3.frac.fractions-of-sets",
+  "year": 3,
+  "strand": "frac",
+  "text": "recognise, find and write fractions of a discrete set of objects: unit fractions and non-unit fractions with small denominators",
+  "rtp": [
+   "3F-2"
+  ]
+ },
+ {
+  "id": "y3.frac.fractions-as-numbers",
+  "year": 3,
+  "strand": "frac",
+  "text": "recognise and use fractions as numbers: unit fractions and non-unit fractions with small denominators",
+  "rtp": [
+   "3F-1",
+   "3F-3"
+  ]
+ },
+ {
+  "id": "y3.frac.equivalent-diagrams",
+  "year": 3,
+  "strand": "frac",
+  "text": "recognise and show, using diagrams, equivalent fractions with small denominators",
+  "rtp": []
+ },
+ {
+  "id": "y3.frac.add-sub-same-denominator",
+  "year": 3,
+  "strand": "frac",
+  "text": "add and subtract fractions with the same denominator within one whole [for example, 5/7+1/7 = 6/7]",
+  "rtp": [
+   "3F-4"
+  ]
+ },
+ {
+  "id": "y3.frac.compare-order-unit-fractions",
+  "year": 3,
+  "strand": "frac",
+  "text": "compare and order unit fractions, and fractions with the same denominators",
+  "rtp": [
+   "3F-3"
+  ]
+ },
+ {
+  "id": "y3.frac.solve-problems",
+  "year": 3,
+  "strand": "frac",
+  "text": "solve problems that involve all of the above",
+  "rtp": []
+ },
+ {
+  "id": "y3.geom.draw-2d-make-3d",
+  "year": 3,
+  "strand": "geom",
+  "text": "draw 2-D shapes and make 3-D shapes using modelling materials; recognise 3-D shapes in different orientations and describe them",
+  "rtp": [
+   "3G-2"
+  ]
+ },
+ {
+  "id": "y3.geom.angles-as-turn",
+  "year": 3,
+  "strand": "geom",
+  "text": "recognise angles as a property of shape or a description of a turn",
+  "rtp": [
+   "3G-1"
+  ]
+ },
+ {
+  "id": "y3.geom.right-angle-turns",
+  "year": 3,
+  "strand": "geom",
+  "text": "identify right angles, recognise that 2 right angles make a half-turn, 3 make three-quarters of a turn and 4 a complete turn; identify whether angles are greater than or less than a right angle",
+  "rtp": [
+   "3G-1"
+  ]
+ },
+ {
+  "id": "y3.geom.lines-parallel-perpendicular",
+  "year": 3,
+  "strand": "geom",
+  "text": "identify horizontal and vertical lines and pairs of perpendicular and parallel lines",
+  "rtp": [
+   "3G-2"
+  ]
+ },
+ {
+  "id": "y3.md.recall-3-4-8",
+  "year": 3,
+  "strand": "md",
+  "text": "recall and use multiplication and division facts for the 3, 4 and 8 multiplication tables",
+  "rtp": [
+   "3NF-2"
+  ]
+ },
+ {
+  "id": "y3.md.statements-two-digit-by-one",
+  "year": 3,
+  "strand": "md",
+  "text": "write and calculate mathematical statements for multiplication and division using the multiplication tables that they know, including for two-digit numbers times one-digit numbers, using mental and progressing to formal written methods",
+  "rtp": [
+   "3NF-2",
+   "3NF-3",
+   "3MD-1"
+  ]
+ },
+ {
+  "id": "y3.md.scaling-correspondence",
+  "year": 3,
+  "strand": "md",
+  "text": "solve problems, including missing number problems, involving multiplication and division, including positive integer scaling problems and correspondence problems in which n objects are connected to m objects",
+  "rtp": [
+   "3MD-1"
+  ]
+ },
+ {
+  "id": "y3.meas.measure-add-sub-metric",
+  "year": 3,
+  "strand": "meas",
+  "text": "measure, compare, add and subtract: lengths (m/cm/mm); mass (kg/g); volume/capacity (l/ml)",
+  "rtp": [
+   "3NPV-4"
+  ]
+ },
+ {
+  "id": "y3.meas.perimeter-simple",
+  "year": 3,
+  "strand": "meas",
+  "text": "measure the perimeter of simple 2-D shapes",
+  "rtp": []
+ },
+ {
+  "id": "y3.meas.money-change",
+  "year": 3,
+  "strand": "meas",
+  "text": "add and subtract amounts of money to give change, using both £ and p in practical contexts",
+  "rtp": []
+ },
+ {
+  "id": "y3.meas.analogue-roman-24h",
+  "year": 3,
+  "strand": "meas",
+  "text": "tell and write the time from an analogue clock, including using Roman numerals from I to XII, and 12-hour and 24-hour clocks",
+  "rtp": []
+ },
+ {
+  "id": "y3.meas.time-nearest-minute",
+  "year": 3,
+  "strand": "meas",
+  "text": "estimate and read time with increasing accuracy to the nearest minute; record and compare time in terms of seconds, minutes and hours; use vocabulary such as o’clock, am/pm, morning, afternoon, noon and midnight",
+  "rtp": []
+ },
+ {
+  "id": "y3.meas.seconds-days-months",
+  "year": 3,
+  "strand": "meas",
+  "text": "know the number of seconds in a minute and the number of days in each month, year and leap year",
+  "rtp": []
+ },
+ {
+  "id": "y3.meas.compare-durations",
+  "year": 3,
+  "strand": "meas",
+  "text": "compare durations of events [for example, to calculate the time taken by particular events or tasks]",
+  "rtp": []
+ },
+ {
+  "id": "y3.npv.count-4-8-50-100-more-less",
+  "year": 3,
+  "strand": "npv",
+  "text": "count from 0 in multiples of 4, 8, 50 and 100; find 10 or 100 more or less than a given number",
+  "rtp": [
+   "3NPV-1",
+   "3NF-2"
+  ]
+ },
+ {
+  "id": "y3.npv.place-value-three-digit",
+  "year": 3,
+  "strand": "npv",
+  "text": "recognise the place value of each digit in a 3-digit number (100s, 10s, 1s)",
+  "rtp": [
+   "3NPV-2"
+  ]
+ },
+ {
+  "id": "y3.npv.compare-order-1000",
+  "year": 3,
+  "strand": "npv",
+  "text": "compare and order numbers up to 1,000",
+  "rtp": [
+   "3NPV-3"
+  ]
+ },
+ {
+  "id": "y3.npv.represent-estimate",
+  "year": 3,
+  "strand": "npv",
+  "text": "identify, represent and estimate numbers using different representations",
+  "rtp": [
+   "3NPV-3",
+   "3NPV-4"
+  ]
+ },
+ {
+  "id": "y3.npv.read-write-1000",
+  "year": 3,
+  "strand": "npv",
+  "text": "read and write numbers up to 1,000 in numerals and in words",
+  "rtp": [
+   "3NPV-2"
+  ]
+ },
+ {
+  "id": "y3.npv.solve-problems",
+  "year": 3,
+  "strand": "npv",
+  "text": "solve number problems and practical problems involving these ideas",
+  "rtp": [
+   "3NPV-3"
+  ]
+ },
+ {
+  "id": "y3.stats.bar-charts-pictograms-tables",
+  "year": 3,
+  "strand": "stats",
+  "text": "interpret and present data using bar charts, pictograms and tables",
+  "rtp": []
+ },
+ {
+  "id": "y3.stats.scaled-one-two-step",
+  "year": 3,
+  "strand": "stats",
+  "text": "solve one-step and two-step questions [for example ‘How many more?’ and ‘How many fewer?’] using information presented in scaled bar charts and pictograms and tables",
+  "rtp": []
+ },
+ {
+  "id": "y4.as.columnar-four-digit",
+  "year": 4,
+  "strand": "as",
+  "text": "add and subtract numbers with up to 4 digits using the formal written methods of columnar addition and subtraction where appropriate",
+  "rtp": []
+ },
+ {
+  "id": "y4.as.estimate-inverse",
+  "year": 4,
+  "strand": "as",
+  "text": "estimate and use inverse operations to check answers to a calculation",
+  "rtp": []
+ },
+ {
+  "id": "y4.as.two-step-problems",
+  "year": 4,
+  "strand": "as",
+  "text": "solve addition and subtraction two-step problems in contexts, deciding which operations and methods to use and why",
+  "rtp": []
+ },
+ {
+  "id": "y4.frac.equivalent-families",
+  "year": 4,
+  "strand": "frac",
+  "text": "recognise and show, using diagrams, families of common equivalent fractions",
+  "rtp": [
+   "4F-1"
+  ]
+ },
+ {
+  "id": "y4.frac.count-hundredths",
+  "year": 4,
+  "strand": "frac",
+  "text": "count up and down in hundredths; recognise that hundredths arise when dividing an object by 100 and dividing tenths by 10",
+  "rtp": []
+ },
+ {
+  "id": "y4.frac.fractions-of-quantities",
+  "year": 4,
+  "strand": "frac",
+  "text": "solve problems involving increasingly harder fractions to calculate quantities, and fractions to divide quantities, including non-unit fractions where the answer is a whole number",
+  "rtp": [
+   "4F-2"
+  ]
+ },
+ {
+  "id": "y4.frac.add-sub-same-denominator",
+  "year": 4,
+  "strand": "frac",
+  "text": "add and subtract fractions with the same denominator",
+  "rtp": [
+   "4F-3"
+  ]
+ },
+ {
+  "id": "y4.frac.decimal-equivalents-tenths-hundredths",
+  "year": 4,
+  "strand": "frac",
+  "text": "recognise and write decimal equivalents of any number of tenths or hundreds",
+  "rtp": []
+ },
+ {
+  "id": "y4.frac.decimal-equivalents-quarter-half",
+  "year": 4,
+  "strand": "frac",
+  "text": "recognise and write decimal equivalents to 1/4, 1/2, 3/4",
+  "rtp": []
+ },
+ {
+  "id": "y4.frac.divide-by-10-100-decimals",
+  "year": 4,
+  "strand": "frac",
+  "text": "find the effect of dividing a one- or two-digit number by 10 and 100, identifying the value of the digits in the answer as ones, tenths and hundredths",
+  "rtp": [
+   "4MD-1",
+   "4NF-3"
+  ]
+ },
+ {
+  "id": "y4.frac.round-decimals",
+  "year": 4,
+  "strand": "frac",
+  "text": "round decimals with 1 decimal place to the nearest whole number",
+  "rtp": []
+ },
+ {
+  "id": "y4.frac.compare-decimals",
+  "year": 4,
+  "strand": "frac",
+  "text": "compare numbers with the same number of decimal places up to 2 decimal places",
+  "rtp": []
+ },
+ {
+  "id": "y4.frac.measure-money-problems",
+  "year": 4,
+  "strand": "frac",
+  "text": "solve simple measure and money problems involving fractions and decimals to 2 decimal places",
+  "rtp": []
+ },
+ {
+  "id": "y4.geom.compare-classify-shapes",
+  "year": 4,
+  "strand": "geom",
+  "text": "compare and classify geometric shapes, including quadrilaterals and triangles, based on their properties and sizes",
+  "rtp": [
+   "4G-2"
+  ]
+ },
+ {
+  "id": "y4.geom.acute-obtuse-order-angles",
+  "year": 4,
+  "strand": "geom",
+  "text": "identify acute and obtuse angles and compare and order angles up to 2 right angles by size",
+  "rtp": []
+ },
+ {
+  "id": "y4.geom.lines-of-symmetry",
+  "year": 4,
+  "strand": "geom",
+  "text": "identify lines of symmetry in 2-D shapes presented in different orientations",
+  "rtp": [
+   "4G-3"
+  ]
+ },
+ {
+  "id": "y4.geom.complete-symmetric-figure",
+  "year": 4,
+  "strand": "geom",
+  "text": "complete a simple symmetric figure with respect to a specific line of symmetry",
+  "rtp": [
+   "4G-3"
+  ]
+ },
+ {
+  "id": "y4.md.recall-to-12x12",
+  "year": 4,
+  "strand": "md",
+  "text": "recall multiplication and division facts for multiplication tables up to 12 × 12",
+  "rtp": [
+   "4NF-1",
+   "4NF-2"
+  ]
+ },
+ {
+  "id": "y4.md.mental-strategies",
+  "year": 4,
+  "strand": "md",
+  "text": "use place value, known and derived facts to multiply and divide mentally, including: multiplying by 0 and 1; dividing by 1; multiplying together 3 numbers",
+  "rtp": [
+   "4MD-2"
+  ]
+ },
+ {
+  "id": "y4.md.factor-pairs-commutativity",
+  "year": 4,
+  "strand": "md",
+  "text": "recognise and use factor pairs and commutativity in mental calculations",
+  "rtp": [
+   "4MD-2"
+  ]
+ },
+ {
+  "id": "y4.md.formal-written-by-one-digit",
+  "year": 4,
+  "strand": "md",
+  "text": "multiply two-digit and three-digit numbers by a one-digit number using formal written layout",
+  "rtp": [
+   "4MD-3"
+  ]
+ },
+ {
+  "id": "y4.md.solve-distributive-scaling",
+  "year": 4,
+  "strand": "md",
+  "text": "solve problems involving multiplying and adding, including using the distributive law to multiply two-digit numbers by 1 digit, integer scaling problems and harder correspondence problems such as n objects are connected to m objects",
+  "rtp": [
+   "4MD-3",
+   "4NF-2"
+  ]
+ },
+ {
+  "id": "y4.meas.convert-units",
+  "year": 4,
+  "strand": "meas",
+  "text": "convert between different units of measure [for example, kilometre to metre; hour to minute]",
+  "rtp": []
+ },
+ {
+  "id": "y4.meas.perimeter-rectilinear",
+  "year": 4,
+  "strand": "meas",
+  "text": "measure and calculate the perimeter of a rectilinear figure (including squares) in centimetres and metres",
+  "rtp": [
+   "4G-2"
+  ]
+ },
+ {
+  "id": "y4.meas.area-count-squares",
+  "year": 4,
+  "strand": "meas",
+  "text": "find the area of rectilinear shapes by counting squares",
+  "rtp": []
+ },
+ {
+  "id": "y4.meas.estimate-compare-calculate",
+  "year": 4,
+  "strand": "meas",
+  "text": "estimate, compare and calculate different measures, including money in pounds and pence",
+  "rtp": []
+ },
+ {
+  "id": "y4.meas.time-analogue-digital",
+  "year": 4,
+  "strand": "meas",
+  "text": "read, write and convert time between analogue and digital 12- and 24-hour clocks",
+  "rtp": []
+ },
+ {
+  "id": "y4.meas.time-conversions",
+  "year": 4,
+  "strand": "meas",
+  "text": "solve problems involving converting from hours to minutes, minutes to seconds, years to months, weeks to days",
+  "rtp": []
+ },
+ {
+  "id": "y4.npv.count-6-7-9-25-1000",
+  "year": 4,
+  "strand": "npv",
+  "text": "count in multiples of 6, 7, 9, 25 and 1,000",
+  "rtp": [
+   "4NF-1"
+  ]
+ },
+ {
+  "id": "y4.npv.1000-more-less",
+  "year": 4,
+  "strand": "npv",
+  "text": "find 1,000 more or less than a given number",
+  "rtp": [
+   "4NPV-1"
+  ]
+ },
+ {
+  "id": "y4.npv.negative-numbers",
+  "year": 4,
+  "strand": "npv",
+  "text": "count backwards through 0 to include negative numbers",
+  "rtp": []
+ },
+ {
+  "id": "y4.npv.place-value-four-digit",
+  "year": 4,
+  "strand": "npv",
+  "text": "recognise the place value of each digit in a four-digit number (1,000s, 100s, 10s, and 1s)",
+  "rtp": [
+   "4NPV-2"
+  ]
+ },
+ {
+  "id": "y4.npv.order-compare-beyond-1000",
+  "year": 4,
+  "strand": "npv",
+  "text": "order and compare numbers beyond 1,000",
+  "rtp": [
+   "4NPV-3"
+  ]
+ },
+ {
+  "id": "y4.npv.represent-estimate",
+  "year": 4,
+  "strand": "npv",
+  "text": "identify, represent and estimate numbers using different representations",
+  "rtp": [
+   "4NPV-3",
+   "4NPV-4"
+  ]
+ },
+ {
+  "id": "y4.npv.round-10-100-1000",
+  "year": 4,
+  "strand": "npv",
+  "text": "round any number to the nearest 10, 100 or 1,000",
+  "rtp": [
+   "4NPV-3"
+  ]
+ },
+ {
+  "id": "y4.npv.solve-problems",
+  "year": 4,
+  "strand": "npv",
+  "text": "solve number and practical problems that involve all of the above and with increasingly large positive numbers",
+  "rtp": [
+   "4NPV-2"
+  ]
+ },
+ {
+  "id": "y4.npv.roman-numerals-100",
+  "year": 4,
+  "strand": "npv",
+  "text": "read Roman numerals to 100 (I to C) and know that over time, the numeral system changed to include the concept of 0 and place value",
+  "rtp": []
+ },
+ {
+  "id": "y4.pos.coordinates-first-quadrant",
+  "year": 4,
+  "strand": "pos",
+  "text": "describe positions on a 2-D grid as coordinates in the first quadrant",
+  "rtp": [
+   "4G-1"
+  ]
+ },
+ {
+  "id": "y4.pos.translations",
+  "year": 4,
+  "strand": "pos",
+  "text": "describe movements between positions as translations of a given unit to the left/right and up/down",
+  "rtp": [
+   "4G-1"
+  ]
+ },
+ {
+  "id": "y4.pos.plot-draw-polygon",
+  "year": 4,
+  "strand": "pos",
+  "text": "plot specified points and draw sides to complete a given polygon",
+  "rtp": [
+   "4G-1"
+  ]
+ },
+ {
+  "id": "y4.stats.graphs-discrete-continuous",
+  "year": 4,
+  "strand": "stats",
+  "text": "interpret and present discrete and continuous data using appropriate graphical methods, including bar charts and time graphs",
+  "rtp": []
+ },
+ {
+  "id": "y4.stats.solve-comparison-sum-difference",
+  "year": 4,
+  "strand": "stats",
+  "text": "solve comparison, sum and difference problems using information presented in bar charts, pictograms, tables and other graphs",
+  "rtp": []
+ },
+ {
+  "id": "y5.as.add-sub-large-columnar",
+  "year": 5,
+  "strand": "as",
+  "text": "add and subtract whole numbers with more than 4 digits, including using formal written methods (columnar addition and subtraction)",
+  "rtp": []
+ },
+ {
+  "id": "y5.as.mental-large-numbers",
+  "year": 5,
+  "strand": "as",
+  "text": "add and subtract numbers mentally with increasingly large numbers",
+  "rtp": []
+ },
+ {
+  "id": "y5.as.rounding-check",
+  "year": 5,
+  "strand": "as",
+  "text": "use rounding to check answers to calculations and determine, in the context of a problem, levels of accuracy",
+  "rtp": []
+ },
+ {
+  "id": "y5.as.multi-step-problems",
+  "year": 5,
+  "strand": "as",
+  "text": "solve addition and subtraction multi-step problems in contexts, deciding which operations and methods to use and why",
+  "rtp": []
+ },
+ {
+  "id": "y5.frac.compare-order-multiples-denominators",
+  "year": 5,
+  "strand": "frac",
+  "text": "compare and order fractions whose denominators are all multiples of the same number",
+  "rtp": []
+ },
+ {
+  "id": "y5.frac.equivalent-fractions",
+  "year": 5,
+  "strand": "frac",
+  "text": "identify, name and write equivalent fractions of a given fraction, represented visually, including tenths and hundredths",
+  "rtp": [
+   "5F-2"
+  ]
+ },
+ {
+  "id": "y5.frac.mixed-improper",
+  "year": 5,
+  "strand": "frac",
+  "text": "recognise mixed numbers and improper fractions and convert from one form to the other and write mathematical statements > 1 as a mixed number [for example, 2/5+4/5 = 6/5 = 1 1/5 ]",
+  "rtp": []
+ },
+ {
+  "id": "y5.frac.add-sub-related-denominators",
+  "year": 5,
+  "strand": "frac",
+  "text": "add and subtract fractions with the same denominator, and denominators that are multiples of the same number",
+  "rtp": []
+ },
+ {
+  "id": "y5.frac.multiply-fraction-by-whole",
+  "year": 5,
+  "strand": "frac",
+  "text": "multiply proper fractions and mixed numbers by whole numbers, supported by materials and diagrams",
+  "rtp": [
+   "5F-1"
+  ]
+ },
+ {
+  "id": "y5.frac.decimals-as-fractions",
+  "year": 5,
+  "strand": "frac",
+  "text": "read and write decimal numbers as fractions [for example, 0.71 = 71/100 ]",
+  "rtp": [
+   "5NPV-1",
+   "5F-3"
+  ]
+ },
+ {
+  "id": "y5.frac.thousandths",
+  "year": 5,
+  "strand": "frac",
+  "text": "recognise and use thousandths and relate them to tenths, hundredths and decimal equivalents",
+  "rtp": [
+   "5NPV-1"
+  ]
+ },
+ {
+  "id": "y5.frac.round-decimals",
+  "year": 5,
+  "strand": "frac",
+  "text": "round decimals with 2 decimal places to the nearest whole number and to 1 decimal place",
+  "rtp": [
+   "5NPV-3"
+  ]
+ },
+ {
+  "id": "y5.frac.read-write-order-three-dp",
+  "year": 5,
+  "strand": "frac",
+  "text": "read, write, order and compare numbers with up to 3 decimal places",
+  "rtp": [
+   "5NPV-2",
+   "5NPV-3"
+  ]
+ },
+ {
+  "id": "y5.frac.solve-three-dp",
+  "year": 5,
+  "strand": "frac",
+  "text": "solve problems involving number up to 3 decimal places",
+  "rtp": [
+   "5NPV-2"
+  ]
+ },
+ {
+  "id": "y5.frac.percent-symbol",
+  "year": 5,
+  "strand": "frac",
+  "text": "recognise the per cent symbol (%) and understand that per cent relates to ‘number of parts per 100’, and write percentages as a fraction with denominator 100, and as a decimal fraction",
+  "rtp": [
+   "5F-3"
+  ]
+ },
+ {
+  "id": "y5.frac.percent-decimal-equivalents",
+  "year": 5,
+  "strand": "frac",
+  "text": "solve problems which require knowing percentage and decimal equivalents of 1/2, 1/4, 1/5, 2/5, 4/5 and those fractions with a denominator of a multiple of 10 or 25",
+  "rtp": [
+   "5F-3"
+  ]
+ },
+ {
+  "id": "y5.geom.3d-from-2d",
+  "year": 5,
+  "strand": "geom",
+  "text": "identify 3-D shapes, including cubes and other cuboids, from 2-D representations",
+  "rtp": []
+ },
+ {
+  "id": "y5.geom.angles-degrees",
+  "year": 5,
+  "strand": "geom",
+  "text": "know angles are measured in degrees: estimate and compare acute, obtuse and reflex angles",
+  "rtp": [
+   "5G-1"
+  ]
+ },
+ {
+  "id": "y5.geom.draw-measure-angles",
+  "year": 5,
+  "strand": "geom",
+  "text": "draw given angles, and measure them in degrees (°)",
+  "rtp": [
+   "5G-1"
+  ]
+ },
+ {
+  "id": "y5.geom.angles-at-point",
+  "year": 5,
+  "strand": "geom",
+  "text": "identify:  angles at a point and 1 whole turn (total 360°)",
+  "rtp": [
+   "5G-1"
+  ]
+ },
+ {
+  "id": "y5.geom.angles-on-straight-line",
+  "year": 5,
+  "strand": "geom",
+  "text": "identify: angles at a point on a straight line and half a turn (total 180°)",
+  "rtp": [
+   "5G-1"
+  ]
+ },
+ {
+  "id": "y5.geom.multiples-of-90",
+  "year": 5,
+  "strand": "geom",
+  "text": "identify: other multiples of 90°",
+  "rtp": []
+ },
+ {
+  "id": "y5.geom.rectangle-properties",
+  "year": 5,
+  "strand": "geom",
+  "text": "use the properties of rectangles to deduce related facts and find missing lengths and angles",
+  "rtp": []
+ },
+ {
+  "id": "y5.geom.regular-irregular-polygons",
+  "year": 5,
+  "strand": "geom",
+  "text": "distinguish between regular and irregular polygons based on reasoning about equal sides and angles",
+  "rtp": []
+ },
+ {
+  "id": "y5.md.multiples-factors",
+  "year": 5,
+  "strand": "md",
+  "text": "identify multiples and factors, including finding all factor pairs of a number, and common factors of 2 numbers",
+  "rtp": [
+   "5MD-2"
+  ]
+ },
+ {
+  "id": "y5.md.prime-vocabulary",
+  "year": 5,
+  "strand": "md",
+  "text": "know and use the vocabulary of prime numbers, prime factors and composite (non-prime) numbers",
+  "rtp": []
+ },
+ {
+  "id": "y5.md.prime-numbers-to-100",
+  "year": 5,
+  "strand": "md",
+  "text": "establish whether a number up to 100 is prime and recall prime numbers up to 19",
+  "rtp": []
+ },
+ {
+  "id": "y5.md.multiply-four-digit-formal",
+  "year": 5,
+  "strand": "md",
+  "text": "multiply numbers up to 4 digits by a one- or two-digit number using a formal written method, including long multiplication for two-digit numbers",
+  "rtp": [
+   "5MD-3"
+  ]
+ },
+ {
+  "id": "y5.md.mental-known-facts",
+  "year": 5,
+  "strand": "md",
+  "text": "multiply and divide numbers mentally, drawing upon known facts",
+  "rtp": [
+   "5NF-1"
+  ]
+ },
+ {
+  "id": "y5.md.short-division-remainders",
+  "year": 5,
+  "strand": "md",
+  "text": "divide numbers up to 4 digits by a one-digit number using the formal written method of short division and interpret remainders appropriately for the context",
+  "rtp": [
+   "5MD-4"
+  ]
+ },
+ {
+  "id": "y5.md.multiply-divide-10-100-1000",
+  "year": 5,
+  "strand": "md",
+  "text": "multiply and divide whole numbers and those involving decimals by 10, 100 and 1,000",
+  "rtp": [
+   "5MD-1",
+   "5NF-2"
+  ]
+ },
+ {
+  "id": "y5.md.square-cube-numbers",
+  "year": 5,
+  "strand": "md",
+  "text": "recognise and use square numbers and cube numbers, and the notation for squared (²) and cubed (³)",
+  "rtp": []
+ },
+ {
+  "id": "y5.md.solve-factors-multiples",
+  "year": 5,
+  "strand": "md",
+  "text": "solve problems involving multiplication and division, including using their knowledge of factors and multiples, squares and cubes",
+  "rtp": []
+ },
+ {
+  "id": "y5.md.solve-four-operations-equals",
+  "year": 5,
+  "strand": "md",
+  "text": "solve problems involving addition, subtraction, multiplication and division and a combination of these, including understanding the meaning of the equals sign",
+  "rtp": []
+ },
+ {
+  "id": "y5.md.scaling-simple-rates",
+  "year": 5,
+  "strand": "md",
+  "text": "solve problems involving multiplication and division, including scaling by simple fractions and problems involving simple rates",
+  "rtp": []
+ },
+ {
+  "id": "y5.meas.convert-metric",
+  "year": 5,
+  "strand": "meas",
+  "text": "convert between different units of metric measure [for example, kilometre and metre; centimetre and metre; centimetre and millimetre; gram and kilogram; litre and millilitre]",
+  "rtp": [
+   "5NPV-5",
+   "5NPV-4"
+  ]
+ },
+ {
+  "id": "y5.meas.imperial-equivalents",
+  "year": 5,
+  "strand": "meas",
+  "text": "understand and use approximate equivalences between metric units and common imperial units such as inches, pounds and pints",
+  "rtp": []
+ },
+ {
+  "id": "y5.meas.perimeter-composite",
+  "year": 5,
+  "strand": "meas",
+  "text": "measure and calculate the perimeter of composite rectilinear shapes in centimetres and metres",
+  "rtp": []
+ },
+ {
+  "id": "y5.meas.area-rectangles",
+  "year": 5,
+  "strand": "meas",
+  "text": "calculate and compare the area of rectangles (including squares), including using standard units, square centimetres (cm²) and square metres (m²), and estimate the area of irregular shapes",
+  "rtp": [
+   "5G-2"
+  ]
+ },
+ {
+  "id": "y5.meas.estimate-volume-capacity",
+  "year": 5,
+  "strand": "meas",
+  "text": "estimate volume [for example, using 1 cm³ blocks to build cuboids (including cubes)] and capacity [for example, using water]",
+  "rtp": []
+ },
+ {
+  "id": "y5.meas.time-conversions",
+  "year": 5,
+  "strand": "meas",
+  "text": "solve problems involving converting between units of time",
+  "rtp": []
+ },
+ {
+  "id": "y5.meas.four-operations-measure",
+  "year": 5,
+  "strand": "meas",
+  "text": "use all four operations to solve problems involving measure [for example, length, mass, volume, money] using decimal notation, including scaling",
+  "rtp": []
+ },
+ {
+  "id": "y5.npv.read-write-order-million",
+  "year": 5,
+  "strand": "npv",
+  "text": "read, write, order and compare numbers to at least 1,000,000 and determine the value of each digit",
+  "rtp": []
+ },
+ {
+  "id": "y5.npv.count-powers-of-10",
+  "year": 5,
+  "strand": "npv",
+  "text": "count forwards or backwards in steps of powers of 10 for any given number up to 1,000,000",
+  "rtp": []
+ },
+ {
+  "id": "y5.npv.negative-numbers",
+  "year": 5,
+  "strand": "npv",
+  "text": "interpret negative numbers in context, count forwards and backwards with positive and negative whole numbers, including through 0",
+  "rtp": []
+ },
+ {
+  "id": "y5.npv.round-to-million",
+  "year": 5,
+  "strand": "npv",
+  "text": "round any number up to 1,000,000 to the nearest 10, 100, 1,000, 10,000 and 100,000",
+  "rtp": []
+ },
+ {
+  "id": "y5.npv.solve-problems",
+  "year": 5,
+  "strand": "npv",
+  "text": "solve number problems and practical problems that involve all of the above",
+  "rtp": []
+ },
+ {
+  "id": "y5.npv.roman-numerals-1000",
+  "year": 5,
+  "strand": "npv",
+  "text": "read Roman numerals to 1,000 (M) and recognise years written in Roman numerals",
+  "rtp": []
+ },
+ {
+  "id": "y5.pos.reflection-translation",
+  "year": 5,
+  "strand": "pos",
+  "text": "identify, describe and represent the position of a shape following a reflection or translation, using the appropriate language, and know that the shape has not changed",
+  "rtp": []
+ },
+ {
+  "id": "y5.stats.line-graphs",
+  "year": 5,
+  "strand": "stats",
+  "text": "solve comparison, sum and difference problems using information presented in a line graph",
+  "rtp": []
+ },
+ {
+  "id": "y5.stats.tables-timetables",
+  "year": 5,
+  "strand": "stats",
+  "text": "complete, read and interpret information in tables, including timetables",
+  "rtp": []
+ },
+ {
+  "id": "y6.alg.simple-formulae",
+  "year": 6,
+  "strand": "alg",
+  "text": "use simple formulae",
+  "rtp": []
+ },
+ {
+  "id": "y6.alg.linear-sequences",
+  "year": 6,
+  "strand": "alg",
+  "text": "generate and describe linear number sequences",
+  "rtp": []
+ },
+ {
+  "id": "y6.alg.missing-number-algebra",
+  "year": 6,
+  "strand": "alg",
+  "text": "express missing number problems algebraically",
+  "rtp": []
+ },
+ {
+  "id": "y6.alg.two-unknowns",
+  "year": 6,
+  "strand": "alg",
+  "text": "find pairs of numbers that satisfy an equation with 2 unknowns",
+  "rtp": [
+   "6AS/MD-4"
+  ]
+ },
+ {
+  "id": "y6.alg.enumerate-combinations",
+  "year": 6,
+  "strand": "alg",
+  "text": "enumerate possibilities of combinations of 2 variables",
+  "rtp": [
+   "6AS/MD-4"
+  ]
+ },
+ {
+  "id": "y6.asmd.long-multiplication",
+  "year": 6,
+  "strand": "asmd",
+  "text": "multiply multi-digit numbers up to 4 digits by a two-digit whole number using the formal written method of long multiplication",
+  "rtp": []
+ },
+ {
+  "id": "y6.asmd.long-division",
+  "year": 6,
+  "strand": "asmd",
+  "text": "divide numbers up to 4 digits by a two-digit whole number using the formal written method of long division, and interpret remainders as whole number remainders, fractions, or by rounding, as appropriate for the context",
+  "rtp": []
+ },
+ {
+  "id": "y6.asmd.short-division",
+  "year": 6,
+  "strand": "asmd",
+  "text": "divide numbers up to 4 digits by a two-digit number using the formal written method of short division where appropriate, interpreting remainders according to the context",
+  "rtp": []
+ },
+ {
+  "id": "y6.asmd.mental-mixed-operations",
+  "year": 6,
+  "strand": "asmd",
+  "text": "perform mental calculations, including with mixed operations and large numbers",
+  "rtp": [
+   "6AS/MD-2"
+  ]
+ },
+ {
+  "id": "y6.asmd.factors-multiples-primes",
+  "year": 6,
+  "strand": "asmd",
+  "text": "identify common factors, common multiples and prime numbers",
+  "rtp": []
+ },
+ {
+  "id": "y6.asmd.order-of-operations",
+  "year": 6,
+  "strand": "asmd",
+  "text": "use their knowledge of the order of operations to carry out calculations involving the 4 operations",
+  "rtp": [
+   "6AS/MD-2"
+  ]
+ },
+ {
+  "id": "y6.asmd.multi-step-add-sub",
+  "year": 6,
+  "strand": "asmd",
+  "text": "solve addition and subtraction multi-step problems in contexts, deciding which operations and methods to use and why",
+  "rtp": [
+   "6AS/MD-1"
+  ]
+ },
+ {
+  "id": "y6.asmd.solve-four-operations",
+  "year": 6,
+  "strand": "asmd",
+  "text": "solve problems involving addition, subtraction, multiplication and division",
+  "rtp": [
+   "6AS/MD-1"
+  ]
+ },
+ {
+  "id": "y6.asmd.estimation-check",
+  "year": 6,
+  "strand": "asmd",
+  "text": "use estimation to check answers to calculations and determine, in the context of a problem, an appropriate degree of accuracy",
+  "rtp": []
+ },
+ {
+  "id": "y6.frac.simplify-fractions",
+  "year": 6,
+  "strand": "frac",
+  "text": "use common factors to simplify fractions; use common multiples to express fractions in the same denomination",
+  "rtp": [
+   "6F-1"
+  ]
+ },
+ {
+  "id": "y6.frac.compare-order-fractions",
+  "year": 6,
+  "strand": "frac",
+  "text": "compare and order fractions, including fractions >1",
+  "rtp": [
+   "6F-2",
+   "6F-3"
+  ]
+ },
+ {
+  "id": "y6.frac.add-sub-different-denominators",
+  "year": 6,
+  "strand": "frac",
+  "text": "add and subtract fractions with different denominators and mixed numbers, using the concept of equivalent fractions",
+  "rtp": [
+   "6F-2"
+  ]
+ },
+ {
+  "id": "y6.frac.multiply-proper-fractions",
+  "year": 6,
+  "strand": "frac",
+  "text": "multiply simple pairs of proper fractions, writing the answer in its simplest form [for example, 1/4 × 1/2 = 1/8]",
+  "rtp": []
+ },
+ {
+  "id": "y6.frac.divide-fraction-by-whole",
+  "year": 6,
+  "strand": "frac",
+  "text": "divide proper fractions by whole numbers [for example, 1/3 ÷ 2 = 1/6]",
+  "rtp": []
+ },
+ {
+  "id": "y6.frac.fraction-as-division-decimal",
+  "year": 6,
+  "strand": "frac",
+  "text": "associate a fraction with division and calculate decimal fraction equivalents [for example, 0.375] for a simple fraction [for example, 3/8]",
+  "rtp": []
+ },
+ {
+  "id": "y6.frac.three-dp-multiply-divide-powers",
+  "year": 6,
+  "strand": "frac",
+  "text": "identify the value of each digit in numbers given to 3 decimal places and multiply and divide numbers by 10, 100 and 1,000 giving answers up to 3 decimal places",
+  "rtp": [
+   "6NPV-1"
+  ]
+ },
+ {
+  "id": "y6.frac.multiply-decimals",
+  "year": 6,
+  "strand": "frac",
+  "text": "multiply one-digit numbers with up to 2 decimal places by whole numbers",
+  "rtp": []
+ },
+ {
+  "id": "y6.frac.written-division-decimals",
+  "year": 6,
+  "strand": "frac",
+  "text": "use written division methods in cases where the answer has up to 2 decimal places",
+  "rtp": []
+ },
+ {
+  "id": "y6.frac.round-to-accuracy",
+  "year": 6,
+  "strand": "frac",
+  "text": "solve problems which require answers to be rounded to specified degrees of accuracy",
+  "rtp": []
+ },
+ {
+  "id": "y6.frac.fdp-equivalences",
+  "year": 6,
+  "strand": "frac",
+  "text": "recall and use equivalences between simple fractions, decimals and percentages, including in different contexts",
+  "rtp": []
+ },
+ {
+  "id": "y6.geom.draw-2d-dimensions-angles",
+  "year": 6,
+  "strand": "geom",
+  "text": "draw 2-D shapes using given dimensions and angles",
+  "rtp": [
+   "6G-1"
+  ]
+ },
+ {
+  "id": "y6.geom.3d-nets",
+  "year": 6,
+  "strand": "geom",
+  "text": "recognise, describe and build simple 3-D shapes, including making nets",
+  "rtp": [
+   "6G-1"
+  ]
+ },
+ {
+  "id": "y6.geom.classify-find-unknown-angles",
+  "year": 6,
+  "strand": "geom",
+  "text": "compare and classify geometric shapes based on their properties and sizes and find unknown angles in any triangles, quadrilaterals, and regular polygons",
+  "rtp": [
+   "6G-1"
+  ]
+ },
+ {
+  "id": "y6.geom.circles",
+  "year": 6,
+  "strand": "geom",
+  "text": "illustrate and name parts of circles, including radius, diameter and circumference and know that the diameter is twice the radius",
+  "rtp": []
+ },
+ {
+  "id": "y6.geom.angles-point-line-opposite",
+  "year": 6,
+  "strand": "geom",
+  "text": "recognise angles where they meet at a point, are on a straight line, or are vertically opposite, and find missing angles",
+  "rtp": [
+   "6G-1"
+  ]
+ },
+ {
+  "id": "y6.meas.convert-decimal-notation",
+  "year": 6,
+  "strand": "meas",
+  "text": "solve problems involving the calculation and conversion of units of measure, using decimal notation up to 3 decimal places where appropriate",
+  "rtp": []
+ },
+ {
+  "id": "y6.meas.standard-units-convert",
+  "year": 6,
+  "strand": "meas",
+  "text": "use, read, write and convert between standard units, converting measurements of length, mass, volume and time from a smaller unit of measure to a larger unit, and vice versa, using decimal notation to up to 3 decimal places",
+  "rtp": []
+ },
+ {
+  "id": "y6.meas.miles-km",
+  "year": 6,
+  "strand": "meas",
+  "text": "convert between miles and kilometres",
+  "rtp": []
+ },
+ {
+  "id": "y6.meas.same-area-different-perimeter",
+  "year": 6,
+  "strand": "meas",
+  "text": "recognise that shapes with the same areas can have different perimeters and vice versa",
+  "rtp": []
+ },
+ {
+  "id": "y6.meas.area-volume-formulae",
+  "year": 6,
+  "strand": "meas",
+  "text": "recognise when it is possible to use formulae for area and volume of shapes",
+  "rtp": []
+ },
+ {
+  "id": "y6.meas.area-parallelogram-triangle",
+  "year": 6,
+  "strand": "meas",
+  "text": "calculate the area of parallelograms and triangles",
+  "rtp": []
+ },
+ {
+  "id": "y6.meas.volume-cubes-cuboids",
+  "year": 6,
+  "strand": "meas",
+  "text": "calculate, estimate and compare volume of cubes and cuboids using standard units, including cubic centimetres (cm³) and cubic metres (m³), and extending to other units [for example, mm³ and km³]",
+  "rtp": []
+ },
+ {
+  "id": "y6.npv.read-write-ten-million",
+  "year": 6,
+  "strand": "npv",
+  "text": "read, write, order and compare numbers up to 10,000,000 and determine the value of each digit",
+  "rtp": [
+   "6NPV-2",
+   "6NPV-3"
+  ]
+ },
+ {
+  "id": "y6.npv.round-accuracy",
+  "year": 6,
+  "strand": "npv",
+  "text": "round any whole number to a required degree of accuracy",
+  "rtp": [
+   "6NPV-3"
+  ]
+ },
+ {
+  "id": "y6.npv.negative-numbers-intervals",
+  "year": 6,
+  "strand": "npv",
+  "text": "use negative numbers in context, and calculate intervals across 0",
+  "rtp": [
+   "6NPV-3"
+  ]
+ },
+ {
+  "id": "y6.npv.solve-problems",
+  "year": 6,
+  "strand": "npv",
+  "text": "solve number and practical problems that involve all of the above",
+  "rtp": [
+   "6NPV-1",
+   "6NPV-4"
+  ]
+ },
+ {
+  "id": "y6.pos.four-quadrant-grid",
+  "year": 6,
+  "strand": "pos",
+  "text": "describe positions on the full coordinate grid (all 4 quadrants)",
+  "rtp": []
+ },
+ {
+  "id": "y6.pos.translate-reflect-axes",
+  "year": 6,
+  "strand": "pos",
+  "text": "draw and translate simple shapes on the coordinate plane, and reflect them in the axes",
+  "rtp": []
+ },
+ {
+  "id": "y6.ratio.relative-sizes",
+  "year": 6,
+  "strand": "ratio",
+  "text": "solve problems involving the relative sizes of 2 quantities where missing values can be found by using integer multiplication and division facts",
+  "rtp": [
+   "6AS/MD-3"
+  ]
+ },
+ {
+  "id": "y6.ratio.percentages",
+  "year": 6,
+  "strand": "ratio",
+  "text": "solve problems involving the calculation of percentages [for example, of measures and such as 15% of 360] and the use of percentages for comparison",
+  "rtp": [
+   "6AS/MD-3"
+  ]
+ },
+ {
+  "id": "y6.ratio.similar-shapes-scale",
+  "year": 6,
+  "strand": "ratio",
+  "text": "solve problems involving similar shapes where the scale factor is known or can be found",
+  "rtp": [
+   "6AS/MD-3"
+  ]
+ },
+ {
+  "id": "y6.ratio.unequal-sharing",
+  "year": 6,
+  "strand": "ratio",
+  "text": "solve problems involving unequal sharing and grouping using knowledge of fractions and multiples",
+  "rtp": [
+   "6AS/MD-3"
+  ]
+ },
+ {
+  "id": "y6.stats.pie-charts-line-graphs",
+  "year": 6,
+  "strand": "stats",
+  "text": "interpret and construct pie charts and line graphs and use these to solve problems",
+  "rtp": []
+ },
+ {
+  "id": "y6.stats.mean",
+  "year": 6,
+  "strand": "stats",
+  "text": "calculate and interpret the mean as an average",
+  "rtp": []
+ }
+]

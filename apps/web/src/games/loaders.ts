@@ -20,4 +20,5 @@ export const GAME_LOADERS: Readonly<Record<string, () => Promise<{ default: Game
   inktanks: () => import('@16bitink/inktanks'),
   inkbrick: () => import('@16bitink/inkbrick'),
   inkcell: () => import('@16bitink/inkcell'),
+  inkmath: () => import('@16bitink/inkmath'),
 };

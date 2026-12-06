@@ -504,6 +504,18 @@ export const GAMES: readonly CatalogGame[] = [
     ],
   },
   {
+    // In the sketchbook: not listed or sold anywhere; /play/inkmath opens only in local dev.
+    slug: 'inkmath',
+    title: 'InkMath',
+    tagline: 'Build a little reef town with maths.',
+    kind: 'maths game for children',
+    description: ['A maths game for children aged 5 to 11. Every job for a reef resident is real maths, and every reward is built into the town.'],
+    status: 'sketching',
+    theme: { paper: '#f4eddc', ink: '#1b1a1f', accent: '#2f7f8f' },
+    orientation: 'any',
+    fonts: { googleCss: 'family=Andika:wght@400;700', await: ['16px Andika', '700 16px Andika'] },
+  },
+  {
     slug: 'pixel-quill',
     title: 'Untitled #2',
     tagline: 'Still in the sketchbook.',

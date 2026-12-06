@@ -1,0 +1,362 @@
+{
+  "otto-idle": {
+    "file": "otto-idle.png",
+    "w": 326,
+    "h": 309,
+    "anchor": [
+      0.5,
+      1.0
+    ]
+  },
+  "otto-happy": {
+    "file": "otto-happy.png",
+    "w": 316,
+    "h": 307,
+    "anchor": [
+      0.5,
+      1.0
+    ]
+  },
+  "otto-thinking": {
+    "file": "otto-thinking.png",
+    "w": 302,
+    "h": 305,
+    "anchor": [
+      0.5,
+      1.0
+    ]
+  },
+  "otto-point": {
+    "file": "otto-point.png",
+    "w": 336,
+    "h": 306,
+    "anchor": [
+      0.5,
+      1.0
+    ]
+  },
+  "otto-cheer": {
+    "file": "otto-cheer.png",
+    "w": 322,
+    "h": 313,
+    "anchor": [
+      0.5,
+      1.0
+    ]
+  },
+  "otto-write": {
+    "file": "otto-write.png",
+    "w": 337,
+    "h": 296,
+    "anchor": [
+      0.5,
+      1.0
+    ]
+  },
+  "otto-surprised": {
+    "file": "otto-surprised.png",
+    "w": 329,
+    "h": 304,
+    "anchor": [
+      0.5,
+      1.0
+    ]
+  },
+  "otto-proud": {
+    "file": "otto-proud.png",
+    "w": 301,
+    "h": 308,
+    "anchor": [
+      0.5,
+      1.0
+    ]
+  },
+  "resident-pearl": {
+    "file": "resident-pearl.png",
+    "w": 302,
+    "h": 240,
+    "anchor": [
+      0.5,
+      1.0
+    ]
+  },
+  "resident-mo": {
+    "file": "resident-mo.png",
+    "w": 306,
+    "h": 240,
+    "anchor": [
+      0.5,
+      1.0
+    ]
+  },
+  "resident-ziggy": {
+    "file": "resident-ziggy.png",
+    "w": 320,
+    "h": 166,
+    "anchor": [
+      0.5,
+      1.0
+    ]
+  },
+  "resident-bubbles": {
+    "file": "resident-bubbles.png",
+    "w": 320,
+    "h": 212,
+    "anchor": [
+      0.5,
+      1.0
+    ]
+  },
+  "resident-shelly": {
+    "file": "resident-shelly.png",
+    "w": 320,
+    "h": 201,
+    "anchor": [
+      0.5,
+      1.0
+    ]
+  },
+  "resident-sandy": {
+    "file": "resident-sandy.png",
+    "w": 141,
+    "h": 240,
+    "anchor": [
+      0.5,
+      1.0
+    ]
+  },
+  "home-shell": {
+    "file": "home-shell.png",
+    "w": 400,
+    "h": 272,
+    "anchor": [
+      0.5,
+      1.0
+    ]
+  },
+  "home-coral": {
+    "file": "home-coral.png",
+    "w": 403,
+    "h": 303,
+    "anchor": [
+      0.5,
+      1.0
+    ]
+  },
+  "bld-school-gate": {
+    "file": "bld-school-gate.png",
+    "w": 549,
+    "h": 278,
+    "anchor": [
+      0.5,
+      1.0
+    ]
+  },
+  "bld-school-floor": {
+    "file": "bld-school-floor.png",
+    "w": 471,
+    "h": 206,
+    "anchor": [
+      0.5,
+      1.0
+    ]
+  },
+  "bld-school-bell": {
+    "file": "bld-school-bell.png",
+    "w": 401,
+    "h": 319,
+    "anchor": [
+      0.5,
+      1.0
+    ]
+  },
+  "bld-school-sign": {
+    "file": "bld-school-sign.png",
+    "w": 277,
+    "h": 299,
+    "anchor": [
+      0.5,
+      1.0
+    ]
+  },
+  "bld-desks": {
+    "file": "bld-desks.png",
+    "w": 584,
+    "h": 216,
+    "anchor": [
+      0.5,
+      1.0
+    ]
+  },
+  "bld-lamp": {
+    "file": "bld-lamp.png",
+    "w": 227,
+    "h": 331,
+    "anchor": [
+      0.5,
+      1.0
+    ]
+  },
+  "bld-school": {
+    "file": "bld-school.png",
+    "w": 702,
+    "h": 356,
+    "anchor": [
+      0.5,
+      1.0
+    ]
+  },
+  "crane-rope": {
+    "file": "crane-rope.png",
+    "w": 309,
+    "h": 240,
+    "anchor": [
+      0.5,
+      1.0
+    ]
+  },
+  "crane-base": {
+    "file": "crane-base.png",
+    "w": 468,
+    "h": 213,
+    "anchor": [
+      0.5,
+      1.0
+    ]
+  },
+  "crane-arm": {
+    "file": "crane-arm.png",
+    "w": 592,
+    "h": 272,
+    "anchor": [
+      0.5,
+      1.0
+    ]
+  },
+  "crane-hook": {
+    "file": "crane-hook.png",
+    "w": 94,
+    "h": 311,
+    "anchor": [
+      0.5,
+      1.0
+    ]
+  },
+  "crane-cab": {
+    "file": "crane-cab.png",
+    "w": 330,
+    "h": 322,
+    "anchor": [
+      0.5,
+      1.0
+    ]
+  },
+  "crane": {
+    "file": "crane.png",
+    "w": 787,
+    "h": 640,
+    "anchor": [
+      0.5,
+      1.0
+    ]
+  },
+  "crane-lamp": {
+    "file": "crane-lamp.png",
+    "w": 337,
+    "h": 506,
+    "anchor": [
+      0.5,
+      1.0
+    ]
+  },
+  "bottle": {
+    "file": "bottle.png",
+    "w": 432,
+    "h": 389,
+    "anchor": [
+      0.5,
+      1.0
+    ]
+  },
+  "deco-sea-glass-lantern": {
+    "file": "deco-sea-glass-lantern.png",
+    "w": 246,
+    "h": 341,
+    "anchor": [
+      0.5,
+      1.0
+    ]
+  },
+  "deco-anemone-garden": {
+    "file": "deco-anemone-garden.png",
+    "w": 402,
+    "h": 262,
+    "anchor": [
+      0.5,
+      1.0
+    ]
+  },
+  "deco-shell-path": {
+    "file": "deco-shell-path.png",
+    "w": 345,
+    "h": 299,
+    "anchor": [
+      0.5,
+      1.0
+    ]
+  },
+  "deco-kelp-arch": {
+    "file": "deco-kelp-arch.png",
+    "w": 417,
+    "h": 340,
+    "anchor": [
+      0.5,
+      1.0
+    ]
+  },
+  "deco-treasure-chest": {
+    "file": "deco-treasure-chest.png",
+    "w": 366,
+    "h": 241,
+    "anchor": [
+      0.5,
+      1.0
+    ]
+  },
+  "deco-bench": {
+    "file": "deco-bench.png",
+    "w": 378,
+    "h": 294,
+    "anchor": [
+      0.5,
+      1.0
+    ]
+  },
+  "deco-pearl-fountain": {
+    "file": "deco-pearl-fountain.png",
+    "w": 357,
+    "h": 306,
+    "anchor": [
+      0.5,
+      1.0
+    ]
+  },
+  "deco-starfish-sign": {
+    "file": "deco-starfish-sign.png",
+    "w": 235,
+    "h": 313,
+    "anchor": [
+      0.5,
+      1.0
+    ]
+  },
+  "bg-coral-reef": {
+    "file": "bg-coral-reef.png",
+    "w": 1920,
+    "h": 1080,
+    "anchor": [
+      0.5,
+      0.5
+    ]
+  }
+}

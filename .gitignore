@@ -33,3 +33,11 @@ games/inkfish/dev/music/raw
 # InkCell: review screenshots and raw generated sheets (regenerable); the cut art ships from src/art/img
 games/inkcell/dev/shots
 games/inkcell/dev/art/sheets
+
+# InkMath: review screenshots (regenerable with dev/snap.mjs) and the art variations not picked
+games/inkmath/dev/shots
+games/inkmath/dev/art/sheets/bg1.png
+games/inkmath/dev/art/sheets/otto-a1.png
+games/inkmath/dev/art/sheets/otto-b1.png
+games/inkmath/dev/art/sheets/res2.png
+games/inkmath/dev/art/sheets/resb1.png
