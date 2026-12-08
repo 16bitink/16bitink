@@ -1,0 +1,302 @@
+{
+  "facing": "right",
+  "units": "px in the PNG",
+  "sprites": {
+    "bronzeWhaler": {
+      "file": "cut/bronzeWhaler.png",
+      "box": [
+        686,
+        318
+      ],
+      "snout": [
+        676,
+        154
+      ],
+      "tail": [
+        8,
+        56
+      ],
+      "length": 668,
+      "belly": 209,
+      "real_ft": 8
+    },
+    "chinook": {
+      "file": "cut/chinook.png",
+      "box": [
+        610,
+        259
+      ],
+      "snout": [
+        602,
+        139
+      ],
+      "tail": [
+        7,
+        49
+      ],
+      "length": 595,
+      "belly": 218,
+      "real_ft": 3
+    },
+    "dallsPorpoise": {
+      "file": "cut/dallsPorpoise.png",
+      "box": [
+        561,
+        259
+      ],
+      "snout": [
+        553,
+        160
+      ],
+      "tail": [
+        33,
+        168
+      ],
+      "length": 520,
+      "belly": 220,
+      "real_ft": 7.5,
+      "note": "tail = the fluke notch"
+    },
+    "elephantSeal": {
+      "file": "cut/elephantSeal.png",
+      "box": [
+        709,
+        358
+      ],
+      "snout": [
+        702,
+        121
+      ],
+      "tail": [
+        7,
+        275
+      ],
+      "length": 695,
+      "belly": 292,
+      "real_ft": 13
+    },
+    "elephantSealFemale": {
+      "file": "cut/elephantSealFemale.png",
+      "box": [
+        665,
+        243
+      ],
+      "snout": [
+        653,
+        52
+      ],
+      "tail": [
+        8,
+        152
+      ],
+      "length": 645,
+      "belly": 210,
+      "real_ft": 10
+    },
+    "harbourSeal": {
+      "file": "cut/harbourSeal.png",
+      "box": [
+        615,
+        215
+      ],
+      "snout": [
+        607,
+        74
+      ],
+      "tail": [
+        8,
+        121
+      ],
+      "length": 599,
+      "belly": 187,
+      "real_ft": 6
+    },
+    "herring": {
+      "file": "cut/herring.png",
+      "box": [
+        539,
+        206
+      ],
+      "snout": [
+        531,
+        118
+      ],
+      "tail": [
+        8,
+        42
+      ],
+      "length": 523,
+      "belly": 167,
+      "real_ft": 1.2
+    },
+    "minke": {
+      "file": "cut/minke.png",
+      "box": [
+        748,
+        204
+      ],
+      "snout": [
+        740,
+        63
+      ],
+      "tail": [
+        26,
+        98
+      ],
+      "length": 714,
+      "belly": 149,
+      "real_ft": 30,
+      "note": "tail = the fluke notch"
+    },
+    "otter": {
+      "file": "cut/otter.png",
+      "box": [
+        600,
+        200
+      ],
+      "snout": [
+        589,
+        57
+      ],
+      "tail": [
+        7,
+        67
+      ],
+      "length": 582,
+      "belly": 168,
+      "real_ft": 4.5
+    },
+    "otterBack": {
+      "file": "cut/otterBack.png",
+      "box": [
+        615,
+        251
+      ],
+      "snout": [
+        605,
+        84
+      ],
+      "tail": [
+        6,
+        116
+      ],
+      "length": 599,
+      "belly": 241,
+      "real_ft": 4.5,
+      "note": "floating on its back: nose to hind feet"
+    },
+    "sailboat": {
+      "file": "cut/sailboat.png",
+      "box": [
+        506,
+        670
+      ],
+      "snout": [
+        500,
+        499
+      ],
+      "tail": [
+        7,
+        557
+      ],
+      "length": 493,
+      "belly": 659,
+      "real_ft": 38,
+      "waterline": 563,
+      "note": "snout = bow tip (deck level), tail = transom; length is the hull's overall length; belly = keel bottom"
+    },
+    "sealionPup": {
+      "file": "cut/sealionPup.png",
+      "box": [
+        566,
+        371
+      ],
+      "snout": [
+        551,
+        59
+      ],
+      "tail": [
+        9,
+        336
+      ],
+      "length": 542,
+      "belly": 317,
+      "real_ft": 3.5,
+      "note": "propped on its fore-flippers on the beach: horizontal span nose to hind flippers"
+    },
+    "stellerBull": {
+      "file": "cut/stellerBull.png",
+      "box": [
+        626,
+        392
+      ],
+      "snout": [
+        617,
+        58
+      ],
+      "tail": [
+        7,
+        337
+      ],
+      "length": 610,
+      "belly": 372,
+      "real_ft": 11,
+      "note": "reared up on its fore-flippers (b6 'rears up'): length is the horizontal span nose to hind flippers"
+    },
+    "stellerFemale": {
+      "file": "cut/stellerFemale.png",
+      "box": [
+        601,
+        308
+      ],
+      "snout": [
+        590,
+        34
+      ],
+      "tail": [
+        8,
+        221
+      ],
+      "length": 582,
+      "belly": 283,
+      "real_ft": 8.5
+    },
+    "sunfish": {
+      "file": "cut/sunfish.png",
+      "box": [
+        432,
+        596
+      ],
+      "snout": [
+        424,
+        294
+      ],
+      "tail": [
+        7,
+        302
+      ],
+      "length": 417,
+      "belly": 450,
+      "real_ft": 6,
+      "note": "length is snout to clavus (not fin tip to fin tip); the sunfish is about as tall as long"
+    },
+    "weddell": {
+      "file": "cut/weddell.png",
+      "box": [
+        651,
+        223
+      ],
+      "snout": [
+        640,
+        54
+      ],
+      "tail": [
+        8,
+        135
+      ],
+      "length": 632,
+      "belly": 200,
+      "real_ft": 9.5
+    }
+  }
+}
