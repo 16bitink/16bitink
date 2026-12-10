@@ -6,7 +6,7 @@ A 30-day plan (November 1–30, 2026) to make 16bit.ink grow faster. It came fro
 
 ## Decided (owner, October 31, 2026)
 
-1. **A new game still ships every Sunday**, but most of the month's effort goes to distribution and retention, not building.
+1. ~~**A new game still ships every Sunday**, but most of the month's effort goes to distribution and retention, not building.~~ **Replaced December 3, 2026 (owner):** no weekly launches. They didn't work as a story, and the Shorts never used them. Effort goes to polishing the games we have and to SEO and AEO. InkFish and InkSnake hold the top of the home page.
 2. **Checkout isn't the blocker; retention is.** No guest checkout for now. Revisit only if the funnel shows people opening checkout and not paying.
 3. **InkSnake is the flagship for paid ads.** No head-to-head test.
 4. **No Meta pixel** unless the benefit is clearly high. Ads are measured with `?via=` tags and our own analytics.

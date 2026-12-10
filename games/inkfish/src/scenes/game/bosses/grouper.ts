@@ -84,7 +84,7 @@ export class GrouperBoss implements Boss {
     h.shake(200, 0.006);
     const r = GROUPER.boomRadius;
     const you = h.player().sprite;
-    if (Math.hypot(you.x - this.boomX, you.y - this.boomY) < r) h.stunPlayer(defending ? GROUPER.defendStunMs : GROUPER.stunMs, 'BOOM!');
+    if (Math.hypot(you.x - this.boomX, you.y - this.boomY) < r) h.stunPlayer(defending ? GROUPER.defendStunMs : GROUPER.stunMs, 'Boom!');
     for (const other of h.fish()) {
       if (other !== f && other.role === 'normal' && Math.hypot(other.sprite.x - this.boomX, other.sprite.y - this.boomY) < r) stunFish(other, now, FISH_STUN_MS);
     }

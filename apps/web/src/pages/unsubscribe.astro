@@ -12,13 +12,13 @@ Astro.response.headers.set('cache-control', 'private, no-store');
 // The token is in the address: never send it to other sites.
 Astro.response.headers.set('referrer-policy', 'same-origin');
 ---
-<Base title="Unsubscribe | 16bit.ink" description="Stop the Sunday email from 16bit.ink.">
+<Base title="Unsubscribe | 16bit.ink" description="Stop the email updates from 16bit.ink.">
   <meta name="robots" content="noindex" slot="head" />
   <section class="paper-card narrow tape">
     {done ? (
       <>
         <h1>You're off the list</h1>
-        <p>No more Sunday emails. The games are still here whenever you want them.</p>
+        <p>No more emails from us. The games are still here whenever you want them.</p>
         <a class="btn" href="/">Back to the games</a>
       </>
     ) : failed ? (
@@ -29,7 +29,7 @@ Astro.response.headers.set('referrer-policy', 'same-origin');
     ) : token ? (
       <>
         <h1>Unsubscribe?</h1>
-        <p>You'll stop getting the Sunday email about each new game.</p>
+        <p>You'll stop getting our emails about new games and updates.</p>
         <!-- A button, not the link itself: mail scanners open links, and that mustn't unsubscribe anyone. -->
         <form method="post" action="/api/unsubscribe">
           <input type="hidden" name="t" value={token} />
@@ -39,7 +39,7 @@ Astro.response.headers.set('referrer-policy', 'same-origin');
     ) : (
       <>
         <h1>Unsubscribe</h1>
-        <p>Use the unsubscribe link at the bottom of any Sunday email.</p>
+        <p>Use the unsubscribe link at the bottom of any of our emails.</p>
       </>
     )}
   </section>

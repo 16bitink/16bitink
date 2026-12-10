@@ -37,7 +37,7 @@ All sizes are in CSS px. On the web a CSS px is Apple's pt and Google's dp, so t
 6. **Sound can always be turned off in two taps, from anywhere.** Put a toggle on the menu, on the map, and on the pause card. On a keyboard, M toggles it. The setting is saved.
 7. **Phones play on their side** when the game is wide. If the phone is held upright, cover the game with "Turn your phone sideways" and pause. A tall game (InkBrick) is the other way round: locked upright, and "Turn your phone upright" when held on its side. The play page locks to the game's `orientation` in `data/games.ts`.
 8. **Show a border round the playable area.** The scenery carries on past it, never mirrored (see the art notes in each game's doc).
-9. **A piece that slides on one line (a paddle, a raft) is dragged, not steered with a stick.** The finger's movement moves the piece by a fixed ratio, like a trackpad, from anywhere on the screen. A stick sets a speed: a small push does nothing, a bit more runs away (the owner, InkBrick, 2026-11-30). Sticks are for walking and driving in two dimensions. InkBrick: `src/ui/dragPad.ts`.
+9. **A piece that slides on one line (a paddle, a raft) gets a one-speed stick, plus a drag on the board.** A thumb held left or right of where it came down moves the piece at one fixed speed. There is no speed ramp: a ramp makes a small push do nothing and a bit more run away. The middle trails the thumb so turning back is short. A finger on the play area drags the piece like a trackpad. A strip that looks like a stick must act like one, because a trackpad strip that stops under a held thumb feels broken (the owner, InkBrick, 2026-11-30 and 2026-12-03). InkBrick: `src/ui/dragPad.ts`.
 
 ## Checking a screen
 

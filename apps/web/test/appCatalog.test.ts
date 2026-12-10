@@ -11,8 +11,13 @@ describe('the app home screen', () => {
     const home = appHome(ctx(now));
     expect(home.top.map((g) => g.slug)).toEqual(site.top.map((c) => c.game.slug));
     expect(home.rest.map((g) => g.slug)).toEqual(site.rest.map((g) => g.slug));
-    expect(home.top.map((g) => g.sticker)).toEqual(['New this week', 'Most played']);
+    expect(home.top.map((g) => g.sticker)).toEqual(['New', 'Most played']);
     expect(home.rest.every((g) => g.sticker === null)).toBe(true);
+  });
+
+  it('shows the two most played on top once no game is new', () => {
+    const home = appHome(ctx('2026-12-06T12:00:00Z'));
+    expect(home.top.map((g) => [g.slug, g.sticker])).toEqual([['inkfish', 'Most played'], ['inksnake', 'Most played']]);
   });
 
   it('lists a game from its release day, as the home page does', () => {

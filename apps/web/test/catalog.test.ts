@@ -52,26 +52,29 @@ describe('catalog', () => {
     expect(dated(homeGames(new Date('2026-11-08T00:00:00Z')))).toEqual(['inkheroes', 'inkpin', 'inksnake', 'inkgecko', 'inkmine', 'inkcrab', 'inkfish']);
   });
 
-  it('heads the home page with the newest game and the most played one, each labelled, then the rest newest first', () => {
+  it('heads the home page with a new game and the most played one, then the other most played and the rest newest first', () => {
     const home = homeListings(new Date('2026-11-02T12:00:00Z'));
-    expect(home.top.map((t) => [t.game.slug, t.label])).toEqual([['inkpin', 'new'], [MOST_PLAYED, 'popular']]);
+    expect(home.top.map((t) => [t.game.slug, t.label])).toEqual([['inkpin', 'new'], ['inkfish', 'popular']]);
     expect(dated(home.rest)).toEqual(['inksnake', 'inkgecko', 'inkmine', 'inkcrab']);
   });
 
-  it('still calls the newest game the latest once its new week is over', () => {
+  it('leads with a new game until the first Sunday six days on, then puts the most played on top', () => {
     // InkTanks came out Nov 15: new through Nov 21, and InkBrick (Nov 22) takes the top the day its new week ends.
     const before = homeListings(new Date('2026-11-21T00:00:00Z'));
     expect(before.top[0]).toMatchObject({ label: 'new' });
     expect(before.top[0]!.game.slug).toBe('inktanks');
     // InkBrick came out Nov 22 and is new through Nov 29.
     expect(homeListings(new Date('2026-11-23T00:00:00Z')).top[0]).toMatchObject({ label: 'new' });
-    // InkCell, this week's game, takes the top on Nov 30, new through Dec 7, then it is the latest.
-    const inkcellWeek = homeListings(new Date('2026-11-30T00:00:00Z'));
-    expect(inkcellWeek.top[0]).toMatchObject({ label: 'new' });
-    expect(inkcellWeek.top[0]!.game.slug).toBe('inkcell');
-    const after = homeListings(new Date('2026-12-08T00:00:00Z'));
-    expect(after.top[0]).toMatchObject({ label: 'latest' });
-    expect(after.top[0]!.game.slug).toBe('inkcell');
+    // InkCell came out Monday Nov 30: new through Saturday Dec 5, with InkFish beside it and InkSnake first in the rest.
+    const inkcellWeek = homeListings(new Date('2026-12-05T23:59:59Z'));
+    expect(inkcellWeek.top.map((t) => [t.game.slug, t.label])).toEqual([['inkcell', 'new'], ['inkfish', 'popular']]);
+    expect(inkcellWeek.rest[0]!.slug).toBe('inksnake');
+    // From Sunday Dec 6 the two most played hold the top, and InkCell leads the rest.
+    const after = homeListings(new Date('2026-12-06T00:00:00Z'));
+    expect(after.top.map((t) => [t.game.slug, t.label])).toEqual([['inkfish', 'popular'], ['inksnake', 'popular']]);
+    expect(after.rest[0]!.slug).toBe('inkcell');
+    expect(after.rest.map((g) => g.slug)).not.toContain('inkfish');
+    expect(after.rest.map((g) => g.slug)).not.toContain('inksnake');
   });
 
   it('lists InkTanks from Sunday, Nov 15 (UTC), first on the home page', () => {
@@ -86,8 +89,8 @@ describe('catalog', () => {
     expect(dated(home.rest)).toEqual([]);
   });
 
-  it('names a most played game that is in the catalog', () => {
-    expect(playableGames().map((g) => g.slug)).toContain(MOST_PLAYED);
+  it('names most played games that are in the catalog', () => {
+    for (const slug of MOST_PLAYED) expect(playableGames().map((g) => g.slug)).toContain(slug);
   });
 
   it('orders newest first, keeping catalog order for a shared day and undated games last', () => {
@@ -119,11 +122,15 @@ describe('catalog', () => {
     if (firstUndated >= 0) expect(order.slice(firstUndated).every((g) => !g.released)).toBe(true);
   });
 
-  it('marks a game new for its first eight days, counted from the start of its release day (UTC)', () => {
+  it('marks a game new from its release day until the first Sunday at least six days on (UTC)', () => {
     const game = { released: '2026-10-17' } as CatalogGame;
     expect(isNew(game, new Date('2026-10-17T00:00:00Z'))).toBe(true);
     expect(isNew(game, new Date('2026-10-24T23:59:59Z'))).toBe(true);
     expect(isNew(game, new Date('2026-10-25T00:00:00Z'))).toBe(false);
+    // A Sunday release gets its whole week; a Monday one six days.
+    expect(isNew({ released: '2026-11-22' } as CatalogGame, new Date('2026-11-28T23:59:59Z'))).toBe(true);
+    expect(isNew({ released: '2026-11-22' } as CatalogGame, new Date('2026-11-29T00:00:00Z'))).toBe(false);
+    expect(isNew({ released: '2026-11-30' } as CatalogGame, new Date('2026-12-06T00:00:00Z'))).toBe(false);
     // Dated ahead (announced, not out yet) or undated: not new.
     expect(isNew(game, new Date('2026-10-16T12:00:00Z'))).toBe(false);
     expect(isNew({} as CatalogGame, new Date('2026-10-17T12:00:00Z'))).toBe(false);

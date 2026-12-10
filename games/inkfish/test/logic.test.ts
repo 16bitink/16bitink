@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEMO_CHAPTER } from '../src/levels/demo';
 import { parseChapters } from '../src/levels/validate';
-import { drainFrenzy, feedFrenzy, frenzyLabel, frenzyMultiplier, initialFrenzy } from '../src/logic/frenzy';
+import { drainFrenzy, feedFrenzy, frenzyLabel, frenzyMultiplier, frenzyPeak, frenzyShout, initialFrenzy, namesNewStep } from '../src/logic/frenzy';
 import { addGrowth, blotsFor, growthGoal, growthProgress, initialGrowth, playerSizeFor } from '../src/logic/growth';
 import { createRng } from '../src/logic/rng';
 import { isLevelOpen, loadSave, markSeen, parseSave, persistSave, recordResult, SAVE_KEY } from '../src/logic/save';
@@ -55,13 +55,24 @@ describe('sizing', () => {
 });
 
 describe('frenzy', () => {
+  it('names each step only once per frenzy, even when the meter slips back a step between meals', () => {
+    // x5 drains to x4 almost at once, so the next meal "climbs" to x5 again: no second shout.
+    const peak = [2, 3, 4, 5].reduce((acc, m) => frenzyPeak(acc, m), 1);
+    expect(peak).toBe(5);
+    expect(frenzyPeak(peak, 4)).toBe(5);
+    expect(5 > frenzyPeak(peak, 4)).toBe(false);
+    // A frenzy that runs out (back to x1) starts over.
+    expect(frenzyPeak(peak, 1)).toBe(1);
+    expect(frenzyPeak(frenzyPeak(peak, 1), 2)).toBe(2);
+  });
+
   it('climbs with consecutive meals and caps at x5', () => {
     let s = initialFrenzy;
     expect(frenzyMultiplier(s)).toBe(1);
     for (let i = 0; i < 20; i++) s = feedFrenzy(s);
     expect(s.meter).toBe(1);
     expect(frenzyMultiplier(s)).toBe(5);
-    expect(frenzyLabel(5)).toBe('INK FRENZY!');
+    expect(frenzyLabel(5)).toBe('Ink Frenzy');
   });
 
   it('drains over time without mutating input', () => {
@@ -69,8 +80,27 @@ describe('frenzy', () => {
     const drained = drainFrenzy(full, 100);
     expect(drained.meter).toBe(0);
     expect(full.meter).toBe(1);
-    expect(frenzyLabel(1)).toBe('');
-    expect(frenzyLabel(3)).toBe('Frenzy');
+  });
+
+  it('names every step of the frenzy, and shouts it when you reach one', () => {
+    // x5 drains back to x4 at once, so the top two steps share one name: the HUD and the shout always agree.
+    expect([1, 2, 3, 4, 5].map(frenzyLabel)).toEqual(['', 'Hungry', 'Frenzy', 'Ink Frenzy', 'Ink Frenzy']);
+    expect(frenzyShout(2)).toBe('Hungry!');
+    expect(frenzyShout(4)).toBe('Ink Frenzy!');
+    expect(frenzyShout(5)).toBe('Ink Frenzy!');
+    expect(frenzyShout(1)).toBe('');
+  });
+
+  it('shouts only when a climb reaches a new name: x4 to x5 is still Ink Frenzy', () => {
+    expect(namesNewStep(1, 2)).toBe(true);
+    expect(namesNewStep(3, 4)).toBe(true);
+    expect(namesNewStep(4, 5)).toBe(false);
+    expect(namesNewStep(5, 5)).toBe(false);
+    expect(namesNewStep(2, 1)).toBe(false);
+  });
+
+  it('writes no frenzy name in capitals', () => {
+    for (const m of [2, 3, 4, 5]) expect(frenzyShout(m)).not.toMatch(/[A-Z]{2,}/);
   });
 
   /** Eats `meals` fish, `gapSec` apart; returns the best multiplier reached. */

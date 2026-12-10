@@ -13,7 +13,7 @@ const slug = Astro.url.searchParams.get('game') ?? '';
 const pass = isPass(slug);
 const game = pass ? null : findGame(slug);
 const owned = pass || game ? (await ownership(Astro.cookies, slug, Astro.url)) !== null : false;
-// Right after paying, the buyer is signed in: one tap puts them on the Sunday list.
+// Right after paying, the buyer is signed in: one tap puts them on the email list.
 const reader = owned ? await sundayReader(await currentUser(Astro.cookies)) : null;
 Astro.response.headers.set('cache-control', 'no-store');
 const title = !owned ? 'Purchase' : pass ? `Thanks! ${PASS.title} unlocked` : `Thanks! ${game!.title} unlocked`;
@@ -23,7 +23,7 @@ const title = !owned ? 'Purchase' : pass ? `Thanks! ${PASS.title} unlocked` : `T
     {owned && pass ? (
       <>
         <h1>Thank you!</h1>
-        <p>Your <strong>{PASS.title}</strong> is active: every game on 16bit.ink is unlocked, and so is every game still to come. Each Sunday's new game is yours the day it comes out, with nothing more to pay, ever. Your Stripe receipt is on its way to your inbox. It's saved to your account, so to play on another device, just sign in there with the same account.</p>
+        <p>Your <strong>{PASS.title}</strong> is active: every game on 16bit.ink is unlocked, and so is every game still to come, the day it comes out, with nothing more to pay, ever. Your Stripe receipt is on its way to your inbox. It's saved to your account, so to play on another device, just sign in there with the same account.</p>
         <a class="btn btn-ink" href="/">Pick a game</a>
       </>
     ) : owned && game ? (

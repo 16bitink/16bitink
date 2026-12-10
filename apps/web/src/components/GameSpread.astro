@@ -20,8 +20,8 @@ const playLabel = owned ? 'Play' : 'Play free';
 const cover = game.cover ?? '/covers/inkfish.png';
 // Half of the 1100px column on desktop.
 const sizes = '(min-width: 900px) 530px, calc(100vw - 32px)';
-// "Most played" is from real play counts (MOST_PLAYED); "New this week" while it is new, then "Newest".
-const STICKERS: Record<HomeLabel, string> = { new: 'New this week', latest: 'Newest', popular: 'Most played' };
+// "Most played" is from real play counts (MOST_PLAYED); "New" while a game is new (newUntil).
+const STICKERS: Record<HomeLabel, string> = { new: 'New', popular: 'Most played' };
 const sticker = label && STICKERS[label];
 // Only what differs per game: how big it is and how much plays free ("10 of 100 levels free"). Sign-up, in-game ads
 // and the price are said once for the page (the ticks above the list, the pass card below it) and on each game's own page.

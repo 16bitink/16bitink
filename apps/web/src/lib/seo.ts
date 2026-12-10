@@ -100,7 +100,7 @@ export function siteJsonLd(site: URL): Record<string, unknown> {
     '@type': 'WebSite',
     name: '16bit.ink',
     url: new URL('/', site).href,
-    description: 'Small browser games drawn in a pen-and-ink style. Free to start, no download, a new game every Sunday.',
+    description: 'Small browser games drawn in a pen-and-ink style. Free to start, no download, no ads.',
     publisher: publisher(site),
   };
 }
@@ -145,7 +145,7 @@ export function gameFaq(game: CatalogGame): readonly FaqEntry[] {
     },
     {
       q: 'Are there more games like this?',
-      a: `Yes. 16bit.ink releases a new small game every Sunday, all in the same pen-and-ink style. Each starts with a free chapter.`,
+      a: 'Yes. Every game on 16bit.ink is drawn in the same pen-and-ink style, and each one starts with a free chapter, with no sign-up and no ads.',
     },
   ];
 }

@@ -99,6 +99,61 @@ Cold email got 1 reply from 10 (an angry one). Places that *ask* for games can't
 
 Forum, Reddit and HN posts go out from the owner's own accounts and in their own words. Claude prepares the facts, clips and screenshots, but doesn't write the posts: a post that reads as AI-written gets called out there just like Web Curios did. Directory forms (Foundplay, klyo) are fine for Claude to fill in.
 
+## Listings for links (checked 2026-12-03)
+
+Google hasn't indexed the key pages, and Bing counts 0 links to the site ([seo-playbook.md](seo-playbook.md), "Indexing"). These are places that list a game hosted on 16bit.ink and link to it. No upload, nothing paid. On every site whose links could be read, the link out is `nofollow`. So expect discovery and "this game exists" signals for Google and AI answers more than ranking power. IndieForGames was the only plain link seen. The research notes, with quotes and sources, are in the session scratchpad. The rules that matter are copied here.
+
+| # | Where | How | What to know | Status |
+|---|---|---|---|---|
+| 1 | [AlternativeTo](https://alternativeto.net) | Account + verified email → "Suggest new application" → admin review. Free | **Higher bar for games**: "We get a lot of low-quality mobile and web games, so our standard for games is higher than for other software". It also turns down "a page that does one thing, of which there are hundreds", and "bundling a lot of them on one site doesn't change that". Lead with what's different. Licence "Freemium (Pay once)" exists on live entries. No rule on AI-made games; it only declines "thin wrapper" AI tools. No links in descriptions. **One game at a time**; wait for approval before the next | Not started |
+| 2 | [browse.games](https://browse.games/submit) | Sign in with Google, Discord or GitHub, paste the URL, pick a category, admin approves in 1–2 days. Max 3 a day | "No ads, no paid rankings, no sponsored slots." **It embeds the game in an iframe** unless the site blocks framing, and 16bit.ink doesn't. See the question below. It already reads r/WebGames, r/playmygame, Show HN and itch.io feeds | Waiting on the framing question |
+| 3 | [IGDB](https://www.igdb.com) | Twitch login → Games → + Add Game → admin review | Feeds Twitch, Backloggd and other game databases. "Browser games are allowed". "Demos are not allowed", so each entry is the full game: platform Web browser, developer 16bit.ink, official site = the game page | Not started |
+| 4 | [PWAStore.io](https://pwastore.io/submit) | Paste the URL, a crawler checks the manifest. No account | 5 minutes, one entry for the whole site. Small audience (a sample app page had ~95 views) | Not started |
+| 5 | [IndieForGames](https://indieforgames.com) | Form, editorial review, "your own site" accepted as the link | The one plain (followed) link seen. Mostly Steam games, so it may decline | Try one |
+| 6 | alternative.me, Sugggest, SaaSHub | Account → submit software → suggest as alternative | Software directories; games not mentioned, low value. Only if 1–5 are done | Later |
+| 7 | [Games Like Finder](https://gameslikefinder.com) | Contact form; its developer section invites new games | Human-curated "games like X" pages, including Heroes of Might and Magic. Email in the owner's voice (outreach rules apply) | Later |
+
+**Skip:** Virtual Moose (wants an itch page and no AI), browsergames.top (MMO and text games only), AIGameShare and Funox (they host the game), AI Built Games (badge on our page), VibeTopList and Vibe1Up (lists of AI-made games), awesome-jsgames (open source only, PRs unmerged), PWA List and pwa.rocks (closed), Slant (read-only).
+
+**Question for the owner before browse.games:** let it embed our games, or make it link out? Embedded, a player never leaves browse.games. Checkout may also fail inside a frame, and the visit isn't ours. Blocking framing (`Content-Security-Policy: frame-ancestors 'self'`) turns every listing there into a link to 16bit.ink. Check first that Foundplay and the itch edition don't frame 16bit.ink.
+
+Links are tagged `?via=<site>`, as for Foundplay, so `traffic` shows what each sends. Game directories where people click to play (browse.games, Foundplay) get `/play/<slug>?via=<site>`: the game starts right away, and the play screen's canonical passes the link on to `/games/<slug>`. Listings that describe the game (AlternativeTo, IGDB) get `/games/<slug>?via=<site>`.
+
+### AlternativeTo: order and drafts
+
+Order (one at a time, the most different first): **InkSnake → InkHeroes → InkGecko → InkCell → InkFish**, then the rest if those get through. Zuma has only 8 alternatives listed, so InkGecko stands out there. AlternativeTo has no Heroes of Might and Magic III, Wii Tanks or Feeding Frenzy entries: use the closest that exist.
+
+| Game | Suggest as alternative to | Category, tags |
+|---|---|---|
+| InkSnake | Slither.io, Snake | Games; snake, arcade, browser game, no ads |
+| InkHeroes | Heroes of Might and Magic II, VCMI | Games; turn-based strategy, hex battles, browser game |
+| InkGecko | Zuma | Games; marble shooter, puzzle, browser game |
+| InkCell | Spore, Agar.io | Games; evolution, arcade, browser game |
+| InkFish | Agar.io, Slither.io | Games; fish game, arcade, browser game |
+| InkTanks | Tanks Rebirth, Wee Tanks | Games; tank game, top-down shooter |
+
+Licence for all: **Freemium (Pay once)**. Platforms: Online / Web, works on phones.
+
+**InkSnake**
+> Snake with real snakes, drawn in ballpoint pen. You start as a corn snake on a farm, swallowing mice and frogs whole, and you can see each meal slide down its body. A rat is too big to swallow, so you coil round it and squeeze. Crows peck your tail and a hawk dives at you. Each of the ten chapters is a different species with its own trick: a hognose that plays dead, a sidewinder that hides in the sand, a flying snake that glides between trees, a sea krait on a reef, a king cobra that eats other snakes. Runs in the browser on computers and phones. The first 10 levels are free with no sign-up and no ads; the full game is a one-time purchase.
+
+**InkHeroes**
+> A short, phone-sized take on Heroes of Might and Magic III, set among Greek myths. Ride across the map taking mines and treasure, build your towns one building a day, hire hoplites, griffins and minotaurs, and fight on a hex battlefield with retaliation, shooters, flyers, morale, spells and sieges. Each map is hand-made with one clear goal, and a rival lord races you for towns. Painted pixel art, plays in the browser. The first chapter is free with no sign-up and no ads; the full game is a one-time purchase.
+
+**InkGecko**
+> A marble shooter drawn in ballpoint pen. A gecko on a garden path spits marbles into a line rolling towards an old well: three of a colour pop, and closing a gap between matching colours rolls the line back for a combo. The gecko's skin turns the colour of the marble in its mouth. Ten gardens, each with its own trick: tunnels, twined pairs, chameleon marbles, bank shots off barn walls. Plays in the browser on computers and phones. The first 10 levels are free with no sign-up and no ads; the full game is a one-time purchase.
+
+**InkCell**
+> The cell stage of Spore, made into a whole game. Your cell starts as a speck in a drop of puddle water under an old microscope, eats, dodges hunters and divides, and every time it divides you redraw the daughter: a whip tail for speed, jaws to hunt, spikes for defence. As you grow the view zooms out, and what chased you becomes a snack. Five waters, each with its own boss, drawn in pen and ink. Plays in the browser. The first 10 levels are free with no sign-up and no ads; the full game is a one-time purchase.
+
+**InkFish**
+> A fish-eat-fish game drawn in pen and ink. Start as the smallest fry in a sketchbook tide pool and eat your way up the food chain until the fish that hunted you become lunch. Chain meals into an Ink Frenzy, dodge hooks and jellyfish, and grab what sinks from above, like a battery that shocks predators. Plays in the browser on computers and phones. The first 10 levels are free with no sign-up and no ads; the full game is a one-time purchase.
+
+### IGDB and PWAStore
+
+- **IGDB**, one entry per game: name, platform "Web browser", first release date (from `released` in `apps/web/src/data/games.ts`), developer and publisher "16bit.ink", genres from the game's `genre`, the first paragraph of its description as the summary, official website `https://16bit.ink/games/<slug>`, cover from `/covers/<slug>.png`. No "demo" wording: the entry is the full game.
+- **PWAStore**: submit `https://16bit.ink/` once. The manifest already has an id, standalone display and 512 px icons.
+
 ## Results log
 
 | Date | Sent | To | Game | Replies | Keys redeemed | Visits (`traffic`) |

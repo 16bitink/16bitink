@@ -1,7 +1,7 @@
 ---
 /**
- * The Sunday email sign-up: one short email when the week's new game is
- * out. A plain form post that comes back to this page (see /api/subscribe),
+ * The email sign-up: a short email when there's a new game or a big update,
+ * nothing else. A plain form post that comes back to this page (see /api/subscribe),
  * so it works without scripts. Only on pages rendered per request, which
  * read how the sign-up went from the address.
  *
@@ -20,7 +20,7 @@ interface Props {
 const { reader = null, from = Astro.url.pathname, pitch } = Astro.props;
 
 const MESSAGES: Record<string, { readonly text: string; readonly ok: boolean }> = {
-  done: { text: 'You’re on the list. See you on Sunday!', ok: true },
+  done: { text: 'You’re on the list. We’ll write when there’s something new.', ok: true },
   invalid: { text: 'That doesn’t look like an email address. Try again?', ok: false },
   error: { text: 'Something went wrong on our side. Please try again in a minute.', ok: false },
 };
@@ -29,16 +29,16 @@ const hidden = reader?.subscribed === true && !outcome;
 ---
 {!hidden && (
   <section id="sunday" class="sunday paper-card" aria-labelledby="sunday-title">
-    <p class="pixel-label sunday-kicker">Sunday email</p>
-    <h2 id="sunday-title">A new game every Sunday</h2>
+    <p class="pixel-label sunday-kicker">Email updates</p>
+    <h2 id="sunday-title">Hear when there’s something new</h2>
     {outcome?.ok ? (
       <p class="sunday-done" role="status">{outcome.text}</p>
     ) : (
       <>
         {reader ? (
-          <p>{pitch ?? 'Want to know when it’s out?'} We’ll email <strong>{reader.email}</strong> once on Sunday, when the new game is up. Nothing else, and every email has an unsubscribe link. See the <a href="/privacy#sunday-email">privacy policy</a>.</p>
+          <p>{pitch ?? 'New games, new chapters, big updates.'} We’ll email <strong>{reader.email}</strong> only when one is out. Nothing else, and every email has an unsubscribe link. See the <a href="/privacy#sunday-email">privacy policy</a>.</p>
         ) : (
-          <p>{pitch ? `${pitch} ` : ''}Leave your email and we’ll send one short note when the week’s new game is out. Nothing else, and every email has an unsubscribe link. See the <a href="/privacy#sunday-email">privacy policy</a>.</p>
+          <p>{pitch ? `${pitch} ` : ''}Leave your email and we’ll send a short note when there’s a new game, a new chapter or a big update. Nothing else, and every email has an unsubscribe link. See the <a href="/privacy#sunday-email">privacy policy</a>.</p>
         )}
         {outcome && <p class="sunday-error" role="alert">{outcome.text}</p>}
         <form class="sunday-form" method="post" action="/api/subscribe">
@@ -53,7 +53,7 @@ const hidden = reader?.subscribed === true && !outcome;
           )}
           <!-- Only bots fill this in: people never see it. -->
           <div class="sunday-hp" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off" /></label></div>
-          <button class="btn btn-ink" type="submit">{reader ? 'Email me new games' : 'Tell me on Sunday'}</button>
+          <button class="btn btn-ink" type="submit">{reader ? 'Email me what’s new' : 'Email me'}</button>
         </form>
       </>
     )}

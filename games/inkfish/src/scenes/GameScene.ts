@@ -3,7 +3,8 @@ import { crispText, DPR, screenToView, screenZoom, viewSize } from './hidpi';
 import { ART_RES, BOIL_FPS, BOIL_FRAMES, boilKey, ensureBossTextures, ensureFishTextures, jellyGlowKey, releaseFishTextures, weedKey } from '../art/textures';
 import { getChapters, getHost, getSound, trackGame } from '../host';
 import type { LevelDef, SpeciesId } from '../levels/types';
-import { drainFrenzy, feedFrenzy, frenzyLabel, frenzyMultiplier, initialFrenzy, type FrenzyState } from '../logic/frenzy';
+import { drainFrenzy, feedFrenzy, frenzyLabel, frenzyMultiplier, frenzyPeak, frenzyShout, initialFrenzy, namesNewStep, type FrenzyState } from '../logic/frenzy';
+import { addMeal, emptyTally, type Meal, type MealTally } from '../logic/meals';
 import { addGrowth, growthGoal, growthProgress, initialGrowth, playerSizeFor, type GrowthState } from '../logic/growth';
 import { canHunt, HUNT_COOLDOWN_MS } from '../logic/ecosystem';
 import { causeOfBite, deathText, hitText, type Death, type DeathCause } from '../logic/deaths';
@@ -35,7 +36,7 @@ import { Culler } from './game/culler';
 import { Ring } from './game/ring';
 import { RING_REACH, ringViewWidth } from '../logic/ring';
 import { DeepLight, playerGlowTint } from './game/deepLight';
-import { itemSfx, pitchForSize, type SfxId } from '../audio/recipes';
+import { BURP_DELAY_MS, burpPitch, burpsAfter, itemSfx, pitchForSize, type SfxId } from '../audio/recipes';
 import { JELLY_INFO } from '../levels/jellies';
 import { buildCover, type CoverView } from './game/coverPatches';
 import { makeBoss, type Boss, type BossHost } from './game/bosses';
@@ -158,6 +159,8 @@ export class GameScene extends Phaser.Scene {
   private sightings!: Sightings;
   private growth: GrowthState = initialGrowth;
   private frenzy: FrenzyState = initialFrenzy;
+  /** The highest frenzy step already named in this frenzy. */
+  private peak = 1;
   private score = 0;
   private lives: number = TUNING.lives;
   private elapsedMs = 0;
@@ -179,6 +182,10 @@ export class GameScene extends Phaser.Scene {
   private leapCatches = 0;
   /** Fish and birds eaten this level, for the clip's card. */
   private meals = 0;
+  /** What was eaten this level, for the result screen's food bank. */
+  private tally: MealTally = emptyTally;
+  /** The frenzy step's name over your fish: a new step replaces it rather than piling on top. */
+  private shout: Phaser.GameObjects.Text | null = null;
   /** Records the level for the clip shown on the result screen. */
   private clips: ClipDirector | null = null;
   /**
@@ -211,8 +218,8 @@ export class GameScene extends Phaser.Scene {
     this.startId += 1;
     this.rng = createRng(Date.now());
     Object.assign(this, {
-      fish: [], jellies: [], hooks: [], hookedFish: new Map(), playerHook: null, releaseAt: 0, items: [], growth: initialGrowth, frenzy: initialFrenzy,
-      score: 0, elapsedMs: 0, boilFrame: 0, boilClock: 0, ended: false, death: null, progress: initialProgress, leapCatches: 0, meals: 0, clips: null,
+      fish: [], jellies: [], hooks: [], hookedFish: new Map(), playerHook: null, releaseAt: 0, items: [], growth: initialGrowth, frenzy: initialFrenzy, peak: 1,
+      score: 0, elapsedMs: 0, boilFrame: 0, boilClock: 0, ended: false, death: null, progress: initialProgress, leapCatches: 0, meals: 0, tally: emptyTally, shout: null, clips: null,
       lives: level.modifiers.lives ?? TUNING.lives,
     });
     this.nextHookAt = level.hazards.hookEverySec * 1000;
@@ -244,6 +251,7 @@ export class GameScene extends Phaser.Scene {
     crispText(this);
     const { world } = this.level;
     const chapter = chapterOf(this.level);
+    getSound(this)?.music('play', chapter.id);
     this.sky = ZONE_SKY[chapter.zone];
     const skyH = this.sky ? SKY.height : 0;
     // No side edges: the level is a ring (see game/ring.ts), so the camera roams freely across.
@@ -599,22 +607,44 @@ export class GameScene extends Phaser.Scene {
     if (eaten.size) this.fish = this.fish.filter((f) => !eaten.has(f));
   }
 
-  /** A meal of this size: score, frenzy, growth, and the gulp. */
-  private feed(size: number, sprite: Phaser.GameObjects.Image): void {
+  /** A meal of this size: score, frenzy, growth, the gulp, and a burp after a big one. */
+  private feed(size: number, sprite: Phaser.GameObjects.Image, meal: Meal): void {
     const mult = frenzyMultiplier(this.frenzy);
     const gained = scoreFor(size, mult);
     this.score += gained;
     this.frenzy = feedFrenzy(this.frenzy);
     const combo = frenzyMultiplier(this.frenzy);
+    const before = frenzyPeak(this.peak, mult);
+    const climbed = combo > before;
+    this.peak = frenzyPeak(before, combo);
     this.meals += 1;
-    if (combo > mult) this.clips?.mark('frenzy', combo);
-    this.sfx(combo > mult ? 'frenzy' : 'eat', undefined, combo > mult ? 0.9 + combo * 0.1 : pitchForSize(size));
+    this.tally = addMeal(this.tally, meal);
+    if (climbed) this.clips?.mark('frenzy', combo);
+    if (namesNewStep(before, combo)) {
+      const p = this.player.sprite;
+      if (this.shout?.active) {
+        this.tweens.killTweensOf(this.shout);
+        this.shout.destroy();
+      }
+      this.shout = this.floatText(p.x, p.y - this.player.size * 2 - 24, frenzyShout(combo), '#a3342b', 28 + combo * 4);
+    }
+    this.sfx(climbed ? 'frenzy' : 'eat', undefined, climbed ? 0.9 + combo * 0.1 : pitchForSize(size));
+    if (burpsAfter(size, this.player.size)) this.time.delayedCall(BURP_DELAY_MS, () => this.burp());
     this.grow(growthPointsFor(size));
     this.floatText(sprite.x, sprite.y - size, mult > 1 ? `+${gained} ×${mult}` : `+${gained}`, '#1f3f8a');
     this.boss?.smell?.(sprite.x, sprite.y);
     this.burst(sprite.x, sprite.y, 6);
     gulp(sprite, mouthOf(this.player.sprite, this.player.size, this.player.turn));
     this.player.chompAt = this.time.now;
+  }
+
+  /** A happy little burp, with a bubble or two from the mouth. */
+  private burp(): void {
+    if (this.ended) return;
+    const p = this.player;
+    const mouth = mouthOf(p.sprite, p.size, p.turn);
+    this.burst(mouth.x, mouth.y, 3);
+    this.sfx('burp', undefined, burpPitch(p.size));
   }
 
   /** Growth points gained, from a meal or from grazing: a stage-up when they're enough. */
@@ -638,7 +668,7 @@ export class GameScene extends Phaser.Scene {
 
   private eat(f: Fish): void {
     if (this.ended) return;
-    this.feed(f.size, f.sprite);
+    this.feed(f.size, f.sprite, { kind: 'fish', id: f.species });
     this.progress = {
       ...this.progress,
       bounties: this.progress.bounties + (f.role === 'bounty' ? 1 : 0),
@@ -773,7 +803,7 @@ export class GameScene extends Phaser.Scene {
       const rel = relationTo(p.size, b.size);
       if (rel === 'prey') {
         this.flock.take(b);
-        this.feed(b.size, b.sprite);
+        this.feed(b.size, b.sprite, { kind: 'bird', id: b.kind });
         this.clips?.mark('bird');
         this.leapCombo(b);
       } else if (rel === 'predator') {
@@ -1064,7 +1094,7 @@ export class GameScene extends Phaser.Scene {
     const showResult = (): void => {
       this.scene.pause();
       this.scene.launch('Result', {
-        kind, levelIndex: this.levelIndex, score: this.score, seconds: this.elapsedMs / 1000,
+        kind, levelIndex: this.levelIndex, score: this.score, seconds: this.elapsedMs / 1000, meals: this.tally,
         death: this.death ?? undefined, player: this.player.shape, clip: this.makeClip(kind),
       });
     };
@@ -1138,12 +1168,13 @@ export class GameScene extends Phaser.Scene {
     getSound(this)?.play(id, { at, view: at ? this.cameras.main.worldView : undefined, pitch, gain });
   }
 
-  private floatText(x: number, y: number, text: string, color: string, size = 30): void {
+  private floatText(x: number, y: number, text: string, color: string, size = 30): Phaser.GameObjects.Text {
     const t = this.add
       .text(x, y, text, { fontFamily: HAND_FONT, fontSize: `${size}px`, color, stroke: '#f4eddc', strokeThickness: 5 })
       .setOrigin(0.5)
       .setDepth(40);
     this.tweens.add({ targets: t, y: y - 60, alpha: 0, duration: 900, ease: 'Cubic.Out', onComplete: () => t.destroy() });
+    return t;
   }
 
   private burst(x: number, y: number, count: number): void {

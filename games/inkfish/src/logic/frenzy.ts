@@ -26,8 +26,33 @@ export function frenzyMultiplier(state: FrenzyState): number {
   return Math.min(MAX_MULTIPLIER, 1 + Math.floor(state.meter * (MAX_MULTIPLIER - 1) + 1e-9));
 }
 
+/**
+ * Each step of the frenzy has a name, from x2 up to the top. x5 drains back to
+ * x4 almost at once, so the top two share one name: the HUD and the shout over
+ * your fish never call the same frenzy two things.
+ */
+const STEP_NAMES: readonly string[] = ['', '', 'Hungry', 'Frenzy', 'Ink Frenzy', 'Ink Frenzy'];
+
 export function frenzyLabel(multiplier: number): string {
-  if (multiplier >= MAX_MULTIPLIER) return 'INK FRENZY!';
-  if (multiplier >= 3) return 'Frenzy';
-  return '';
+  return STEP_NAMES[Math.min(MAX_MULTIPLIER, Math.max(0, Math.floor(multiplier)))] ?? '';
+}
+
+/**
+ * The highest step reached in this frenzy, so each step is named once: the
+ * meter slips back a step between meals, and climbing back is not news. A
+ * frenzy that runs out (x1) starts over.
+ */
+export function frenzyPeak(peak: number, multiplier: number): number {
+  return multiplier <= 1 ? 1 : Math.max(peak, multiplier);
+}
+
+/** A climb from the step already named to `multiplier` is worth a shout only if it reaches a new name. */
+export function namesNewStep(peak: number, multiplier: number): boolean {
+  return multiplier > peak && frenzyLabel(multiplier) !== frenzyLabel(peak);
+}
+
+/** What pops up over your fish when the frenzy climbs a step. */
+export function frenzyShout(multiplier: number): string {
+  const name = frenzyLabel(multiplier);
+  return !name || name.endsWith('!') ? name : `${name}!`;
 }

@@ -1,16 +1,20 @@
 import type { PadRect } from '../render/layout';
 
 /**
- * Touch steering (phones, tablets): the raft follows the finger's movement,
- * like a trackpad, as in most phone brick breakers. A finger anywhere, in
- * the strip under the board or on the board itself, moves the raft
- * DRAG.gain times as far as it moved on the screen. The same swipe always
- * gives the same move, from wherever it starts and at any speed: there is
- * no dead zone, no speed to manage, and the finger never covers the raft.
- * A short, still tap throws the stone.
+ * Touch steering (phones, tablets), two ways:
+ * - The strip under the board is a one-axis stick with ONE speed: hold the
+ *   thumb a little left or right of where it came down and the raft goes
+ *   that way at STICK.speed, however far the thumb is pushed. Let go (or come
+ *   back to the middle) and it stops at once. The middle follows the thumb
+ *   when it is pushed past STICK.follow, so turning back is a short move.
+ * - A finger on the board itself drags the raft like a trackpad: DRAG.gain
+ *   times as far as it moved on screen.
+ * A short, still tap on either throws the stone.
  *
- * (2026-11-30: this replaced a thumbstick that set the raft's speed. A small
- * push did nothing, and a slightly bigger one ran away.)
+ * (2026-12-03: the strip was a trackpad too, but it looks like a stick, and
+ * a held thumb did nothing while a quick slide flew. Earlier sticks set a
+ * speed from the push, so a small push did nothing and a bit more ran away;
+ * this one has no speed to manage.)
  */
 export const DRAG = {
   /** Raft px on screen per finger px: a little over 1, so one thumb swipe crosses the board. */
@@ -20,6 +24,28 @@ export const DRAG = {
   /** The rail's gap to the strip's sides. */
   inset: 16,
 } as const;
+
+export const STICK = {
+  /** A thumb this close (CSS px) to the middle holds the raft still (jitter, taps). */
+  dead: 6,
+  /** The middle trails the thumb by at most this much (CSS px), so turning back takes dead + follow. */
+  follow: 24,
+  /** The raft's one speed, board px/s: a little faster than the fastest stone (640), slower than the arrow keys (900). */
+  speed: 720,
+} as const;
+
+/** The stick's middle after the thumb moved to `x`: it trails the thumb by at most STICK.follow. */
+export function trail(origin: number, x: number): number {
+  if (x - origin > STICK.follow) return x - STICK.follow;
+  if (origin - x > STICK.follow) return x + STICK.follow;
+  return origin;
+}
+
+/** Which way the stick steers for a thumb at `x`: -1, 0 or 1, never a speed. */
+export function stickDir(origin: number, x: number): -1 | 0 | 1 {
+  const d = x - origin;
+  return d > STICK.dead ? 1 : d < -STICK.dead ? -1 : 0;
+}
 
 /** The raft's next x (board px) after a finger moved `dx` CSS px: the same swipe, the same move. */
 export function dragTo(current: number, dx: number, boardPerCss: number): number {
@@ -38,7 +64,8 @@ export function isTap(ms: number, moved: number): boolean {
 
 /** What the play scene reads each step, and where it feeds the board's touches. Positions in CSS px. */
 export interface DragSource {
-  down(id: string, x: number): void;
+  /** `stick`: the touch steers at one speed (the strip) instead of dragging (the board). */
+  down(id: string, x: number, stick?: boolean): void;
   move(id: string, x: number): void;
   up(id: string): void;
   cancel(id: string): void;
@@ -46,6 +73,8 @@ export interface DragSource {
   takeDx(): number;
   /** Whether there was a tap (a throw) since the last call. */
   takeTap(): boolean;
+  /** Where the held stick steers: -1, 0 or 1 (0 when no thumb is on the strip). */
+  dir(): -1 | 0 | 1;
 }
 
 /** One finger at a time (a new one takes over); no DOM, so the strip and the board share it. */
@@ -57,6 +86,9 @@ export class Drag implements DragSource {
   private moved = 0;
   private dx = 0;
   private tapAt = Number.NEGATIVE_INFINITY;
+  private stick = false;
+  private origin = 0;
+  private steer: -1 | 0 | 1 = 0;
 
   constructor(private readonly now: () => number = () => performance.now()) {}
 
@@ -64,17 +96,25 @@ export class Drag implements DragSource {
     return this.pointer !== null;
   }
 
-  down(id: string, x: number): void {
+  down(id: string, x: number, stick = false): void {
     this.pointer = id;
     this.lastX = x;
     this.startX = x;
     this.downAt = this.now();
     this.moved = 0;
+    this.stick = stick;
+    this.origin = x;
+    this.steer = 0;
   }
 
   move(id: string, x: number): void {
     if (id !== this.pointer) return;
-    this.dx += x - this.lastX;
+    if (this.stick) {
+      this.origin = trail(this.origin, x);
+      this.steer = stickDir(this.origin, x);
+    } else {
+      this.dx += x - this.lastX;
+    }
     this.lastX = x;
     this.moved = Math.max(this.moved, Math.abs(x - this.startX));
   }
@@ -82,11 +122,21 @@ export class Drag implements DragSource {
   up(id: string): void {
     if (id !== this.pointer) return;
     if (isTap(this.now() - this.downAt, this.moved)) this.tapAt = this.now();
-    this.pointer = null;
+    this.letGo();
   }
 
   cancel(id: string): void {
-    if (id === this.pointer) this.pointer = null;
+    if (id === this.pointer) this.letGo();
+  }
+
+  dir(): -1 | 0 | 1 {
+    return this.pointer !== null && this.stick ? this.steer : 0;
+  }
+
+  private letGo(): void {
+    this.pointer = null;
+    this.stick = false;
+    this.steer = 0;
   }
 
   takeDx(): number {
@@ -103,13 +153,13 @@ export class Drag implements DragSource {
 
   /** Lets go (pause, a card over the game): nothing carries over. */
   release(): void {
-    this.pointer = null;
+    this.letGo();
     this.dx = 0;
     this.tapAt = Number.NEGATIVE_INFINITY;
   }
 }
 
-/** The strip under the board (or low in the right band): a rail that the thumb slides along. */
+/** The strip under the board (or low in the right band): the one-speed stick; the arrow it steers to lights up. */
 export class DragPad extends Drag {
   private readonly el: HTMLElement;
 
@@ -140,6 +190,13 @@ export class DragPad extends Drag {
   override release(): void {
     super.release();
     this.el.classList.remove('active');
+    this.show();
+  }
+
+  private show(): void {
+    const d = this.dir();
+    this.el.classList.toggle('go-l', d < 0);
+    this.el.classList.toggle('go-r', d > 0);
   }
 
   destroy(): void {
@@ -148,7 +205,7 @@ export class DragPad extends Drag {
 
   private readonly onDown = (e: PointerEvent): void => {
     e.preventDefault();
-    this.down(`pad:${e.pointerId}`, e.clientX);
+    this.down(`pad:${e.pointerId}`, e.clientX, true);
     this.el.classList.add('active');
     // Keeps the thumb's moves coming when it slides off the strip; best effort (an already-lifted pointer throws).
     try {
@@ -160,15 +217,18 @@ export class DragPad extends Drag {
 
   private readonly onMove = (e: PointerEvent): void => {
     this.move(`pad:${e.pointerId}`, e.clientX);
+    this.show();
   };
 
   private readonly onUp = (e: PointerEvent): void => {
     this.up(`pad:${e.pointerId}`);
     this.el.classList.toggle('active', this.held);
+    this.show();
   };
 
   private readonly onCancel = (e: PointerEvent): void => {
     this.cancel(`pad:${e.pointerId}`);
     this.el.classList.toggle('active', this.held);
+    this.show();
   };
 }

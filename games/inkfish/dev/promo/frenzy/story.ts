@@ -19,7 +19,7 @@ export type { WorldFish };
  * into it, jaws open, eating minnow after minnow. Each meal floats its score
  * in blue, the multiplier climbs (the game's own frenzy rules, run on the
  * game's own functions), the red combo bar fills and the sound climbs, until
- * a double gulp tips it to x5: "INK FRENZY!". The rest of the school bolts.
+ * a double gulp tips it to x5: "Ink Frenzy!". The rest of the school bolts.
  * You coast, happy; then the next school sweeps in, which is the first frame.
  *
  * Story time `s` runs from -2.5 to 6.5 (the loop's 9 s), so the loop point
@@ -32,7 +32,7 @@ export type { WorldFish };
  *    0    (the loop point) "me at the all-you-can-eat buffet"; a minnow at your lips
  *    0.2  +110            1.15 +90 (x2)       2.0  +240 x2
  *    2.65 +200 x2 (x3)    3.25 +390 x3 (x4)   3.75 +440 x4
- *    4.3  two at once: +480 x4, +700 x5, "x5 INK FRENZY!"; the school bolts
+ *    4.3  two at once: +480 x4, +700 x5, "x5 Ink Frenzy!"; the school bolts
  *    5.8  the shout fades; you coast, happy, burping bubbles, the combo bar draining
  *    6.3  the HUD fades; the water is empty (story time wraps at 6.5)
  *
@@ -112,7 +112,7 @@ export const MEALS: readonly Meal[] = (() => {
   });
 })();
 
-/** When the meter tops out: x5, "INK FRENZY!". */
+/** When the meter tops out: x5, "Ink Frenzy!". */
 export const FRENZY_AT = MEALS.find((m) => m.combo === MAX_MULTIPLIER)!.at;
 /** The distinct gulp times (the double gulp is one). */
 export const GULPS: readonly number[] = [...new Set(MEALS.map((m) => m.at))];
@@ -317,7 +317,7 @@ export function floatScores(t: number): FloatScore[] {
   return out;
 }
 
-/** "x5 INK FRENZY!", the game's label, shouted big: scale (overshooting as it lands) and alpha, or null. */
+/** "x5 Ink Frenzy!", the game's label, shouted big: scale (overshooting as it lands) and alpha, or null. */
 export function frenzyShout(t: number): { readonly scale: number; readonly alpha: number } | null {
   const since = storyTime(t) - FRENZY_AT;
   if (since < 0 || since > 1.8) return null;

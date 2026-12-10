@@ -51,6 +51,7 @@ What we've learned about InkFish's long-form YouTube videos (16:9, not looping),
 | 9 | *How Long You'd Last at Every Size in the Ocean* (`promo/longform/9 - every size in the ocean.mp4`, 6:55). You climb the size ladder as a fish, a 0.2 in larva → 1 in → sardine (the sardine run) → mackerel → tuna → you at your real size → great white → blue whale; at each size two stamps, "half of fish your size gone in…" and "chance you see next year" (Lorenzen 1996, M = 3.00 W^-0.288, tagged MODEL / MODEL, STRETCHED), climbing from 3 in 10 billion to 98.5%. The rule of ten (×10 heavier → ×½ the risk). Twist 1: at your size almost nothing hunts you (9 shark-bite deaths in 2025 vs ~300,000 drownings a year); twist 2: whaling took ~360,000 blue whales and the Antarctic ones fell to ~360. Code `games/inkfish/dev/promo/everysize/`, record `--only long-everysize`. | Does the prehistoric-ocean trend's engine ("you", a verdict per step; *How Long You'd Last in Every Prehistoric Ocean* 3.7M) on our size ladder get #2-level reach? Does "How Long You'd Last…" put us in those videos' suggested slots (traffic source: suggested)? Does a ~7 min video keep 27–37% like the shorter ones? Watch the three thumbnails (ends 12 DAYS \| 47 YEARS, you HOW LONG?, ladder 0.2 IN → 100 FT) and the title test, retention at 0:40 (the larva), 2:35 (the game mention), 4:04 (you) and 6:02 (the whaling twist), and comments on the pinned "Which size would you pick to be?" | Made 2026-11-16, not posted. #3 (the other "you" video) posts 2026-11-16 |
 | 10 | *Shark Size Comparison… But Every Shark Is Real* (`promo/longform/10 - shark size comparison.mp4`, 9:42). Twelve living sharks to scale beside a 5 ft 9 in "you", dwarf lanternshark (8 in) → whale shark (33 ft), each gulping its real meal, every number stamped MEASURED / ESTIMATED / REPORTED. Myth-busts as dashed ghosts that get crossed out and shrink: the 30 ft great white (best measured 19.5 ft), 24 ft Greenland, 49 ft basking, 60 ft whale shark (one 2001 estimate). Spectacles: a bull shark 2,300 mi up the Amazon (~2:30) and one Greenland shark aged 272–512 years (~5:25). ISAF 2025: 65 unprovoked bites, in line with the 5-year average of 61. Megalodon is an ESTIMATED ghost only. Twist: the biggest fish eats plankton. | Does a 9:42 video in the size-comparison lane keep #8's 37% viewed, and does the biggest size search ("shark size comparison") bring #2-level reach? Test thumbnails giant (41 FT) vs myth (NOT 30 FT) vs age (512 YEARS?) | Made 2026-11-21 (`games/inkfish/dev/promo/sharksize/`, record `--only long-sharksize`, kit `?video=sharksize-kit`, thumbs `saveThumbnail.mjs sharksize`). Build: research (Sonnet) → script (Opus) → fact-check (Sonnet, 11 fixes) → 12 blocks voiced in one take each (~10.4k credits + 3.2k Scribe) → voice prep (Sonnet) → engine with a shark contract (Opus) → 2 painters in parallel (Opus) → thumbnails (Opus). Painters must paint faded sharks onto a scratch canvas (column-drawn bodies stripe at globalAlpha < 1). |
 | 11 | *Whale Size Comparison… But Every Whale Is Real* (`promo/longform/11 - whale size comparison.mp4`, ~9:59). Thirteen living cetaceans to scale beside a 5 ft 9 in "you", vaquita (4.9 ft) → blue whale (82 ft grown female, 98 ft best measured), each gulping its real meal, every number stamped MEASURED / ESTIMATED / REPORTED / CLAIMED. Myth ghosts crossed out and shrunk: the 110 ft blue whale (McClain 2015: early lengths over 30.5 m "treat with suspicion"), the 85 ft Essex sperm whale (CLAIMED), the car-sized heart (the preserved one ~400 lb, golf cart), swimming through its arteries (~9 in), "loudest animal" (half true). Spectacles: the narwhal's tusk = one left canine (~2:05) and the sperm whale combo (click up to 236 dB at source, past 6,500 ft, the biggest brain of any animal, giant squid, ~4:48). Vaquita = one low-light beat ("at least seven seen in 2025"). Twist: Perucetus colossus shrinks 2023 → 2024 → 2025 (Bianucci; Motani & Pyenson; Paul & Larramendi), so the blue whale is "still the heaviest animal ever known, by most estimates". | Does the size-comparison lane hold with whales right after #10's sharks? Thumbnails 98 FT lunge vs NOT 110 FT ghost vs HEAVIER? | Made 2026-12-01 (`games/inkfish/dev/promo/whalesize/`, record `--only long-whalesize`, kit `?video=whalesize-kit`, thumbs `node dev/promo/whalesize/saveThumbnails.mjs`). Build: research (Sonnet) → script (Opus) → fact-check (Sonnet, ~12 fixes: narwhal dive 5,827 ft not 7,776; fin whale record 1936–38 not 1942; sperm-whale stamps; bowhead food 100 metric tons; heart 400 lb; Perucetus 2025 paper; no precise bowhead age) → 14 blocks one take each (~10.8k credits) → voice prep (Sonnet) → engine with a cetacean contract (Opus, reused 6 painted whales) → 2 painters in parallel (Opus) → polish + thumbnails (Opus). Lessons: the stamp-vs-script test missed a count-up caught mid-way (2,200 of 4,000 LB): don't count numbers up unless the script asks; left-side cards covered YOU on every step until each got a placement; lunging whales need a `lift` so the ballooned throat clears the sand. |
+| 12 | *Everything an Orca Hunts… Size Comparison* (`promo/longform/12 - everything an orca hunts.mp4`, 11:01). Twelve prey animals from a 14 in (36 cm) herring to a blue whale estimated at up to 72 ft (22 m), each beside a 25 ft orca and a 5 ft 9 in "you", with how orcas really hunt it; every number stamped MEASURED / ESTIMATED / REPORTED / CLAIMED. Spectacles: Starboard vs a great white (~2:34), the beach charge, wave-washing seals off the ice (~4:31); what orcas run from; the twist, the one animal they don't hunt. | Does the orca seam's demand carry our size-ladder format to million-view reach? Thumbnails EVERYTHING vs 1 FT → 72 FT vs NEVER?; retention at the hook ~0:30, the wave-wash ~4:31, the game mention ~5:22, the blue whale ~8:12 and the twist ~9:13. | Made 2026-12-08, not posted (`games/inkfish/dev/promo/orcahunt/`). Build: research (Sonnet) → script (Opus) → fact-check (Sonnet, 11 fixes) → 16 blocks one take each (~12k credits) → voice prep (Sonnet) → painted prey via gpt-image-2.5-sunburst sheets (~3.1k credits, cut.py) → engine (Opus) → thumbnails (Opus). |
 
 ## Next topics (planned 2026-10-29)
 
@@ -96,6 +97,52 @@ The user found a Russian video, *Сколько бы ты продержался
 
 **Verdict: don't copy it.** First movers and big channels won; every animal × every era is cloned within days and the copies get nothing. It's built on extinct animals (farmed, and not in our games). **Take its engine instead:** the viewer as "you", a survival verdict per step, rising danger, a twist ending, and a comment question anyone can answer ("which one would you last longest in?"). Searches for "at every size" / "if you were the size of a fish" found no such video (2026-11-15).
 
+### Trend scan for a million-view topic (YouTube search, 2026-12-08)
+
+Long videos (4 min+) uploaded in the last year, sorted by views, from searches in and around our lane. Kids' channels, games and vlogs are left out.
+
+**Orcas are the strongest seam: the copies still win.** At least ten orca videos from small or new faceless channels passed 3M in four months:
+
+| Video | Channel | Views | Age | Length |
+|---|---|---|---|---|
+| *Why The Ocean's Deadliest Predator Refuses To Kill Us* | OctoLab | 8.5M | 4mo | 33:42 |
+| *Why Even Orcas Fear These 3 Animals* | LAREX | 6.8M | 3w | 46:46 |
+| *Why the Ocean's Deadliest Predator Refuses to Kill Us* (same title) | Kairus | 5.3M | 3mo | 16:48 |
+| *The Only Animals That Make Orcas Run Away* | ApexMorph | 4.7M | 1mo | 10:24 |
+| *Would Orcas Dominate Every Prehistoric Ocean?* | Fossil | 4.6M | 2mo | 19:07 |
+| *The Only 3 Animals That Make Orcas Run Away* (copy) | Acontece no Mundo | 4.5M | 1mo | 14:56 |
+| *Why Orcas Are Terrified Of Humpback Whales* | ApexMorph | 4.0M | 1mo | 10:08 |
+| *Why an Entire Coastline is TERRIFIED of Two Orcas* | The Blue Wilds | 3.7M | 5mo | 19:26 |
+| *Why Does the Ocean's Top Predator Refuse to Kill Us?* (same idea) | Homosapiens | 3.5M | 3mo | 15:45 |
+| *Why The Deadliest Predator in the Ocean Refuses to Kill Us* (same idea) | BeyondTheBlue | 3.4M | 4mo | 21:50 |
+| *Orcas Have Tried to Feed Humans 34 Times. It's Not Kindness.* | Orca Verse | 3.3M | 2w | 9:28 |
+
+Four channels used the same "refuses to kill us" idea and each got 3.4–8.5M, so demand is bigger than supply. Compare the prehistoric-ocean copies, which got under 500 views. No recent video puts orcas on a size ladder: the last big one, VenterLex's *ORCA – the Superpredator Who Kills Whales and Dolphins* (50M), is 5 years old.
+
+**"Why [animal] get deadlier/creepier the deeper you go" is the newest wave (Nov 2026).** Squidium's *why sperm whales get deadlier the deeper you go* has 4.9M in 2 weeks (29:15). Copies landed within days: Depth Theory, sperm whales again, 1.5M in 10 days; IntoTheBlue, whales, 1.6M in 13 days; DEEPZO, sperm whales, 0.2M. Sharks (Squidium, 1.7M) and squids (0.6M) are already taken. It's our #1's descent shape, but sperm whales already have three versions, so we'd be late.
+
+**Second-person "fight" videos:** Dumb Doggo's *What It's Like To Fight The Crustiest Crustaceans* has 9.4M, and *…The Deadliest Glowing Animals* has 4.7M in 3 weeks. They're comedic and built on one channel's voice, so they're hard to copy.
+
+**Length:** every million-view video in the niche runs 10–47 min. Our 2–10 min videos are short for it.
+
+### "Your life as every rank of X" (YouTube search, 2026-12-09)
+
+The user sent a Warhammer example (*POV: your life at every level of the Slaanesh army*) and liked its thumbnail: white background, 7 characters standing on one ground line, each bigger and better equipped than the last, a big number above each, a name under each, and a two-colour condensed caption ("EVERY LEVEL" in black, the subject in colour). Search results sorted by views:
+
+| Video | Channel | Views | Age | Length |
+|---|---|---|---|---|
+| *Your Life as Every Mexican Cartel Rank* | The Life Outline | 7.8M | 10mo | 10:01 |
+| *What It's Like to be Every MS-13 Rank* | The Life Outline | 3.9M | 10mo | 10:52 |
+| *Your Life as Every Rank in the Italian Mafia* | Hypothetically | 3.1M | 11mo | 10:29 |
+| *Your Life As Every CIA Black Ops Rank* | POV Tales | 2.9M | 9mo | 17:54 |
+| *Your Life as Every Level Of The Illuminati* | Drewno | 2.2M | 9mo | 14:12 |
+| *Your Life as Every Ant Colony Rank* | The Animal Person | 1.0M | 7mo | 11:11 |
+| *Your Life as Every Bee Hive Rank* | The Animal Person | 640K | 7mo | 13:41 |
+| *POV: You're Every Rank in a Lion Pride* | The Animal Person | 386K | 6mo | 13:00 |
+| *Your Life as Every Wolf Pack Rank* | The Animal Person | 368K | 6mo | 14:46 |
+
+Faceless channels, 10–18 min, a year old at most. One animal channel works it (ants, bees, lions, wolves). Searches for ocean versions found nothing, and orcas are our strongest seam (see the scan above).
+
 ### Similar videos (YouTube search, 2026-10-14)
 
 | Video | Views | Age | Length | What it does |
@@ -140,8 +187,8 @@ On 2026-10-13 we compared the Level 1 thumbnail (pale paper, three lines of text
 
 - **The first 30 seconds:** an action or pattern break in 0–5 s, a specific promise in 5–15 s, and a reason to stay in 15–30 s. Three sentences of hook at most before the first real content.
 - **The hook must match the title and thumbnail**, or viewers drop at 30 s.
-- **Open loops:** plant them in the first minute and close them by the end. Give a one-line roadmap early.
-- **Re-hook every 45–90 s:** "remember that…", "hold onto that", "it matters later".
+- **Open loops:** plant them in the first minute and close them by the end, as a question or a strange fact ("the most powerful orca is NOT the biggest"), not as "stay to the end to find out".
+- **Re-hook every 45–90 s with something new on screen or a new question about what is happening now**, never with lines that point ahead or ask viewers to remember ("hold on to that word", "stay to the end", "remember those two sons?", "the next part hits harder"): the owner says they sound AI-written (2026-12-10; seven were cut from #13). Plain transitions that name what starts now are fine ("But first… level one").
 - **Change what's on screen every 10–15 s.** A new subject, a label, a counter ticking, a cut.
 - **Mention the game after the video has delivered something.** Re-hook straight after it, then give the full pitch at the end, after the payoff.
 - **End 5 s after the last word**: YouTube's shortest end screen. A longer silent hold just loses viewers (the first cut held 12 s and was trimmed).

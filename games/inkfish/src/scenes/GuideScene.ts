@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { screenScene, toView, viewSize } from './hidpi';
-import { getChapters, getHost, trackOffer } from '../host';
+import { getChapters, getHost, getSound, trackOffer } from '../host';
 import { guidePages, guideProgress, type GuideId, type GuidePage } from '../guide';
 import { ZONE_INFO } from '../levels/zones';
 import { loadSave } from '../logic/save';
@@ -39,6 +39,7 @@ export class GuideScene extends Phaser.Scene {
 
   create(): void {
     screenScene(this);
+    getSound(this)?.music('guide');
     const host = getHost(this);
     this.pages = guidePages(getChapters(this));
     this.seen = new Set(loadSave(host.storage).seen);

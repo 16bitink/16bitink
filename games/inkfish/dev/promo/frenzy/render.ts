@@ -24,7 +24,7 @@ import {
 const FIELD: MarkField = { focus: { x: VIDEO.width / 2, y: VIDEO.height / 2 }, scale: 1, loopS: LOOP_S };
 
 /** The game's label, shouted big where the captions sit. */
-const SHOUT = { text: '×5 INK FRENZY!', y: 420, size: 124 } as const;
+const SHOUT = { text: '×5 Ink Frenzy!', y: 420, size: 124 } as const;
 
 /** A glint off a minnow's flank: a little inked four-point star. */
 function drawGlint(ctx: CanvasRenderingContext2D, p: Pose, amount: number): void {
