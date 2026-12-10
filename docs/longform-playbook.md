@@ -125,6 +125,24 @@ Four channels used the same "refuses to kill us" idea and each got 3.4–8.5M, s
 
 **Length:** every million-view video in the niche runs 10–47 min. Our 2–10 min videos are short for it.
 
+### "Your life as every rank of X" (YouTube search, 2026-12-09)
+
+The user sent a Warhammer example (*POV: your life at every level of the Slaanesh army*) and liked its thumbnail: white background, 7 characters standing on one ground line, each bigger and better equipped than the last, a big number above each, a name under each, and a two-colour condensed caption ("EVERY LEVEL" in black, the subject in colour). Search results sorted by views:
+
+| Video | Channel | Views | Age | Length |
+|---|---|---|---|---|
+| *Your Life as Every Mexican Cartel Rank* | The Life Outline | 7.8M | 10mo | 10:01 |
+| *What It's Like to be Every MS-13 Rank* | The Life Outline | 3.9M | 10mo | 10:52 |
+| *Your Life as Every Rank in the Italian Mafia* | Hypothetically | 3.1M | 11mo | 10:29 |
+| *Your Life As Every CIA Black Ops Rank* | POV Tales | 2.9M | 9mo | 17:54 |
+| *Your Life as Every Level Of The Illuminati* | Drewno | 2.2M | 9mo | 14:12 |
+| *Your Life as Every Ant Colony Rank* | The Animal Person | 1.0M | 7mo | 11:11 |
+| *Your Life as Every Bee Hive Rank* | The Animal Person | 640K | 7mo | 13:41 |
+| *POV: You're Every Rank in a Lion Pride* | The Animal Person | 386K | 6mo | 13:00 |
+| *Your Life as Every Wolf Pack Rank* | The Animal Person | 368K | 6mo | 14:46 |
+
+Faceless channels, 10–18 min, a year old at most. One animal channel works it (ants, bees, lions, wolves). Searches for ocean versions found nothing, and orcas are our strongest seam (see the scan above).
+
 ### Similar videos (YouTube search, 2026-10-14)
 
 | Video | Views | Age | Length | What it does |
@@ -169,8 +187,8 @@ On 2026-10-13 we compared the Level 1 thumbnail (pale paper, three lines of text
 
 - **The first 30 seconds:** an action or pattern break in 0–5 s, a specific promise in 5–15 s, and a reason to stay in 15–30 s. Three sentences of hook at most before the first real content.
 - **The hook must match the title and thumbnail**, or viewers drop at 30 s.
-- **Open loops:** plant them in the first minute and close them by the end. Give a one-line roadmap early.
-- **Re-hook every 45–90 s:** "remember that…", "hold onto that", "it matters later".
+- **Open loops:** plant them in the first minute and close them by the end, as a question or a strange fact ("the most powerful orca is NOT the biggest"), not as "stay to the end to find out".
+- **Re-hook every 45–90 s with something new on screen or a new question about what is happening now**, never with lines that point ahead or ask viewers to remember ("hold on to that word", "stay to the end", "remember those two sons?", "the next part hits harder"): the owner says they sound AI-written (2026-12-10; seven were cut from #13). Plain transitions that name what starts now are fine ("But first… level one").
 - **Change what's on screen every 10–15 s.** A new subject, a label, a counter ticking, a cut.
 - **Mention the game after the video has delivered something.** Re-hook straight after it, then give the full pitch at the end, after the payoff.
 - **End 5 s after the last word**: YouTube's shortest end screen. A longer silent hold just loses viewers (the first cut held 12 s and was trimmed).

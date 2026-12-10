@@ -185,6 +185,7 @@ const VARIANTS = [
   { name: 'inkfish-long-sharksize', page: 'longform.html', query: '&video=sharksize', start: 0, audioFilter: 'loudnorm=I=-14:TP=-1.5:LRA=11', onlyByName: true },
   { name: 'inkfish-long-whalesize', page: 'longform.html', query: '&video=whalesize', start: 0, audioFilter: 'loudnorm=I=-14:TP=-1.5:LRA=11', onlyByName: true },
   { name: 'inkfish-long-orcahunt', page: 'longform.html', query: '&video=orcahunt', start: 0, audioFilter: 'loudnorm=I=-14:TP=-1.5:LRA=11', onlyByName: true },
+  { name: 'inkfish-long-orcapod', page: 'longform.html', query: '&video=orcapod', start: 0, audioFilter: 'loudnorm=I=-14:TP=-1.5:LRA=11', onlyByName: true },
 ];
 const chosen = only ? VARIANTS.filter((v) => v.name.includes(only)) : VARIANTS.filter((v) => !v.onlyByName);
 if (chosen.length === 0) throw new Error(`No variant name contains "${only}": ${VARIANTS.map((v) => v.name).join(', ')}`);

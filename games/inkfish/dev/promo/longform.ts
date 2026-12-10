@@ -14,6 +14,8 @@ import { createSharksize } from './sharksize/render';
 import { createWhalesizeKit } from './whalesize/kit';
 import { createOrcahuntKit } from './orcahunt/kit';
 import { createOrcahunt } from './orcahunt/render';
+import { createOrcapodKit } from './orcapod/kit';
+import { createOrcapod } from './orcapod/render';
 import { createWhalesize } from './whalesize/render';
 import { createSwallowedKit } from './swallowed/kit';
 import { createSwallowed } from './swallowed/render';
@@ -32,7 +34,7 @@ import { createSurvival } from './survival/render';
  * seamonsters ("sea monsters size comparison… but every one is real") or
  * seamonsters-kit (its new drawings), bitecomp ("bite force comparison… but
  * every number is real") or bitecomp-kit (its heads), swallowed ("swallowed whole
- * size comparison… but every meal is real") or swallowed-kit (its swallows), survival ("100 fish enter a survival tournament… only one can win") or survival-kit (its cast and faces), everysize ("how long you'd last at every size in the ocean") or everysize-kit (its new drawings), sharksize ("shark size comparison… but every shark is real") or sharksize-kit (every shark at one scale; &only=<id> one big with the contract's guides), whalesize ("whale size comparison… but every whale is real") or whalesize-kit (every whale at one scale; &only=<id> one big with the contract's guides), orcahunt ("everything an orca hunts… size comparison") or orcahunt-kit (every animal at one scale; &only=<id> one big with the contract's guides). Plays live; ?t=95 freezes one moment.
+ * size comparison… but every meal is real") or swallowed-kit (its swallows), survival ("100 fish enter a survival tournament… only one can win") or survival-kit (its cast and faces), everysize ("how long you'd last at every size in the ocean") or everysize-kit (its new drawings), sharksize ("shark size comparison… but every shark is real") or sharksize-kit (every shark at one scale; &only=<id> one big with the contract's guides), whalesize ("whale size comparison… but every whale is real") or whalesize-kit (every whale at one scale; &only=<id> one big with the contract's guides), orcahunt ("everything an orca hunts… size comparison") or orcahunt-kit (every animal at one scale; &only=<id> one big with the contract's guides), orcapod ("your life as every rank in an orca pod") or orcapod-kit (every sprite at one scale + the HUD pieces; &only=card the rank cards). Plays live; ?t=95 freezes one moment.
  * `pnpm promo -- --only long` (dev/promo/record.mjs) records it frame by frame.
  */
 const canvas = document.getElementById('promo') as HTMLCanvasElement;
@@ -126,6 +128,14 @@ const VIDEOS: Readonly<Record<string, () => Promise<Short>>> = {
   'orcahunt-kit': async () => {
     await loadCaptionFont();
     return createOrcahuntKit(ctx, params.get('only'));
+  },
+  orcapod: async () => {
+    await loadCaptionFont();
+    return createOrcapod(ctx);
+  },
+  'orcapod-kit': async () => {
+    await loadCaptionFont();
+    return createOrcapodKit(ctx, params.get('only'));
   },
 };
 
