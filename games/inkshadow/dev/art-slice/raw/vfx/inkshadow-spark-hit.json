@@ -1,0 +1,261 @@
+{
+ "frames": [
+  {
+   "filename": "inkshadow-spark-hit 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 61
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 61
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 61
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.4426229508196721
+   },
+   "duration": 63
+  },
+  {
+   "filename": "inkshadow-spark-hit 1.png",
+   "frame": {
+    "x": 64,
+    "y": 0,
+    "w": 64,
+    "h": 61
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 61
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 61
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.4426229508196721
+   },
+   "duration": 63
+  },
+  {
+   "filename": "inkshadow-spark-hit 2.png",
+   "frame": {
+    "x": 128,
+    "y": 0,
+    "w": 64,
+    "h": 61
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 61
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 61
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.4426229508196721
+   },
+   "duration": 63
+  },
+  {
+   "filename": "inkshadow-spark-hit 3.png",
+   "frame": {
+    "x": 0,
+    "y": 61,
+    "w": 64,
+    "h": 61
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 61
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 61
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.4426229508196721
+   },
+   "duration": 63
+  },
+  {
+   "filename": "inkshadow-spark-hit 4.png",
+   "frame": {
+    "x": 64,
+    "y": 61,
+    "w": 64,
+    "h": 61
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 61
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 61
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.4426229508196721
+   },
+   "duration": 63
+  },
+  {
+   "filename": "inkshadow-spark-hit 5.png",
+   "frame": {
+    "x": 128,
+    "y": 61,
+    "w": 64,
+    "h": 61
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 61
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 61
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.4426229508196721
+   },
+   "duration": 63
+  },
+  {
+   "filename": "inkshadow-spark-hit 6.png",
+   "frame": {
+    "x": 0,
+    "y": 122,
+    "w": 64,
+    "h": 61
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 61
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 61
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.4426229508196721
+   },
+   "duration": 63
+  },
+  {
+   "filename": "inkshadow-spark-hit 7.png",
+   "frame": {
+    "x": 64,
+    "y": 122,
+    "w": 64,
+    "h": 61
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 61
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 61
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.4426229508196721
+   },
+   "duration": 63
+  },
+  {
+   "filename": "inkshadow-spark-hit 8.png",
+   "frame": {
+    "x": 128,
+    "y": 122,
+    "w": 64,
+    "h": 61
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 61
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 61
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.4426229508196721
+   },
+   "duration": 63
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "inkshadow-spark-hit.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 192,
+   "h": 183
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 32,
+   "y": 27
+  },
+  "frameTags": [
+   {
+    "name": "inkshadow-spark-hit",
+    "from": 0,
+    "to": 8,
+    "direction": "forward"
+   }
+  ]
+ }
+}

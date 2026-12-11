@@ -1,0 +1,161 @@
+{
+  "group_id": "e1452001-b6bb-4fc0-bbed-a25ad040649e",
+  "states": [
+    {
+      "character": {
+        "id": "871b3768-4042-4ad6-b0a0-0bd8ba8b8025",
+        "name": "Idle",
+        "prompt": "full body side view of a young anthropomorphic stoat (ermine) novice mage standing upright on two legs, slender body, fills most of the canvas height. Pure white fur on the whole head and face, NO dark eye mask, no markings on the face, small pink nose, big friendly black eyes, short round ears. Wears an oversized ink-blue apprentice robe with long baggy sleeves, a pale cream trim on the hem, cuffs and hood edge. Brown leather satchel strap across the chest, a small brass lantern hanging from his belt, glowing warm amber. White tail with a black tip. Bold dark outline, rich detailed shading with fabric folds, high-quality action-platformer hero sprite.",
+        "size": {
+          "width": 128,
+          "height": 128
+        },
+        "template_id": "custom",
+        "directions": 2,
+        "view": "side",
+        "created_at": "2026-12-11T15:31:32.065662+00:00"
+      },
+      "folder": "Idle",
+      "frames": {
+        "rotations": {
+          "east": "Idle/rotations/east.png",
+          "west": "Idle/rotations/west.png"
+        },
+        "animations": {
+          "cast": {
+            "west": [
+              "Idle/animations/cast/west/frame_000.png",
+              "Idle/animations/cast/west/frame_001.png",
+              "Idle/animations/cast/west/frame_002.png",
+              "Idle/animations/cast/west/frame_003.png",
+              "Idle/animations/cast/west/frame_004.png",
+              "Idle/animations/cast/west/frame_005.png",
+              "Idle/animations/cast/west/frame_006.png",
+              "Idle/animations/cast/west/frame_007.png"
+            ]
+          },
+          "jump": {
+            "west": [
+              "Idle/animations/jump/west/frame_000.png",
+              "Idle/animations/jump/west/frame_001.png",
+              "Idle/animations/jump/west/frame_002.png",
+              "Idle/animations/jump/west/frame_003.png",
+              "Idle/animations/jump/west/frame_004.png",
+              "Idle/animations/jump/west/frame_005.png",
+              "Idle/animations/jump/west/frame_006.png",
+              "Idle/animations/jump/west/frame_007.png"
+            ]
+          },
+          "run": {
+            "west": [
+              "Idle/animations/run/west/frame_000.png",
+              "Idle/animations/run/west/frame_001.png",
+              "Idle/animations/run/west/frame_002.png",
+              "Idle/animations/run/west/frame_003.png",
+              "Idle/animations/run/west/frame_004.png",
+              "Idle/animations/run/west/frame_005.png",
+              "Idle/animations/run/west/frame_006.png",
+              "Idle/animations/run/west/frame_007.png"
+            ]
+          },
+          "hurt": {
+            "west": [
+              "Idle/animations/hurt/west/frame_000.png",
+              "Idle/animations/hurt/west/frame_001.png",
+              "Idle/animations/hurt/west/frame_002.png",
+              "Idle/animations/hurt/west/frame_003.png"
+            ]
+          },
+          "runloop": {
+            "west": [
+              "Idle/animations/runloop/west/frame_000.png",
+              "Idle/animations/runloop/west/frame_001.png",
+              "Idle/animations/runloop/west/frame_002.png",
+              "Idle/animations/runloop/west/frame_003.png",
+              "Idle/animations/runloop/west/frame_004.png",
+              "Idle/animations/runloop/west/frame_005.png",
+              "Idle/animations/runloop/west/frame_006.png",
+              "Idle/animations/runloop/west/frame_007.png",
+              "Idle/animations/runloop/west/frame_008.png",
+              "Idle/animations/runloop/west/frame_009.png",
+              "Idle/animations/runloop/west/frame_010.png",
+              "Idle/animations/runloop/west/frame_011.png",
+              "Idle/animations/runloop/west/frame_012.png"
+            ]
+          },
+          "runslow": {
+            "west": [
+              "Idle/animations/runslow/west/frame_000.png",
+              "Idle/animations/runslow/west/frame_001.png",
+              "Idle/animations/runslow/west/frame_002.png",
+              "Idle/animations/runslow/west/frame_003.png",
+              "Idle/animations/runslow/west/frame_004.png",
+              "Idle/animations/runslow/west/frame_005.png",
+              "Idle/animations/runslow/west/frame_006.png",
+              "Idle/animations/runslow/west/frame_007.png",
+              "Idle/animations/runslow/west/frame_008.png",
+              "Idle/animations/runslow/west/frame_009.png",
+              "Idle/animations/runslow/west/frame_010.png",
+              "Idle/animations/runslow/west/frame_011.png",
+              "Idle/animations/runslow/west/frame_012.png"
+            ]
+          },
+          "idle": {
+            "west": [
+              "Idle/animations/idle/west/frame_000.png",
+              "Idle/animations/idle/west/frame_001.png",
+              "Idle/animations/idle/west/frame_002.png",
+              "Idle/animations/idle/west/frame_003.png",
+              "Idle/animations/idle/west/frame_004.png",
+              "Idle/animations/idle/west/frame_005.png",
+              "Idle/animations/idle/west/frame_006.png",
+              "Idle/animations/idle/west/frame_007.png"
+            ]
+          },
+          "idle2": {
+            "west": [
+              "Idle/animations/idle2/west/frame_000.png",
+              "Idle/animations/idle2/west/frame_001.png",
+              "Idle/animations/idle2/west/frame_002.png",
+              "Idle/animations/idle2/west/frame_003.png",
+              "Idle/animations/idle2/west/frame_004.png",
+              "Idle/animations/idle2/west/frame_005.png",
+              "Idle/animations/idle2/west/frame_006.png",
+              "Idle/animations/idle2/west/frame_007.png"
+            ]
+          },
+          "run12": {
+            "west": [
+              "Idle/animations/run12/west/frame_000.png",
+              "Idle/animations/run12/west/frame_001.png",
+              "Idle/animations/run12/west/frame_002.png",
+              "Idle/animations/run12/west/frame_003.png",
+              "Idle/animations/run12/west/frame_004.png",
+              "Idle/animations/run12/west/frame_005.png",
+              "Idle/animations/run12/west/frame_006.png",
+              "Idle/animations/run12/west/frame_007.png",
+              "Idle/animations/run12/west/frame_008.png",
+              "Idle/animations/run12/west/frame_009.png",
+              "Idle/animations/run12/west/frame_010.png",
+              "Idle/animations/run12/west/frame_011.png"
+            ]
+          },
+          "roll": {
+            "west": [
+              "Idle/animations/roll/west/frame_000.png",
+              "Idle/animations/roll/west/frame_001.png",
+              "Idle/animations/roll/west/frame_002.png",
+              "Idle/animations/roll/west/frame_003.png",
+              "Idle/animations/roll/west/frame_004.png",
+              "Idle/animations/roll/west/frame_005.png",
+              "Idle/animations/roll/west/frame_006.png",
+              "Idle/animations/roll/west/frame_007.png"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "export_version": "3.1",
+  "export_date": "2026-12-11T16:51:42.368551"
+}

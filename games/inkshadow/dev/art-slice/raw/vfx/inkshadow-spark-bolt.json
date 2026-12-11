@@ -1,0 +1,339 @@
+{
+ "frames": [
+  {
+   "filename": "inkshadow-spark-bolt 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 23
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 23
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 23
+   },
+   "pivot": {
+    "x": 0.8636363636363636,
+    "y": 0.5217391304347826
+   },
+   "duration": 83
+  },
+  {
+   "filename": "inkshadow-spark-bolt 1.png",
+   "frame": {
+    "x": 66,
+    "y": 0,
+    "w": 66,
+    "h": 23
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 23
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 23
+   },
+   "pivot": {
+    "x": 0.8636363636363636,
+    "y": 0.5217391304347826
+   },
+   "duration": 83
+  },
+  {
+   "filename": "inkshadow-spark-bolt 2.png",
+   "frame": {
+    "x": 132,
+    "y": 0,
+    "w": 66,
+    "h": 23
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 23
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 23
+   },
+   "pivot": {
+    "x": 0.8636363636363636,
+    "y": 0.5217391304347826
+   },
+   "duration": 83
+  },
+  {
+   "filename": "inkshadow-spark-bolt 3.png",
+   "frame": {
+    "x": 198,
+    "y": 0,
+    "w": 66,
+    "h": 23
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 23
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 23
+   },
+   "pivot": {
+    "x": 0.8636363636363636,
+    "y": 0.5217391304347826
+   },
+   "duration": 83
+  },
+  {
+   "filename": "inkshadow-spark-bolt 4.png",
+   "frame": {
+    "x": 0,
+    "y": 23,
+    "w": 66,
+    "h": 23
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 23
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 23
+   },
+   "pivot": {
+    "x": 0.8636363636363636,
+    "y": 0.5217391304347826
+   },
+   "duration": 83
+  },
+  {
+   "filename": "inkshadow-spark-bolt 5.png",
+   "frame": {
+    "x": 66,
+    "y": 23,
+    "w": 66,
+    "h": 23
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 23
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 23
+   },
+   "pivot": {
+    "x": 0.8636363636363636,
+    "y": 0.5217391304347826
+   },
+   "duration": 83
+  },
+  {
+   "filename": "inkshadow-spark-bolt 6.png",
+   "frame": {
+    "x": 132,
+    "y": 23,
+    "w": 66,
+    "h": 23
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 23
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 23
+   },
+   "pivot": {
+    "x": 0.8636363636363636,
+    "y": 0.5217391304347826
+   },
+   "duration": 83
+  },
+  {
+   "filename": "inkshadow-spark-bolt 7.png",
+   "frame": {
+    "x": 198,
+    "y": 23,
+    "w": 66,
+    "h": 23
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 23
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 23
+   },
+   "pivot": {
+    "x": 0.8636363636363636,
+    "y": 0.5217391304347826
+   },
+   "duration": 83
+  },
+  {
+   "filename": "inkshadow-spark-bolt 8.png",
+   "frame": {
+    "x": 0,
+    "y": 46,
+    "w": 66,
+    "h": 23
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 23
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 23
+   },
+   "pivot": {
+    "x": 0.8636363636363636,
+    "y": 0.5217391304347826
+   },
+   "duration": 83
+  },
+  {
+   "filename": "inkshadow-spark-bolt 9.png",
+   "frame": {
+    "x": 66,
+    "y": 46,
+    "w": 66,
+    "h": 23
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 23
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 23
+   },
+   "pivot": {
+    "x": 0.8636363636363636,
+    "y": 0.5217391304347826
+   },
+   "duration": 83
+  },
+  {
+   "filename": "inkshadow-spark-bolt 10.png",
+   "frame": {
+    "x": 132,
+    "y": 46,
+    "w": 66,
+    "h": 23
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 23
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 23
+   },
+   "pivot": {
+    "x": 0.8636363636363636,
+    "y": 0.5217391304347826
+   },
+   "duration": 83
+  },
+  {
+   "filename": "inkshadow-spark-bolt 11.png",
+   "frame": {
+    "x": 198,
+    "y": 46,
+    "w": 66,
+    "h": 23
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 23
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 23
+   },
+   "pivot": {
+    "x": 0.8636363636363636,
+    "y": 0.5217391304347826
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "inkshadow-spark-bolt.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 264,
+   "h": 69
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 57,
+   "y": 12
+  },
+  "frameTags": [
+   {
+    "name": "inkshadow-spark-bolt",
+    "from": 0,
+    "to": 11,
+    "direction": "forward"
+   }
+  ]
+ }
+}

@@ -1,0 +1,66 @@
+{
+  "group_id": "d082c9d4-ea46-4dd6-9867-bea86a8eb594",
+  "states": [
+    {
+      "character": {
+        "id": "f67b9c07-e139-4448-b297-17b953acc39d",
+        "name": "Idle",
+        "prompt": "full body side view of a lean, mean RAT made of living ink, on all four legs, crouched low and ready to pounce. Clear rat anatomy: long narrow pointed snout with whiskers, torn thin ears laid back, wiry lean body with a sharp ridged spine, skinny legs with long claws, very long thin bare tail. Snarling with small sharp white teeth bared. Its body is glossy wet violet-black ink with bright indigo and violet highlights, ink drips hanging from its belly, chin and tail tip, two narrow glowing pale violet eyes, angry brow. Menacing, not cute. Bold dark outline, rich shading, action-platformer enemy sprite.",
+        "size": {
+          "width": 88,
+          "height": 88
+        },
+        "template_id": "custom",
+        "directions": 2,
+        "view": "side",
+        "created_at": "2026-12-11T15:31:32.312988+00:00"
+      },
+      "folder": "Idle",
+      "frames": {
+        "rotations": {
+          "east": "Idle/rotations/east.png",
+          "west": "Idle/rotations/west.png"
+        },
+        "animations": {
+          "attack": {
+            "west": [
+              "Idle/animations/attack/west/frame_000.png",
+              "Idle/animations/attack/west/frame_001.png",
+              "Idle/animations/attack/west/frame_002.png",
+              "Idle/animations/attack/west/frame_003.png",
+              "Idle/animations/attack/west/frame_004.png",
+              "Idle/animations/attack/west/frame_005.png",
+              "Idle/animations/attack/west/frame_006.png",
+              "Idle/animations/attack/west/frame_007.png",
+              "Idle/animations/attack/west/frame_008.png"
+            ]
+          },
+          "hurt": {
+            "west": [
+              "Idle/animations/hurt/west/frame_000.png",
+              "Idle/animations/hurt/west/frame_001.png",
+              "Idle/animations/hurt/west/frame_002.png",
+              "Idle/animations/hurt/west/frame_003.png",
+              "Idle/animations/hurt/west/frame_004.png"
+            ]
+          },
+          "walk": {
+            "west": [
+              "Idle/animations/walk/west/frame_000.png",
+              "Idle/animations/walk/west/frame_001.png",
+              "Idle/animations/walk/west/frame_002.png",
+              "Idle/animations/walk/west/frame_003.png",
+              "Idle/animations/walk/west/frame_004.png",
+              "Idle/animations/walk/west/frame_005.png",
+              "Idle/animations/walk/west/frame_006.png",
+              "Idle/animations/walk/west/frame_007.png",
+              "Idle/animations/walk/west/frame_008.png"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "export_version": "3.1",
+  "export_date": "2026-12-11T15:37:22.138779"
+}

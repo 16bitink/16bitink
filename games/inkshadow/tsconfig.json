@@ -1,0 +1,5 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "include": ["src", "dev", "test", "content"],
+  "exclude": ["dev/art-test", "dev/art-slice"]
+}

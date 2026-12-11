@@ -1,0 +1,78 @@
+{
+  "group_id": "f19262bf-2459-4bd7-bf2a-fcef12a99450",
+  "states": [
+    {
+      "character": {
+        "id": "13d04df7-1f47-4b40-81b0-4957eb29dc67",
+        "name": "Idle",
+        "prompt": "full body side view of a small RAT made of living ink, on all four legs, low to the ground. Clear rat anatomy: long pointed snout with whiskers, big round thin ears, small hunched body, thin long bare tail. Its body is glossy wet violet-black ink with bright indigo and violet highlights, thick ink drips hanging from its belly, chin and tail tip, a small puddle-like drip under its feet, two glowing pale violet eyes, tiny white teeth. Bold dark outline, rich shading, action-platformer enemy sprite.",
+        "size": {
+          "width": 64,
+          "height": 64
+        },
+        "template_id": "custom",
+        "directions": 2,
+        "view": "side",
+        "created_at": "2026-12-10T19:50:32.942869+00:00"
+      },
+      "folder": "Idle",
+      "frames": {
+        "rotations": {
+          "east": "Idle/rotations/east.png",
+          "west": "Idle/rotations/west.png"
+        },
+        "animations": {
+          "idle": {
+            "west": [
+              "Idle/animations/idle/west/frame_000.png",
+              "Idle/animations/idle/west/frame_001.png",
+              "Idle/animations/idle/west/frame_002.png",
+              "Idle/animations/idle/west/frame_003.png",
+              "Idle/animations/idle/west/frame_004.png",
+              "Idle/animations/idle/west/frame_005.png",
+              "Idle/animations/idle/west/frame_006.png",
+              "Idle/animations/idle/west/frame_007.png",
+              "Idle/animations/idle/west/frame_008.png"
+            ]
+          },
+          "walk": {
+            "west": [
+              "Idle/animations/walk/west/frame_000.png",
+              "Idle/animations/walk/west/frame_001.png",
+              "Idle/animations/walk/west/frame_002.png",
+              "Idle/animations/walk/west/frame_003.png",
+              "Idle/animations/walk/west/frame_004.png",
+              "Idle/animations/walk/west/frame_005.png",
+              "Idle/animations/walk/west/frame_006.png",
+              "Idle/animations/walk/west/frame_007.png"
+            ]
+          },
+          "hurt": {
+            "west": [
+              "Idle/animations/hurt/west/frame_000.png",
+              "Idle/animations/hurt/west/frame_001.png",
+              "Idle/animations/hurt/west/frame_002.png",
+              "Idle/animations/hurt/west/frame_003.png",
+              "Idle/animations/hurt/west/frame_004.png"
+            ]
+          },
+          "attack": {
+            "west": [
+              "Idle/animations/attack/west/frame_000.png",
+              "Idle/animations/attack/west/frame_001.png",
+              "Idle/animations/attack/west/frame_002.png",
+              "Idle/animations/attack/west/frame_003.png",
+              "Idle/animations/attack/west/frame_004.png",
+              "Idle/animations/attack/west/frame_005.png",
+              "Idle/animations/attack/west/frame_006.png",
+              "Idle/animations/attack/west/frame_007.png",
+              "Idle/animations/attack/west/frame_008.png"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "export_version": "3.1",
+  "export_date": "2026-12-10T19:56:11.507056"
+}

@@ -1,0 +1,108 @@
+{
+  "group_id": "ce1f2034-fa27-43ba-a952-0709183ec01a",
+  "states": [
+    {
+      "character": {
+        "id": "6c25bf56-19a2-4d12-956a-66c67868b7c2",
+        "name": "Idle",
+        "prompt": "full body side view of a young anthropomorphic stoat (ermine) novice mage standing upright on two legs. Pure white fur on the whole head and face, NO dark eye mask, no markings on the face, small pink nose, big friendly black eyes, short round ears. Wears an oversized ink-blue apprentice robe with long baggy sleeves, a pale cream trim on the hem, cuffs and hood edge. Brown leather satchel strap across the chest, a small brass lantern hanging from his belt, glowing warm amber. White tail with a black tip. Bold dark outline, rich detailed shading, high-quality action-platformer hero sprite.",
+        "size": {
+          "width": 96,
+          "height": 96
+        },
+        "template_id": "custom",
+        "directions": 2,
+        "view": "side",
+        "created_at": "2026-12-10T19:42:49.677675+00:00"
+      },
+      "folder": "Idle",
+      "frames": {
+        "rotations": {
+          "east": "Idle/rotations/east.png",
+          "west": "Idle/rotations/west.png"
+        },
+        "animations": {
+          "run": {
+            "west": [
+              "Idle/animations/run/west/frame_000.png",
+              "Idle/animations/run/west/frame_001.png",
+              "Idle/animations/run/west/frame_002.png",
+              "Idle/animations/run/west/frame_003.png",
+              "Idle/animations/run/west/frame_004.png",
+              "Idle/animations/run/west/frame_005.png",
+              "Idle/animations/run/west/frame_006.png",
+              "Idle/animations/run/west/frame_007.png",
+              "Idle/animations/run/west/frame_008.png",
+              "Idle/animations/run/west/frame_009.png",
+              "Idle/animations/run/west/frame_010.png",
+              "Idle/animations/run/west/frame_011.png"
+            ]
+          },
+          "roll": {
+            "west": [
+              "Idle/animations/roll/west/frame_000.png",
+              "Idle/animations/roll/west/frame_001.png",
+              "Idle/animations/roll/west/frame_002.png",
+              "Idle/animations/roll/west/frame_003.png",
+              "Idle/animations/roll/west/frame_004.png",
+              "Idle/animations/roll/west/frame_005.png",
+              "Idle/animations/roll/west/frame_006.png",
+              "Idle/animations/roll/west/frame_007.png",
+              "Idle/animations/roll/west/frame_008.png"
+            ]
+          },
+          "cast": {
+            "west": [
+              "Idle/animations/cast/west/frame_000.png",
+              "Idle/animations/cast/west/frame_001.png",
+              "Idle/animations/cast/west/frame_002.png",
+              "Idle/animations/cast/west/frame_003.png",
+              "Idle/animations/cast/west/frame_004.png",
+              "Idle/animations/cast/west/frame_005.png",
+              "Idle/animations/cast/west/frame_006.png",
+              "Idle/animations/cast/west/frame_007.png",
+              "Idle/animations/cast/west/frame_008.png"
+            ]
+          },
+          "jump": {
+            "west": [
+              "Idle/animations/jump/west/frame_000.png",
+              "Idle/animations/jump/west/frame_001.png",
+              "Idle/animations/jump/west/frame_002.png",
+              "Idle/animations/jump/west/frame_003.png",
+              "Idle/animations/jump/west/frame_004.png",
+              "Idle/animations/jump/west/frame_005.png",
+              "Idle/animations/jump/west/frame_006.png",
+              "Idle/animations/jump/west/frame_007.png",
+              "Idle/animations/jump/west/frame_008.png"
+            ]
+          },
+          "hurt": {
+            "west": [
+              "Idle/animations/hurt/west/frame_000.png",
+              "Idle/animations/hurt/west/frame_001.png",
+              "Idle/animations/hurt/west/frame_002.png",
+              "Idle/animations/hurt/west/frame_003.png",
+              "Idle/animations/hurt/west/frame_004.png"
+            ]
+          },
+          "idle": {
+            "west": [
+              "Idle/animations/idle/west/frame_000.png",
+              "Idle/animations/idle/west/frame_001.png",
+              "Idle/animations/idle/west/frame_002.png",
+              "Idle/animations/idle/west/frame_003.png",
+              "Idle/animations/idle/west/frame_004.png",
+              "Idle/animations/idle/west/frame_005.png",
+              "Idle/animations/idle/west/frame_006.png",
+              "Idle/animations/idle/west/frame_007.png",
+              "Idle/animations/idle/west/frame_008.png"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "export_version": "3.1",
+  "export_date": "2026-12-10T19:49:57.109554"
+}
