@@ -24,6 +24,8 @@ const limiters: Record<LimitedRoute, RateLimiter> = {
   oauth: createRateLimiter({ limit: 20, windowMs: MINUTE }),
   // A daily is loaded, played and saved a few times a day; this covers a player filling in missed days.
   daily: createRateLimiter({ limit: 60, windowMs: MINUTE }),
+  // Support chat sign-in: one Reponly token per page view (cached in the tab).
+  support: createRateLimiter({ limit: 30, windowMs: MINUTE }),
 };
 
 export const onRequest = defineMiddleware((context, next) => {

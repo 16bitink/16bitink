@@ -72,6 +72,9 @@ const mail = `mailto:${COMPANY.email}`;
   <h3>When you email us</h3>
   <p>We use your email and whatever you tell us to answer you, for example to look up a purchase or give a refund.</p>
 
+  <h3 id="chat">When you chat with us</h3>
+  <p>The chat button on our site pages (never inside a game) is run by Reponly. It keeps your messages, the email you leave (if you do), the page you wrote from and your device type, so we can answer you, by email if you've left. When you're signed in, we also tell Reponly your account ID, name, email and which games you've bought, so we know who we're helping and you see the same chat on every device. Signing out starts a fresh chat.</p>
+
   <h2>Cookies and local storage</h2>
   <p>We use only cookies that the site needs to work, and no advertising or analytics cookies. Our statistics use random IDs in your browser's storage, only for our own statistics about this site (see above), so we don't ask for cookie consent.</p>
   <table>
@@ -87,6 +90,8 @@ const mail = `mailto:${COMPANY.email}`;
       <tr><td>Local storage</td><td>Game progress, settings and discoveries, on your device only.</td><td>Until you clear your browser's site data</td></tr>
       <tr><td><code>16bitink:visitor</code> (local storage)</td><td>A random ID, so our statistics count a returning visitor once and, when you're signed in, link them to your account.</td><td>13 months, or until you clear your browser's site data</td></tr>
       <tr><td><code>16bitink:no-analytics</code> (local storage)</td><td>Remembers that you turned statistics off.</td><td>Until you turn them back on or clear your browser's site data</td></tr>
+      <tr><td><code>16bitink:support-identified</code> (local storage)</td><td>When you're signed in: your account ID and when we last told the support chat who you are, so we don't send it on every page.</td><td>Until you sign out or clear your browser's site data</td></tr>
+      <tr><td>Reponly chat storage</td><td>The chat window keeps an ID for your conversation, so it is still there when you come back.</td><td>Until you sign out or clear your browser's site data</td></tr>
       <tr><td><code>16bitink:visit</code> (session storage)</td><td>A random ID that groups the pages you open in one visit.</td><td>Until you close the tab</td></tr>
     </tbody>
   </table>
@@ -98,6 +103,7 @@ const mail = `mailto:${COMPANY.email}`;
     <li><strong>Google</strong> provides sign-in and web fonts. See the <a href="https://policies.google.com/privacy">Google Privacy Policy</a>.</li>
     <li><strong>Apple</strong> provides Sign in with Apple in our app. See <a href="https://www.apple.com/legal/privacy/">Apple's Privacy Policy</a>.</li>
     <li><strong>DigitalOcean</strong> hosts the website and its servers.</li>
+    <li><strong>Reponly</strong> runs the support chat (see <a href="#chat">When you chat with us</a>).</li>
     <li><strong>Amazon Web Services</strong> (Amazon SES) delivers the sign-in emails. See the <a href="https://aws.amazon.com/privacy/">AWS Privacy Notice</a>.</li>
     <li><strong>Our database provider</strong> stores purchase records, the email update list and our visit statistics on our behalf.</li>
     <li><strong>The email service that sends the email updates</strong> receives the addresses on the list, only to deliver it.</li>

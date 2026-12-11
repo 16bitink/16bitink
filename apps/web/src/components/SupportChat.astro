@@ -1,0 +1,14 @@
+---
+/**
+ * The support chat button (Reponly). Site pages only: the play page has its
+ * own layout, so the chat never shows inside a game. data-theme="auto"
+ * follows the visitor's system setting, as the site's colours do.
+ */
+import { REPONLY_PROJECT_KEY } from '../lib/support';
+---
+<script is:inline src="https://reponly.com/widget.js" data-project={REPONLY_PROJECT_KEY} data-theme="auto" async></script>
+<script>
+  import { syncSupportIdentity } from '../lib/client/supportChat';
+
+  void syncSupportIdentity();
+</script>

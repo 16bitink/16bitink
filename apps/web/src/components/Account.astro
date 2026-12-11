@@ -25,6 +25,7 @@ const signInHref = known ? signInPageUrl(Astro.url.pathname + Astro.url.search) 
 <script>
   import { signInPageUrl } from '../lib/buyFlow';
   import { trackSignIn } from '../lib/client/analytics';
+  import { signOutOfSupport } from '../lib/client/supportChat';
 
   interface Me {
     readonly signedIn: boolean;
@@ -68,6 +69,7 @@ const signInHref = known ? signInPageUrl(Astro.url.pathname + Astro.url.search) 
       try {
         const res = await fetch('/auth/signout', { method: 'POST', credentials: 'same-origin' });
         if (!res.ok) throw new Error(`Sign out failed (${res.status})`);
+        signOutOfSupport();
         location.reload();
       } catch (err) {
         console.warn('[16bit.ink] sign out failed', err);

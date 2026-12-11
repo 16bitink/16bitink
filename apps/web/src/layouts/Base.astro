@@ -2,6 +2,7 @@
 import '../styles/global.css';
 import Logo from '../components/Logo.astro';
 import Account from '../components/Account.astro';
+import SupportChat from '../components/SupportChat.astro';
 import { appleTouchIcon } from '../lib/manifest';
 import { canonicalUrl, jsonLdScript } from '../lib/seo';
 import caveat from '../assets/fonts/caveat.woff2?url';
@@ -20,6 +21,8 @@ interface Props {
 const { title, description, image = '/covers/inkfish.png', user, jsonLd = [] } = Astro.props;
 const canonical = canonicalUrl(Astro.url.pathname, Astro.site!);
 const ogImage = new URL(image, Astro.site);
+// The support chat: on every site page but the admin's own.
+const showSupportChat = !Astro.url.pathname.startsWith('/admin');
 ---
 <!doctype html>
 <html lang="en">
@@ -61,6 +64,7 @@ const ogImage = new URL(image, Astro.site);
       <span>© {new Date().getFullYear()} 16bit.ink</span>
       <span class="links"><a href="/daily">Daily</a><a href="/changelog">What’s new</a><a href="/games-like">Games like the classics</a><a href="/games-without-ads">Games without ads</a><a href="/how-its-drawn">How it’s drawn</a><a href="/about">About</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a></span>
     </footer>
+    {showSupportChat && <SupportChat />}
     <script>
       import { setAnalyticsOptOut, trackPageview } from '../lib/client/analytics';
       import { watchErrors, watchPage } from '../lib/client/pageWatch';

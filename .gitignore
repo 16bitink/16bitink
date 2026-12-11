@@ -41,3 +41,7 @@ games/inkmath/dev/art/sheets/otto-a1.png
 games/inkmath/dev/art/sheets/otto-b1.png
 games/inkmath/dev/art/sheets/res2.png
 games/inkmath/dev/art/sheets/resb1.png
+
+# InkShadow art slice: raw PixelLab downloads and review shots/demo video (regenerable)
+games/inkshadow/dev/art-slice/raw/
+games/inkshadow/dev/art-slice/shots/
