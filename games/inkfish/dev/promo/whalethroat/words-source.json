@@ -1,0 +1,432 @@
+{
+"take": "whalethroat-2.mp3",
+"loop": 22.5,
+"tempo": 1.0605,
+"raw": 24.08,
+"tightened": 23.543,
+"cuts": [
+[
+2.5516550000000002,
+2.564694
+],
+[
+4.865102,
+4.971927
+],
+[
+11.072971,
+11.076667
+],
+[
+12.723515,
+12.851429
+],
+[
+13.588118,
+13.66839
+],
+[
+16.195465,
+16.326213
+],
+[
+19.41576,
+19.432177
+],
+[
+20.624898,
+20.657664
+],
+[
+23.107528,
+23.132676
+]
+],
+"words": [
+{
+"text": "THIS",
+"start": 0.264,
+"end": 0.302
+},
+{
+"text": "mouth",
+"start": 0.377,
+"end": 0.603
+},
+{
+"text": "could",
+"start": 0.679,
+"end": 0.754
+},
+{
+"text": "fit",
+"start": 0.83,
+"end": 0.905
+},
+{
+"text": "a",
+"start": 0.981,
+"end": 1.056
+},
+{
+"text": "whole",
+"start": 1.169,
+"end": 1.282
+},
+{
+"text": "crowd",
+"start": 1.358,
+"end": 1.66
+},
+{
+"text": "of",
+"start": 1.735,
+"end": 1.81
+},
+{
+"text": "people\u2026",
+"start": 1.999,
+"end": 2.376
+},
+{
+"text": "but",
+"start": 2.628,
+"end": 2.779
+},
+{
+"text": "it",
+"start": 2.854,
+"end": 2.93
+},
+{
+"text": "could",
+"start": 3.081,
+"end": 3.231
+},
+{
+"text": "NEVER",
+"start": 3.307,
+"end": 3.609
+},
+{
+"text": "swallow",
+"start": 3.684,
+"end": 4.061
+},
+{
+"text": "you.",
+"start": 4.137,
+"end": 4.575
+},
+{
+"text": "One",
+"start": 4.79,
+"end": 4.941
+},
+{
+"text": "gulp",
+"start": 5.017,
+"end": 5.243
+},
+{
+"text": "of",
+"start": 5.281,
+"end": 5.318
+},
+{
+"text": "a",
+"start": 5.356,
+"end": 5.394
+},
+{
+"text": "blue",
+"start": 5.469,
+"end": 5.62
+},
+{
+"text": "whale",
+"start": 5.696,
+"end": 5.997
+},
+{
+"text": "takes",
+"start": 6.073,
+"end": 6.224
+},
+{
+"text": "in",
+"start": 6.299,
+"end": 6.374
+},
+{
+"text": "about",
+"start": 6.45,
+"end": 6.752
+},
+{
+"text": "eighty",
+"start": 6.827,
+"end": 7.091
+},
+{
+"text": "tons",
+"start": 7.129,
+"end": 7.431
+},
+{
+"text": "of",
+"start": 7.506,
+"end": 7.657
+},
+{
+"text": "water",
+"start": 7.77,
+"end": 7.883
+},
+{
+"text": "and",
+"start": 7.959,
+"end": 8.034
+},
+{
+"text": "krill,",
+"start": 8.109,
+"end": 8.675
+},
+{
+"text": "about",
+"start": 8.713,
+"end": 8.864
+},
+{
+"text": "as",
+"start": 8.939,
+"end": 9.015
+},
+{
+"text": "heavy",
+"start": 9.09,
+"end": 9.241
+},
+{
+"text": "as",
+"start": 9.279,
+"end": 9.316
+},
+{
+"text": "the",
+"start": 9.392,
+"end": 9.467
+},
+{
+"text": "whale",
+"start": 9.505,
+"end": 9.618
+},
+{
+"text": "itself!",
+"start": 9.694,
+"end": 10.558
+},
+{
+"text": "But",
+"start": 10.746,
+"end": 10.897
+},
+{
+"text": "the",
+"start": 10.973,
+"end": 11.048
+},
+{
+"text": "throat",
+"start": 11.161,
+"end": 11.274
+},
+{
+"text": "behind",
+"start": 11.35,
+"end": 11.576
+},
+{
+"text": "it?",
+"start": 11.651,
+"end": 12.021
+},
+{
+"text": "Tiny.",
+"start": 12.059,
+"end": 12.576
+},
+{
+"text": "Made",
+"start": 12.926,
+"end": 12.964
+},
+{
+"text": "for",
+"start": 13.039,
+"end": 13.19
+},
+{
+"text": "krill",
+"start": 13.266,
+"end": 13.492
+},
+{
+"text": "the",
+"start": 13.567,
+"end": 13.794
+},
+{
+"text": "size",
+"start": 13.907,
+"end": 14.02
+},
+{
+"text": "of",
+"start": 14.095,
+"end": 14.171
+},
+{
+"text": "your",
+"start": 14.284,
+"end": 14.397
+},
+{
+"text": "finger.",
+"start": 14.586,
+"end": 15.028
+},
+{
+"text": "Only",
+"start": 15.104,
+"end": 15.556
+},
+{
+"text": "ONE",
+"start": 15.632,
+"end": 15.783
+},
+{
+"text": "whale",
+"start": 15.858,
+"end": 16.16
+},
+{
+"text": "has",
+"start": 16.235,
+"end": 16.311
+},
+{
+"text": "a",
+"start": 16.348,
+"end": 16.386
+},
+{
+"text": "throat",
+"start": 16.537,
+"end": 16.688
+},
+{
+"text": "big",
+"start": 16.763,
+"end": 16.839
+},
+{
+"text": "enough",
+"start": 16.876,
+"end": 17.065
+},
+{
+"text": "for",
+"start": 17.103,
+"end": 17.14
+},
+{
+"text": "a",
+"start": 17.291,
+"end": 17.518
+},
+{
+"text": "person\u2026",
+"start": 17.744,
+"end": 17.992
+},
+{
+"text": "the",
+"start": 18.03,
+"end": 18.181
+},
+{
+"text": "sperm",
+"start": 18.219,
+"end": 18.483
+},
+{
+"text": "whale!",
+"start": 18.558,
+"end": 19.131
+},
+{
+"text": "So",
+"start": 19.395,
+"end": 19.433
+},
+{
+"text": "if",
+"start": 19.508,
+"end": 19.583
+},
+{
+"text": "you",
+"start": 19.621,
+"end": 19.659
+},
+{
+"text": "ever",
+"start": 19.734,
+"end": 19.885
+},
+{
+"text": "end",
+"start": 19.961,
+"end": 20.036
+},
+{
+"text": "up",
+"start": 20.112,
+"end": 20.187
+},
+{
+"text": "in",
+"start": 20.225,
+"end": 20.262
+},
+{
+"text": "a",
+"start": 20.3,
+"end": 20.338
+},
+{
+"text": "whale's",
+"start": 20.413,
+"end": 20.715
+},
+{
+"text": "mouth\u2026",
+"start": 20.904,
+"end": 21.446
+},
+{
+"text": "pray",
+"start": 21.597,
+"end": 21.747
+},
+{
+"text": "it's",
+"start": 21.823,
+"end": 22.2
+}
+]
+}

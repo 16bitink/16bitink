@@ -1,0 +1,339 @@
+{
+"take": "eaglethief-1.mp3",
+"loop": 22.5,
+"tempo": 1.0801,
+"raw": 24.4,
+"tightened": 23.977,
+"cuts": [
+[
+1.931066,
+1.941429
+],
+[
+3.1124490000000002,
+3.277959
+],
+[
+5.613265,
+5.701678
+],
+[
+8.047414999999999,
+8.115692
+],
+[
+14.710181,
+14.791428999999999
+],
+[
+19.206871,
+19.208095
+],
+[
+22.957007,
+22.96458
+]
+],
+"words": [
+{
+"text": "America's",
+"start": 0.074,
+"end": 0.593
+},
+{
+"text": "national",
+"start": 0.741,
+"end": 1.111
+},
+{
+"text": "bird\u2026",
+"start": 1.259,
+"end": 1.778
+},
+{
+"text": "is",
+"start": 1.916,
+"end": 1.99
+},
+{
+"text": "a",
+"start": 2.064,
+"end": 2.212
+},
+{
+"text": "THIEF!",
+"start": 2.287,
+"end": 2.872
+},
+{
+"text": "This",
+"start": 3.281,
+"end": 3.318
+},
+{
+"text": "osprey",
+"start": 3.393,
+"end": 3.837
+},
+{
+"text": "just",
+"start": 3.948,
+"end": 4.059
+},
+{
+"text": "caught",
+"start": 4.133,
+"end": 4.207
+},
+{
+"text": "a",
+"start": 4.281,
+"end": 4.429
+},
+{
+"text": "fish.",
+"start": 4.504,
+"end": 5.034
+},
+{
+"text": "And",
+"start": 5.236,
+"end": 5.533
+},
+{
+"text": "here",
+"start": 5.607,
+"end": 5.829
+},
+{
+"text": "comes",
+"start": 5.94,
+"end": 6.051
+},
+{
+"text": "the",
+"start": 6.088,
+"end": 6.125
+},
+{
+"text": "bald",
+"start": 6.199,
+"end": 6.422
+},
+{
+"text": "eagle\u2026",
+"start": 6.496,
+"end": 7.125
+},
+{
+"text": "it",
+"start": 7.506,
+"end": 7.543
+},
+{
+"text": "chases",
+"start": 7.581,
+"end": 7.914
+},
+{
+"text": "the",
+"start": 7.988,
+"end": 8.062
+},
+{
+"text": "osprey",
+"start": 8.136,
+"end": 8.432
+},
+{
+"text": "until",
+"start": 8.506,
+"end": 8.729
+},
+{
+"text": "it",
+"start": 8.803,
+"end": 8.877
+},
+{
+"text": "DROPS",
+"start": 8.914,
+"end": 9.247
+},
+{
+"text": "the",
+"start": 9.321,
+"end": 9.395
+},
+{
+"text": "fish,",
+"start": 9.469,
+"end": 9.914
+},
+{
+"text": "then",
+"start": 9.988,
+"end": 10.062
+},
+{
+"text": "snatches",
+"start": 10.173,
+"end": 10.506
+},
+{
+"text": "it",
+"start": 10.543,
+"end": 10.58
+},
+{
+"text": "in",
+"start": 10.654,
+"end": 10.803
+},
+{
+"text": "mid-air!",
+"start": 10.877,
+"end": 11.395
+},
+{
+"text": "Ben",
+"start": 12.21,
+"end": 12.284
+},
+{
+"text": "Franklin",
+"start": 12.358,
+"end": 12.728
+},
+{
+"text": "noticed.",
+"start": 12.802,
+"end": 13.431
+},
+{
+"text": "In",
+"start": 13.468,
+"end": 13.616
+},
+{
+"text": "1784",
+"start": 13.69,
+"end": 13.986
+},
+{
+"text": "he",
+"start": 14.098,
+"end": 14.727
+},
+{
+"text": "called",
+"start": 14.801,
+"end": 14.875
+},
+{
+"text": "the",
+"start": 14.949,
+"end": 15.023
+},
+{
+"text": "eagle",
+"start": 15.097,
+"end": 15.394
+},
+{
+"text": "\"a",
+"start": 15.505,
+"end": 15.616
+},
+{
+"text": "bird",
+"start": 15.727,
+"end": 15.838
+},
+{
+"text": "of",
+"start": 15.949,
+"end": 16.06
+},
+{
+"text": "bad",
+"start": 16.134,
+"end": 16.357
+},
+{
+"text": "moral",
+"start": 16.431,
+"end": 16.727
+},
+{
+"text": "character\"!",
+"start": 16.949,
+"end": 17.417
+},
+{
+"text": "And",
+"start": 17.615,
+"end": 17.689
+},
+{
+"text": "in",
+"start": 17.763,
+"end": 17.837
+},
+{
+"text": "2024,",
+"start": 17.948,
+"end": 18.763
+},
+{
+"text": "it",
+"start": 18.8,
+"end": 18.874
+},
+{
+"text": "became",
+"start": 18.948,
+"end": 19.17
+},
+{
+"text": "the",
+"start": 19.207,
+"end": 19.244
+},
+{
+"text": "OFFICIAL",
+"start": 19.355,
+"end": 19.763
+},
+{
+"text": "national",
+"start": 19.948,
+"end": 20.133
+},
+{
+"text": "bird",
+"start": 20.207,
+"end": 20.281
+},
+{
+"text": "anyway.",
+"start": 20.355,
+"end": 21.052
+},
+{
+"text": "Sorry,",
+"start": 21.343,
+"end": 21.422
+},
+{
+"text": "Ben,",
+"start": 21.459,
+"end": 21.83
+},
+{
+"text": "but",
+"start": 21.941,
+"end": 22.2
+}
+]
+}

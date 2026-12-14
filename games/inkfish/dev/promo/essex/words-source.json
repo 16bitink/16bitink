@@ -1,0 +1,379 @@
+{
+"take": "essex-1.mp3",
+"loop": 24.0,
+"tempo": 1.1022,
+"raw": 26.72,
+"tightened": 26.121,
+"cuts": [
+[
+1.935941,
+1.942381
+],
+[
+3.9974600000000002,
+4.105918
+],
+[
+6.525238,
+6.722494
+],
+[
+12.330159,
+12.45839
+],
+[
+16.754762,
+16.884331
+],
+[
+18.670816,
+18.676803
+],
+[
+23.789637,
+23.81229
+]
+],
+"words": [
+{
+"text": "A",
+"start": 0.073,
+"end": 0.218
+},
+{
+"text": "WHALE",
+"start": 0.29,
+"end": 0.581
+},
+{
+"text": "that",
+"start": 0.653,
+"end": 0.798
+},
+{
+"text": "sank",
+"start": 0.944,
+"end": 1.089
+},
+{
+"text": "a",
+"start": 1.161,
+"end": 1.234
+},
+{
+"text": "ship\u2026",
+"start": 1.307,
+"end": 1.954
+},
+{
+"text": "and",
+"start": 2.027,
+"end": 2.099
+},
+{
+"text": "gave",
+"start": 2.172,
+"end": 2.317
+},
+{
+"text": "us",
+"start": 2.389,
+"end": 2.535
+},
+{
+"text": "Moby-Dick!",
+"start": 2.68,
+"end": 3.621
+},
+{
+"text": "1820,",
+"start": 3.96,
+"end": 5.049
+},
+{
+"text": "the",
+"start": 5.086,
+"end": 5.122
+},
+{
+"text": "Pacific.",
+"start": 5.376,
+"end": 5.816
+},
+{
+"text": "A",
+"start": 5.959,
+"end": 6.068
+},
+{
+"text": "huge",
+"start": 6.177,
+"end": 6.467
+},
+{
+"text": "sperm",
+"start": 6.503,
+"end": 6.757
+},
+{
+"text": "whale",
+"start": 6.83,
+"end": 7.048
+},
+{
+"text": "rammed",
+"start": 7.193,
+"end": 7.483
+},
+{
+"text": "the",
+"start": 7.556,
+"end": 7.592
+},
+{
+"text": "whaleship",
+"start": 7.628,
+"end": 7.991
+},
+{
+"text": "Essex\u2026",
+"start": 8.064,
+"end": 8.79
+},
+{
+"text": "turned",
+"start": 8.862,
+"end": 9.008
+},
+{
+"text": "around\u2026",
+"start": 9.08,
+"end": 9.661
+},
+{
+"text": "and",
+"start": 9.733,
+"end": 9.806
+},
+{
+"text": "rammed",
+"start": 9.879,
+"end": 10.096
+},
+{
+"text": "it",
+"start": 10.169,
+"end": 10.205
+},
+{
+"text": "AGAIN!",
+"start": 10.241,
+"end": 10.75
+},
+{
+"text": "The",
+"start": 11.112,
+"end": 11.141
+},
+{
+"text": "ship",
+"start": 11.25,
+"end": 11.359
+},
+{
+"text": "went",
+"start": 11.468,
+"end": 11.577
+},
+{
+"text": "down,",
+"start": 11.758,
+"end": 12.23
+},
+{
+"text": "and",
+"start": 12.266,
+"end": 12.303
+},
+{
+"text": "the",
+"start": 12.375,
+"end": 12.448
+},
+{
+"text": "crew",
+"start": 12.52,
+"end": 12.738
+},
+{
+"text": "drifted",
+"start": 12.811,
+"end": 13.174
+},
+{
+"text": "for",
+"start": 13.283,
+"end": 13.391
+},
+{
+"text": "months",
+"start": 13.464,
+"end": 13.754
+},
+{
+"text": "in",
+"start": 13.827,
+"end": 13.9
+},
+{
+"text": "tiny",
+"start": 13.972,
+"end": 14.19
+},
+{
+"text": "boats.",
+"start": 14.262,
+"end": 14.802
+},
+{
+"text": "The",
+"start": 14.943,
+"end": 15.016
+},
+{
+"text": "first",
+"start": 15.088,
+"end": 15.306
+},
+{
+"text": "mate",
+"start": 15.379,
+"end": 15.597
+},
+{
+"text": "wrote",
+"start": 15.645,
+"end": 15.742
+},
+{
+"text": "it",
+"start": 15.778,
+"end": 15.814
+},
+{
+"text": "all",
+"start": 15.887,
+"end": 15.959
+},
+{
+"text": "down\u2026",
+"start": 16.032,
+"end": 16.535
+},
+{
+"text": "and",
+"start": 16.722,
+"end": 16.752
+},
+{
+"text": "thirty",
+"start": 16.825,
+"end": 17.043
+},
+{
+"text": "years",
+"start": 17.115,
+"end": 17.261
+},
+{
+"text": "later,",
+"start": 17.333,
+"end": 17.769
+},
+{
+"text": "Herman",
+"start": 17.841,
+"end": 18.059
+},
+{
+"text": "Melville",
+"start": 18.132,
+"end": 18.494
+},
+{
+"text": "turned",
+"start": 18.603,
+"end": 18.712
+},
+{
+"text": "it",
+"start": 18.749,
+"end": 18.785
+},
+{
+"text": "into",
+"start": 18.857,
+"end": 19.003
+},
+{
+"text": "the",
+"start": 19.039,
+"end": 19.075
+},
+{
+"text": "most",
+"start": 19.22,
+"end": 19.366
+},
+{
+"text": "famous",
+"start": 19.438,
+"end": 19.728
+},
+{
+"text": "whale",
+"start": 19.801,
+"end": 20.019
+},
+{
+"text": "story",
+"start": 20.091,
+"end": 20.454
+},
+{
+"text": "EVER!",
+"start": 20.527,
+"end": 21.232
+},
+{
+"text": "So",
+"start": 21.305,
+"end": 21.45
+},
+{
+"text": "yes,",
+"start": 21.595,
+"end": 22.176
+},
+{
+"text": "the",
+"start": 22.285,
+"end": 22.393
+},
+{
+"text": "real",
+"start": 22.502,
+"end": 22.611
+},
+{
+"text": "Moby-Dick",
+"start": 22.684,
+"end": 23.119
+},
+{
+"text": "was",
+"start": 23.192,
+"end": 23.7
+}
+]
+}

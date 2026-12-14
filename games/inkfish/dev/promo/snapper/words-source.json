@@ -1,0 +1,336 @@
+{
+"take": "snapper-1.mp3",
+"loop": 21.0,
+"tempo": 1.098,
+"raw": 23.12,
+"tightened": 22.728,
+"cuts": [
+[
+1.7468249999999999,
+1.796712
+],
+[
+3.183923,
+3.304308
+],
+[
+8.518163,
+8.537234
+],
+[
+11.043741,
+11.158413
+],
+[
+17.601429,
+17.689274
+]
+],
+"words": [
+{
+"text": "This",
+"start": 0.146,
+"end": 0.291
+},
+{
+"text": "turtle",
+"start": 0.364,
+"end": 0.656
+},
+{
+"text": "goes",
+"start": 0.692,
+"end": 0.874
+},
+{
+"text": "fishing\u2026",
+"start": 1.02,
+"end": 1.594
+},
+{
+"text": "with",
+"start": 1.776,
+"end": 1.922
+},
+{
+"text": "its",
+"start": 2.068,
+"end": 2.213
+},
+{
+"text": "TONGUE!",
+"start": 2.25,
+"end": 2.854
+},
+{
+"text": "It",
+"start": 3.105,
+"end": 3.124
+},
+{
+"text": "lies",
+"start": 3.269,
+"end": 3.415
+},
+{
+"text": "still",
+"start": 3.488,
+"end": 3.707
+},
+{
+"text": "on",
+"start": 3.743,
+"end": 3.779
+},
+{
+"text": "the",
+"start": 3.852,
+"end": 3.925
+},
+{
+"text": "river",
+"start": 4.034,
+"end": 4.144
+},
+{
+"text": "bottom,",
+"start": 4.217,
+"end": 4.727
+},
+{
+"text": "mouth",
+"start": 4.799,
+"end": 5.091
+},
+{
+"text": "wide",
+"start": 5.237,
+"end": 5.528
+},
+{
+"text": "open,",
+"start": 5.674,
+"end": 6.038
+},
+{
+"text": "and",
+"start": 6.147,
+"end": 6.257
+},
+{
+"text": "wiggles",
+"start": 6.33,
+"end": 6.621
+},
+{
+"text": "a",
+"start": 6.694,
+"end": 6.767
+},
+{
+"text": "little",
+"start": 6.84,
+"end": 7.058
+},
+{
+"text": "worm.",
+"start": 7.24,
+"end": 7.568
+},
+{
+"text": "Except",
+"start": 7.769,
+"end": 8.061
+},
+{
+"text": "the",
+"start": 8.134,
+"end": 8.207
+},
+{
+"text": "worm",
+"start": 8.279,
+"end": 8.498
+},
+{
+"text": "is",
+"start": 8.571,
+"end": 8.789
+},
+{
+"text": "PART",
+"start": 8.862,
+"end": 9.081
+},
+{
+"text": "of",
+"start": 9.117,
+"end": 9.154
+},
+{
+"text": "its",
+"start": 9.263,
+"end": 9.372
+},
+{
+"text": "tongue!",
+"start": 9.409,
+"end": 9.882
+},
+{
+"text": "A",
+"start": 10.118,
+"end": 10.142
+},
+{
+"text": "fish",
+"start": 10.215,
+"end": 10.434
+},
+{
+"text": "swims",
+"start": 10.507,
+"end": 10.725
+},
+{
+"text": "in",
+"start": 10.798,
+"end": 10.944
+},
+{
+"text": "for",
+"start": 10.98,
+"end": 11.017
+},
+{
+"text": "a",
+"start": 11.089,
+"end": 11.162
+},
+{
+"text": "snack\u2026",
+"start": 11.235,
+"end": 11.818
+},
+{
+"text": "SNAP!",
+"start": 12.158,
+"end": 12.547
+},
+{
+"text": "The",
+"start": 13.275,
+"end": 13.348
+},
+{
+"text": "fish",
+"start": 13.457,
+"end": 13.567
+},
+{
+"text": "came",
+"start": 13.64,
+"end": 13.785
+},
+{
+"text": "for",
+"start": 13.858,
+"end": 13.931
+},
+{
+"text": "dinner\u2026",
+"start": 14.101,
+"end": 14.478
+},
+{
+"text": "and",
+"start": 14.514,
+"end": 14.66
+},
+{
+"text": "it",
+"start": 14.805,
+"end": 14.951
+},
+{
+"text": "WAS",
+"start": 15.024,
+"end": 15.243
+},
+{
+"text": "dinner.",
+"start": 15.315,
+"end": 15.753
+},
+{
+"text": "And",
+"start": 16.012,
+"end": 16.037
+},
+{
+"text": "this",
+"start": 16.11,
+"end": 16.183
+},
+{
+"text": "turtle",
+"start": 16.255,
+"end": 16.474
+},
+{
+"text": "can",
+"start": 16.547,
+"end": 16.62
+},
+{
+"text": "top",
+"start": 16.693,
+"end": 16.984
+},
+{
+"text": "TWO",
+"start": 17.021,
+"end": 17.203
+},
+{
+"text": "hundred",
+"start": 17.348,
+"end": 17.713
+},
+{
+"text": "pounds!",
+"start": 17.786,
+"end": 18.441
+},
+{
+"text": "Free",
+"start": 18.66,
+"end": 18.806
+},
+{
+"text": "worm,",
+"start": 18.878,
+"end": 19.133
+},
+{
+"text": "they",
+"start": 19.17,
+"end": 19.316
+},
+{
+"text": "said.",
+"start": 19.388,
+"end": 19.789
+},
+{
+"text": "Turns",
+"start": 19.971,
+"end": 20.263
+},
+{
+"text": "out",
+"start": 20.336,
+"end": 20.7
+}
+]
+}
