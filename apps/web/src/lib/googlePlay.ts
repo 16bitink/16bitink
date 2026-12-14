@@ -37,8 +37,20 @@ export interface VoidedPurchase {
   readonly voidedTimeMillis?: string;
 }
 
-export function parseServiceAccount(json: string): ServiceAccount {
-  const v = JSON.parse(json) as Partial<ServiceAccount>;
+/**
+ * The service account's JSON key, as is or base64-encoded: DigitalOcean's
+ * settings editor refuses a value with braces, so the key is stored there as
+ * `base64 < key.json`.
+ */
+export function parseServiceAccount(value: string): ServiceAccount {
+  const raw = value.trim();
+  const json = raw.startsWith('{') ? raw : Buffer.from(raw, 'base64').toString('utf8');
+  let v: Partial<ServiceAccount>;
+  try {
+    v = JSON.parse(json) as Partial<ServiceAccount>;
+  } catch {
+    throw new Error('PLAY_SERVICE_ACCOUNT is not a service account key (JSON, or JSON in base64)');
+  }
   if (typeof v.client_email !== 'string' || typeof v.private_key !== 'string') {
     throw new Error('PLAY_SERVICE_ACCOUNT is not a service account key (needs client_email and private_key)');
   }
