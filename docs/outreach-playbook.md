@@ -85,6 +85,20 @@ Cold email got 1 reply from 10 (an angry one). Places that *ask* for games can't
 | Show HN | One post, from the owner's HN account | "Things people can run… without barriers such as signups" fits: the free levels need no account. Lead with how the ink is drawn by code; expect questions on AI and on the paid part, answer them plainly |
 | Reddit | r/WebGames, r/playmygame, r/IndieGaming, r/IndieDev, r/phaser, r/gamedev (Screenshot Saturday) | Owner's account. Read each sidebar first; r/WebGames wants no sign-ups and some account history. One game per post, days apart |
 
+### Foundplay listings ready to submit (2026-12-14)
+
+Foundplay sends the best visitors of any source: in the two weeks to 2026-12-13 it sent 12 visits, and all 12 started a game. These five aren't listed yet (InkMine's text from 2026-11-24 was never saved, so it is redone here). Title ≤ 60 characters, description ≤ 120, genres main first. Type: Original. Works on phones: yes. Multiplayer: no.
+
+| Game | Link | Title | Short description | Genres | Media |
+|---|---|---|---|---|---|
+| InkMine | `https://16bit.ink/play/inkmine?via=foundplay` | InkMine: Pen-Drawn Space Mining Adventure | Crash on an uncharted moon. Drill for ore, watch your air, print parts and fly home. First world free, no ads. | Adventure, Simulation, Survival | `promo/inkmine-gameplay.mp4` (7 MB) |
+| InkCell | `https://16bit.ink/play/inkcell?via=foundplay` | InkCell: Eat, Grow, Divide and Evolve a Cell | Start as a speck under a microscope. Eat, divide and redraw your cell with tails, jaws, spikes. 10 levels free, no ads. | Arcade, Simulation, Survival | `apps/web/public/covers/inkcell.png` (1.2 MB; no gameplay clip yet, InkCell has no recording bot) |
+| InkBrick | `https://16bit.ink/play/inkbrick?via=foundplay` | InkBrick: Brick Breaker with a Daily Level | Find the weak spot, break into the shell, watch the ball go wild. Sea otter hero, daily level. 10 levels free, no ads. | Arcade, Puzzle | `promo/inkbrick-gameplay.mp4` (5 MB) |
+| InkTanks | `https://16bit.ink/play/inktanks?via=foundplay` | InkTanks: Pixel Tank War Campaign | Steal enemy tank parts mid-fight and rise from Private to General across 50 missions. 10 levels free, no ads. | Action, Shooter, Strategy | `promo/inktanks-gameplay.mp4` (9 MB) |
+| InkGecko | `https://16bit.ink/play/inkgecko?via=foundplay` | InkGecko: Pen-Drawn Marble Shooter | A gecko spits marbles to stop the line before the well. Match three, chain combos, ten gardens. 10 levels free, no ads. | Puzzle, Arcade | `promo/inkgecko-gameplay.mp4` (6 MB) |
+
+One a day rather than all at once, as on itch.io: each listing gets its own moment on the new list. Update the "Listed:" note above as each goes live.
+
 **Later, needs a standalone build of each game's free levels** (a zip with `index.html` at the root, paid levels left out, a "full game at 16bit.ink" end screen):
 
 - **itch.io**: the largest browser-game audience. Upload the free levels, tag the engine as Phaser, link to 16bit.ink for the rest (or sell on itch too: 10% cut by default, and itch handles payment).
