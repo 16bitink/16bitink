@@ -87,6 +87,13 @@ export const SITE_ENTRIES: readonly ChangelogEntry[] = [
 export const GAME_ENTRIES: Readonly<Record<string, readonly ChangelogEntry[]>> = {
   inkfish: [
     {
+      date: "2026-12-14",
+      title: "Shorter first level",
+      changes: [
+        "The first level, First Doodle, is about a third shorter, so you grow into a bigger fish sooner.",
+      ],
+    },
+    {
       date: "2026-11-12",
       title: "Faster start",
       changes: [

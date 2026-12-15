@@ -1,6 +1,9 @@
-import { generateChapter, type ChapterRecipe } from './generate';
+import { generateChapter, growthStages, type ChapterRecipe } from './generate';
 import type { Chapter, ChapterInfo } from './types';
 import { LEVELS_PER_CHAPTER, ZONE_INFO } from './zones';
+
+/** Growth points to finish level 1 (the generator would give 55). */
+const FIRST_GOAL = 36;
 
 /** Chapter 1, the free one. Bundled with the client; every other recipe lives on the server. */
 const TIDE_POOL: ChapterRecipe = {
@@ -33,7 +36,8 @@ const TIDE_POOL: ChapterRecipe = {
   goal: [55, 110],
   finalSize: [40, 52],
   overrides: {
-    0: { hazards: { jellyfish: 0, hookEverySec: 0 } },
+    // A short first level (~1 min, not ~1.5): 7 of 27 new players closed the tab mid-level 1 in Dec 2026, none lost.
+    0: { hazards: { jellyfish: 0, hookEverySec: 0 }, ...growthStages(FIRST_GOAL, 40, 3), parTime: Math.round(FIRST_GOAL * 1.25 + 15) },
     1: { hazards: { jellyfish: 2, hookEverySec: 0 } },
   },
 };

@@ -35,6 +35,14 @@ describe('growth stages', () => {
     spans.forEach((span, i) => expect(span / playerSizes[i]!).toBeCloseTo(256 / playerSizes.reduce((a, b) => a + b, 0), 0));
   });
 
+  it('keeps the first level to about a minute', () => {
+    // Dec 2026: 7 of 27 new players closed the tab mid-level 1 (median win 87 s), none lost.
+    const l = DEMO_CHAPTER.levels[0]!;
+    expect(l.tiers.at(-1)!).toBeLessThanOrEqual(36);
+    expect(l.parTime).toBeLessThanOrEqual(60);
+    expect(l.tiers.at(-1)!).toBeLessThan(DEMO_CHAPTER.levels[1]!.tiers.at(-1)!);
+  });
+
   it('matches the old three-stage pacing in the first level', () => {
     const l = DEMO_CHAPTER.levels[0]!;
     const goal = l.tiers.at(-1)!;
