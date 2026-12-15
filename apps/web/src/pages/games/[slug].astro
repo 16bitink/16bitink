@@ -74,7 +74,7 @@ const latest = latestUpdate(game.slug);
       ) : (
         <p class="pixel-label" data-nosale="Free demo" data-price-tpl="Free demo · full game {price} one-time">{`Free demo · full game ${game.price} one-time`}</p>
       )}
-      <h1><GameTitle game={game} /></h1>
+      <h1><GameTitle game={game} />{game.subtitle && <span class="subtitle"> {game.subtitle}</span>}</h1>
       <p class="tag">{game.tagline}</p>
       {fansOf && (
         <p class="fans">
@@ -192,6 +192,8 @@ const latest = latestUpdate(game.slug);
   .shot video.on { opacity: 1; }
   /* The tape stays over the loop. */
   .shot::before { z-index: 1; }
+  /* "InkFish: Eat & Grow": the subtitle is part of the heading (search reads it there), lettered smaller. */
+  .subtitle { display: block; font-size: 0.45em; line-height: 1.1; color: var(--ink-soft); }
   .tag { font-family: var(--font-hand); font-size: 1.8rem; color: var(--blue-ink); margin: -6px 0 12px; }
   .fans { color: var(--ink-soft); font-style: italic; margin: -8px 0 14px; }
   .numbers { margin: 0 0 18px; }

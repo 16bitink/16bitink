@@ -109,8 +109,13 @@ describe('"games like" titles', () => {
     }
   });
 
+  it('use a page’s own title when it has one', () => {
+    const own = { ...GAMES_LIKE[0]!, title: 'Games Like Fishy: 5 Picks | 16bit.ink' };
+    expect(gamesLikeTitle(own)).toBe('Games Like Fishy: 5 Picks | 16bit.ink');
+  });
+
   it('drop the tail for a long name rather than run over', () => {
-    const long = { ...GAMES_LIKE[0]!, classic: 'Heroes of Might and Magic III' };
+    const long = { ...GAMES_LIKE[0]!, title: undefined, classic: 'Heroes of Might and Magic III' };
     expect(gamesLikeTitle(long)).toBe('Games Like Heroes of Might and Magic III | 16bit.ink');
   });
 });

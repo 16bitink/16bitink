@@ -5,8 +5,10 @@ export const motherload: GamesLikePage = {
   classic: 'Motherload',
   game: 'inkmine',
   heading: 'Games like Motherload you can play today',
+  // Shown in Google at about position 7 with a 1.7% click rate (Nov–Dec 2026): a count and "free online" answer the search before the click.
+  title: 'Games Like Motherload: 7 Mining Games, 1 Free Online | 16bit.ink',
   description:
-    'Miss Motherload, the 2004 Flash mining game? Play InkMine free in your browser with no ads, or try Super Motherload, SteamWorld Dig, Dome Keeper and more.',
+    'Motherload went with Flash. Drill, refuel and race your air back up in InkMine, free in your browser: no download, no ads. Plus Super Motherload, SteamWorld Dig and 4 more.',
   answer:
     'If you loved Motherload, try InkMine: you drill down for ore and climb back before your drill energy and air run out, on small alien moons, with a story. It plays free in any browser, with no ads. For more, try Super Motherload, SteamWorld Dig and Dome Keeper.',
   oursWhy: [

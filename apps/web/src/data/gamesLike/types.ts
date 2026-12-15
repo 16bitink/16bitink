@@ -38,6 +38,11 @@ export interface GamesLikePage {
   readonly coming?: string;
   /** The page's h1. */
   readonly heading: string;
+  /**
+   * The results-page title, when the standard one ("Games Like X You Can Play Today") is shown but not clicked.
+   * Must still start "Games Like <classic>" and fit 65 characters.
+   */
+  readonly title?: string;
   /** The meta description. */
   readonly description: string;
   /** The opening: answers the search in a few sentences that can be quoted whole. */

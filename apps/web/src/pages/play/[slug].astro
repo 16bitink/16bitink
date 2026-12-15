@@ -4,6 +4,7 @@ import { findGame, isPurchasable } from '../../data/games';
 import { appleTouchIcon } from '../../lib/manifest';
 import { GAME_VERSIONS } from '../../games/versions';
 import { coverSrcset, coverVariant } from '../../lib/covers';
+import { fullTitle } from '../../lib/seo';
 
 // Rendered per request, not prerendered: the deploy stamps every static file 1980-01-01, so a
 // prerendered page answers the browser's revalidation with 304 and an installed app keeps the
@@ -25,7 +26,7 @@ const fontFamilies = ['family=Silkscreen', game.fonts?.googleCss].filter(Boolean
     <meta charset="utf-8" />
     <!-- viewport-fit=cover + safe-area padding: edge-to-edge on notched phones -->
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-    <title>Play {game.title} | 16bit.ink</title>
+    <title>Play {fullTitle(game)} | 16bit.ink</title>
     <meta name="description" content={game.tagline} />
     <!-- The game page is the one to index: it has the description, FAQ and structured data; this is only the game screen. -->
     <link rel="canonical" href={new URL(`/games/${game.slug}`, Astro.site).href} />

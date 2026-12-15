@@ -21,6 +21,13 @@ export interface GameFonts {
 export interface CatalogGame {
   readonly slug: string;
   readonly title: string;
+  /**
+   * A few words after the name ("Eat & Grow" → "InkFish: Eat & Grow") when the name alone is shared
+   * with other things in search: shown under the title and given to search engines as its full name.
+   */
+  readonly subtitle?: string;
+  /** The game's own pages elsewhere (its itch.io page…), so search engines tie them to this game. */
+  readonly sameAs?: readonly string[];
   readonly tagline: string;
   /** What people type into a search box to find a game like this, e.g. "fish-eat-fish game": used in the page title and FAQ. */
   readonly kind?: string;
@@ -70,6 +77,9 @@ export const GAMES: readonly CatalogGame[] = [
   {
     slug: 'inkfish',
     title: 'InkFish',
+    // "Inkfish" alone is also an iOS game, a Final Fantasy XIV fish and squid: the subtitle is ours alone.
+    subtitle: 'Eat & Grow',
+    sameAs: ['https://16bitink.itch.io/inkfish'],
     tagline: 'Eat smaller fish. Grow. Don’t get eaten.',
     kind: 'fish-eat-fish game',
     fansOf: {
@@ -86,7 +96,7 @@ export const GAMES: readonly CatalogGame[] = [
     cover: '/covers/inkfish.png',
     loop: true,
     released: '2026-10-03',
-    updated: '2026-11-12',
+    updated: '2026-12-14',
     size: { chapters: 10, levels: 100 },
     demo: '10 levels free',
     price: '$4.99',

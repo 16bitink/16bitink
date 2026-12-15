@@ -62,6 +62,11 @@ export function gameTitle(game: CatalogGame): string {
   return game.kind ? `${game.title}: Free ${titleCase(game.kind)} in Your Browser | 16bit.ink` : `${game.title}: ${game.tagline} | 16bit.ink`;
 }
 
+/** "InkFish: Eat & Grow" for a game with a subtitle, else just its name. */
+export function fullTitle(game: Pick<CatalogGame, 'title' | 'subtitle'>): string {
+  return game.subtitle ? `${game.title}: ${game.subtitle}` : game.title;
+}
+
 /** "$4.99" → "4.99" (USD is the only currency the catalog shows). */
 const amount = (price: string): string => price.replace(/[^0-9.]/g, '');
 
@@ -78,6 +83,8 @@ export function gameJsonLd(game: CatalogGame, site: URL): Record<string, unknown
     '@context': 'https://schema.org',
     '@type': 'VideoGame',
     name: game.title,
+    ...(game.subtitle ? { alternateName: fullTitle(game) } : {}),
+    ...(game.sameAs?.length ? { sameAs: game.sameAs } : {}),
     description: game.description.join(' '),
     url,
     ...(game.cover ? { image: new URL(game.cover, site).href } : {}),
@@ -171,6 +178,7 @@ const MAX_TITLE = 65;
  * A long name drops the tail ("Games Like Heroes of Might and Magic III | 16bit.ink").
  */
 export function gamesLikeTitle(page: GamesLikePage): string {
+  if (page.title) return page.title;
   const long = `Games Like ${page.classic} You Can Play Today | 16bit.ink`;
   return long.length <= MAX_TITLE ? long : `Games Like ${page.classic} | 16bit.ink`;
 }

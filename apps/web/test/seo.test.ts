@@ -99,6 +99,17 @@ describe('structured data', () => {
     });
   });
 
+  it('gives a subtitled game its full name and its pages elsewhere', () => {
+    const ld = gameJsonLd({ ...inkfish, subtitle: 'Eat & Grow', sameAs: ['https://16bitink.itch.io/inkfish'] }, SITE);
+    expect(ld).toMatchObject({ name: 'InkFish', alternateName: 'InkFish: Eat & Grow', sameAs: ['https://16bitink.itch.io/inkfish'] });
+  });
+
+  it('leaves the full name and other pages out when a game has none', () => {
+    const ld = gameJsonLd({ ...inkfish, subtitle: undefined, sameAs: undefined }, SITE);
+    expect(ld).not.toHaveProperty('alternateName');
+    expect(ld).not.toHaveProperty('sameAs');
+  });
+
   it('offers the free demo and the one-time full game at the catalog price', () => {
     const offers = gameJsonLd(inkfish, SITE).offers as readonly Record<string, unknown>[];
     expect(offers.map((o) => [o.price, o.priceCurrency])).toEqual([
