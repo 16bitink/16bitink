@@ -33,6 +33,20 @@ export async function startCheckout(game: string): Promise<CheckoutResult> {
   }
 }
 
+/** Back from the sign-in page still signed out: the player closed it, or it failed (counted apart from checkout errors). */
+export const SIGN_IN_UNFINISHED = 'Sign-in didn’t finish. Tap “Get the full game” to try again.';
+
+/**
+ * Back on the game with a purchase pending (`?buy=`): checkout only if sign-in really finished.
+ * In the app, closing Google's sheet brings the player back here signed out.
+ */
+export async function resumeCheckout(game: string): Promise<CheckoutResult> {
+  const signedIn = await isSignedIn();
+  if (signedIn === null) return failed(game, 'Network error. Check your connection and try again.');
+  if (!signedIn) return failed(game, SIGN_IN_UNFINISHED);
+  return startCheckout(game);
+}
+
 /** In the app: the store's purchase sheet, for the signed-in player. */
 async function startAppPurchase(game: string): Promise<CheckoutResult> {
   const billing = appBilling();

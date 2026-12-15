@@ -3,7 +3,7 @@ import { GAME_LOADERS } from '../../games/loaders';
 import { BUY_PARAM, isPendingBuy, signInUrl } from '../buyFlow';
 import { flushAnalytics, gameTag, track, trackGameEvent, trackLevelInput, trackPlayTime, trackSignIn, type LoadStage } from './analytics';
 import { canBuyHere, closeInApp, inApp, storePrice, syncAppPurchases, watchAppPurchases } from './appBilling';
-import { buyFullGame, fetchMe, startCheckout } from './checkout';
+import { buyFullGame, fetchMe, resumeCheckout } from './checkout';
 import { offerText } from './storeOffer';
 import { pointerKind, watchLevelInput } from './levelInput';
 import { createHiddenTime, visibleMs } from './hiddenTime';
@@ -413,7 +413,8 @@ async function resumeBuy(game: string, status: HTMLElement, accessP: Promise<Acc
   // Signing in can reveal an earlier purchase of this game: never charge twice.
   if ((await accessP).unlocked) return;
   status.textContent = 'Taking you to checkout…';
-  const result = await startCheckout(game);
+  // Signed out still (the sign-in was closed or failed): says so, never a checkout that can only fail.
+  const result = await resumeCheckout(game);
   status.textContent = result.error ?? '';
   if (result.unlocked) await unlocked(game);
 }
