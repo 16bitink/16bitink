@@ -1,4 +1,5 @@
-import type { ZoneId } from './types';
+import type { LevelDef, ZoneId } from './types';
+import { zoneInfo } from './zones';
 
 /**
  * Food falls: what sinks through a "Food fall" level (the `collect` goal).
@@ -8,7 +9,9 @@ import type { ZoneId } from './types';
  * Never bugs and never dead animals: it should feel like a treat. Whatever
  * reaches the seabed goes to the zone's scavengers instead.
  */
-export type FoodId = 'bread' | 'seagrape' | 'kelp' | 'sponge' | 'sargassum' | 'butterfly' | 'snow' | 'pickle' | 'fluff' | 'seagrass';
+export type FoodId = 'bread' | 'seagrape' | 'kelp' | 'sponge' | 'sargassum' | 'butterfly' | 'snow' | 'pickle' | 'fluff' | 'seagrass'
+  // Treats of the daily's events (levels/dailyRules.ts): they fall in a food fall in any zone.
+  | 'cookie' | 'candycane' | 'tangerine' | 'heartcandy';
 
 export interface FoodSpec {
   readonly id: FoodId;
@@ -62,6 +65,22 @@ export const FOODS: Readonly<Record<FoodId, FoodSpec>> = {
     id: 'seagrass', one: 'seagrass leaf', many: 'seagrass leaves', scavenger: { one: 'swarm of amphipods', many: 'amphipods' },
     lore: 'A storm swept seagrass out of the shallows, and it took months to sink this far.',
   },
+  cookie: {
+    id: 'cookie', one: 'cookie crumb', many: 'cookie crumbs', scavenger: { one: 'shore crab', many: 'shore crabs' },
+    lore: 'A child on the rocks is tossing Christmas cookies to the fish.',
+  },
+  candycane: {
+    id: 'candycane', one: 'candy cane bit', many: 'candy cane bits', scavenger: { one: 'sea urchin', many: 'sea urchins' },
+    lore: 'A child on the pier is snapping candy canes and tossing in the pieces.',
+  },
+  tangerine: {
+    id: 'tangerine', one: 'tangerine', many: 'tangerines', scavenger: { one: 'hermit crab', many: 'hermit crabs' },
+    lore: 'A festival boat is tossing tangerines overboard for good luck.',
+  },
+  heartcandy: {
+    id: 'heartcandy', one: 'heart candy', many: 'heart candies', scavenger: { one: 'shore crab', many: 'shore crabs' },
+    lore: 'A child on the rocks is tossing little candy hearts into the water.',
+  },
 };
 
 /** Each zone's food fall, shallowest first. */
@@ -70,7 +89,12 @@ export const ZONE_FOOD: Readonly<Record<ZoneId, FoodId>> = {
   dropoff: 'butterfly', twilight: 'snow', midnight: 'pickle', abyss: 'fluff', trench: 'seagrass',
 };
 
-export const FOOD_IDS = Object.keys(FOODS) as FoodId[];
+/** The treats of the daily's events: never a zone's own food, so they fall only where a daily names them. */
+export const TREAT_IDS: readonly FoodId[] = ['cookie', 'candycane', 'tangerine', 'heartcandy'];
+/** Every zone's food fall, one per zone. */
+export const FOOD_IDS = (Object.keys(FOODS) as FoodId[]).filter((id) => !TREAT_IDS.includes(id));
+/** Every food there is: what a level may name and what gets drawn. */
+export const ALL_FOOD_IDS: readonly FoodId[] = [...FOOD_IDS, ...TREAT_IDS];
 
 /** The food that falls in a zone. */
 export function foodOf(zone: ZoneId): FoodSpec {
@@ -79,3 +103,8 @@ export function foodOf(zone: ZoneId): FoodSpec {
 
 /** Capitalised, for the HUD and pop-ups ("Beetles 3/10"). */
 export const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** What falls in a level's food fall: its own food when it names one (a daily's treat), else its zone's. */
+export function levelFood(level: LevelDef): FoodSpec {
+  return level.food ? FOODS[level.food] : foodOf(zoneInfo(level.chapter).zone);
+}

@@ -5,7 +5,7 @@ import { BONES_SIZE, drawBones, drawPan, PAN_SIZE } from './deathArt';
 import { drawItem, ITEM_SIZE } from './itemArt';
 import { DARK_TEX, drawDarkness } from './twistArt';
 import { drawFood, FOOD_SIZE } from './foodArt';
-import { FOOD_IDS } from '../levels/foodFalls';
+import { ALL_FOOD_IDS } from '../levels/foodFalls';
 import { ITEM_IDS } from '../levels/items';
 import { drawCreature, FISH_TEX, fishLights, type FishShape, type InkVariant } from './fishArt';
 import { drawFishGlow, drawSoftGlow, GLOW_TEX } from './glowArt';
@@ -25,6 +25,7 @@ import { BIRD_FRAMES, BIRD_TEX, drawBird } from './birdArt';
 import type { BirdId } from '../logic/birds';
 import type { ShoreKind } from '../levels/shore';
 import { drawShore, SHORE_SIZE } from './shoreArt';
+import { drawFirework, drawFlake, drawGarland, drawGarlandGlow, drawPresent, FIREWORK_KINDS, FIREWORK_SIZE, FLAKE_KINDS, FLAKE_SIZE, GARLAND, PRESENT_SIZE, snowCap } from './seasonArt';
 import { ART_RES, drawBubble, drawHook, drawPaper, drawRock, drawWeed, type WeedKind } from './propArt';
 import { BEND_FROM_RATIO } from '../logic/bend';
 
@@ -53,7 +54,7 @@ const OWN_TEXTURE = new Set(['paper', 'darkness']);
  * drawing was saved on an earlier visit, else by running `draw`. Most land in
  * the shared atlas (see atlas.ts).
  */
-function add(scene: Phaser.Scene, key: string, w: number, h: number, draw: (ctx: CanvasRenderingContext2D) => void): void {
+export function add(scene: Phaser.Scene, key: string, w: number, h: number, draw: (ctx: CanvasRenderingContext2D) => void): void {
   noteArt(key);
   if (scene.textures.exists(key)) return;
   const cached = takeArt(key);
@@ -91,7 +92,7 @@ export function inkTextureJobs(scene: Phaser.Scene): SliceJob[] {
     const R = ART_RES;
     job(boilKey('hook', f), 48 * R, 76 * R, (ctx) => drawHook(ctx, seed));
     for (const kind of ITEM_IDS) job(boilKey(`item-${kind}`, f), ITEM_SIZE * R, ITEM_SIZE * R, (ctx) => drawItem(ctx, kind, seed));
-    for (const kind of FOOD_IDS) job(boilKey(`food-${kind}`, f), FOOD_SIZE * R, FOOD_SIZE * R, (ctx) => drawFood(ctx, kind, seed));
+    for (const kind of ALL_FOOD_IDS) job(boilKey(`food-${kind}`, f), FOOD_SIZE * R, FOOD_SIZE * R, (ctx) => drawFood(ctx, kind, seed));
     for (const kind of WEED_KINDS) {
       const { w, h } = WEED_SIZE;
       job(weedKey(kind, f), w * R, h * R, (ctx) => drawWeed(ctx, 7 + kind * 13, kind, f, w * R, h * R));
@@ -168,11 +169,17 @@ export function ensureJellyTextures(scene: Phaser.Scene, kinds: readonly JellyId
   }
 }
 
-export const shoreKey = (kind: ShoreKind): string => `shore-${kind}`;
+export const shoreKey = (kind: ShoreKind, snow = false): string => (snow ? `shore-${kind}-snow` : `shore-${kind}`);
 
 /** Horizon scenery for a level, drawn on demand. */
-export function ensureShoreTextures(scene: Phaser.Scene, kinds: readonly ShoreKind[]): void {
-  for (const kind of new Set(kinds)) add(scene, shoreKey(kind), SHORE_SIZE[kind].w * ART_RES, SHORE_SIZE[kind].h * ART_RES, (ctx) => drawShore(ctx, kind, 47));
+export function ensureShoreTextures(scene: Phaser.Scene, kinds: readonly ShoreKind[], snow = false): void {
+  for (const kind of new Set(kinds)) {
+    const { w, h } = SHORE_SIZE[kind];
+    add(scene, shoreKey(kind, snow), w * ART_RES, h * ART_RES, (ctx) => {
+      drawShore(ctx, kind, 47);
+      if (snow) snowCap(ctx, w * ART_RES, h * ART_RES, 47);
+    });
+  }
 }
 
 export const birdKey = (kind: BirdId, frame: number): string => `bird-${kind}-${frame}`;
@@ -296,3 +303,35 @@ export function ensureDecorTextures(scene: Phaser.Scene, kinds: readonly DecorId
 }
 
 export const decorGlowKey = (kind: DecorId): string => `decorglow-${kind}`;
+
+// ---------------------------------------------------------------- the daily's seasons and events (levels/dailyLook.ts)
+
+export const flakeKey = (kind: number): string => `snow-${kind % FLAKE_KINDS}`;
+export const garlandKey = 'garland';
+export const garlandGlowKey = (parity: number): string => `garland-glow-${parity}`;
+export const fireworkKey = (kind: number): string => `firework-${kind % FIREWORK_KINDS}`;
+export const presentKey = (which: number, frame: number): string => boilKey(`present-${which % 5}`, frame);
+
+/** Snowflakes for a winter sky. */
+export function ensureFlakeTextures(scene: Phaser.Scene): void {
+  for (let k = 0; k < FLAKE_KINDS; k++) add(scene, flakeKey(k), FLAKE_SIZE * ART_RES, FLAKE_SIZE * ART_RES, (ctx) => drawFlake(ctx, k, 71 + k * 13));
+}
+
+/** One span of fairy lights, and the two halves of its twinkle. */
+export function ensureGarlandTextures(scene: Phaser.Scene): void {
+  const w = (GARLAND.w + GARLAND.post * 2) * ART_RES;
+  const h = GARLAND.h * ART_RES;
+  add(scene, garlandKey, w, h, (ctx) => drawGarland(ctx, 83));
+  for (const parity of [0, 1]) add(scene, garlandGlowKey(parity), w, h, (ctx) => drawGarlandGlow(ctx, parity));
+}
+
+export function ensureFireworkTextures(scene: Phaser.Scene): void {
+  for (let k = 0; k < FIREWORK_KINDS; k++) add(scene, fireworkKey(k), FIREWORK_SIZE * ART_RES, FIREWORK_SIZE * ART_RES, (ctx) => drawFirework(ctx, k, 91 + k * 17));
+}
+
+/** The five wrapping papers a Boxing Day item can wear. */
+export function ensurePresentTextures(scene: Phaser.Scene): void {
+  for (let which = 0; which < 5; which++) {
+    for (let f = 0; f < BOIL_FRAMES; f++) add(scene, presentKey(which, f), PRESENT_SIZE * ART_RES, PRESENT_SIZE * ART_RES, (ctx) => drawPresent(ctx, which, frameSeed(f) + which));
+  }
+}

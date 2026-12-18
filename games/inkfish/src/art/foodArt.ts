@@ -264,9 +264,104 @@ function drawSeagrass(d: Draw): void {
   body(d, oval(0, 18, 3.5, 2, 10), '#8a7a52', 0.9, 0.8);
 }
 
+// ---------------------------------------------------------------- treats of the daily's events
+
+/** A broken piece of a Christmas sugar cookie: golden, with a darker baked rim, white icing and red and green sprinkles. */
+function drawCookie(d: Draw): void {
+  const { pen, L, P, rng } = d;
+  // A wedge torn from a round cookie: the curved baked edge on top, a ragged break below.
+  const arc = qb(pt(-17, 3), pt(-4, -19), pt(16, -9), 14);
+  const rag = Array.from({ length: 9 }, (_, i) => {
+    const t = (i + 1) / 10;
+    const along = pt(16 - t * 33, -8 + t * 12);
+    return pt(along.x + 4 * Math.sin(t * Math.PI) + (rng() - 0.5) * 1.6, along.y + 11 * Math.sin(t * Math.PI) ** 0.6 + (rng() - 0.5) * 1.8);
+  });
+  const piece = [...arc, ...rag];
+  body(d, piece, '#e2b565', 0.9);
+  pen.clipped(L(piece), () => {
+    // The baked rim along the curve: darker, toasted.
+    pen.stroke(L(qb(pt(-16, 2), pt(-4, -16), pt(15, -8), 14)), 3.6 * S, '#a8702c', 0.55, false);
+    pen.stipple(L(piece), 120, (x, y) => (y > P(0, 0).y ? 0.7 : 0.35), 0.4 * S, '#8a5a22');
+    // Icing: a wavy white line, inked on one side.
+    const icing = Array.from({ length: 12 }, (_, i) => pt(-11 + i * 2.3, -4 + Math.sin(i * 1.3) * 1.6 + i * 0.15));
+    pen.stroke(L(icing), 2.4 * S, PAPER_FILL, 0.95, false);
+    pen.hair(L(icing.map((p) => pt(p.x, p.y + 1.4))), 0.4 * S, INK, 0.5);
+  });
+  pen.stroke(L([...piece, piece[0]!]), 1.1 * S);
+  const sprinkles: readonly (readonly [number, number, number, string])[] = [
+    [-9, -9, 0.5, '#b8322b'], [-1, -11, -0.6, '#3f7a3a'], [6, -7, 0.9, '#b8322b'], [-5, 0, -0.3, '#3f7a3a'], [3, 1, 0.4, '#b8322b'], [-12, -3, 1.1, '#3f7a3a'],
+  ];
+  for (const [x, y, a, c] of sprinkles) pen.stroke(L([pt(x - Math.cos(a) * 1.6, y - Math.sin(a) * 1.6), pt(x + Math.cos(a) * 1.6, y + Math.sin(a) * 1.6)]), 1.3 * S, c, 0.95, false);
+  // Two loose crumbs.
+  for (const [x, y] of [[13, 11], [-14, 12]] as const) body(d, oval(x, y, 2.2, 1.7, 8), '#e2b565', 0.9, 0.7);
+}
+
+/** A snapped piece of candy cane: a short curl of the hook, red stripes slanting across white. */
+function drawCandyCane(d: Draw): void {
+  const { pen, L } = d;
+  const centre = qb(pt(-14, 14), pt(-16, -14), pt(2, -14), 16).concat(qb(pt(2, -14), pt(14, -14), pt(15, -3), 8).slice(1));
+  const cane = ribbon(centre, () => 4.2);
+  body(d, cane, '#ffffff', 0.95, 1.1);
+  pen.clipped(L(cane), () => {
+    for (let i = 1; i < centre.length - 1; i += 3) {
+      const c = centre[i]!;
+      const a = centre[Math.min(centre.length - 1, i + 1)]!;
+      const b = centre[i - 1]!;
+      const len = Math.hypot(a.x - b.x, a.y - b.y) || 1;
+      const tx = (a.x - b.x) / len;
+      const ty = (a.y - b.y) / len;
+      // A stripe slanted against the cane's direction.
+      const nx = -ty;
+      const ny = tx;
+      const band = [pt(c.x + nx * 7 - tx * 2.4, c.y + ny * 7 - ty * 2.4), pt(c.x + nx * 7 + tx * 2.4, c.y + ny * 7 + ty * 2.4),
+        pt(c.x - nx * 7 + tx * 2.4 + tx * 3.4, c.y - ny * 7 + ty * 2.4 + ty * 3.4), pt(c.x - nx * 7 - tx * 2.4 + tx * 3.4, c.y - ny * 7 - ty * 2.4 + ty * 3.4)];
+      pen.fill(L(band), '#c2332e', 0.9);
+    }
+    // Glassy shine along the upper side.
+    pen.hair(L(centre.slice(2, 14).map((c) => pt(c.x + 1.2, c.y - 1.6))), 0.7 * S, PAPER_FILL, 0.9);
+  });
+  pen.stroke(L([...cane, cane[0]!]), 1.1 * S);
+}
+
+/** A tangerine tossed for luck: a round orange fruit with a green leaf, pitted peel and a dimple. */
+function drawTangerine(d: Draw): void {
+  const { pen, L, P, rng } = d;
+  const fruit = oval(0, 3, 14.5, 12.5, 28);
+  body(d, fruit, '#ee8a2a', 0.88, 1.2);
+  pen.clipped(L(fruit), () => {
+    pen.stipple(L(fruit), 220, (x, y) => (y > P(0, 4).y ? 0.9 : 0.35), 0.5 * S, '#a85410');
+    // Soft shading on the lower right, and a glint on the upper left.
+    pen.hatch(L(oval(4, 8, 12, 9, 18)), 3 * S, 0.9, 0.4 * S, { alpha: 0.25 });
+  });
+  pen.fill(L(oval(-5.5, -2, 3.6, 2, 10)), PAPER_FILL, 0.55);
+  // The dimple where the stem sat, and a little green leaf.
+  pen.hair(L(oval(0, -9, 2.4, 1.1, 10)), 0.6 * S, INK, 0.7);
+  const leaf1 = leaf(1, -10, 11, 3.4, -0.9 - rng() * 0.1);
+  body(d, leaf1, '#5f8a3a', 0.85, 0.9);
+  pen.hair(L(qb(pt(1, -10), pt(5, -13), pt(9, -17), 5)), 0.35 * S, INK, 0.55);
+}
+
+/** A candy heart: a pastel pink sweet with a tiny inked word, as the little sayings on conversation hearts. */
+function drawHeartCandy(d: Draw): void {
+  const { pen, L } = d;
+  const heart = Array.from({ length: 36 }, (_, i) => {
+    const t = (i / 36) * Math.PI * 2;
+    return pt(0.95 * 16 * Math.pow(Math.sin(t), 3) / 1.1, -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 1.1 + 1);
+  });
+  body(d, heart, '#f4a9bd', 0.95, 1.2);
+  pen.clipped(L(heart), () => {
+    pen.hatch(L(heart), 3.4 * S, 0.9, 0.4 * S, { alpha: 0.18 });
+  });
+  pen.fill(L(oval(-6.5, -6, 3.2, 1.8, 10, 0, Math.PI * 2)), PAPER_FILL, 0.6);
+  // A tiny scribbled word in red ink, two short lines of it.
+  pen.hair(L([pt(-7, -1), pt(-5, -3), pt(-3.5, 0), pt(-1.5, -3), pt(0, 0), pt(2, -2.5), pt(4, 0), pt(6.5, -2)]), 0.55 * S, '#b8322b', 0.9);
+  pen.hair(L([pt(-5, 3.5), pt(-3, 1.8), pt(-1, 4), pt(1.5, 2), pt(3.5, 3.5)]), 0.55 * S, '#b8322b', 0.9);
+}
+
 const DRAW: Readonly<Record<FoodId, (d: Draw) => void>> = {
   bread: drawBread, seagrape: drawSeagrape, kelp: drawKelp, sponge: drawSponge, sargassum: drawSargassum,
   butterfly: drawButterfly, snow: drawSnow, pickle: drawPickle, fluff: drawFluff, seagrass: drawSeagrass,
+  cookie: drawCookie, candycane: drawCandyCane, tangerine: drawTangerine, heartcandy: drawHeartCandy,
 };
 
 /** One piece of a zone's food fall, centred in a FOOD_SIZE square; it tumbles as it sinks. */

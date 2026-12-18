@@ -1,5 +1,9 @@
+import type { EventId, Season } from '@16bitink/game-sdk';
+import type { DailyRule, EventFishId } from './dailyRules';
+import type { FoodId } from './foodFalls';
 import type { ItemId } from './items';
 import type { SpeciesId } from './species';
+import type { SeaEventId } from '../logic/seaEvents';
 
 export type { SpeciesId };
 /** Where a chapter takes place; also how deep, since the seabed slopes down. */
@@ -41,6 +45,41 @@ export interface Modifiers {
   readonly dark?: boolean;
   /** Lives for this level when it differs from the usual three. */
   readonly lives?: number;
+  /** Every fish's speed, the player's too, times this (dailies: Cold Water 0.8, Warm Water 1.2); see logic/pace.ts. */
+  readonly speed?: number;
+  /** The current flips sides every 8–12 s, eased over 1.5 s (Winter Swell); see logic/swell.ts. */
+  readonly flip?: boolean;
+  /** The dark's ring of sight times this (Murky Water: 2.2). */
+  readonly sight?: number;
+  /** The frenzy doesn't drain between meals (Feeding Frenzy). */
+  readonly frenzyHold?: boolean;
+  /** A chili pepper sinks about this often, s; eating one lets you bite any fish for 5 s (Hot Chili; see logic/fury.ts). */
+  readonly chili?: number;
+}
+
+/** Tomorrow's dive as the end card teases it. */
+export interface DailyTomorrow {
+  readonly zone: ZoneId;
+  readonly player: PlayerFishId;
+  readonly skin?: EventFishId;
+  readonly rule: DailyRule;
+  readonly event?: EventId;
+}
+
+/** What makes a level a daily dive (docs/inkfish-daily.md, "Level fields"). */
+export interface DailyInfo {
+  /** The local date, YYYY-MM-DD; the level's id is `daily-${date}`. */
+  readonly date: string;
+  /** The fish you swim as: the zone's own or a guest. Read before the chapter's fish. */
+  readonly player: PlayerFishId;
+  /** An event fish's look over `player`'s stats and ability. */
+  readonly skin?: EventFishId;
+  readonly rule: DailyRule;
+  readonly season: Season;
+  readonly event?: EventId;
+  /** Stands in for levelNumber(): ability unlocks, items, cover. Usually the zone's level 10. */
+  readonly number: number;
+  readonly tomorrow?: DailyTomorrow;
 }
 
 export interface LevelDef {
@@ -74,6 +113,16 @@ export interface LevelDef {
   readonly modifiers: Modifiers;
   /** Species seen for the first time in this level, announced on the intro card. */
   readonly debuts: readonly SpeciesId[];
+  /** Set on a daily dive only: campaign levels never have it. */
+  readonly daily?: DailyInfo;
+  /** The sea events this level may have, overriding the chapter's slot table. */
+  readonly events?: readonly SeaEventId[];
+  /** Seconds between sea events, [min, max], overriding EVENT_TIMING.gap. */
+  readonly eventGap?: readonly [number, number];
+  /** A food fall's food, overriding the zone's. */
+  readonly food?: FoodId;
+  /** Seabed and cover seed (a redo draws a new one); the id when absent. */
+  readonly seed?: string;
 }
 
 /** What the map needs to draw a chapter, owned or not. */

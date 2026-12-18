@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { toView, viewSize } from '../hidpi';
-import { FISH_RADIUS } from '../../art/fishArt';
+import { FISH_RADIUS, type FishShape } from '../../art/fishArt';
 import { fishKey } from '../../art/textures';
 import { PLAYER_STATS, type SwimStats } from '../../levels/playerStats';
 import type { LevelDef, PlayerFishId } from '../../levels/types';
@@ -15,6 +15,10 @@ import { TUNING } from './tuning';
 export interface Player extends SwimState {
   readonly sprite: Phaser.GameObjects.Image;
   readonly shape: PlayerFishId;
+  /** What it's drawn as: the shape itself, or an event fish's skin (stats and hit shape stay the shape's). */
+  readonly look: FishShape;
+  /** The skin's drawing is sized to sit in the shape's hit shape. */
+  readonly lookScale: number;
   /** How this fish handles: speed, agility, dash and leap. */
   readonly stats: SwimStats;
   /** Gameplay radius; jumps on tier-up. */
@@ -50,6 +54,8 @@ export interface Player extends SwimState {
   shield: boolean;
   /** Glow stick: a bigger circle of light in the dark. */
   glowUntil: number;
+  /** Fury mode (a chili pepper) lasts until this time, ms: it can bite any fish (see logic/fury.ts). */
+  furyUntil: number;
   /** Tucked into weed or coral: fish can't see you, and you can't eat. */
   hidden: boolean;
   /** Leaping through the air: no steering, and nothing in the water can reach you. */
@@ -59,15 +65,20 @@ export interface Player extends SwimState {
 /** Bottom-right screen area reserved for the touch dash button. */
 export const DASH_ZONE = 170;
 
-export function createPlayer(scene: Phaser.Scene, level: LevelDef, shape: PlayerFishId): Player {
+/** How much smaller an event skin is drawn than the fish it wears, by skin: a long wrasse over a tall butterflyfish's hit shape. */
+const SKIN_SCALE: Readonly<Record<string, number>> = { xmaswrasse: 0.8 };
+
+export function createPlayer(scene: Phaser.Scene, level: LevelDef, shape: PlayerFishId, skin: FishShape | null = null): Player {
   const size = level.playerSizes[0]!;
+  const look = skin ?? shape;
+  const lookScale = skin ? SKIN_SCALE[skin] ?? 1 : 1;
   const sprite = scene.add
-    .image(level.world.width / 2, level.world.height / 2, fishKey(shape, 'light', 0))
+    .image(level.world.width / 2, level.world.height / 2, fishKey(look, 'light', 0))
     .setDepth(20)
-    .setScale(size / FISH_RADIUS);
-  attachTail(sprite, shape);
-  return { sprite, shape, stats: PLAYER_STATS[shape], size, swim: 0, turn: 1, drawSize: size, chompAt: -1000, vx: 0, vy: 0, invulnerableUntil: 0, stunnedUntil: 0, speedUntil: 0, dashedAt: -10000, hooked: false,
-    slowUntil: 0, tangledUntil: 0, shield: false, glowUntil: 0, hidden: false, airborne: false,
+    .setScale((size / FISH_RADIUS) * lookScale);
+  attachTail(sprite, look);
+  return { sprite, shape, look, lookScale, stats: PLAYER_STATS[shape], size, swim: 0, turn: 1, drawSize: size, chompAt: -1000, vx: 0, vy: 0, invulnerableUntil: 0, stunnedUntil: 0, speedUntil: 0, dashedAt: -10000, hooked: false,
+    slowUntil: 0, tangledUntil: 0, shield: false, glowUntil: 0, furyUntil: 0, hidden: false, airborne: false,
     dash: freshDashes(dashCharges(PLAYER_ABILITY[shape])), ability: PLAYER_ABILITY[shape], abilityReadyAt: 0, skipQueued: false, flashUntil: 0 };
 }
 
@@ -221,9 +232,9 @@ export function tryDash(p: Player, dir: { x: number; y: number }, now: number): 
 
 export function renderPlayer(p: Player, now: number, frame: number, dt: number, settling = false): void {
   const s = p.sprite;
-  setSwimTexture(s, fishKey(p.shape, 'light', frame));
+  setSwimTexture(s, fishKey(p.look, 'light', frame));
   p.drawSize += (p.size - p.drawSize) * Math.min(1, dt * 5);
-  const base = p.drawSize / FISH_RADIUS;
+  const base = (p.drawSize / FISH_RADIUS) * p.lookScale;
   const chomp = now - p.chompAt < 140 ? 0.85 : 1;
   if (p.hooked) {
     setTailBeat(s, stroke(p, 0, dt, 3.2), p.swim);
@@ -242,6 +253,7 @@ export function renderPlayer(p: Player, now: number, frame: number, dt: number, 
   const invuln = now < p.invulnerableUntil;
   s.setAlpha(invuln && Math.floor(now / 120) % 2 === 0 ? 0.35 : p.hidden ? 0.7 : 1);
   if (now < p.stunnedUntil) s.setTint(0x9b6fc4);
+  else if (now < p.furyUntil) s.setTint(0xff4030);
   else if (now < p.slowUntil) s.setTint(0xa9c08c);
   else if (now < p.speedUntil) s.setTint(0xffe2a0);
   else s.clearTint();
@@ -257,7 +269,7 @@ export function settlePlayer(
   p: Player, level: LevelDef, now: number, frame: number, dt: number, floorAt?: (x: number) => number, sky = false,
 ): void {
   if (p.hooked) return;
-  Object.assign(p, { invulnerableUntil: 0, stunnedUntil: 0, slowUntil: 0, speedUntil: 0 });
+  Object.assign(p, { invulnerableUntil: 0, stunnedUntil: 0, slowUntil: 0, speedUntil: 0, furyUntil: 0 });
   movePlayer(p, { x: 0, y: 0 }, level, now, dt, floorAt, sky);
   renderPlayer(p, now, frame, dt, true);
 }

@@ -2,6 +2,7 @@ import { BIRD_INFO, ZONE_BIRDS, type BirdId } from '../logic/birds';
 import { JELLY_INFO, zoneJellies, type JellyId } from '../levels/jellies';
 import { SPECIES_INFO } from '../levels/species';
 import type { Chapter, PlayerFishId, SpeciesId } from '../levels/types';
+import { EVENT_FISH_NAMES, isEventFish } from '../levels/dailyRules';
 import { PLAYER_FISH_NAMES } from '../levels/zones';
 import type { GuideId } from './types';
 
@@ -37,7 +38,10 @@ export function guidePages(chapters: readonly Chapter[]): GuidePage[] {
   }));
 }
 
+const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+
 export function guideName(id: GuideId): string {
+  if (isEventFish(id)) return capital(EVENT_FISH_NAMES[id]);
   if (id in PLAYER_FISH_NAMES) return PLAYER_FISH_NAMES[id as PlayerFishId];
   if (id in BIRD_INFO) return BIRD_INFO[id as BirdId].name;
   if (id in JELLY_INFO) return JELLY_INFO[id as JellyId].name;

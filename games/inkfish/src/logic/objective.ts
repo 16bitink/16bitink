@@ -1,6 +1,5 @@
-import { capital, foodOf } from '../levels/foodFalls';
+import { capital, levelFood } from '../levels/foodFalls';
 import { giantName, SPECIES_INFO } from '../levels/species';
-import { zoneInfo } from '../levels/zones';
 import type { LevelDef } from '../levels/types';
 
 /** Everything the goals care about, gathered by the game scene. */
@@ -55,7 +54,7 @@ export function objectiveLine(level: LevelDef, p: ObjectiveProgress): { readonly
   const grow = 'Now grow to full size!';
   switch (o.kind) {
     case 'collect': {
-      const food = capital(foodOf(zoneInfo(level.chapter).zone).many);
+      const food = capital(levelFood(level).many);
       return { text: withClock(taskDone(level, p) ? grow : `${food} ${p.collected}/${o.count}`, left), urgent };
     }
     case 'bounty': return { text: withClock(taskDone(level, p) ? grow : `Marked ${SPECIES_INFO[o.species].name} ${p.bounties}/${o.count}`, left), urgent };

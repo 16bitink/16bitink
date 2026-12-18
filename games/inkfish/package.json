@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./content": "./content/paid.ts",
+    "./daily": "./content/daily.ts",
     "./build-id": "./build-id.mjs",
     "./package.json": "./package.json"
   },
@@ -17,7 +18,8 @@
     "promo": "node dev/promo/record.mjs",
     "banner": "node dev/promo/saveBanner.mjs",
     "thumbnail": "node dev/promo/saveThumbnail.mjs",
-    "ads": "node dev/promo/saveAds.mjs"
+    "ads": "node dev/promo/saveAds.mjs",
+    "gen": "node dev/gen.mjs"
   },
   "dependencies": {
     "@16bitink/game-sdk": "workspace:*",

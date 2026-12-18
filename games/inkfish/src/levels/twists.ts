@@ -1,5 +1,5 @@
 import { ITEM_INFO, type ItemId } from './items';
-import { foodOf } from './foodFalls';
+import { levelFood } from './foodFalls';
 import { giantName, SPECIES_INFO, type SpeciesInfo } from './species';
 import { COVER_DEBUT, ZONE_COVER } from './cover';
 import { LEVELS_PER_CHAPTER, zoneInfo } from './zones';
@@ -124,11 +124,12 @@ export interface LevelDescription {
   readonly items: readonly { readonly id: ItemId; readonly name: string; readonly good: boolean }[];
 }
 
-function goalText(level: LevelDef): string {
+/** What to do to win, one line (the intro cards'). */
+export function goalText(level: LevelDef): string {
   const o = level.objective;
   switch (o.kind) {
     case 'collect': {
-      const food = foodOf(zoneInfo(level.chapter).zone);
+      const food = levelFood(level);
       return `Grow to full size and eat ${o.count} ${food.many} before the ${food.scavenger.many} get them.`;
     }
     case 'bounty': return `Grow to full size and eat the ${o.count} ${SPECIES_INFO[o.species].plural} circled in red.`;
@@ -140,8 +141,11 @@ function goalText(level: LevelDef): string {
   }
 }
 
-/** 1-based position of a level across the whole game (chapter 3, level 4 is level 24). */
-export const levelNumber = (level: LevelDef): number => (level.chapter - 1) * LEVELS_PER_CHAPTER + level.index + 1;
+/**
+ * 1-based position of a level across the whole game (chapter 3, level 4 is level 24).
+ * A daily dive names the number it stands in for (unlocks, items, cover).
+ */
+export const levelNumber = (level: LevelDef): number => level.daily?.number ?? (level.chapter - 1) * LEVELS_PER_CHAPTER + level.index + 1;
 
 /** Hiding places get a line when they first appear, and so does their absence in open water. */
 function coverNote(level: LevelDef, number: number): string | null {
@@ -187,7 +191,7 @@ export function describeLevel(level: LevelDef, opts: DescribeOptions = {}): Leve
   const c = level.modifiers.current;
   if (c) notes.push(`A strong current pulls everything to the ${c > 0 ? 'right' : 'left'}.`);
   if (level.modifiers.lives === 1) notes.push('Only one life: a single hit ends the level.');
-  if (level.objective.kind === 'collect') notes.push(`${foodOf(zoneInfo(level.chapter).zone).lore} Eat them before they reach the seabed.`);
+  if (level.objective.kind === 'collect') notes.push(`${levelFood(level).lore} Eat them before they reach the seabed.`);
   if (level.modifiers.dark) notes.push('It’s dark: you only see what’s close to you.');
   if (level.twists.includes('storm')) notes.push(jellyBloom ? 'The water is thick with jellyfish.' : 'Hooks keep dropping. Watch for the dotted lines.');
   const tag = labels.map((l, i) => (i === 0 ? l : l.charAt(0).toLowerCase() + l.slice(1))).join(', ');

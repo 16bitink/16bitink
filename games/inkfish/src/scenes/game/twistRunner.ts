@@ -5,14 +5,14 @@ import type { LevelDef } from '../../levels/types';
 import { rangeOf, type Rng } from '../../logic/rng';
 import { spawnSpecial, type Fish } from './fish';
 import { FoodFall } from './foodFall';
-import { ZONE_FOOD } from '../../levels/foodFalls';
-import { zoneInfo } from '../../levels/zones';
+import { levelFood } from '../../levels/foodFalls';
 import type { Player } from './player';
 import { drawEdgeArrow } from './edgeArrow';
 import { bodyOf } from './swim';
 import { TUNING } from './tuning';
 import { lightBoost } from '../../logic/abilities';
 import { SHOAL_HALF } from '../../logic/ring';
+import { Swell } from '../../logic/swell';
 
 interface Point {
   readonly x: number;
@@ -42,6 +42,10 @@ export class TwistRunner {
   private readonly base: number;
   /** A sea event's riptide on top of it (see game/seaEvents.ts). */
   private surge = 0;
+  /** Winter Swell: the level's current flips sides now and then (`modifiers.flip`). */
+  private readonly swell: Swell | null;
+  /** The swell's side and strength this frame, -1..1 (1 without a swell). */
+  private swellNow = 1;
   private food: FoodFall | null = null;
   private readonly marks: Phaser.GameObjects.Graphics;
   private readonly streaks: Phaser.GameObjects.Graphics;
@@ -54,6 +58,7 @@ export class TwistRunner {
     private readonly rng: Rng,
   ) {
     this.base = level.modifiers.current ?? 0;
+    this.swell = level.modifiers.flip && this.base ? new Swell(rng) : null;
     this.marks = scene.add.graphics().setDepth(37);
     this.streaks = scene.add.graphics().setDepth(3);
     this.dark = level.modifiers.dark ? scene.add.image(0, 0, 'darkness').setDepth(36) : null;
@@ -61,7 +66,12 @@ export class TwistRunner {
 
   /** Sideways drift in world units per second, 0 when there is no current. */
   get current(): number {
-    return this.base + this.surge;
+    return this.base * this.swellNow + this.surge;
+  }
+
+  /** Seconds of play so far, the clock a flipping current runs on. */
+  setClock(seconds: number): void {
+    if (this.swell) this.swellNow = this.swell.factor(seconds);
   }
 
   /** Starts (or, with 0, ends) a riptide. */
@@ -73,7 +83,7 @@ export class TwistRunner {
   /** Places the level's goals away from the player. Returns goal fish to add to the shoal. */
   setup(start: Point): Fish[] {
     const o = this.level.objective;
-    if (o.kind === 'collect') this.food = new FoodFall(this.scene, ZONE_FOOD[zoneInfo(this.level.chapter).zone], o.count, this.floorAt, this.rng);
+    if (o.kind === 'collect') this.food = new FoodFall(this.scene, levelFood(this.level).id, o.count, this.floorAt, this.rng);
     if (o.kind === 'bounty') {
       return this.spread(o.count, start, 500).map((p) =>
         spawnSpecial(this.scene, o.species, Math.round(rangeOf(this.rng, o.size[0], o.size[1])), 'bounty', p.x, p.y, this.rng));
@@ -124,7 +134,7 @@ export class TwistRunner {
     if (this.current) this.drawStreaks(view, now);
     if (this.dark) {
       const glow = (now < player.glowUntil ? TUNING.glowFactor : 1) * lightBoost(player.ability);
-      const radius = (150 + player.drawSize * 2.6) * glow;
+      const radius = (150 + player.drawSize * 2.6) * glow * (this.level.modifiers.sight ?? 1);
       this.dark.setPosition(ps.x, ps.y).setScale(radius / (DARK_TEX * DARK_HOLE));
     }
     return lost;

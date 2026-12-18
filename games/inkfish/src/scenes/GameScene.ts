@@ -50,12 +50,19 @@ import { Sightings } from './game/sightings';
 import { splash } from './game/splash';
 import { describeLevel, levelNumber } from '../levels/twists';
 import { PLAYER_FISH_NAMES, ZONE_SKY, zoneInfo } from '../levels/zones';
-import { capital, foodOf } from '../levels/foodFalls';
+import { capital, levelFood } from '../levels/foodFalls';
 import { PLAYER_STATS } from '../levels/playerStats';
 import { allLevels, chapterOf } from '../levels/chapters';
+import { describeDaily, hudGoalLine, playerOf, skinOf } from '../levels/daily';
+import type { DailyOutcome, DailyStart } from '../daily/client';
+import type { DailyData } from './DailyScene';
 import { HAND_FONT } from './ui';
 import { artCacheEnabled, dropUnusedArt, trackArt, warmArt } from '../art/artCache';
 import { SeaEvents } from './game/seaEvents';
+import { paced } from '../logic/pace';
+import { ChiliDrops } from './game/chili';
+import { FURY, furyBites, furyLeft, furyMeal, furyStatus } from '../logic/fury';
+import { RuleFx } from './game/ruleFx';
 import { ABILITY, ABILITY_INFO, abilityMeter, abilityUnlocked, canSwallow, lightBoost, shrugsOff } from '../logic/abilities';
 import { blindHunters, drawFlash, drawInkCloud, drawnToFlash, swimToFlash } from './game/abilityFx';
 import { ClipDirector } from './game/clipDirector';
@@ -81,7 +88,10 @@ export interface HudSnapshot {
 }
 
 export interface GameSceneData {
-  readonly levelIndex: number;
+  /** A campaign level's place in allLevels; ignored for a daily. */
+  readonly levelIndex?: number;
+  /** A daily dive: its level comes with it, and it never touches campaign progress. */
+  readonly daily?: DailyStart;
   /** Set on the restart after the level's saved drawings were decoded (see create). */
   readonly artWarmed?: boolean;
 }
@@ -119,6 +129,8 @@ let lastBuiltGroup = '';
 export class GameScene extends Phaser.Scene {
   private level!: LevelDef;
   private levelIndex = 0;
+  /** The daily dive being played, or null on a campaign level. */
+  private daily: DailyStart | null = null;
   private rng!: Rng;
   private player!: Player;
   private controls!: Controls;
@@ -159,6 +171,10 @@ export class GameScene extends Phaser.Scene {
   private sightings!: Sightings;
   private growth: GrowthState = initialGrowth;
   private frenzy: FrenzyState = initialFrenzy;
+  /** Hot chili peppers sinking (`modifiers.chili`), or null. */
+  private chili: ChiliDrops | null = null;
+  /** The day's look: frost, heat shimmer, haze, the current's arrows (see game/ruleFx.ts). */
+  private ruleFx: RuleFx | null = null;
   /** The highest frenzy step already named in this frenzy. */
   private peak = 1;
   private score = 0;
@@ -208,8 +224,9 @@ export class GameScene extends Phaser.Scene {
 
   init(data: GameSceneData): void {
     const levels = allLevels(getChapters(this));
-    this.levelIndex = Phaser.Math.Clamp(data.levelIndex ?? 0, 0, levels.length - 1);
-    const level = levels[this.levelIndex];
+    this.daily = data.daily ?? null;
+    this.levelIndex = this.daily ? -1 : Phaser.Math.Clamp(data.levelIndex ?? 0, 0, levels.length - 1);
+    const level = this.daily?.level ?? levels[this.levelIndex];
     if (!level) throw new Error(`Level ${data.levelIndex} not found`);
     this.level = level;
     this.data0 = data;
@@ -260,29 +277,37 @@ export class GameScene extends Phaser.Scene {
     this.fleet = new Fleet(this, chapter.zone, this.sky, this.rng);
     this.flock = new Flock(this, chapter.zone, this.rng);
     this.ducks = new Ducks(this, this.sky, this.rng);
-    this.sightings = new Sightings(getHost(this), [chapter.player]);
+    // The daily's own fish (home or guest) before the chapter's.
+    const fish = playerOf(this.level);
+    // An event fish wears a drawn skin; meeting it fills the Visitors page of the guide.
+    const skin = skinOf(this.level);
+    this.sightings = new Sightings(getHost(this), skin ? [fish, skin] : [fish]);
     const residents = levelSpecies(this.level);
-    releaseFishTextures(this, residents);
-    ensureFishTextures(this, residents);
+    const drawn = skin ? [...residents, skin] : residents;
+    releaseFishTextures(this, drawn);
+    ensureFishTextures(this, drawn);
     const goal = this.level.objective;
     if (goal.kind === 'boss') ensureBossTextures(this, goal.species);
-    this.seabed = seabedFor(this.level.id, world);
+    const seed = this.level.seed ?? this.level.id;
+    this.seabed = seabedFor(seed, world);
     const scenery = drawWorld(this, this.level, chapter.zone, this.seabed, ring, this.sky);
     this.weeds = scenery.weeds;
     this.culler = new Culler();
     this.culler.add(scenery.fixed);
     this.deep = new DeepLight(this, chapter.zone, world, levelNumber(this.level) * 53 + 11, ring);
     this.deep.lightDecor(scenery.decor);
-    const covers = buildCover(this, planCover(this.level.id, levelNumber(this.level), chapter.zone, world.width), this.seabed.floorAt, levelNumber(this.level) * 31 + 7);
+    const covers = buildCover(this, planCover(seed, levelNumber(this.level), chapter.zone, world.width), this.seabed.floorAt, levelNumber(this.level) * 31 + 7);
     this.weeds.push(...covers.flatMap((c) => c.weeds));
     this.culler.add(covers.flatMap((c) => [...new Set([...c.weeds, ...c.front])]));
     this.covers = covers;
     this.hideout = new Hideout(this, covers, this.seabed.floorAt, world.width);
-    this.player = createPlayer(this, this.level, chapter.player);
-    this.deep.lightPlayer(this.player.sprite, chapter.player, playerGlowTint(chapter.player));
-    this.sense = PLAYER_STATS[chapter.player].sense ? new SharkSense(this) : null;
+    this.player = createPlayer(this, this.level, fish, skin);
+    this.deep.lightPlayer(this.player.sprite, fish, playerGlowTint(fish));
+    this.sense = PLAYER_STATS[fish].sense ? new SharkSense(this) : null;
     this.twist = new TwistRunner(this, this.level, this.seabed.floorAt, this.rng);
     this.itemHost = this.makeItemHost();
+    this.chili = this.level.modifiers.chili ? new ChiliDrops(this, this.level.modifiers.chili, this.rng) : null;
+    this.ruleFx = new RuleFx(this, this.level);
     this.shieldG = this.add.graphics().setDepth(21);
     this.fish = [...this.fish, ...this.twist.setup(this.player.sprite)];
     this.seaEvents = new SeaEvents({
@@ -319,7 +344,7 @@ export class GameScene extends Phaser.Scene {
     this.boss = giant ? makeBoss(giant, this.makeBossHost()) : null;
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.boss?.destroy());
     this.controls = createControls(this);
-    this.activeAbility = ABILITY_INFO[this.player.ability].active && abilityUnlocked(chapter.player, levelNumber(this.level));
+    this.activeAbility = ABILITY_INFO[this.player.ability].active && abilityUnlocked(fish, levelNumber(this.level));
     this.controls.abilityButton = this.activeAbility;
     this.jellies = spawnJellies(this, this.level, chapter.zone, this.rng);
     for (const j of this.jellies) {
@@ -339,12 +364,13 @@ export class GameScene extends Phaser.Scene {
     this.input.mouse?.disableContextMenu();
 
     this.scene.launch('Hud', {
-      levelName: this.level.name, player: chapter.player, touch: this.controls.touch,
+      levelName: this.level.name, player: fish, touch: this.controls.touch,
       ability: this.activeAbility ? ABILITY_INFO[this.player.ability].name : null,
-      intro: describeLevel(this.level, {
+      // A daily's card has no tutorial notes: the card before the dive said what the day is.
+      intro: this.daily ? describeDaily(this.level) : describeLevel(this.level, {
         // A new chapter means a new fish to swim as.
-        newPlayer: chapter.id > 1 && this.level.index === 0 ? PLAYER_FISH_NAMES[chapter.player] : undefined,
-        newPlayerTrait: PLAYER_STATS[chapter.player].trait,
+        newPlayer: chapter.id > 1 && this.level.index === 0 ? PLAYER_FISH_NAMES[fish] : undefined,
+        newPlayerTrait: PLAYER_STATS[fish].trait,
       }),
       dark: (this.level.modifiers.dark ?? false) || this.deep.active,
     });
@@ -415,11 +441,13 @@ export class GameScene extends Phaser.Scene {
     const view = this.ticks > 1 ? this.cameras.main.worldView : null;
     if (view) this.culler.update(view);
     this.tickBoil(deltaMs);
+    this.twist.setClock(this.elapsedMs / 1000);
     swayWeeds(this.weeds, this.twist.current, this.time.now);
     this.lightTheDeep(now, dt);
     if (this.ended) {
       // The sea carries on while the ending plays. A winner settles into a
       // calm pose; a loser's sprite belongs to the death animation.
+      this.chili?.clearRing();
       if (!this.death) settlePlayer(this.player, this.level, now, this.boilFrame, dt, this.seabed.floorAt, this.sky);
       this.updateFishes(now, dt);
       this.updateHazards(now, deltaMs, dt);
@@ -430,7 +458,7 @@ export class GameScene extends Phaser.Scene {
 
     if (!this.player.hooked) {
       const p = this.player;
-      const surfaced = movePlayer(p, desiredDirection(this, this.controls, p), this.level, now, dt, this.seabed.floorAt, this.sky);
+      const surfaced = movePlayer(p, desiredDirection(this, this.controls, p), this.level, now, paced(dt, this.level), this.seabed.floorAt, this.sky);
       if (surfaced) {
         this.leapCatches = 0;
         splash(this, p.sprite.x, SKY.surfaceY + 8, p.size, this.rng);
@@ -443,7 +471,7 @@ export class GameScene extends Phaser.Scene {
       this.sfx('spotted');
     });
     this.graze(dt);
-    renderPlayer(this.player, now, this.boilFrame, dt);
+    renderPlayer(this.player, now, this.boilFrame, paced(dt, this.level));
     const cam = this.cameras.main;
     cam.setZoom(Phaser.Math.Linear(cam.zoom, this.zoomFor(this.player.size), Math.min(1, dt * 2)));
     if (this.sky) {
@@ -452,12 +480,14 @@ export class GameScene extends Phaser.Scene {
       cam.followOffset.y += (near * SKY_LOOK - cam.followOffset.y) * Math.min(1, dt * 2);
     }
 
-    this.frenzy = drainFrenzy(this.frenzy, dt);
+    this.frenzy = drainFrenzy(this.frenzy, dt, this.level.modifiers.frenzyHold);
     this.updateFishes(now, dt);
     this.updateHazards(now, deltaMs, dt);
     this.bodies.clear();
     this.clips?.watch(this.player, this.fish, this.lives);
     this.updateItems(now, dt);
+    this.updateFury(now, dt);
+    this.ruleFx?.update(now, this.twist.current, this.elapsedMs / 1000);
     this.drawShield();
     this.updateObjective(now, dt);
     this.seaEvents.update(this.elapsedMs / 1000, now, dt);
@@ -519,18 +549,20 @@ export class GameScene extends Phaser.Scene {
     const sea = { ...this.level.world, floorAt };
     this.ducks.update(dt, camView);
     const decoys = this.ducks.decoys();
+    // Cold and Warm Water: every swimmer's time runs at the level's pace.
+    const pdt = paced(dt, this.level);
     this.fish = this.fish.filter((f) => {
       // Already on its way down a giant's throat.
       if (this.devoured.includes(f)) return true;
       const crawler = isCrawler(f.species);
       const x0 = f.sprite.x;
-      if (crawler) updateCrawler(f, view, floorAt, now, dt);
-      else if (f === this.boss?.fish) this.boss.update(view, now, dt);
+      if (crawler) updateCrawler(f, view, floorAt, now, pdt);
+      else if (f === this.boss?.fish) this.boss.update(view, now, pdt);
       else if (f.led) {
         // Steered by the giant that summoned it.
       }
-      else if (drawnToFlash(f, p, now)) swimToFlash(f, p, this.level.world.height, floorAt, dt);
-      else updateFish(f, view, sea, now, dt, decoys);
+      else if (drawnToFlash(f, p, now)) swimToFlash(f, p, this.level.world.height, floorAt, pdt);
+      else updateFish(f, view, sea, now, pdt, decoys);
       // Knocked-out fish that nobody ate sink out of the story.
       if (f.state === 'dead' && now > f.stateUntil) {
         f.sprite.destroy();
@@ -539,7 +571,7 @@ export class GameScene extends Phaser.Scene {
       // Crawlers hold on to the seabed against the current.
       if (f.state !== 'hooked' && !crawler) this.drift(f.sprite, 0.7, dt);
       f.swum += Math.abs(f.sprite.x - x0);
-      renderFish(f, p.size, this.boilFrame, dt);
+      renderFish(f, p.size, this.boilFrame, pdt);
       if (isSquid(f.species)) this.squidFx(f);
       // Ordinary fish that have swum a lap move on out of sight and are replaced; goal fish stay in play.
       if (f.state !== 'hooked' && isSpent(f, this.level, camView)) {
@@ -554,7 +586,8 @@ export class GameScene extends Phaser.Scene {
       const rel = relationTo(p.size, f.size);
       // Knocked out or shocked (and not much bigger than you): dinner, whatever its size.
       const shocked = f.state === 'stunned' && now < f.shockedUntil && f.role !== 'boss' && f.size <= p.size * TUNING.shockEdibleRatio;
-      if (canSwallow(p.ability, rel) || f.state === 'dead' || shocked) {
+      const furious = now < p.furyUntil && furyBites(f.role);
+      if (canSwallow(p.ability, rel) || f.state === 'dead' || shocked || furious) {
         // A giant with a trick left (the oarfish shedding its tail) slips away instead.
         if (f === this.boss?.fish && this.boss.resist?.(now)) return true;
         this.eat(f);
@@ -668,7 +701,9 @@ export class GameScene extends Phaser.Scene {
 
   private eat(f: Fish): void {
     if (this.ended) return;
-    this.feed(f.size, f.sprite, { kind: 'fish', id: f.species });
+    // A fury meal counts for no more than a modest big one, however huge the fish.
+    const furious = this.time.now < this.player.furyUntil;
+    this.feed(furious ? furyMeal(f.size, this.player.size) : f.size, f.sprite, { kind: 'fish', id: f.species });
     this.progress = {
       ...this.progress,
       bounties: this.progress.bounties + (f.role === 'bounty' ? 1 : 0),
@@ -692,7 +727,7 @@ export class GameScene extends Phaser.Scene {
   /** Twist bookkeeping: falling food, goal markers, the clock, and whether the level is decided. */
   private updateObjective(now: number, dt: number): void {
     const goals = this.fish.filter((f) => f.role !== 'normal');
-    const food = foodOf(zoneInfo(this.level.chapter).zone);
+    const food = levelFood(this.level);
     for (const at of this.twist.update(now, dt, this.boilFrame, this.player, goals)) {
       this.sfx('rustle', at);
       this.floatText(at.x, at.y - 30, `${capital(food.scavenger.one)} got it`, '#a3342b', 26);
@@ -971,6 +1006,20 @@ export class GameScene extends Phaser.Scene {
   }
 
   /** Human-made things sinking through the water; eating one applies its effect. */
+  /** Hot chili: peppers sink, one bitten starts the fury (red fish, a countdown ring), and a fish in fury bites anything. */
+  private updateFury(now: number, dt: number): void {
+    if (!this.chili) return;
+    const p = this.player;
+    const bit = this.chili.update(this.elapsedMs / 1000, now, dt, this.cameras.main.worldView, this.seabed.floorAt, p);
+    if (bit) {
+      p.furyUntil = now + FURY.seconds * 1000;
+      this.burst(p.sprite.x, p.sprite.y, 8);
+      this.sfx('powerup');
+      this.floatText(p.sprite.x, p.sprite.y - 50, 'Hot chili! Bite anything!', '#a3342b', 34);
+    }
+    this.chili.drawRing(p, p.furyUntil, now);
+  }
+
   private updateItems(now: number, dt: number): void {
     if (this.elapsedMs > this.nextItemAt) {
       this.nextItemAt = this.elapsedMs + TUNING.itemEverySec * 1000;
@@ -1091,8 +1140,18 @@ export class GameScene extends Phaser.Scene {
     this.sightings.save();
     this.emitHud();
     this.sfx(kind);
+    const daily = this.daily;
     const showResult = (): void => {
       this.scene.pause();
+      if (daily) {
+        // A daily's end card: the campaign's progress is left as it is.
+        const outcome: DailyOutcome = {
+          won: kind === 'win', seconds: this.elapsedMs / 1000, score: this.score, meals: this.tally, ...(this.death ? { death: this.death } : {}),
+        };
+        this.scene.stop('Hud');
+        this.scene.launch('Daily', { mode: 'end', start: daily, outcome, clip: this.makeClip(kind) } satisfies DailyData);
+        return;
+      }
       this.scene.launch('Result', {
         kind, levelIndex: this.levelIndex, score: this.score, seconds: this.elapsedMs / 1000, meals: this.tally,
         death: this.death ?? undefined, player: this.player.shape, clip: this.makeClip(kind),
@@ -1109,7 +1168,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private levelRef(): { level: string; n: number; name: string } {
-    return { level: this.level.id, n: this.levelIndex + 1, name: this.level.name };
+    return { level: this.level.id, n: this.daily ? 0 : this.levelIndex + 1, name: this.level.name };
   }
 
   private seconds(): number {
@@ -1135,7 +1194,7 @@ export class GameScene extends Phaser.Scene {
   private makeClip(kind: 'win' | 'lose'): ReturnType<ClipDirector['finish']> | undefined {
     const death = this.death ?? undefined;
     return this.clips?.finish({
-      kind, death, fishName: PLAYER_FISH_NAMES[chapterOf(this.level).player], levelName: this.level.name,
+      kind, death, fishName: PLAYER_FISH_NAMES[playerOf(this.level)], levelName: this.level.name,
       seconds: this.elapsedMs / 1000, eaten: this.meals, progress: growthProgress(this.level, this.growth),
     }, clipFileName(this.level.name, kind === 'lose' ? death ?? { cause: 'eaten' } : undefined));
   }
@@ -1156,7 +1215,8 @@ export class GameScene extends Phaser.Scene {
       dashReady: dashReady(this.player, now),
       ability: this.activeAbility ? abilityMeter(this.player.ability, this.player.abilityReadyAt, now) : null,
       speedLeft: Math.max(0, this.player.speedUntil - now),
-      objective: [line.text, this.seaEvents.status(this.elapsedMs / 1000)].filter(Boolean).join(' · '),
+      // A daily's rule holds the goal line for its first seconds.
+      objective: hudGoalLine(this.level, this.elapsedMs / 1000, [line.text, this.seaEvents.status(this.elapsedMs / 1000), furyStatus(furyLeft(this.player.furyUntil, now))].filter(Boolean).join(' · ')),
       urgent: line.urgent,
     };
     this.events.emit(HUD_EVENT, snapshot);

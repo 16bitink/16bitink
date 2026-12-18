@@ -8,6 +8,7 @@ import { GuideScene } from './scenes/GuideScene';
 import { HudScene } from './scenes/HudScene';
 import { MenuScene } from './scenes/MenuScene';
 import { ResultScene } from './scenes/ResultScene';
+import { DailyScene } from './scenes/DailyScene';
 import { DPR, measureSafeArea } from './scenes/hidpi';
 import { GAME_VERSION } from './version';
 
@@ -47,7 +48,7 @@ export function mount(parent: HTMLElement, host: GameHost): GameHandle & { reado
     input: { activePointers: 3 },
     // Sound effects are synthesized by our own SoundBoard (audio/sound.ts); Phaser's audio stays off.
     audio: { noAudio: true },
-    scene: [BootScene, MenuScene, GameScene, HudScene, ResultScene, GuideScene],
+    scene: [BootScene, MenuScene, GameScene, HudScene, ResultScene, GuideScene, DailyScene],
   });
   game.registry.set(REG.host, host);
   const sound = new SoundBoard(host.storage);

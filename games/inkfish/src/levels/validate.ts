@@ -1,7 +1,13 @@
+import { EVENT_IDS, isDate, SEASONS } from '@16bitink/game-sdk';
 import { ITEM_IDS, MAX_ITEMS_PER_LEVEL, type ItemId } from './items';
 import type { Chapter, LevelDef, PlayerFishId, SpeciesId, TwistId, ZoneId } from './types';
 import { ALL_SPECIES } from './species';
-import { PLAYER_FISH, ZONE_IDS } from './zones';
+import { LEVELS_PER_CHAPTER, PLAYER_FISH, ZONE_IDS } from './zones';
+import { ALL_FOOD_IDS } from './foodFalls';
+import { isDailyRule, isEventFish } from './dailyRules';
+import { START_SIZE } from './generate';
+import { dailyId } from './daily';
+import { SEA_EVENTS } from '../logic/seaEvents';
 
 const SPECIES: readonly SpeciesId[] = ALL_SPECIES;
 const TWISTS: readonly TwistId[] = ['grow', 'collect', 'current', 'bounty', 'rush', 'storm', 'dark', 'survive', 'boss'];
@@ -27,7 +33,69 @@ function hasSaneRanges(l: LevelDef): boolean {
 }
 
 function isLevel(v: unknown): v is LevelDef {
-  return hasShape(v) && hasSaneRanges(v) && hasValidTwists(v);
+  return hasShape(v) && hasSaneRanges(v) && hasValidTwists(v) && hasValidExtras(v);
+}
+
+const SEA_EVENT_IDS = Object.keys(SEA_EVENTS);
+const isBool = (v: unknown): boolean => typeof v === 'boolean';
+const inRange = (lo: number, hi: number) => (v: unknown): boolean => isNum(v) && v >= lo && v <= hi;
+/** Longest wait between sea events a level may ask for, s. */
+const MAX_EVENT_GAP = 600;
+const MAX_SEED = 64;
+
+/** The optional fields a daily brings (docs/inkfish-daily.md, "Level fields"): each is checked when present. */
+function hasValidExtras(l: LevelDef): boolean {
+  const m = l.modifiers as unknown as Record<string, unknown>;
+  const events = l.events as unknown;
+  const gap = l.eventGap as unknown;
+  const eventsOk = optional(events, (e) => Array.isArray(e) && e.length >= 1 && e.length <= SEA_EVENT_IDS.length &&
+    e.every((id) => SEA_EVENT_IDS.includes(id as string)) && new Set(e).size === e.length);
+  const gapOk = optional(gap, (g) => Array.isArray(g) && g.length === 2 && g.every(inRange(1, MAX_EVENT_GAP)) && (g as number[])[0]! <= (g as number[])[1]!);
+  return eventsOk && gapOk &&
+    optional(l.food, (f) => ALL_FOOD_IDS.includes(f as never)) &&
+    optional(l.seed, (s) => typeof s === 'string' && s.length > 0 && s.length <= MAX_SEED) &&
+    optional(m.speed, inRange(0.3, 3)) && optional(m.flip, isBool) && optional(m.sight, inRange(0.5, 5)) && optional(m.frenzyHold, isBool) && optional(m.chili, inRange(5, 300)) &&
+    optional(l.daily, isDailyInfo);
+}
+
+const LAST_LEVEL = ZONE_IDS.length * LEVELS_PER_CHAPTER;
+const isEventId = (v: unknown): boolean => (EVENT_IDS as readonly unknown[]).includes(v);
+
+function isTomorrow(v: unknown): boolean {
+  if (typeof v !== 'object' || v === null) return false;
+  const t = v as Record<string, unknown>;
+  return ZONE_IDS.includes(t.zone as ZoneId) && PLAYER_FISH.includes(t.player as PlayerFishId) && isDailyRule(t.rule) &&
+    optional(t.skin, isEventFish) && optional(t.event, isEventId);
+}
+
+function isDailyInfo(v: unknown): boolean {
+  if (typeof v !== 'object' || v === null) return false;
+  const d = v as Record<string, unknown>;
+  return isDate(d.date) && PLAYER_FISH.includes(d.player as PlayerFishId) && isDailyRule(d.rule) &&
+    (SEASONS as readonly unknown[]).includes(d.season) && optional(d.skin, isEventFish) && optional(d.event, isEventId) &&
+    Number.isInteger(d.number) && (d.number as number) >= 1 && (d.number as number) <= LAST_LEVEL && optional(d.tomorrow, isTomorrow);
+}
+
+/** Longest name a daily's cards have room for. */
+const MAX_DAILY_NAME = 48;
+
+/**
+ * Validates a daily dive from the server (untrusted JSON) before the game
+ * plays it: a whole level plus its `daily` block, set in a real chapter's
+ * zone, starting small (START_SIZE, as every dive does), with no fishing bait
+ * among its items. Throws with the reason.
+ */
+export function parseDailyLevel(data: unknown): LevelDef {
+  if (!isLevel(data)) throw new Error('The daily dive is malformed');
+  const l = data;
+  const daily = l.daily;
+  if (!daily) throw new Error('The daily dive has no daily block');
+  if (l.id !== dailyId(daily.date)) throw new Error(`The daily for ${daily.date} came as ${l.id}`);
+  if (!Number.isInteger(l.chapter) || l.chapter < 1 || l.chapter > ZONE_IDS.length || l.index !== 0) throw new Error('The daily dive is in no zone');
+  if (l.playerSizes[0] !== START_SIZE) throw new Error('A daily dive starts small');
+  if (l.items.includes('chum')) throw new Error('No bait in a daily');
+  if (l.name.length === 0 || l.name.length > MAX_DAILY_NAME) throw new Error('The daily dive’s name is malformed');
+  return l;
 }
 
 const optional = (v: unknown, ok: (x: unknown) => boolean): boolean => v === undefined || ok(v);

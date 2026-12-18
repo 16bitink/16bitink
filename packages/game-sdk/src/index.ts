@@ -201,10 +201,11 @@ export type LevelResult = 'win' | 'lose' | 'quit';
 
 /**
  * Where a game shows the full-game offer: the screen at the end of the free
- * part, the level map, a card opened by tapping locked content, or a
- * locked page of the game's guide.
+ * part, the level map, a card opened by tapping locked content, a
+ * locked page of the game's guide, or a daily's end card set in a paid
+ * chapter's place ("The Kelp Forest is chapter 3 of the full game").
  */
-export const OFFER_PLACES = ['free_end', 'map', 'locked', 'guide'] as const;
+export const OFFER_PLACES = ['free_end', 'map', 'locked', 'guide', 'daily_end'] as const;
 export type OfferPlace = (typeof OFFER_PLACES)[number];
 
 export const isOfferPlace = (value: unknown): value is OfferPlace => (OFFER_PLACES as readonly unknown[]).includes(value);

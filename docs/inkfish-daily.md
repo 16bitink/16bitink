@@ -1,6 +1,6 @@
 # InkFish: daily level ("Today's Dive")
 
-InkFish's daily level, following [the daily playbook](daily-playbook.md) and built like [InkSnake's](inksnake-daily.md). **Draft for the owner's approval (2026-12-14). Nothing is built yet.**
+InkFish's daily level, following [the daily playbook](daily-playbook.md) and built like [InkSnake's](inksnake-daily.md). **Approved for building 2026-12-15** with the recommendation on each question below, and the owner's one ask: *the days must be different enough* (see [Variety](#variety-the-owners-ask)).
 
 **Why:** site stats (2026-12-14, last 30 days) show dailies are the only thing that brings players back. 6 of 14 InkSnake daily players came back on a later day. Across all games it's 17%, and InkFish is at 11% (12 of 107). InkFish gets the most new players of any game, so it gets the next daily.
 
@@ -103,7 +103,7 @@ The line shows on the card before the dive, in the HUD's goal line for the first
 | Day | The dive |
 |---|---|
 | Monday | Warm-up: grow, an easy rule, the home fish, a sunlit zone, a short goal |
-| Tuesday | Food fall |
+| Tuesday | Food fall (a school rush instead when a food-fall event day comes in the next 3 days, e.g. Dec 22 before Christmas Eve and Day) |
 | Wednesday | **Guest fish**, grow or marked fish |
 | Thursday | School rush |
 | Friday | **A hard rule** (winter: Cold Water is easy, so Winter Swell, Lights Out or One Life) |
@@ -122,8 +122,8 @@ The shared calendar is in [the playbook](daily-playbook.md#events-shared). Event
 | Christmas Day (Dec 25) | Christmas wrasse | kelp, winter | Fairy lights | candy cane bits | `plenty` |
 | Boxing Day (Dec 26) | Christmas wrasse | wreck, winter | Items drawn as wrapped presents | (grow) | `cleanWater` |
 | New Year's Eve (Dec 31) | lanternfish (guest: it rises at night) | tide pool, night | Fireworks above the surface light the water | (grow) | `lightsOut` |
-| New Year's Day (Jan 1) | lanternfish | wreck, night | Fireworks | (marked fish) | `frenzy` |
-| Lunar New Year (2027: Feb 6) | home fish | kelp, winter | Red lanterns along the shore | tangerines | `plenty` |
+| New Year's Day (Jan 1) | lanternfish | wreck, night | Fireworks | (school rush: a race into the new year) | `frenzy` |
+| Lunar New Year (2027: Feb 6) | home fish | kelp, winter | Red lanterns along the shore | tangerines | `frenzy` (not `plenty`: Christmas Day is kelp with `plenty`, and hard rule 3 bars the pair within 60 days) |
 | Valentine's Day (Feb 14) | Valentini's puffer | tide pool, winter | Hearts | heart candies | `baitBalls` |
 | World Wildlife Day (Mar 3) | home fish | reef, spring | | | `plenty`, with prey from every sunlit zone |
 | St Patrick's Day (Mar 17) | home fish | kelp, spring | Green | chocolate coins | `frenzy` |
@@ -188,6 +188,29 @@ readonly seed?: string;                   // seabed and cover seed for a redo; d
 
 `chapter` is the zone's chapter (1–10) and `index` is 0. The validator checks every new field and rejects an unknown rule, skin, food or event (the JSON comes from the server). `Season`, `EventId`, `seasonOf` and `eventOn` come from the shared calendar.
 
+## Variety (the owner's ask)
+
+The owner's first InkFish playtest (2026-10-07) said the levels felt the same. A daily that is the same dive with a new label fails the same way. Changing three dials isn't enough when two of them barely show (a cast tweak, an item). So variety is checked by the generator and by tests over the frozen days, not hoped for.
+
+**What counts as a felt change** (the "big dials"): zone, fish (home, guest or event), goal and rule. A changed cast, item or sea event alone doesn't count.
+
+**Hard rules** (the generator rejects a plan that breaks one; a test over each frozen month checks them all):
+
+1. **Next to yesterday,** at least **3 of the 4 big dials** differ.
+2. **Against the same weekday last week,** at least 3 of the 4 differ too (Tuesday is always food fall, so on Tuesday zone, fish and rule all change).
+3. **Zone:** never within 3 days. The same zone and the same rule never come together twice within 60 days.
+4. **Rule:** never within 7 days. Over any 28 days, at least 12 different rules, none more than 3 times.
+5. **Darkness:** at most 2 dark days (deep zones, Lights Out, Murky) in a row, and at most 3 in any 7.
+6. **Feel spread over any 7 days:** at least 2 hard and at least 1 spectacle day (Saturday's job), and no more than 3 hard days.
+7. **Fish:** a guest or event fish at least once a week, and the home fish of a zone is never the fish two days running when the zones are neighbours.
+8. **No twin days:** no two days within 60 share zone, fish, goal and rule. Within 30 days, no two share zone and goal unless the rule differs in kind (easy against hard against spectacle).
+9. **Cast:** next to yesterday, at least 2 species differ in the starting cast when the zone repeats within the week.
+10. **Goal:** the same goal never on 3 of any 4 days. Days of one festival count as one day (Christmas Eve and Christmas Day are one food fall).
+
+**Felt in play, not just on paper:** the bot's run of each candidate records how the dive played: share of time fleeing, meals per minute, deaths by cause, time to first stage-up. The contact sheet shows these next to each day. Two days in a row whose numbers sit within 10% of each other on all four get a yellow flag for the owner.
+
+**The contact sheet** shows each day's 20-second screenshot, so a week of near-identical pictures is obvious at a glance. The coordinator reviews every frozen week before the owner does.
+
 ## Generator, bot check and freezing
 
 **InkFish has no bot yet.** It's the biggest new piece. The game logic lives in Phaser scenes (`GameScene.ts`), so a separate headless sim would mean a rewrite. Instead:
@@ -205,13 +228,94 @@ The rest is InkSnake's flow (`src/gen`, pure; the paid recipes are passed in fro
 5. **Bot:** 3 seeds, 300 s cap, at least 2 wins. Off the weekday's band, the goal is scaled by (band middle ÷ bot time) and played again, up to 3 times. Giant days tune the giant's size instead. Par = mean win × 1.6.
 6. **Freeze** the best to `games/inkfish/content/daily/YYYY-MM.json`. `content/daily.ts` exports `inkfishDaily(date)` (package export `./daily`). `dev/contact.html` shows each day: zone, fish, rule, goal, cast icons, events, items, bot time against its band, and a screenshot the bot run takes at 20 s. Failed days are red. `npm run gen -- --redo <date>` keeps the plan and draws a new seed and cast.
 
-**Starting bands** (bot's mean win, seconds). These are guesses; set them after the spike measures the chapters' levels 1, 5 and 9.
+**Starting bands** (bot's mean win, seconds). Set from the bot spike's measurements on 2026-12-15 (see [below](#bot-spike-results-2026-12-15)); Monday, Tuesday, Wednesday, Thursday and Saturday changed, the rest are still the first guesses.
 
 | Mon | Tue | Wed | Thu | Fri | Sat | Sun | Events |
 |---|---|---|---|---|---|---|---|
-| 35–70 | 50–95 | 50–95 | 45–85 | 60–120 | 55–110 | 70–140 | 40–90 |
+| 35–60 | 45–80 | 50–90 | 45–80 | 60–120 | 55–100 | 70–140 | 40–90 |
 
 Every Monday: freeze another week, read last week's `dailyPlays`, tune the bands, and note each change here with its date.
+
+### Bot spike results (2026-12-15)
+
+Build step 1. **Gate passed:** far over ×6, and every level 1–5 of every chapter won 3 of 3.
+
+**How it works.** `games/inkfish/dev/bot/`: `clock.js` (a virtual clock with a seed, adapted from the promo recorder's), `autopilot.js` (the steering, in the page) and `run.mjs` (the CLI). The game needs no hook and no `?bot=1`: the bot reads the Game scene's fields, points the mouse the way a player does, and calls the scene's public `dash()` and `useAbility()`. Phaser's own loop is stopped and the bot calls `game.headlessStep` at a fixed 1/60 s, so nothing is drawn. The runner starts its own unlocked dev server (port 5197), blocks Vite's live reload (another agent's save would restart a page mid-run), and plays jobs on several pages at once.
+
+```
+cd games/inkfish
+node dev/bot/run.mjs --chapter 3 --level 5 --seeds 3
+node dev/bot/run.mjs --chapter all --level 1,5,9 --seeds 3 --workers 6 --out bot.json
+node dev/bot/run.mjs --level-file days.json --seeds 3 --as-daily   # one LevelDef or an array
+```
+
+**Speed.** ×17–60 real time per page while playing (deep, dark zones are the slow end), about ×30 on average with 6 pages side by side; a level loads in under a second. Overall: the 90 gate runs (5,185 s of play) took 40 s of wall time on 6 pages (×130), and every level ×3 seeds (300 runs, 5.3 hours of play) took 130 s (×146). The budget above (60 days × 4 candidates × 3 seeds × 90 s) is about 10 minutes, not 25.
+
+**Levels 1, 5 and 9 of every chapter, 3 seeds, 300 s cap** (final bot; mean of the wins; flee = share of time a bigger hunter was within 220 px; stage 1 = seconds to the first stage-up).
+
+| Level | Wins | Mean win (s) | Par | Flee | Meals/min | Stage 1 (s) | Lives lost (3 runs) |
+|---|---|---|---|---|---|---|---|
+| 1-1 First Doodle | 3/3 | 18 | 60 | 2% | 61 | 4 | |
+| 1-5 School Rush | 3/3 | 37 | 78 | 2% | 65 | 11 | eaten 1 |
+| 1-9 Nib Narrows | 3/3 | 48 | 145 | 8% | 55 | 14 | |
+| 2-1 Long Strokes | 3/3 | 48 | 103 | 12% | 41 | 13 | |
+| 2-5 Seed School | 3/3 | 50 | 91 | 12% | 50 | 12 | |
+| 2-9 Swaying Lines | 3/3 | 59 | 166 | 19% | 47 | 16 | |
+| 3-1 Tangled Lines | 3/3 | 49 | 115 | 2% | 48 | 10 | snatched 1 |
+| 3-5 Kelp Rush | 3/3 | 45 | 100 | 4% | 60 | 9 | |
+| 3-9 Stipple Stalks | 3/3 | 64 | 180 | 14% | 45 | 15 | |
+| 4-1 Coral Scribbles | 3/3 | 55 | 128 | 2% | 43 | 13 | |
+| 4-5 Reef Rush | 3/3 | 56 | 109 | 6% | 56 | 12 | |
+| 4-9 Grotto | 3/3 | 58 | 195 | 2% | 57 | 13 | |
+| 5-1 Barnacle Bay | 3/3 | 48 | 140 | 9% | 57 | 10 | |
+| 5-5 Wreck Rush | 3/3 | 47 | 117 | 11% | 51 | 13 | |
+| 5-9 Anchor’s Shadow | 3/3 | 66 | 210 | 15% | 57 | 19 | eaten 1 |
+| 6-1 The Edge | 3/3 | 65 | 153 | 7% | 46 | 9 | |
+| 6-5 Open Rush | 3/3 | 47 | 126 | 11% | 61 | 9 | eaten 1 |
+| 6-9 Long Fall | 3/3 | 66 | 225 | 4% | 55 | 13 | eaten 1 |
+| 7-1 Dimming | 3/3 | 53 | 165 | 12% | 46 | 14 | eaten 1 |
+| 7-5 Twilight Rush | 3/3 | 58 | 135 | 6% | 73 | 11 | |
+| 7-9 Silver Shoal | 3/3 | 70 | 240 | 33% | 41 | 12 | eaten 2 |
+| 8-1 Ink Black | 3/3 | 70 | 178 | 3% | 50 | 13 | |
+| 8-5 Midnight Rush | 3/3 | 58 | 144 | 6% | 50 | 12 | |
+| 8-9 Snow of Ink | 3/3 | 83 | 254 | 4% | 51 | 14 | eaten 2 |
+| 9-1 The Plain | 3/3 | 81 | 190 | 5% | 46 | 12 | |
+| 9-5 Abyss Rush | 3/3 | 76 | 153 | 4% | 58 | 12 | eaten 1 |
+| 9-9 Bone Field | 3/3 | 76 | 269 | 10% | 55 | 18 | eaten 2 |
+| 10-1 The Crack | 3/3 | 73 | 203 | 7% | 54 | 12 | |
+| 10-5 Trench Rush | 3/3 | 65 | 161 | 5% | 66 | 12 | |
+| 10-9 Deepest Blot | 3/3 | 83 | 284 | 8% | 53 | 21 | |
+
+**Every goal** (all 100 levels × 3 seeds: 289 of 300 won). Bot's mean win by goal, across chapters: grow 18–87 s (median 59), food fall 37–73 (54), marked fish 41–87 (67), school rush 37–76 (56), one-life levels (the 7s) 41–73 (55), giant 72–118 (94). Below 3/3: the sea devil (9-10, **0/3**), dusk-patrol's food fall (7-8, 1/3), and 2/3 on 3-10 (the lingcod: one run hit the 300 s cap), 6-10 (swordfish), 6-7, 7-7, 8-8 and 10-8.
+
+**The bands, from these numbers.** The cast and sizes of a day come from a zone's levels 5–9, where a plain grow takes the bot 45–85 s. Monday 35–70 → **35–60** (a warm-up in a sunlit zone runs 18–64 s, mostly 45–60). Tuesday 50–95 → **45–80** (food falls measured 37–73). Wednesday 50–95 → **50–90** (grow and marked fish top out near 87). Thursday 45–85 → **45–80** (rushes measured 37–76; the clock, slowest win × 1.9, then lands at 70–145 s). Saturday 55–110 → **55–100** (marked fish 41–87, plus a spectacle rule). Unchanged: Friday 60–120 (the hard rules don't exist yet; the one-life levels give 41–73 s, so a hard rule has room to slow the day), Sunday 70–140 (giants 72–118, the lingcod up to 174 on one seed), events 40–90.
+
+**What step 5 must know.**
+
+- **The sea devil (Abyssal Plain, chapter 9) beats the bot**: 0/3 here, 1/6 in a longer check. A Sunday there fails the bot check. Either keep the Abyssal Plain off giant days until the bot learns that fight, or tune the giant down. Everything else wins 2/3 or better.
+- **Par.** The campaign's par times are 2–3.5× the bot's win (the bot sees everything, even in the dark, and never hesitates). Par = mean win × 1.6 is much tighter than the campaign's; check a few days by hand before freezing.
+- **The feel numbers are noisy.** Seed to seed, the median spread (coefficient of variation) is 0.70 for flee share, 0.15 for time to stage 1, 0.09 for meals per minute and 0.09 for win time. Compare 3-seed means, and compare flee share in points (say ±3 points) rather than ±10%, or the yellow flag almost never fires.
+- **Runs differ a little even with the same seed** (`Math.random` and `Date.now` are seeded, but page timing still moves things). Treat the 3 seeds as samples, not replays.
+- **Daily fields.** `--level-file` plays any LevelDef (or an array of them, in one browser session) by adding it as an extra chapter for that start. With `--as-daily` it starts the way a daily dive does instead (GameScene's `daily` start data from build step 2: the day's fish, no campaign save); that path worked on step 2's work in progress on 2026-12-15, so use it once step 2 is in. Fields the engine doesn't read yet (step 3's rules and `events`) are ignored until they land. Give each candidate a unique `id`: it seeds the seabed and labels the results.
+- **What the bot can't see:** it doesn't hide in cover to escape, and ignores birds it could leap for. Hook deaths on one-life levels are rare after the fix, but not zero.
+
+### The generator (build step 5, 2026-12-15)
+
+```
+cd games/inkfish
+npm run gen -- --from 2026-12-21 --days 70 --workers 4   # plan, compose, bot, freeze, shots, audit
+npm run gen -- --redo 2027-01-06[,2027-01-08]            # same plan, new seed and cast
+npm run gen -- --audit | --tomorrow | --shots
+```
+
+Then open `dev/contact.html` on the dev server (one week per row: the 20 s shot, zone, fish, rule and kind, goal, cast, events, items, the bot's time on its band, par or clock, and the four feel numbers; red = failed the bot check, yellow = felt like the day before, dashed = breaks a hard rule). `?date=` on the dev host now plays the frozen day; `?dive=` and `?rule=` still give the samples.
+
+- **Code:** `src/gen/` (dials, variety, book, plan, compose, checks, tune, names; pure, tested), `dev/genDays.ts` (the glue), `dev/gen.mjs` (the CLI), `content/daily.ts` + `content/daily/YYYY-MM.json`. `dev/bot/run.mjs` gained `--shots <dir>` (one JPEG at `--shot-at` seconds) and a `botLabel` per level.
+- **Planner:** each day takes its best plan in date order (fewest rules broken, then the freshest of its 48 proposals), then any day still breaking a rule is re-chosen against all the others until none does; an attempt that runs long starts again with fresh proposals. 70 days plan in 1–2 minutes. It never freezes a plan that breaks a hard rule; `test/dailyFrozen.test.ts` checks every rule over every frozen month.
+- **Bends of the weekly rhythm.** A Tuesday before a food-fall event day (within 3 days) races a school rush instead (rule 10 would otherwise go to the event days' neighbours). Also, because winter has only three sunlit zones and rule 8 allows each zone-and-goal pair once a month per rule kind: Monday may be grow **or a food fall**, with an easy **or a spectacle** rule (never hard). The planner still prefers grow and easy (a spectacle Monday costs a lot, and the same goal as the day before or after costs too).
+- **The events break two rules by design,** so the planner treats them as fixed: Christmas Eve, Day and Boxing Day share most dials (rule 1 is waived inside one festival), and Lunar New Year moved from `plenty` to `frenzy` (rule 3: Christmas Day is kelp with `plenty`, 43 days before). In years when Lunar New Year falls before Jan 25, its kelp food fall also meets Christmas Day's within 30 days (rule 8); move one of them then (next: 2031).
+- **Bot check:** every candidate of every day in one batch, then the ones off their band again with the goal scaled, up to 3 more times. Par = mean win × 1.6, a rush's clock = slowest win × 1.9 (at least 45 s). The campaign's par is 2–3.5× the bot's win, so daily pars are tighter than campaign ones: watch `dailyPlays` in the first week.
+- **Yellow flag** ("felt in play"): two days in a row with flee share within 3 points and meals per minute, time to stage 1 and hits per run within 10% (hits ±0.5).
 
 ## Build plan
 

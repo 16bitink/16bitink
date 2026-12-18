@@ -105,8 +105,13 @@ function fits(id: SeaEventId, level: LevelDef, sky: boolean): boolean {
   return true;
 }
 
-/** The one or two events a level can have, out of its zone's three. */
+/**
+ * The one or two events a level can have, out of its zone's three. A level
+ * naming its own `events` (a daily) has those instead, giant or not; any that
+ * can't happen there (birds in the deep) are still left out.
+ */
 export function eventsFor(level: LevelDef, zone: ZoneId, sky: boolean): readonly SeaEventId[] {
+  if (level.events) return level.events.filter((id) => fits(id, level, sky));
   if (level.objective.kind === 'boss') return [];
   const roster = ZONE_EVENTS[zone];
   const slots = LEVEL_SLOTS[level.index] ?? [];
@@ -119,10 +124,24 @@ export function pickEvent(options: readonly SeaEventId[], last: SeaEventId | nul
   return fresh.length ? fresh[Math.floor(rng() * fresh.length)]! : null;
 }
 
-/** Seconds until the next event: the first comes a little sooner. */
-export function eventGap(rng: Rng, first: boolean): number {
-  const [lo, hi] = first ? EVENT_TIMING.first : EVENT_TIMING.gap;
+/**
+ * Seconds until the next event: the first comes a little sooner. A level's
+ * own `gap` (a daily's `eventGap`) sets every wait, the first one too.
+ */
+export function eventGap(rng: Rng, first: boolean, gap?: readonly [number, number]): number {
+  const [lo, hi] = gap ?? (first ? EVENT_TIMING.first : EVENT_TIMING.gap);
   return rangeOf(rng, lo, hi);
+}
+
+/** Seconds a whole-level event lasts (Glow Bloom): longer than any dive. */
+export const WHOLE_LEVEL = 3600;
+
+/**
+ * How long this event lasts in this level: its usual time, except Glow
+ * Bloom's bloom, which lights the deep for the whole dive.
+ */
+export function eventSeconds(level: LevelDef, id: SeaEventId): number {
+  return level.daily?.rule === 'glowBloom' && id === 'bloom' ? WHOLE_LEVEL : SEA_EVENTS[id].seconds;
 }
 
 /** The hunter sent after you: the level's biggest open-water hunter (never the staple prey). */
@@ -140,8 +159,13 @@ export const PROWLER_SCALE = 1.7;
 /** How fast it closes in, px/s: a little slower than you cruise, so a dash or a hiding place gets you clear. */
 export const PROWLER_SPEED = 250;
 
+/** Longest countdown the HUD shows: past this the event is a whole level's. */
+const SEA_EVENT_CLOCK_MAX = 99;
+
 /** HUD line while an event lasts, e.g. "Bait ball 0:12". */
 export function eventStatus(id: SeaEventId, secondsLeft: number): string {
+  // A whole-level event has no countdown to show.
+  if (secondsLeft > SEA_EVENT_CLOCK_MAX) return SEA_EVENTS[id].name;
   const s = Math.max(0, Math.ceil(secondsLeft));
   return `${SEA_EVENTS[id].name} 0:${String(s).padStart(2, '0')}`;
 }

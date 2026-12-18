@@ -45,3 +45,6 @@ games/inkmath/dev/art/sheets/resb1.png
 # InkShadow art slice: raw PixelLab downloads and review shots/demo video (regenerable)
 games/inkshadow/dev/art-slice/raw/
 games/inkshadow/dev/art-slice/shots/
+
+# InkFish daily contact sheet: 20 s screenshots (regenerable with npm run gen -- --shots)
+games/inkfish/dev/contact/shots

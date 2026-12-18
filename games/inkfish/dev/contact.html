@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>InkFish dailies: contact sheet</title>
+  <style>
+    body { font: 12px/1.35 system-ui, sans-serif; background: #f4efe4; color: #2b2620; margin: 16px; }
+    h1 { font-size: 18px; margin: 0 0 4px; }
+    p.note { margin: 0 0 10px; color: #6b6255; max-width: 1100px; }
+    #summary { white-space: pre-wrap; font: 11px/1.4 ui-monospace, monospace; background: #fffaf0; border: 1px solid #d8cdb8; padding: 8px; margin-bottom: 12px; }
+    .week { display: grid; grid-template-columns: repeat(7, minmax(220px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .day { background: #fffaf0; border: 1px solid #d8cdb8; border-radius: 6px; padding: 6px; position: relative; }
+    .day.event { border-color: #c0392b; border-width: 2px; }
+    .day.failed { background: #f8d4d0; border-color: #b0281a; border-width: 2px; }
+    .day.alike { box-shadow: 0 0 0 4px #f2d34b; }
+    .day.broken { outline: 3px dashed #b0281a; }
+    .day img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: #ddd; border-radius: 3px; margin-bottom: 4px; }
+    .day b { display: block; }
+    .chip { display: inline-block; padding: 0 4px; margin: 1px; border-radius: 3px; background: #e9e1cf; }
+    .chip.hunter { background: #f2c4bd; }
+    .chip.spiky { background: #f6dcae; }
+    .chip.good { background: #cfe8c6; }
+    .chip.bad { background: #f2c4bd; }
+    .kind-easy { color: #2b7a3a; } .kind-hard { color: #a3261b; } .kind-spectacle { color: #6b3fa0; }
+    .band { position: relative; height: 8px; background: #e9e1cf; border-radius: 4px; margin: 3px 0; }
+    .band i { position: absolute; top: 0; bottom: 0; background: #b9d7b0; }
+    .band s { position: absolute; top: -2px; width: 3px; height: 12px; background: #2b2620; }
+    .miss { color: #a3261b; font-weight: 600; }
+    .flag { color: #8a6d00; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <h1>InkFish dailies</h1>
+  <p class="note">Every frozen day (content/daily/*.json), a week per row. Veto one with <code>npm run gen -- --redo YYYY-MM-DD</code> (new seed and cast; zone, fish, rule and goal stay, as yesterday's teaser promised them). Red: the bot didn't win 2 of 3 or missed the weekday's band. Yellow ring: plays like the day before (flee share within 3 points, meals per minute, first stage-up and lives lost within 10%). Dashed red outline: breaks a variety hard rule. Screenshots are the bot's dive at 20 s (<code>npm run gen -- --shots</code>). * = guest fish.</p>
+  <div id="summary"></div>
+  <div id="sheet"></div>
+  <script type="module" src="./contact.ts"></script>
+</body>
+</html>

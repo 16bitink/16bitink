@@ -14,6 +14,7 @@ export interface DailyGame {
 export const DAILY_GAMES: readonly DailyGame[] = [
   { slug: 'inkbrick', blurb: 'Break into today’s shell. Same level for everyone today.', opens: '2026-11-22' },
   { slug: 'inksnake', blurb: 'Today’s hunt: a new place, snake and rule every day.', opens: '2026-11-19' },
+  { slug: 'inkfish', blurb: 'Today’s dive: a new zone, fish and rule every day.', opens: '2026-12-21' },
 ];
 
 export const dailyGame = (slug: string): DailyGame | undefined => DAILY_GAMES.find((g) => g.slug === slug);

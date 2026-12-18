@@ -6,8 +6,9 @@ import { BIRD_INFO, ZONE_BIRDS } from '../../logic/birds';
 import { rangeOf, type Rng } from '../../logic/rng';
 import { screenZoom } from '../hidpi';
 import {
-  eventGap, eventPointer, eventsFor, eventStatus, pickEvent, PROWLER_SCALE, PROWLER_SPEED, prowlerSpecies, SEA_EVENTS, type SeaEventId,
+  eventGap, eventPointer, eventSeconds, eventsFor, eventStatus, pickEvent, PROWLER_SCALE, PROWLER_SPEED, prowlerSpecies, SEA_EVENTS, type SeaEventId,
 } from '../../logic/seaEvents';
+import { paced } from '../../logic/pace';
 import { keepInWater } from '../../logic/water';
 import { drawEdgeArrow } from './edgeArrow';
 import { makeFish, steerTo, type Fish } from './fish';
@@ -84,7 +85,7 @@ export class SeaEvents {
 
   constructor(private readonly host: SeaEventHost, sky: boolean) {
     this.options = eventsFor(host.level, chapterOf(host.level).zone, sky);
-    this.nextAt = eventGap(host.rng, true);
+    this.nextAt = eventGap(host.rng, true, host.level.eventGap);
     this.pointer = host.scene.add.graphics().setDepth(37);
   }
 
@@ -97,7 +98,7 @@ export class SeaEvents {
   private step(seconds: number, now: number, dt: number): void {
     const a = this.active;
     if (a) {
-      if (a.prowler) this.prowl(a, now, dt);
+      if (a.prowler) this.prowl(a, now, paced(dt, this.host.level));
       if (a.ticksLeft > 0 && seconds >= a.tickAt) this.tick(a, seconds);
       if (seconds >= a.endsAt) this.end(a, seconds);
       return;
@@ -151,7 +152,7 @@ export class SeaEvents {
     const h = this.host;
     const info = SEA_EVENTS[id];
     const p = h.player().sprite;
-    this.active = { id, endsAt: seconds + info.seconds, prowler: null, jellies: [], school: [], tickAt: seconds, ticksLeft: 0 };
+    this.active = { id, endsAt: seconds + eventSeconds(h.level, id), prowler: null, jellies: [], school: [], tickAt: seconds, ticksLeft: 0 };
     this.last = id;
     let title = info.title;
     switch (id) {
@@ -183,7 +184,7 @@ export class SeaEvents {
         this.active.jellies = this.driftIn();
         break;
       case 'bloom':
-        h.player().glowUntil = now + info.seconds * 1000;
+        h.player().glowUntil = now + eventSeconds(h.level, id) * 1000;
         break;
       case 'prowler': {
         const fish = this.sendProwler();
@@ -202,7 +203,7 @@ export class SeaEvents {
     if (a.prowler) this.release(a.prowler);
     if (a.jellies.length) h.removeJellies(a.jellies);
     this.active = null;
-    this.nextAt = seconds + eventGap(h.rng, false);
+    this.nextAt = seconds + eventGap(h.rng, false, h.level.eventGap);
   }
 
   /** One hook or one item, then wait for the next. */

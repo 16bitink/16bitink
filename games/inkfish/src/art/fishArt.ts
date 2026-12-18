@@ -1,3 +1,4 @@
+import type { EventFishId } from '../levels/dailyRules';
 import type { PlayerFishId, SpeciesId } from '../levels/types';
 import { ANATOMY } from './fish/registry';
 import {
@@ -10,7 +11,8 @@ import { SQUID_BODY } from './squidPose';
 import { inkedRows } from '../logic/bend';
 
 export { FISH_RADIUS, FISH_TEX };
-export type FishShape = SpeciesId | PlayerFishId;
+/** Event fish skins (levels/dailyRules.ts) draw like any shape once their anatomy exists (art/fish/species/events.ts). */
+export type FishShape = SpeciesId | PlayerFishId | EventFishId;
 /** light = prey/peer look, heavy = predator look (engraved cross-hatching). */
 export type InkVariant = 'light' | 'heavy';
 

@@ -18,7 +18,9 @@ export function feedFrenzy(state: FrenzyState): FrenzyState {
   return { meter: Math.min(1, state.meter + FRENZY_GAIN) };
 }
 
-export function drainFrenzy(state: FrenzyState, dtSec: number): FrenzyState {
+/** The meter cools between meals, unless the level holds it (`modifiers.frenzyHold`, Feeding Frenzy). */
+export function drainFrenzy(state: FrenzyState, dtSec: number, hold = false): FrenzyState {
+  if (hold) return state;
   return { meter: Math.max(0, state.meter - FRENZY_DRAIN_PER_SEC * dtSec) };
 }
 

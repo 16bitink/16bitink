@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
-import { ART_RES, boilKey } from '../../art/textures';
-import { ITEM_INFO, type ItemId } from '../../levels/items';
+import { ART_RES, boilKey, presentKey } from '../../art/textures';
+import { lookOf } from '../../levels/dailyLook';
+import { ITEM_IDS, ITEM_INFO, type ItemId } from '../../levels/items';
 import type { LevelDef } from '../../levels/types';
 import { rangeOf, type Rng } from '../../logic/rng';
 import { WATER } from '../../logic/water';
@@ -15,11 +16,14 @@ export interface FallingItem {
   readonly sprite: Phaser.GameObjects.Image;
   readonly kind: ItemId;
   readonly sway: number;
+  /** Wrapped as a present (Boxing Day): the same item, drawn as a gift. */
+  readonly present: boolean;
   /** Set once it reaches the seabed; it's cleared away after resting a while. */
   landedAt: number | null;
 }
 
-export const itemKey = (kind: ItemId, frame: number): string => boilKey(`item-${kind}`, frame);
+export const itemKey = (kind: ItemId, frame: number, present = false): string =>
+  present ? presentKey(ITEM_IDS.indexOf(kind), frame) : boilKey(`item-${kind}`, frame);
 
 /** Picks one of the level's items, helpful ones more often than litter. */
 function pickKind(level: LevelDef, rng: Rng): ItemId | null {
@@ -35,14 +39,15 @@ export function spawnItem(scene: Phaser.Scene, level: LevelDef, view: Phaser.Geo
   if (!kind) return null;
   const x = rangeOf(rng, view.left + 100, view.right - 100);
   const y = Math.max(WATER.surface, view.top - 60);
-  const sprite = scene.add.image(x, y, itemKey(kind, 0)).setDepth(13).setScale(ITEM_SCALE / ART_RES).setRotation(rangeOf(rng, -0.6, 0.6));
-  return { sprite, kind, sway: rng() * Math.PI * 2, landedAt: null };
+  const present = lookOf(level).presents;
+  const sprite = scene.add.image(x, y, itemKey(kind, 0, present)).setDepth(13).setScale(ITEM_SCALE / ART_RES).setRotation(rangeOf(rng, -0.6, 0.6));
+  return { sprite, kind, sway: rng() * Math.PI * 2, present, landedAt: null };
 }
 
 /** Sinks, tumbles and settles on the seabed. Returns false once it's gone. */
 export function updateItem(it: FallingItem, now: number, dt: number, frame: number, floorAt: (x: number) => number): boolean {
   const s = it.sprite;
-  s.setTexture(itemKey(it.kind, frame));
+  s.setTexture(itemKey(it.kind, frame, it.present));
   if (it.landedAt === null) {
     const info = ITEM_INFO[it.kind];
     s.y += info.sink * dt;

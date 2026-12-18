@@ -11,6 +11,9 @@ import { loadPaidChapters } from './BootScene';
 import { computeMapLayout, zoneIndexAt, type MapChapter, type MapLayout, type MapNode } from './map/layout';
 import { buildMapWorld, depthLabel, mapFauna, type Boiler, type NodeState } from './map/mapWorld';
 import { drawProgressBar } from './guide/progress';
+import { DailyButton } from './map/dailyButton';
+import { dailySpot, type MapUi } from './map/dailySpot';
+import { dailyClient } from './DailyScene';
 import { BLUE_INK, HAND_FONT, INK_HEX, inkButton, inkText, RED_INK, uiScale } from './ui';
 import { GAME_VERSION } from '../version';
 
@@ -224,10 +227,11 @@ export class MenuScene extends Phaser.Scene {
     // The release in the corner, so a screenshot or bug report says which one it was.
     ui(this.add.text(10, height - 4, `v${GAME_VERSION}`, { fontFamily: HAND_FONT, fontSize: `${17 * s}px`, color: SOFT_INK }).setOrigin(0, 1));
 
+    // Portrait: the tabs span the full width, so the offer sits above them and the depth caption.
+    const offerY = height - (narrow ? 150 : 90) * s;
+    this.dailyButton({ width, height, s, narrow, railX: width - 110 * s, guideBottom: guideY + 63 * s, offerTop: host.unlocked ? null : offerY - 26 * s });
     if (!host.unlocked) {
       const locked = this.layout.nodes.length - playable;
-      // Portrait: the tabs span the full width, so the offer sits above them and the depth caption.
-      const offerY = height - (narrow ? 150 : 90) * s;
       ui(inkButton(this, width - 170 * s, offerY, `Unlock ${locked} more levels`, () => host.onBuy('map'), { width: 300 * s, height: 52 * s, size: 26 * s, color: RED_INK }));
       const once = host.price ? `${host.price}, one-time purchase` : 'One-time purchase';
       ui(inkText(this, width - 170 * s, offerY + 40 * s, once, 18 * s, SOFT_INK));
@@ -238,6 +242,26 @@ export class MenuScene extends Phaser.Scene {
       ui(inkText(this, width / 2, 100 * s, error, 20 * s, RED_INK));
       ui(inkButton(this, width / 2, 140 * s, 'Retry', () => void loadPaidChapters(this).then(() => this.scene.restart()), { width: 140 * s, height: 42 * s, size: 22 * s }));
     }
+  }
+
+  /**
+   * Today's Dive: a calendar page fixed on the right rail (it doesn't scroll
+   * with the map and is never a level node), between the Fish guide's
+   * progress line and the offer. It opens the card before the dive.
+   */
+  private dailyButton(ui: MapUi): void {
+    const client = dailyClient(this);
+    if (!client) return;
+    const spot = dailySpot(ui);
+    const today = client.today();
+    const button = new DailyButton(this, { ...spot, date: today, onOpen: () => this.scene.start('Daily', { mode: 'intro', date: today }) });
+    this.uiLayer.add(button.root);
+    void client.level(today).then((level) => {
+      if (this.scene.isActive()) button.setLevel(level);
+    }).catch((err: unknown) => console.warn('[inkfish] could not load today’s dive', err));
+    void client.history().then((days) => {
+      if (this.scene.isActive()) button.setPlayed(days.some((d) => d.date === today));
+    }).catch((err: unknown) => console.warn('[inkfish] could not load the dives played', err));
   }
 
   /**

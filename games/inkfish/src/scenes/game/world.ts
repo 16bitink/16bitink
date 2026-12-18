@@ -3,7 +3,9 @@ import { ART_RES, CLOUD_COUNT, cloudKey, ensureDecorTextures, ensureShoreTexture
 import { SHORE_SIZE } from '../../art/shoreArt';
 import { DECOR_SIZE } from '../../art/decorArt';
 import { isGlowDecor } from '../../art/decorGlow';
+import { lookOf, type DailyLook } from '../../levels/dailyLook';
 import { planShore, SHORE_PARALLAX } from '../../levels/shore';
+import { createLookFx } from './lookFx';
 import { hashUnit, SKY, type Seabed } from '../../logic/water';
 import { decorKinds, placeDecor, planDecor, type PlacedDecor } from './seabedDecor';
 import type { LevelDef, ZoneId } from '../../levels/types';
@@ -18,6 +20,8 @@ import { widthScale } from '../../levels/worldSize';
 
 const INK = 0x1b1a1f;
 const PAPER_HEX = 0xf4eddc;
+/** The cool tint a winter sky puts on the paper: paler, a touch blue. */
+const WINTER_AIR = 0xeef3f9;
 
 /** Seabed plants per zone (kelp in the kelp forest, nothing in the dark). */
 export const ZONE_WEEDS: Readonly<Record<ZoneId, { readonly kinds: readonly WeedKind[]; readonly count: number; readonly rocks: number }>> = {
@@ -67,7 +71,12 @@ export function drawWorld(scene: Phaser.Scene, level: LevelDef, zone: ZoneId, se
   // Deeper zones get a heavier ink wash, darkening with depth: a vertical gradient
   // laid on the paper as a corner tint instead of a second full-screen layer.
   const waterFrom = sky ? SKY.surfaceY : 0;
-  if (sky) ring.follow(scene.add.tileSprite(0, top, width, waterFrom - top, 'paper').setOrigin(0).setDepth(0));
+  const look = lookOf(level);
+  // A winter sky is paler and cooler than the paper it's drawn on.
+  if (sky) {
+    const air = scene.add.tileSprite(0, top, width, waterFrom - top, 'paper').setOrigin(0).setDepth(0);
+    ring.follow(look.winterSky ? air.setTint(WINTER_AIR) : air);
+  }
   const color = dark > 0.5 ? 0x1c2a4a : 0x2c4f86;
   const tintTop = washTint(PAPER_HEX, color, Math.min(1, 0.012 * (1 + dark * 5)));
   const tintBottom = washTint(PAPER_HEX, color, Math.min(1, 0.095 * (1 + dark * 5)));
@@ -75,7 +84,8 @@ export function drawWorld(scene: Phaser.Scene, level: LevelDef, zone: ZoneId, se
     .setTilePosition(0, waterFrom - top).setTint(tintTop, tintTop, tintBottom, tintBottom));
   if (sky) {
     drawSky(scene, width, rng, fixed);
-    drawShoreline(scene, level.id, zone, width, ring);
+    drawShoreline(scene, level.id, zone, width, ring, look);
+    createLookFx(scene, level, look, width, ring);
   }
 
   // Surface: a wavy double pen line. Deep down there is no surface in sight, just more dark water.
@@ -177,12 +187,12 @@ function drawSky(scene: Phaser.Scene, width: number, rng: () => number, into: Ph
 }
 
 /** Islands, rocks and lighthouses on the horizon, scrolling slower than the water so they read as far off. */
-function drawShoreline(scene: Phaser.Scene, levelId: string, zone: ZoneId, width: number, ring: Ring): void {
+function drawShoreline(scene: Phaser.Scene, levelId: string, zone: ZoneId, width: number, ring: Ring, look: DailyLook): void {
   const plan = planShore(levelId, zone, width);
-  ensureShoreTextures(scene, plan.map((p) => p.kind));
+  ensureShoreTextures(scene, plan.map((p) => p.kind), look.winterSky);
   const pieces = plan.map((p) => {
     const { h } = SHORE_SIZE[p.kind];
-    return scene.add.image(p.x, SKY.surfaceY + 3, shoreKey(p.kind)).setOrigin(0.5, (h - 4) / h)
+    return scene.add.image(p.x, SKY.surfaceY + 3, shoreKey(p.kind, look.winterSky)).setOrigin(0.5, (h - 4) / h)
       .setScrollFactor(SHORE_PARALLAX, 1).setScale(p.scale / ART_RES).setAlpha(p.far ? 0.5 : 0.9).setDepth(p.far ? 1.4 : 1.5);
   });
   ring.addParallax(pieces, SHORE_PARALLAX, width);

@@ -15,6 +15,8 @@ export interface SaveData {
 }
 
 export const SAVE_KEY = 'inkfish:save';
+/** Daily dives' ids (levels/daily.ts): they never count as campaign progress. */
+const DAILY_PREFIX = 'daily-';
 const EMPTY: SaveData = { version: 1, levels: {}, seen: [] };
 /** Sanity caps on untrusted storage: more creatures than exist, longer ids than any. */
 const MAX_SEEN = 400;
@@ -42,7 +44,7 @@ export function parseSaveValue(data: unknown): SaveData {
   if (typeof data !== 'object' || data === null) return EMPTY;
   const levels = (data as { levels?: unknown }).levels;
   if (typeof levels !== 'object' || levels === null) return EMPTY;
-  const valid = Object.entries(levels).filter(([, rec]) => isRecord(rec));
+  const valid = Object.entries(levels).filter(([id, rec]) => isRecord(rec) && !id.startsWith(DAILY_PREFIX));
   const seen = (data as { seen?: unknown }).seen;
   const ids = Array.isArray(seen) ? seen.filter((id): id is string => typeof id === 'string' && id.length <= MAX_ID).slice(0, MAX_SEEN) : [];
   return { version: 1, levels: Object.fromEntries(valid) as Record<string, LevelRecord>, seen: [...new Set(ids)] };
@@ -71,7 +73,9 @@ export function covers(a: SaveData, b: SaveData): boolean {
   });
 }
 
+/** A campaign win saved (best score and blots kept). A daily dive never writes campaign progress: the save comes back as it was. */
 export function recordResult(save: SaveData, levelId: string, score: number, blots: number): SaveData {
+  if (levelId.startsWith(DAILY_PREFIX)) return save;
   const prev = save.levels[levelId];
   const next: LevelRecord = {
     bestScore: Math.max(prev?.bestScore ?? 0, score),

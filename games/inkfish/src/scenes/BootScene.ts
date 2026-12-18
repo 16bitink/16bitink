@@ -64,6 +64,14 @@ export class BootScene extends Phaser.Scene {
     loading?.progress(DRAWN_AT, host.unlocked ? 'fetching the full game…' : 'finding your saves…');
     await fetched;
     // Read after the account's saves are pulled in, so a player new to this device but not to the game gets the map.
+    // A challenge link opens straight onto its day's card before the dive.
+    const challenge = host.daily?.challenge;
+    if (challenge) {
+      if (loading) readyOnFirstFrame(this, 'Daily', loading);
+      else allowArtSaving();
+      this.scene.start('Daily', { mode: 'intro', date: challenge.date });
+      return;
+    }
     const first = firstScreen(loadSave(host.storage));
     loading?.progress(FETCHED_AT, first.scene === 'Game' ? 'filling the tide pool…' : 'unfolding the map…');
     if (loading) readyOnFirstFrame(this, first.scene, loading);
@@ -77,7 +85,7 @@ export class BootScene extends Phaser.Scene {
  * Calls `loading.ready()` once scene `key` is drawn, so the loading screen
  * lifts onto a finished picture: the map once created, a level once built.
  */
-function readyOnFirstFrame(scene: Phaser.Scene, key: 'Menu' | 'Game', loading: LoadingReporter): void {
+function readyOnFirstFrame(scene: Phaser.Scene, key: 'Menu' | 'Game' | 'Daily', loading: LoadingReporter): void {
   const shown = key === 'Game' ? LEVEL_BUILT : Phaser.Scenes.Events.CREATE;
   scene.scene.get(key).events.once(shown, () => {
     scene.game.events.once(Phaser.Core.Events.POST_RENDER, () => {
