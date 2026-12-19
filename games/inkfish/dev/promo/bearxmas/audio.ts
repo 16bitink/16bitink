@@ -24,8 +24,8 @@ const VOICE_URLS: Readonly<Record<LineId, string>> = {
   merry: new URL('./voice/merry.mp3', import.meta.url).href,
 };
 const VOICE_GAIN = 0.62;
-const RIVER_GAIN = 0.045;
-const WIND_GAIN = 0.5;
+const RIVER_GAIN = 0.014; // owner 2026-12-19: water was too loud (was 0.045, about -10 dB)
+const WIND_GAIN = 0.16; // owner 2026-12-19: the wind bed read as loud water (was 0.5, about -10 dB)
 
 async function decode(ctx: OfflineAudioContext, url: string): Promise<AudioBuffer> {
   const response = await fetch(url);

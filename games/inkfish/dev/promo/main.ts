@@ -794,10 +794,35 @@ const SHORTS: Readonly<Record<string, () => Promise<Short>>> = {
     const { createGulpCoela } = await import('./gulpcoela/render');
     return createGulpCoela(ctx);
   },
+  gulppuffin: async () => {
+    await loadCaptionFont();
+    const { createGulpPuffin } = await import('./gulppuffin/render');
+    return createGulpPuffin(ctx);
+  },
+  gulpoctopus: async () => {
+    await loadCaptionFont();
+    const { createGulpOctopus } = await import('./gulpoctopus/render');
+    return createGulpOctopus(ctx);
+  },
+  puffercircle: async () => {
+    await loadCaptionFont();
+    const { createPufferCircle } = await import('./puffercircle/render');
+    return createPufferCircle(ctx);
+  },
+  whalesleep: async () => {
+    await loadCaptionFont();
+    const { createWhaleSleep } = await import('./whalesleep/render');
+    return createWhaleSleep(ctx);
+  },
   whalethroat: async () => {
     await loadCaptionFont();
     const { createWhaleThroat } = await import('./whalethroat/render');
     return createWhaleThroat(ctx);
+  },
+  octodream: async () => {
+    await loadCaptionFont();
+    const { createOctoDream } = await import('./octodream/render');
+    return createOctoDream(ctx);
   },
   goosefish: async () => {
     await loadCaptionFont();

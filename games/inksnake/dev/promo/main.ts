@@ -239,6 +239,11 @@ const SHORTS: Readonly<Record<string, () => Promise<Short>>> = {
     const { createGulpRattle } = await import('./gulprattle/render');
     return createGulpRattle(ctx);
   },
+  flyingsnake: async () => {
+    await loadCaptionFont();
+    const { createFlyingSnake } = await import('./flyingsnake/render');
+    return withCredit(await createFlyingSnake(ctx), ctx, PAPER_ON_DARK);
+  },
   golfballs: async () => {
     await loadCaptionFont();
     const { createGolfBalls } = await import('./golfballs/render');
@@ -253,6 +258,46 @@ const SHORTS: Readonly<Record<string, () => Promise<Short>>> = {
     await loadCaptionFont();
     const { createGulpKrat } = await import('./gulpkrat/render');
     return createGulpKrat(ctx);
+  },
+  gulpraccoon: async () => {
+    await loadCaptionFont();
+    const { createGulpRaccoon } = await import('./gulpraccoon/render');
+    return createGulpRaccoon(ctx);
+  },
+  gulpfox: async () => {
+    await loadCaptionFont();
+    const { createGulpFox } = await import('./gulpfox/render');
+    return createGulpFox(ctx);
+  },
+  gulpcoyote: async () => {
+    await loadCaptionFont();
+    const { createGulpCoyote } = await import('./gulpcoyote/render');
+    return createGulpCoyote(ctx);
+  },
+  gulpopossum: async () => {
+    await loadCaptionFont();
+    const { createGulpOpossum } = await import('./gulpopossum/render');
+    return createGulpOpossum(ctx);
+  },
+  gulpbadger: async () => {
+    await loadCaptionFont();
+    const { createGulpBadger } = await import('./gulpbadger/render');
+    return createGulpBadger(ctx);
+  },
+  gulphedgehog: async () => {
+    await loadCaptionFont();
+    const { createGulpHedgehog } = await import('./gulphedgehog/render');
+    return createGulpHedgehog(ctx);
+  },
+  gulpmonitor: async () => {
+    await loadCaptionFont();
+    const { createGulpMonitor } = await import('./gulpmonitor/render');
+    return createGulpMonitor(ctx);
+  },
+  gulphornbill: async () => {
+    await loadCaptionFont();
+    const { createGulpHornbill } = await import('./gulphornbill/render');
+    return createGulpHornbill(ctx);
   },
 };
 

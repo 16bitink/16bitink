@@ -558,6 +558,17 @@ This matters at the latest when we apply to the Partner Program. As far as we kn
 5. **No more than 2–3 swallows a week,** with other formats between them (jokes, narrated, long videos), so the channel's main theme reads as "animals and what they eat", not one template.
 6. **Never re-upload a short.**
 
+## Posting cadence: 2 shorts a day (checked 2026-12-19)
+
+The 12-18 export says stay at 2 a day. We never ran a stretch at 1 a day (only 3 single days), so this is the best read we have, not a clean test.
+
+- **Weeks with more uploads had more views.** Week of Oct 26: 28 shorts, 38k engaged views a day. Nov 2: 23 shorts, 91k. Nov 9: 15 shorts, 128k (the peak). Nov 16 – Dec 6: 13–15 shorts, 53–78k. Dec 14 (5 days): 9 shorts, 27k. December also had the weaker formats (narrated, dev stories), so volume and content can't be separated.
+- **A third short on the same day paid off only sometimes.** Median views per short on days with 2 vs 3+ shorts in the same week: Nov 23, 23k vs 21k; Nov 9, 43k vs 23k (there the third short didn't add up).
+- **Big hits come late from ordinary slots** (turtle 745k, toad 9.5k → 233k weeks later). More uploads means more chances.
+- **What to post:** silent swallows with a strong meal in frame 1. Vary meal, outcome (swallowed, escaped, spat out), fact and title to stay clear of the repetitive-content rules above.
+- The owner schedules the whole week once a week, so build ~14 shorts per week.
+- **At most one swallow a day** (the owner, 2026-12-19: a week where 13 of 14 shorts were eating videos reads as repetitive content). Each day = one swallow + one other short (a narrated fact that isn't about eating, a series episode, a joke). The first voiced non-eating set is #203–207 (flying snake, sleeping sperm whales, dreaming octopus, pufferfish sand circle, hermit crab vacancy chain).
+
 ## Rules for the next short
 
 - **Dev stories (Dewy) follow `docs/dev-stories.md`** (2026-11-27): the animal and the child's world first, the game as the answer, Dewy only on his "I built" lines, no laptop or UI in frame 1. The InkFish dev stories #145–148 (laptop, code, "I built") underperformed the channel; the InkCrab four (#149–152) test the new format. The story bank per game lives there too.

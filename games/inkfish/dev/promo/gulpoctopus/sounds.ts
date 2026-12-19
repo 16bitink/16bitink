@@ -1,0 +1,33 @@
+import { GONE_AT, GULP_AT, INK_AT, LUNGE_AT, POKE_AT, POUR_AT, PUZZLE_AT, SETTLE_AT, SUCK_AT, type SoundCue } from './story';
+
+/** The soundtrack's cues, all from the game's own effects. */
+export const SOUNDS: readonly SoundCue[] = [
+  { id: 'spotted', t: 0.15, pitch: 1.1, gain: 0.35, pan: 0.4 },
+  { id: 'lunge', t: LUNGE_AT, pitch: 0.6, gain: 0.8, pan: -0.2 },
+  { id: 'suck', t: LUNGE_AT + 0.05, pitch: 0.6, gain: 0.8, pan: -0.1 },
+  { id: 'rustle', t: SUCK_AT + 0.3, pitch: 0.9, gain: 0.4, pan: 0.2 },
+  { id: 'rustle', t: SUCK_AT + 0.9, pitch: 0.8, gain: 0.45, pan: 0 },
+  { id: 'suck', t: SUCK_AT + 0.7, pitch: 0.55, gain: 0.7, pan: -0.1 },
+  { id: 'eat', t: GULP_AT - 0.4, pitch: 0.5, gain: 0.7, pan: -0.2 },
+  { id: 'eatBig', t: GULP_AT, pitch: 0.5, gain: 1, pan: -0.2 },
+  { id: 'drop', t: GULP_AT + 0.03, pitch: 0.45, gain: 0.4, pan: -0.2 },
+  ...[4.2, 4.8, 5.4, 6.0].map((t, i): SoundCue => ({ id: 'drop', t, pitch: 0.4 + 0.04 * i, gain: 0.3, pan: -0.3 })),
+  { id: 'eat', t: 4.3, pitch: 0.55, gain: 0.4, pan: -0.2 },
+  { id: 'eat', t: 5.1, pitch: 0.6, gain: 0.35, pan: -0.2 },
+  { id: 'click', t: POKE_AT, pitch: 0.7, gain: 0.5, pan: -0.3 },
+  { id: 'splash', t: POKE_AT + 0.05, pitch: 1.2, gain: 0.3, pan: -0.3 },
+  { id: 'click', t: POKE_AT + 0.95, pitch: 0.8, gain: 0.4, pan: -0.3 },
+  { id: 'splash', t: POUR_AT, pitch: 0.9, gain: 0.6, pan: -0.3 },
+  { id: 'rustle', t: POUR_AT + 0.2, pitch: 0.7, gain: 0.5, pan: -0.2 },
+  { id: 'free', t: POUR_AT + 1.4, pitch: 1, gain: 0.5, pan: -0.1 },
+  { id: 'splash', t: INK_AT, pitch: 0.55, gain: 0.8, pan: 0.1 },
+  { id: 'boom', t: INK_AT + 0.02, pitch: 0.4, gain: 0.35, pan: 0.1 },
+  { id: 'dash', t: INK_AT + 0.2, pitch: 0.9, gain: 0.8, pan: 0.4 },
+  { id: 'lunge', t: INK_AT + 0.3, pitch: 1.3, gain: 0.5, pan: 0.5 },
+  { id: 'rustle', t: GONE_AT - 0.4, pitch: 1.4, gain: 0.3, pan: 0.8 },
+  { id: 'spotted', t: PUZZLE_AT, pitch: 0.7, gain: 0.45, pan: -0.3 },
+  { id: 'click', t: PUZZLE_AT + 1.4, pitch: 0.6, gain: 0.3, pan: -0.3 },
+  { id: 'rustle', t: 17.4, pitch: 0.8, gain: 0.3, pan: 0.6 },
+  { id: 'rustle', t: 20.0, pitch: 0.9, gain: 0.25, pan: 0.4 },
+  { id: 'suck', t: SETTLE_AT - 0.6, pitch: 0.9, gain: 0.2, pan: 0.3 },
+];

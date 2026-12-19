@@ -105,6 +105,8 @@ export interface BodyPose {
   readonly along: number;
   /** Strip units the pattern is slid by (it travels with the body as the snake moves). */
   readonly offset?: number;
+  /** Screen px each slice runs past the next one, hiding the seams (default 0.9; more for fine slices round tight bends). */
+  readonly overlapPx?: number;
 }
 
 /** The body's edge, as a share of its width in from the strip's edges: just past the outer contours (painted out to about 0.3 of SNAKE_W). */
@@ -184,7 +186,7 @@ export function drawBody(ctx: CanvasRenderingContext2D, strip: Strip, boil: numb
     const u0 = ((((dist / b.along + (b.offset ?? 0)) % strip.period) + strip.period) % strip.period);
     const du = len / b.along;
     // A little overlap hides the seams between slices.
-    const over = 0.9 / b.along;
+    const over = (b.overlapPx ?? 0.9) / b.along;
     ctx.setTransform(base);
     ctx.transform(bx * b.along, by * b.along, nx * across, ny * across, a.x, a.y);
     ctx.drawImage(tex, u0 * res, 0, (du + over) * res, SNAKE_W * res, 0, -SNAKE_W / 2, du + over, SNAKE_W);

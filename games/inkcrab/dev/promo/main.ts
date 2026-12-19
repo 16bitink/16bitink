@@ -119,6 +119,11 @@ const SHORTS: Readonly<Record<string, () => Promise<Short>>> = {
     const { createCapCrab } = await import('./capcrab/render');
     return createCapCrab(ctx);
   },
+  hermitline: async () => {
+    await loadCaptionFont();
+    const { createHermitLine } = await import('./hermitline/render');
+    return createHermitLine(ctx);
+  },
 };
 
 const name = params.get('short') ?? 'kit';
