@@ -1,0 +1,105 @@
+{
+ "slots": {
+  "ears": {
+   "rect": [
+    60,
+    10,
+    56,
+    26
+   ],
+   "variants": [
+    "ears-base",
+    "ears-fold",
+    "ears-lynx",
+    "ears-rabbit",
+    "ears-round"
+   ]
+  },
+  "eyes": {
+   "rect": [
+    74,
+    38,
+    40,
+    14
+   ],
+   "variants": [
+    "eyes-base",
+    "eyes-sharp",
+    "eyes-sleepy",
+    "eyes-sparkle",
+    "eyes-wide"
+   ]
+  },
+  "mouth": {
+   "rect": [
+    86,
+    52,
+    22,
+    12
+   ],
+   "variants": [
+    "mouth-base",
+    "mouth-fang",
+    "mouth-tongue"
+   ]
+  },
+  "tail": {
+   "rect": [
+    8,
+    8,
+    32,
+    52
+   ],
+   "variants": [
+    "tail-base",
+    "tail-bushy",
+    "tail-curl",
+    "tail-pompom",
+    "tail-whip"
+   ]
+  },
+  "feet": {
+   "rect": [
+    20,
+    96,
+    92,
+    20
+   ],
+   "variants": [
+    "feet-base",
+    "feet-claws",
+    "feet-fluffy",
+    "feet-socks"
+   ]
+  }
+ },
+ "poses": {
+  "eyes-closed": {
+   "slot": "eyes",
+   "rect": [
+    74,
+    38,
+    40,
+    14
+   ]
+  },
+  "mouth-open": {
+   "slot": "mouth",
+   "rect": [
+    82,
+    52,
+    30,
+    16
+   ]
+  },
+  "tailless": {
+   "slot": "tail",
+   "rect": [
+    8,
+    8,
+    32,
+    52
+   ]
+  }
+ }
+}
