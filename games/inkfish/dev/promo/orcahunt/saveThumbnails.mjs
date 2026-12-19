@@ -2,6 +2,7 @@
 // YouTube's display sizes: the same route as whalesize/saveThumbnails.mjs, kept in this folder.
 //   node dev/promo/orcahunt/saveThumbnails.mjs            (all three)
 //   node dev/promo/orcahunt/saveThumbnails.mjs mouth      (one, no check sheet)
+//   node dev/promo/orcahunt/saveThumbnails.mjs --cut      (the ~4.5-minute cut's: allbutone, + its check sheet)
 //     -> promo/longform/12 - thumb-mouth.png, … thumb-ends.png, … thumb-never.png (+ 12 - thumb-check.png)
 // Upload all three to YouTube's Test & Compare.
 import { mkdir, stat, writeFile } from 'node:fs/promises';
@@ -12,15 +13,18 @@ import { chromium } from 'playwright-core';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const pkg = path.resolve(here, '../../..');
-/** Keep the ids in step with ORCAHUNT_THUMBNAILS (thumbnails.ts). */
-const ALL = ['mouth', 'ends', 'never'];
-const only = process.argv.slice(2);
+/** --cut: the ~4.5-minute cut's thumbnail instead (cut5/). */
+const args = process.argv.slice(2);
+const CUT = args.includes('--cut');
+/** Keep the ids in step with ORCAHUNT_THUMBNAILS / ORCAHUNT_CUT_THUMBNAILS (thumbnails.ts). */
+const ALL = CUT ? ['allbutone'] : ['mouth', 'ends', 'never'];
+const only = args.filter((a) => a !== '--cut');
 const unknown = only.filter((id) => !ALL.includes(id));
 if (unknown.length) throw new Error(`Unknown thumbnail(s) ${unknown.join(', ')}: use ${ALL.join(', ')}`);
 const IDS = only.length ? only : ALL;
-const PREFIX = '12 - thumb-';
-/** The video's length as YouTube shows it (the last word at 10:56 + the 5 s end screen). */
-const BADGE = '11:01';
+const PREFIX = CUT ? '12 - 4.5 min cut - thumb-' : '12 - thumb-';
+/** The video's length as YouTube shows it (the last word at 10:56 + the 5 s end screen; the cut: 4:29 + 5 s). */
+const BADGE = CUT ? '4:34' : '11:01';
 const outDir = path.resolve(pkg, '../..', 'promo/longform');
 /** YouTube's upload limit for thumbnails. */
 const MAX_BYTES = 2 * 1024 * 1024;

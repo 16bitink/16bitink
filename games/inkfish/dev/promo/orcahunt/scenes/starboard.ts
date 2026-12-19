@@ -96,7 +96,7 @@ export const STARBOARD: Scene = {
 
 const BAY = 470;
 
-function bay(ctx: CanvasRenderingContext2D, t: number): void {
+export function bay(ctx: CanvasRenderingContext2D, t: number): void {
   sea(ctx, 'cape', t);
   drawSurface(ctx, BAY, t);
   ctx.fillStyle = '#d9c08a';
@@ -111,7 +111,7 @@ function bay(ctx: CanvasRenderingContext2D, t: number): void {
   if (wave > 0 && wave < 1) drawFoam(ctx, 1500 + 260 * wave, BAY + 20 - 80 * wave, 200, wave, 3);
 }
 
-function fins(ctx: CanvasRenderingContext2D, t: number): void {
+export function fins(ctx: CanvasRenderingContext2D, t: number): void {
   for (let k = 0; k < 9; k++) {
     const sink = along(t, T.gansbaai + k * 0.25, T.gansbaai + k * 0.25 + 0.9);
     const x = 140 + k * 140 + 40 * Math.sin(t * 0.7 + k);
@@ -119,7 +119,7 @@ function fins(ctx: CanvasRenderingContext2D, t: number): void {
   }
 }
 
-function sign(ctx: CanvasRenderingContext2D, t: number): void {
+export function sign(ctx: CanvasRenderingContext2D, t: number): void {
   const a = win(t, T.chased6, Infinity, 0.25);
   if (a <= 0) return;
   ctx.save();

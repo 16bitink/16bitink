@@ -28,30 +28,42 @@ interface Slot {
 const GAP_M = 0.7;
 const GROUND = 820;
 
-/** Every slot's start along the line, metres. */
-export const SLOTS: readonly Slot[] = (() => {
-  const order: (AnimalId | 'you')[] = STEPS.map((s) => s.id);
-  order.splice(4, 0, 'you');
+/** A line-up: its slots (each one's start along the line, metres), its length and the camera that shows all of it. */
+export interface Line {
+  readonly slots: readonly Slot[];
+  readonly length: number;
+  readonly whole: LineCam;
+}
+
+/** The line-up of these ladder animals, small to big, you in your gap right after the harbour seal. */
+export function makeLine(ids: readonly AnimalId[]): Line {
+  const order: (AnimalId | 'you')[] = [...ids];
+  order.splice(order.indexOf('harbourSeal') + 1, 0, 'you');
   let x = 0;
-  return order.map((id) => {
+  const slots = order.map((id) => {
     const length = id === 'you' ? 0.5 : STEPS.find((s) => s.id === id)!.length;
     const slot = { id, x, length };
     x += length + GAP_M + length * 0.08;
     return slot;
   });
-})();
+  const length = slots[slots.length - 1]!.x + slots[slots.length - 1]!.length;
+  return { slots, length, whole: { focus: length / 2, scale: 1820 / length } };
+}
 
-export const LINE_M = SLOTS[SLOTS.length - 1]!.x + SLOTS[SLOTS.length - 1]!.length;
-export const slotOf = (id: AnimalId | 'you'): Slot => SLOTS.find((s) => s.id === id)!;
-export const WHOLE: LineCam = { focus: LINE_M / 2, scale: 1820 / LINE_M };
+/** The whole ladder's line-up (all twelve steps). */
+export const LINE: Line = makeLine(STEPS.map((s) => s.id));
+export const SLOTS: readonly Slot[] = LINE.slots;
+export const LINE_M = LINE.length;
+export const slotOf = (id: AnimalId | 'you', line: Line = LINE): Slot => line.slots.find((s) => s.id === id)!;
+export const WHOLE: LineCam = LINE.whole;
 
 const sx = (c: LineCam, x: number): number => 960 + (x - c.focus) * c.scale;
 
 /** The line: every animal standing on the sand, you in your gap, optional small yous beside each (`buddies`) and a gift bow on you. */
-export function drawLine(ctx: CanvasRenderingContext2D, t: number, c: LineCam, buddies: number, bow: number): void {
+export function drawLine(ctx: CanvasRenderingContext2D, t: number, c: LineCam, buddies: number, bow: number, line: Line = LINE): void {
   drawWater(ctx, TINTS.blue, t, -c.focus * 4);
   drawSand(ctx, GROUND, c.focus * c.scale);
-  for (const s of SLOTS) {
+  for (const s of line.slots) {
     const x0 = sx(c, s.x);
     if (x0 > 2000 || x0 + s.length * c.scale < -80) continue;
     if (s.id === 'you') {
@@ -98,8 +110,8 @@ export const lerpCam = (a: LineCam, b: LineCam, u: number): LineCam => {
 };
 
 /** A label over a slot. */
-export function slotLabel(ctx: CanvasRenderingContext2D, c: LineCam, id: AnimalId | 'you', text: string, a: number): void {
-  const s = slotOf(id);
+export function slotLabel(ctx: CanvasRenderingContext2D, c: LineCam, id: AnimalId | 'you', text: string, a: number, line: Line = LINE): void {
+  const s = slotOf(id, line);
   if (a <= 0) return;
   const x = sx(c, s.x + s.length / 2);
   const w = textWidth(ctx, text, 44, 700, 520) + 48;

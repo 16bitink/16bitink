@@ -35,6 +35,9 @@ What we've learned about InkFish's long-form YouTube videos (16:9, not looping),
 | *100 Fish Enter a Survival Tournament…* (#8, 17 days) | 5:30 | 4.57% on 18,278 | 37.8% (2:04) | 1,843 | 1,328 | 18 | +3 |
 | *Bite Force Comparison…* (#6) | 2:49 | 3.94% on 15,085 | 30.5% (0:51) | 1,498 | 1,131 | 10 | +2 |
 | Not in the export: #10 *Shark Size Comparison… But Every Shark Is Real*, so not posted yet. Since 11-15 every long video stalled: #2 added ~4.5k views in 16 days, #9 (the trend topic) has the lowest % viewed of any long video. #2's size-comparison format is still the only one past 15k; post #10 next. | | | | | | | |
+| **Export of 2026-12-19** (lifetime, data to ~12-18): | | | | | | | |
+| *Shark Size Comparison… But Every Shark Is Real* (#10, posted 12-01, 18 days) | 9:43 | 4.56% on 8,177 | **14.4% (1:23)** | 1,216 | 819 | 5 | +6 |
+| Every older long video stalled: #2 35,946 (+850 in 18 days, 306K impressions), #4 14,496, #3 5,322, #7 4,199, #1 3,770, #5 3,319, #9 2,432, #8 2,036, #6 1,684. #10 is the weakest long video yet: YouTube gave it only 8K impressions, and at 9:43 viewers watched 14% (the same 1:10–1:30 every long video gets, now spread over a longer video). The length rule of "go ~10–12 min" isn't working on this channel: the minute-and-a-half that people watch is the same at 2:20 and at 9:43. Not in the export, so not posted: #11 whale size, #12 orca hunts, #13 orca pod. Before posting them, cut a ~4–5 min version of one to compare, since #2 (4:35) is still the only long video that found reach. | | | | | | | |
 
 ### Tests in flight
 

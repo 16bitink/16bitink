@@ -2,7 +2,7 @@ import { drawYouFigure } from '../sharksize/art/you';
 import { drawCard, drawText } from '../swallowyou/text';
 import { GROUND_Y } from './camera';
 import { TAG_INK, TAGS } from './facts';
-import { huntAt, STEPS, stepAt } from './ladder';
+import { huntAt, nextStep, NO_SKIP, STEPS, stepAt } from './ladder';
 import { T } from './timeline';
 import { ease, GREEN_ON_INK, INK_ON_PAPER, PAPER, PAPER_ON_INK, placedLine, stamp, textWidth, win, YELLOW, YELLOW_ON_INK } from './ui';
 
@@ -15,11 +15,11 @@ import { ease, GREEN_ON_INK, INK_ON_PAPER, PAPER, PAPER_ON_INK, placedLine, stam
 const W = 1920;
 
 /** The counter on the sand band and the name top left. */
-export function drawCounter(ctx: CanvasRenderingContext2D, t: number): void {
-  const i = stepAt(t);
+export function drawCounter(ctx: CanvasRenderingContext2D, t: number, skip: ReadonlySet<number> = NO_SKIP): void {
+  const i = stepAt(t, skip);
   if (i < 0) return;
   const st = STEPS[i]!;
-  const next = STEPS[i + 1]?.from ?? Infinity;
+  const next = nextStep(i, skip)?.from ?? Infinity;
   const a = ease((t - st.from - 0.5) / 0.4) * (1 - ease((t - next + 0.3) / 0.3));
   if (a <= 0) return;
   drawText(ctx, st.name, { x: 40, y: 58, size: 58, maxWidth: 900, left: true }, 700, a, PAPER_ON_INK);

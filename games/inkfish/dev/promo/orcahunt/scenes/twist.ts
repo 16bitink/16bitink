@@ -7,7 +7,7 @@ import { drawFin } from '../shapes';
 import { T } from '../timeline';
 import { ease, INK_ON_PAPER, stamp, strike, win, YELLOW, YELLOW_ON_INK } from '../ui';
 import { along, animal, caption, noteCard, sea, type Scene } from './kit';
-import { drawLine, lerpCam, slotLabel, slotOf, WHOLE, type LineCam } from './lineup';
+import { drawLine, lerpCam, LINE, slotLabel, slotOf, type Line, type LineCam } from './lineup';
 
 /**
  * The twist (block 15) and the close's line-up (block 16). The camera runs
@@ -18,15 +18,15 @@ import { drawLine, lerpCam, slotLabel, slotOf, WHOLE, type LineCam } from './lin
  * like a present, and waits; the counted cases fill in around it.
  */
 
-const AT = (id: Parameters<typeof slotOf>[0], scale: number): LineCam => {
-  const s = slotOf(id);
+const AT = (line: Line, id: Parameters<typeof slotOf>[0], scale: number): LineCam => {
+  const s = slotOf(id, line);
   return { focus: s.x + s.length / 2, scale };
 };
 
-function lineCam(t: number): LineCam {
-  if (t < T.white15 - 0.3) return lerpCam(AT('herring', 150), AT('harbourSeal', 110), along(t, T.herring15, T.white15 - 0.3));
-  if (t < T.blue15 - 0.2) return lerpCam(AT('harbourSeal', 110), AT('greatWhite', 70), along(t, T.white15 - 0.3, T.white15 + 0.4));
-  return lerpCam(AT('greatWhite', 70), WHOLE, along(t, T.blue15 - 0.2, T.blue15 + 0.8));
+function lineCam(t: number, line: Line): LineCam {
+  if (t < T.white15 - 0.3) return lerpCam(AT(line, 'herring', 150), AT(line, 'harbourSeal', 110), along(t, T.herring15, T.white15 - 0.3));
+  if (t < T.blue15 - 0.2) return lerpCam(AT(line, 'harbourSeal', 110), AT(line, 'greatWhite', 70), along(t, T.white15 - 0.3, T.white15 + 0.4));
+  return lerpCam(AT(line, 'greatWhite', 70), line.whole, along(t, T.blue15 - 0.2, T.blue15 + 0.8));
 }
 
 function burst(ctx: CanvasRenderingContext2D, t: number): void {
@@ -59,28 +59,33 @@ function ghostHumans(ctx: CanvasRenderingContext2D, t: number): void {
   caption(ctx, '0 CONFIRMED WILD KILLS', 960, 420, a * ease((t - T.noConfirmed - 1) / 0.3), t, T.noConfirmed + 1, 'REPORTED', 46);
 }
 
-export const TWIST: Scene = {
-  from: T.lookAgain - 0.2,
-  to: T.strange - 0.2,
-  draw: (ctx, t) => {
-    const c = lineCam(t);
-    drawLine(ctx, t, c, ease((t - T.standing) / 0.6), 0);
-    slotLabel(ctx, c, 'herring', 'A HERRING', win(t, T.herring15, T.white15, 0.25));
-    slotLabel(ctx, c, 'greatWhite', 'A GREAT WHITE', win(t, T.white15, T.blue15, 0.25));
-    slotLabel(ctx, c, 'blue', 'A BLUE WHALE', win(t, T.blue15, T.standing, 0.25));
+/** The twist over a line-up (the whole ladder's by default; a shorter cut passes its own). */
+export function twistOver(line: Line): Scene['draw'] {
+  return (ctx, t) => {
+    const c = lineCam(t, line);
+    drawLine(ctx, t, c, ease((t - T.standing) / 0.6), 0, line);
+    slotLabel(ctx, c, 'herring', 'A HERRING', win(t, T.herring15, T.white15, 0.25), line);
+    slotLabel(ctx, c, 'greatWhite', 'A GREAT WHITE', win(t, T.white15, T.blue15, 0.25), line);
+    slotLabel(ctx, c, 'blue', 'A BLUE WHALE', win(t, T.blue15, T.standing, 0.25), line);
     drawText(ctx, 'ONE ANIMAL NEXT TO EVERY ONE OF THEM', { x: 960, y: 980, size: 48, maxWidth: 1600 }, 700, win(t, T.standing, T.you15, 0.3), YELLOW_ON_INK);
     burst(ctx, t);
     ghostHumans(ctx, t);
     noteCard(ctx, { x: 460, y: 180, w: 1000, h: 200 }, win(t, T.bite, Infinity, 0.3), ['1972 · SURFER HANS KRETSCHMER', 'BITTEN · ~100 STITCHES'], 54);
     stamp(ctx, 'REPORTED', 1380, 200, t, T.bite + 0.6, win(t, T.bite, Infinity, 0.3), 30, 0.08);
-  },
+  };
+}
+
+export const TWIST: Scene = {
+  from: T.lookAgain - 0.2,
+  to: T.strange - 0.2,
+  draw: twistOver(LINE),
 };
 
 // ---------------------------------------------------------------- the gift
 
-const SURF = 520;
+export const SURF = 520;
 
-function boat(ctx: CanvasRenderingContext2D): void {
+export function boat(ctx: CanvasRenderingContext2D): void {
   ctx.save();
   ctx.lineJoin = 'round';
   ctx.strokeStyle = INK;
@@ -136,7 +141,7 @@ function boat(ctx: CanvasRenderingContext2D): void {
   ctx.restore();
 }
 
-function giver(ctx: CanvasRenderingContext2D, t: number): void {
+export function giver(ctx: CanvasRenderingContext2D, t: number): void {
   const rise = along(t, T.strange - 0.2, T.thirtyFour);
   const back = along(t, T.tookBack, T.tookBack + 1.6);
   const x = 700 + 500 * back;
@@ -171,12 +176,17 @@ export const GIFT: Scene = {
   },
 };
 
+/** The close's line-up (the whole ladder's by default; a shorter cut passes its own). */
+export function lineupOver(line: Line): Scene['draw'] {
+  return (ctx, t) => {
+    drawLine(ctx, t, line.whole, 0, ease((t - T.presents) / 0.4), line);
+    drawText(ctx, 'EVERYTHING… EXCEPT THE ONE THEY BRING PRESENTS', { x: 960, y: 140, size: 52, maxWidth: 1700 }, 700, win(t, T.presents, T.which16, 0.3), YELLOW_ON_INK);
+    drawText(ctx, 'WHICH HUNT?', { x: 960, y: 180, size: 110, maxWidth: 1200 }, 700, ease((t - T.which16) / 0.3), YELLOW_ON_INK);
+  };
+}
+
 export const LINEUP: Scene = {
   from: T.notPeople + 0.7,
   to: T.start16 - 0.3,
-  draw: (ctx, t) => {
-    drawLine(ctx, t, WHOLE, 0, ease((t - T.presents) / 0.4));
-    drawText(ctx, 'EVERYTHING… EXCEPT THE ONE THEY BRING PRESENTS', { x: 960, y: 140, size: 52, maxWidth: 1700 }, 700, win(t, T.presents, T.which16, 0.3), YELLOW_ON_INK);
-    drawText(ctx, 'WHICH HUNT?', { x: 960, y: 180, size: 110, maxWidth: 1200 }, 700, ease((t - T.which16) / 0.3), YELLOW_ON_INK);
-  },
+  draw: lineupOver(LINE),
 };

@@ -2,7 +2,7 @@ import { drawYou } from '../../everysize/hud';
 import { drawYouFigure } from '../../sharksize/art/you';
 import { drawText } from '../../swallowyou/text';
 import { drawHuntCard } from '../hud';
-import { STEPS } from '../ladder';
+import { STEPS, type Step } from '../ladder';
 import { drawSurface } from '../sea';
 import { drawFin } from '../shapes';
 import { T } from '../timeline';
@@ -30,7 +30,7 @@ function herringBall(ctx: CanvasRenderingContext2D, t: number, cx: number, cy: n
 }
 
 /** 0–12 s: the lunge, you, the twelve hunts. */
-function lunge(ctx: CanvasRenderingContext2D, t: number): void {
+export function lunge(ctx: CanvasRenderingContext2D, t: number): void {
   sea(ctx, 'blue', t);
   const jaw = 1 - ease((t - T.you0 + 0.6) / 0.5);
   const back = ease((t - T.twelve0) / 3);
@@ -44,15 +44,16 @@ function lunge(ctx: CanvasRenderingContext2D, t: number): void {
   caption(ctx, 'ORCA · 25 FT (7.6 M) · MALE', 1350, 960, lab, t, T.you0 + 0.2, 'REPORTED');
 }
 
-/** The twelve hunt icons small to big, flying up into the HUNT card; the range under them. */
-function icons(ctx: CanvasRenderingContext2D, t: number): void {
+/** The hunt icons (the twelve by default) small to big, flying up into the HUNT card; the range under them. */
+export function icons(ctx: CanvasRenderingContext2D, t: number, steps: readonly Step[] = STEPS): void {
   const a = win(t, T.twelve0, T.everyAnimal0, 0.3);
   if (a <= 0) return;
-  STEPS.forEach((st, k) => {
+  const span = 11 / Math.max(1, steps.length - 1);
+  steps.forEach((st, k) => {
     const u = ease((t - T.twelve0 - k * 0.12) / 0.25);
     const fly = ease((t - T.seventyTwo0 - 0.8 - k * 0.05) / 0.6);
-    const len = 40 + 9 * k;
-    const x0 = 180 + k * 135;
+    const len = 40 + 9 * k * span;
+    const x0 = 180 + k * 135 * span;
     const x = x0 + (1700 - x0) * fly;
     const y = 300 + (52 - 300) * fly;
     animal(ctx, st.id, { x, y, length: len * (1 - 0.6 * fly), t, alpha: a * u * (1 - fly * 0.9) });
@@ -64,7 +65,7 @@ function icons(ctx: CanvasRenderingContext2D, t: number): void {
 }
 
 /** 12–18.7 s: the two references to scale, then the four stamps. */
-function references(ctx: CanvasRenderingContext2D, t: number): void {
+export function references(ctx: CanvasRenderingContext2D, t: number): void {
   sea(ctx, 'blue', t);
   const k = 190;
   animal(ctx, 'orca', { x: 520, y: 560, length: 7.6 * k, t });
@@ -103,14 +104,14 @@ function previews(ctx: CanvasRenderingContext2D, t: number): void {
   caption(ctx, 'SEALS… WASHED OFF THE ICE', W / 2, 980, 1, t, 0);
 }
 
-function slam(ctx: CanvasRenderingContext2D, t: number): void {
+export function slam(ctx: CanvasRenderingContext2D, t: number): void {
   const u = ease((t - T.smallest0) / 0.7);
   sea(ctx, 'fjord', t);
   drawYouFigure(ctx, 330, 980 + 1500 * u, 330 + 2400 * (1 - u) * 0, t);
   animal(ctx, 'herring', { x: 960 - 400 * (1 - u), y: 560, length: 140 + 1400 * (1 - u), t });
 }
 
-function calm(ctx: CanvasRenderingContext2D, t: number): void {
+export function calm(ctx: CanvasRenderingContext2D, t: number): void {
   sea(ctx, 'blue', t);
   herringBall(ctx, t, 1100, 520, 380, 28, 1);
   animal(ctx, 'orca', { x: 900, y: 480, length: 1300, t });

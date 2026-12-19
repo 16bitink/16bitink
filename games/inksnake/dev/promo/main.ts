@@ -234,6 +234,26 @@ const SHORTS: Readonly<Record<string, () => Promise<Short>>> = {
     const { createPowerline } = await import('./powerline/render');
     return createPowerline(ctx);
   },
+  gulprattle: async () => {
+    await loadCaptionFont();
+    const { createGulpRattle } = await import('./gulprattle/render');
+    return createGulpRattle(ctx);
+  },
+  golfballs: async () => {
+    await loadCaptionFont();
+    const { createGolfBalls } = await import('./golfballs/render');
+    return createGolfBalls(ctx);
+  },
+  gulpfrog: async () => {
+    await loadCaptionFont();
+    const { createGulpFrog } = await import('./gulpfrog/render');
+    return createGulpFrog(ctx);
+  },
+  gulpkrat: async () => {
+    await loadCaptionFont();
+    const { createGulpKrat } = await import('./gulpkrat/render');
+    return createGulpKrat(ctx);
+  },
 };
 
 const name = params.get('short') ?? 'kit';

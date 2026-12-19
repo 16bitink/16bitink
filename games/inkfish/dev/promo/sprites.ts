@@ -19,7 +19,8 @@ export interface Sprite {
   readonly res: number;
 }
 
-const frameSeed = (f: number): number => 101 + f * 977;
+/** The pen's seed for boil frame `f`, the game's. */
+export const frameSeed = (f: number): number => 101 + f * 977;
 
 /**
  * `res` sprite px per texture px: the default suits a fish as wide as the video; smaller fish can save memory with less.

@@ -76,6 +76,10 @@ const VARIANTS = [
   { name: 'inksnake-how-did-that-fit-gecko', query: '&short=gulpgecko', start: 0 },
   { name: 'inksnake-real-timon-and-pumbaa', query: '&short=timon', start: 0 },
   { name: 'inksnake-python-power-line', query: '&short=powerline', start: 0 },
+  { name: 'inksnake-how-did-that-fit-rattlesnake', query: '&short=gulprattle', start: 0 },
+  { name: 'inksnake-python-golf-balls', query: '&short=golfballs', start: 0 },
+  { name: 'inksnake-how-did-that-fit-bullfrog', query: '&short=gulpfrog', start: 0 },
+  { name: 'inksnake-how-did-that-fit-kangaroo-rat', query: '&short=gulpkrat', start: 0 },
   // Long-form (16:9, not looping): only when named, e.g. --only long. Loudness to YouTube's -14 LUFS.
   { name: 'inksnake-long-swallow', page: 'longform.html', query: '&video=swallow', start: 0, audioFilter: 'loudnorm=I=-14:TP=-1.5:LRA=11', onlyByName: true },
 ];

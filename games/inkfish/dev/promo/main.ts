@@ -141,6 +141,7 @@ import { PAPER_ON_DARK, withCredit } from './credit';
  * gulpmako (gameplay: the viperfish swallows a whole mako shark).
  * gulpmoray (gameplay: the viperfish swallows a whole moray eel).
  * spermsquid (a sperm whale swallows a giant squid whole).
+ * fitsspider, fitsurchin ("Fits Or Not?" season 1, episodes 1 and 2: Fang the viperfish and a spider crab, a sea urchin).
  * They're loaded lazily (import() on demand).
  * Plays live; ?t=4.2 freezes one moment. For the chain, ?captions adds the
  * ad text, ?hook=some+words a viral-style hook line instead, and ?debug
@@ -718,6 +719,16 @@ const SHORTS: Readonly<Record<string, () => Promise<Short>>> = {
     const { createGulpBoxfish } = await import('./gulpboxfish/render');
     return createGulpBoxfish(ctx);
   },
+  fitsspider: async () => {
+    await loadCaptionFont();
+    const { createFitsSpider } = await import('./fitsspider/render');
+    return createFitsSpider(ctx);
+  },
+  fitsurchin: async () => {
+    await loadCaptionFont();
+    const { createFitsUrchin } = await import('./fitsurchin/render');
+    return createFitsUrchin(ctx);
+  },
   tigerfish: async () => {
     await loadCaptionFont();
     const { createTigerfish } = await import('./tigerfish/render');
@@ -747,6 +758,61 @@ const SHORTS: Readonly<Record<string, () => Promise<Short>>> = {
     await loadCaptionFont();
     const { createBearAnim } = await import('./bearanim/render');
     return createBearAnim(ctx);
+  },
+  bearxmas: async () => {
+    await loadCaptionFont();
+    const { createBearXmas } = await import('./bearxmas/render');
+    return createBearXmas(ctx);
+  },
+  gulppelican: async () => {
+    await loadCaptionFont();
+    const { createGulpPelican } = await import('./gulppelican/render');
+    return createGulpPelican(ctx);
+  },
+  orcablue: async () => {
+    await loadCaptionFont();
+    const { createOrcaBlue } = await import('./orcablue/render');
+    return createOrcaBlue(ctx);
+  },
+  octogull: async () => {
+    await loadCaptionFont();
+    const { createOctoGull } = await import('./octogull/render');
+    return createOctoGull(ctx);
+  },
+  gulpparrot: async () => {
+    await loadCaptionFont();
+    const { createGulpParrot } = await import('./gulpparrot/render');
+    return createGulpParrot(ctx);
+  },
+  snapper: async () => {
+    await loadCaptionFont();
+    const { createSnapper } = await import('./snapper/render');
+    return createSnapper(ctx);
+  },
+  gulpcoela: async () => {
+    await loadCaptionFont();
+    const { createGulpCoela } = await import('./gulpcoela/render');
+    return createGulpCoela(ctx);
+  },
+  whalethroat: async () => {
+    await loadCaptionFont();
+    const { createWhaleThroat } = await import('./whalethroat/render');
+    return createWhaleThroat(ctx);
+  },
+  goosefish: async () => {
+    await loadCaptionFont();
+    const { createGoosefish } = await import('./goosefish/render');
+    return createGoosefish(ctx);
+  },
+  essex: async () => {
+    await loadCaptionFont();
+    const { createEssex } = await import('./essex/render');
+    return createEssex(ctx);
+  },
+  eaglethief: async () => {
+    await loadCaptionFont();
+    const { createEagleThief } = await import('./eaglethief/render');
+    return createEagleThief(ctx);
   },
 };
 

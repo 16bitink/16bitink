@@ -52,13 +52,29 @@ export const STEPS: readonly Step[] = [
   step(12, 'blue', 'BLUE WHALE (ADULT)', 22, '59–72 FT (18–22 M)', '10.3–12.5', '2.4–2.9', 'ESTIMATED', 'BREMER CANYON · TOTTERDELL ET AL. 2022', T.step12 - 0.1),
 ];
 
-/** The step on the ladder at t: -1 before the first (the cold open). */
-export function stepAt(t: number): number {
+/** No step skipped: the full ladder. */
+export const NO_SKIP: ReadonlySet<number> = new Set();
+
+/** The step on the ladder at t: -1 before the first (the cold open). `skip` leaves steps out (a shorter cut's ladder). */
+export function stepAt(t: number, skip: ReadonlySet<number> = NO_SKIP): number {
   let i = -1;
   STEPS.forEach((st, k) => {
-    if (t >= st.from) i = k;
+    if (t >= st.from && !skip.has(k)) i = k;
   });
   return i;
+}
+
+/** The step before / after step i on the ladder, skipped steps left out (-1 / undefined at the ends). */
+export function prevStep(i: number, skip: ReadonlySet<number> = NO_SKIP): number {
+  let k = i - 1;
+  while (k >= 0 && skip.has(k)) k--;
+  return k;
+}
+
+export function nextStep(i: number, skip: ReadonlySet<number> = NO_SKIP): Step | undefined {
+  let k = i + 1;
+  while (k < STEPS.length && skip.has(k)) k++;
+  return STEPS[k];
 }
 
 /** The HUNT card's count at t: the step's number once its name is said. */

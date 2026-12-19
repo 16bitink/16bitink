@@ -16,7 +16,7 @@ import { along, animal, caption, W, H, type Scene } from './kit';
 const SLOPE = Math.atan2(660, 1220);
 const shoreY = (x: number): number => H - (x - 700) * (660 / 1220);
 
-function scenery(ctx: CanvasRenderingContext2D, t: number): void {
+export function scenery(ctx: CanvasRenderingContext2D, t: number): void {
   const sky = ctx.createLinearGradient(0, 0, 0, 500);
   sky.addColorStop(0, '#8fcdf0');
   sky.addColorStop(1, '#e8f6fb');
@@ -50,7 +50,7 @@ function scenery(ctx: CanvasRenderingContext2D, t: number): void {
 }
 
 /** The pup nearest the sea is gone once the splash hides the snatch. */
-function pups(ctx: CanvasRenderingContext2D, t: number, scared: number): void {
+export function pups(ctx: CanvasRenderingContext2D, t: number, scared: number): void {
   const taken = t >= T.snatch + 0.15;
   [1380, 1560, 1730].forEach((x, k) => {
     if (k === 0 && taken) return;
@@ -84,7 +84,7 @@ function surge(ctx: CanvasRenderingContext2D, t: number, edge: number, a: number
   drawFoam(ctx, e - 140, shoreY(e - 140) + 20, 150, (t * 1.1 + 0.5) % 1, 9);
 }
 
-function charge(ctx: CanvasRenderingContext2D, t: number): void {
+export function charge(ctx: CanvasRenderingContext2D, t: number): void {
   const { x, u } = orcaX(t);
   if (u <= 0) return;
   const wriggling = t > T.wriggle - 0.1 && t < T.some + 0.4;
@@ -95,7 +95,7 @@ function charge(ctx: CanvasRenderingContext2D, t: number): void {
 }
 
 /** A splash burst hiding the moment of the snatch (under half a second). */
-function burst(ctx: CanvasRenderingContext2D, t: number): void {
+export function burst(ctx: CanvasRenderingContext2D, t: number): void {
   const u = (t - T.snatch + 0.05) / 0.5;
   if (u <= 0 || u >= 1) return;
   const x = 1380;
@@ -139,7 +139,7 @@ function share(ctx: CanvasRenderingContext2D, t: number): void {
   drawText(ctx, 'THEY SHARE THE FOOD', { x: 425, y: 300, size: 40, maxWidth: 600 }, 700, a, YELLOW_ON_INK);
 }
 
-function umbrella(ctx: CanvasRenderingContext2D, t: number): void {
+export function umbrella(ctx: CanvasRenderingContext2D, t: number): void {
   const a = win(t, T.wild - 1.7, Infinity, 0.3);
   const fold = along(t, T.beachDay, T.beachDay + 1);
   const x = 1500;

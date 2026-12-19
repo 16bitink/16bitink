@@ -22,7 +22,9 @@ import { animals, prepareAnimals } from './art/roster';
  *          jaws like a gift, toward a tiny YOU under the yellow arrow; "NEVER?".
  */
 export const ORCAHUNT_THUMBNAILS = ['mouth', 'ends', 'never'] as const;
-export type OrcahuntThumbnail = (typeof ORCAHUNT_THUMBNAILS)[number];
+/** The ~4.5-minute cut's (cut5/): mouth's picture, captioned with its hook "ALL BUT ONE". */
+export const ORCAHUNT_CUT_THUMBNAILS = ['allbutone'] as const;
+export type OrcahuntThumbnail = (typeof ORCAHUNT_THUMBNAILS)[number] | (typeof ORCAHUNT_CUT_THUMBNAILS)[number];
 
 const W = 1280;
 const H = 720;
@@ -158,7 +160,7 @@ function herringBall(ctx: CanvasRenderingContext2D, front: boolean): void {
   }
 }
 
-function drawMouth(ctx: CanvasRenderingContext2D): void {
+function drawMouth(ctx: CanvasRenderingContext2D, label = 'EVERYTHING'): void {
   water(ctx, FULL, { x: 200, y: 0 });
   herringBall(ctx, false);
   sticker(ctx, (c) => {
@@ -185,7 +187,7 @@ function drawMouth(ctx: CanvasRenderingContext2D): void {
     c.fill();
     drawPng(c, 'harbourSeal', { x: floe.x - 5, y: floe.y - 70, width: 320, angle: -0.38, eye: 0.03 });
   }, { outline: 5 });
-  caption(ctx, 'EVERYTHING', 320, 96, 128, 610, '#ffffff', 'cartoon');
+  caption(ctx, label, 320, 96, 128, 610, '#ffffff', 'cartoon');
 }
 
 // ---------------------------------------------------------------- ends · 1 FT → 72 FT
@@ -284,6 +286,7 @@ export async function drawOrcahuntThumbnail(ctx: CanvasRenderingContext2D, id: O
   prepareHead();
   ctx.save();
   if (id === 'mouth') drawMouth(ctx);
+  else if (id === 'allbutone') drawMouth(ctx, 'ALL BUT ONE');
   else if (id === 'ends') drawEnds(ctx);
   else drawNever(ctx);
   ctx.restore();

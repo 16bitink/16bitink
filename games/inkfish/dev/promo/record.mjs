@@ -165,6 +165,8 @@ const VARIANTS = [
   { name: 'inkfish-gull-rabbit', query: '&short=gullrabbit', start: 0 },
   { name: 'inkfish-pelican-pigeon', query: '&short=pelicanpigeon', start: 0 },
   { name: 'inkfish-how-did-that-fit-boxfish', query: '&short=gulpboxfish', start: 0 },
+  { name: 'inkfish-fits-or-not-spider-crab', query: '&short=fitsspider', start: 0 },
+  { name: 'inkfish-fits-or-not-sea-urchin', query: '&short=fitsurchin', start: 0 },
   { name: 'inkfish-how-did-that-fit-anglerfish', query: '&short=gulpangler', start: 0 },
   { name: 'inkfish-tigerfish-catches-birds', query: '&short=tigerfish', start: 0 },
   { name: 'inkroad-slime-mould-tokyo', query: '&short=slimemould', start: 0 },
@@ -172,6 +174,17 @@ const VARIANTS = [
   { name: 'inkfish-bear-golden-fish', query: '&short=bearfish', start: 0 },
   { name: 'inkfish-bear-golden-fish-ink', query: '&short=bearink', start: 0 },
   { name: 'inkfish-bear-golden-fish-anim', query: '&short=bearanim', start: 0 },
+  { name: 'inkfish-bear-christmas-wishes', query: '&short=bearxmas', start: 0 },
+  { name: 'inkfish-how-did-that-fit-pelican', query: '&short=gulppelican', start: 0 },
+  { name: 'inkfish-orcas-blue-whale', query: '&short=orcablue', start: 0 },
+  { name: 'inkfish-octopus-seagull', query: '&short=octogull', start: 0 },
+  { name: 'inkfish-how-did-that-fit-parrotfish', query: '&short=gulpparrot', start: 0 },
+  { name: 'inkfish-snapping-turtle-lure', query: '&short=snapper', start: 0 },
+  { name: 'inkfish-how-did-that-fit-coelacanth', query: '&short=gulpcoela', start: 0 },
+  { name: 'inkfish-blue-whale-throat', query: '&short=whalethroat', start: 0 },
+  { name: 'inkfish-goosefish-ducks', query: '&short=goosefish', start: 0 },
+  { name: 'inkfish-essex-whale', query: '&short=essex', start: 0 },
+  { name: 'inkfish-bald-eagle-thief', query: '&short=eaglethief', start: 0 },
   // Long-form (16:9, not looping): recorded once from 0 to the end, its sound brought up to YouTube's -14 LUFS.
   // Only with --only (it takes ~25 minutes): a plain `pnpm promo` re-records the shorts.
   { name: 'inkfish-long-descent', page: 'longform.html', query: '&video=descent', start: 0, audioFilter: 'loudnorm=I=-14:TP=-1.5:LRA=11', onlyByName: true },
@@ -185,6 +198,7 @@ const VARIANTS = [
   { name: 'inkfish-long-sharksize', page: 'longform.html', query: '&video=sharksize', start: 0, audioFilter: 'loudnorm=I=-14:TP=-1.5:LRA=11', onlyByName: true },
   { name: 'inkfish-long-whalesize', page: 'longform.html', query: '&video=whalesize', start: 0, audioFilter: 'loudnorm=I=-14:TP=-1.5:LRA=11', onlyByName: true },
   { name: 'inkfish-long-orcahunt', page: 'longform.html', query: '&video=orcahunt', start: 0, audioFilter: 'loudnorm=I=-14:TP=-1.5:LRA=11', onlyByName: true },
+  { name: 'inkfish-long-orcahunt-5min', page: 'longform.html', query: '&video=orcahunt5', start: 0, audioFilter: 'loudnorm=I=-14:TP=-1.5:LRA=11', onlyByName: true },
   { name: 'inkfish-long-orcapod', page: 'longform.html', query: '&video=orcapod', start: 0, audioFilter: 'loudnorm=I=-14:TP=-1.5:LRA=11', onlyByName: true },
 ];
 const chosen = only ? VARIANTS.filter((v) => v.name.includes(only)) : VARIANTS.filter((v) => !v.onlyByName);
