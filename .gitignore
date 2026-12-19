@@ -52,3 +52,6 @@ games/inkfish/dev/contact/shots
 # InkDragon art test: raw generated sheets (42 MB) and rendered GIF frames (regenerable with render.mjs)
 games/inkdragon/dev/arttest/raw
 games/inkdragon/dev/arttest/*/frames
+
+# Local MCP server logs (YouTube uploader writes OAuth codes and channel ids here)
+*.log
