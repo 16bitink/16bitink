@@ -48,3 +48,7 @@ games/inkshadow/dev/art-slice/shots/
 
 # InkFish daily contact sheet: 20 s screenshots (regenerable with npm run gen -- --shots)
 games/inkfish/dev/contact/shots
+
+# InkDragon art test: raw generated sheets (42 MB) and rendered GIF frames (regenerable with render.mjs)
+games/inkdragon/dev/arttest/raw
+games/inkdragon/dev/arttest/*/frames
