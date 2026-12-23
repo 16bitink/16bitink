@@ -1,0 +1,14 @@
+# Reef pieces, each its own part standing on z = 0.
+def ring(r, z, n=16, k=0.0, s=0) = [(r*(1+k*sin(5*2*pi*i/n+s))*cos(2*pi*i/n), r*(1+k*sin(5*2*pi*i/n+s))*sin(2*pi*i/n)) for i in range(n)]
+def spg(h, r) = loft([(0,ring(r*0.7,0)),(h*0.35,ring(r*0.8,0)),(h*0.75,ring(r*0.95,0)),(h,ring(r*1.15,0))]) | cut(cyl(r*0.78,h*0.8) | move(0,0,h*0.95)) | smooth(50)
+sponge = spg(2.2,0.36) | add(spg(1.5,0.32) | rot(0,9,0) | move(0.55,0.1,0)) | add(spg(1.05,0.28) | rot(0,-12,0) | move(-0.5,-0.2,0)) | add(spg(0.7,0.24) | move(0.25,-0.5,0)) | smooth(50) | mat("sponge", color=(0.7,0.2,0.95))
+brain = sphere(0.9, segs=48) | scale(1.15,1,0.8) | move(0,0,0.25) | smooth(80) | mat("brain", color=(1,0.45,0.5))
+rock = icosphere(1.0, 2) | scale(1.5,1.0,0.8) | cut(box(1.2,3,1) | rot(0,28,8) | move(1.35,0,0.75)) | cut(box(1.2,3,1) | rot(0,-35,-10) | move(-1.4,0,0.8)) | cut(box(3,1,1) | rot(35,0,0) | move(0,-1.15,0.75)) | flat() | mat("rock", color=(0.35,0.4,0.75))
+_b0 = tube(bezier([(0,0,0),(0.05,0,0.6),(-0.1,0,1.1),(0.05,0.05,1.8)],segs=12), r=0.13)
+_b1 = tube(bezier([(0,0,0.5),(0.35,0.1,0.7),(0.6,0.1,1.0),(0.62,0.1,1.5)],segs=12), r=0.11)
+_b2 = tube(bezier([(0,0,0.7),(-0.35,-0.1,0.85),(-0.65,-0.05,1.2),(-0.6,0,1.75)],segs=12), r=0.11)
+_b3 = tube(bezier([(0.45,0.1,0.85),(0.75,-0.05,0.9),(0.98,-0.1,1.05),(1.0,-0.1,1.35)],segs=12), r=0.09)
+_tips = union([sphere(r, segs=14) | move(x,y,z) for (x,y,z,r) in [(0.05,0.05,1.8,0.17),(0.62,0.1,1.5,0.15),(-0.6,0,1.75,0.15),(1.0,-0.1,1.35,0.125)]])
+staghorn = _b0 | add(_b1) | add(_b2) | add(_b3) | add(_tips) | smooth(60) | mat("staghorn", color=(1,0.35,0.15))
+def rib(x0, w, h, n=14) = [(h*i/n, [(x0+0.16*sin(i*0.9)-w*sqrt(1-(i/n)*(i/n))-0.01, -0.03), (x0+0.16*sin(i*0.9)+w*sqrt(1-(i/n)*(i/n))+0.01, -0.03), (x0+0.16*sin(i*0.9)+w*sqrt(1-(i/n)*(i/n))+0.01, 0.03), (x0+0.16*sin(i*0.9)-w*sqrt(1-(i/n)*(i/n))-0.01, 0.03)]) for i in range(n+1)]
+kelp = loft(rib(0,0.16,4.2)) | add(loft(rib(0.42,0.13,3.1)) | move(0,0.2,0)) | add(loft(rib(-0.4,0.13,2.4)) | move(0,-0.2,0)) | smooth(50) | mat("kelp", color=(0.1,0.85,0.45))

@@ -1,0 +1,161 @@
+# InkFish 2: art direction and technology
+
+Status: art test only (2026-12-23). No game code yet.
+
+- `games/inkfish2/dev/arttest-real`: the current, photorealistic test.
+- `games/inkfish2/dev/arttest`: the first test, drawn in ink. Rejected by the owner.
+
+InkFish 2 keeps InkFish's rules and its flat, side-on movement. The fish, reef, light and shadow are real 3D.
+
+## The look: hyperrealistic, vivid reef
+
+It should look like a wildlife film: real species, real scales, sunbeams, rippling light. Colours sit at the vivid end of what is real.
+
+### Style prompt
+
+Put this first in every image prompt, then add the lines for the type of picture.
+
+> Hyperrealistic wildlife photograph, National Geographic quality. Vivid but natural colours, crisp fine detail, clear tropical water. Real species with correct anatomy. No illustration, no cartoon, no plastic 3D render, no text.
+
+**Fish skin** (the exact side view matters, because it is wrapped on the model):
+
+> A single [species, colours]. Exact flat side profile, facing right, whole fish in frame, horizontal, mouth closed. All fins spread, pectoral fin folded flat against the body. Every scale visible, wet skin, translucent fins with fine rays, clear glossy eye. Perfectly even soft shadowless lighting, no hotspots. Plain solid pure white background, no shadow, nothing else. Wide landscape image, fish fills 85% of the width.
+
+**Coral and props:**
+
+> [Coral], seen straight from the side, flat base at the bottom, extremely detailed texture, sunlight from the upper left, cut out on plain solid pure white, no cast shadow, not cropped.
+
+**Far background:**
+
+> Wide-angle underwater photograph seen straight from the side at eye level. Upper two thirds open water with sunbeams slanting from the upper left. Lower third a distant [place] fading into blue haze. No fish, no divers, no surface, no text.
+
+### Rules
+
+- The sun always comes from the upper left, in the pictures and in the game.
+- The player is always blue and yellow, and no other fish in the level uses that pair.
+- The water takes red away with distance. Fish on the playing plane keep their full colour, so they stand out.
+- No gore: prey disappears in a puff of bubbles.
+
+## How it stays fast
+
+The camera never leaves the side view, so the detail can live in pictures instead of geometry.
+
+| Part | How it is made |
+|---|---|
+| Fish body | Sculta loft of about 500 faces, built from outline points marked on the photo, with the photo wrapped on it |
+| Fins | One flat sheet with the photo's cut-out shape, bending with the tail |
+| Scales and roundness | A light map baked from the photo and the body shape (`prep.py`) |
+| Coral | Photo cut-outs pressed into shallow domes, drawn in batches |
+| Rocks | One Sculta boulder, repeated, with a reef photo wrapped on it |
+| Rippling light | One small tiling picture, sampled twice |
+| Far reef | One photo that drifts slowly with the camera |
+
+Everything is drawn in one pass, with no post-processing. If a device falls below 50 fps, the game lowers its resolution instead of dropping frames.
+
+### Measured on the development Mac, 2560 × 1440
+
+| | Ink version | Realistic version |
+|---|---|---|
+| Time to draw a frame | 4.4 ms | 2.8 ms |
+| Draw calls | 490 | 46 |
+| Triangles | 384,000 | 282,000 |
+
+Both hold 60 fps, also with the processor slowed four times. That does not slow the graphics chip, so it does not stand in for a phone. **Not tested on a real phone.** Textures are 2.3 MB for the whole scene.
+
+## Technology
+
+| Need | Choice | Why |
+|---|---|---|
+| 3D engine | **Three.js** (0.188, MIT), WebGL 2 | Small, and leaves the custom water shader in our hands |
+| Rules and levels | InkFish's `src/logic` and `src/levels` | Neither imports Phaser |
+| Physics | None | Movement and collisions stay 2D on one plane |
+| HUD and menus | HTML and CSS over the canvas | Sharp text, easy phone sizes |
+| Models | **Sculta** scripts to GLB, at build time | Text sources in git, about 20 KB per body |
+| Skins and scenery | Generated photos (about 190 ElevenLabs credits each) | The realism comes from here; Sculta alone cannot make it |
+| Swimming | Vertex shader | No skeletons to rig |
+
+`src/scenes` is tied to Phaser and has to be rewritten: that is most of the work.
+
+### Sculta notes
+
+- GPL-3.0: use it as a tool and ship only the GLB files. Never bundle its WASM package in the game.
+- Three weeks old. Pin 0.4.7 and commit the GLB files beside their sources. The readme describes `smooth_add`, but 0.4.7 on npm does not have it; `add` and then `remesh` does the job.
+
+## Alien sea test (chosen look, 2026-12-23)
+
+The owner asked for a glowing alien ocean with radiant colours, alien fish, particles and underwater light sources. It keeps the realistic engine above. Code: `games/inkfish2/dev/arttest-alien/`.
+
+- **Our own species.** References are for mood only. Never copy another film's or artist's creatures, and never use the word Pandora in the game or its marketing.
+- **Picture prompts:** "Hyperrealistic wildlife photograph of an original alien [animal] from another world's ocean, believable living animal, film creature quality", then the species, then the fish skin or plant lines above. Ask for "no glow spilling on the background".
+- **Colour roles:** the player is violet with cyan and magenta markings, prey are lime, orange or pink lanterns, and danger is dark armour with orange cracks. Only predators and hot vents mix black and orange.
+- **Glowing markings:** the shader makes bright, pure colours in the picture shine, so no extra glow map is needed.
+- **Lamps:** plants, jellyfish, vents and fish are real lights. The nearest eight light each pixel, and a lamp fades out before it loses its place.
+- **Particles:** plankton that the fish stirs up, a wake, a burst on each bite, vent embers and bubbles.
+- **Eating:** a burst of sparks, and the player's light takes the prey's colour for a moment. Swallowed fish are not shown in the belly: tried, and the owner did not like it.
+- **A giant** crosses the haze behind the reef.
+
+### Mouth and bite (`jaw.js`)
+
+- One closed-mouth picture is enough. The head is cut along the lip line, both jaws turn around a hinge in the cheek, and the skin stretches less the further it is from the lips. The jaws also push forward as they open.
+- A new species needs its lip line marked from hinge to nose in `LIPS`, and three mouth colours. Teeth in the picture split by themselves if the line runs between them.
+- The inside is a small mesh: palate, floor and a throat that unfolds and glows.
+- **Your bite:** the mouth opens as prey comes near in front, you lunge, the prey is pulled in within 0.15 s, the jaws snap, and the picture holds for 0.05 s with sparks. You cannot bite what is behind you.
+- **Predators:** they gape and speed up when you are in front, and bite when you reach their teeth. The giant only yawns.
+- Reduced-motion settings turn off the camera shake.
+
+At 2560 x 1440 on the development Mac, before the mouths were added, it took 3.7 ms a frame against 2.2 ms for the reef in the same run, with 48 draw calls, at 60 fps. With the mouths it is 52 draw calls and about 350,000 triangles, still at 60 fps. Not tested on a phone.
+
+## Big map and evolution (prototype, 2026-12-23)
+
+Folder: `games/inkfish2/dev/maptest`. Owner's request: bigger maps that are not fully open, with caves and islands, places that open as you grow, and a choice of ability at each growth stage.
+
+### The map
+
+- One map is 132 x 46 units, many screens wide and several deep: open sea, two islands that break the surface, a trench and five caves. Drawn from plain numbers in `field.js`.
+- **Every blocked place opens with size or with an ability.** Cards are random, so a gate that only an ability could open would leave some players stuck.
+
+| Gate | Opens at | Or sooner with |
+|---|---|---|
+| Narrow crack to the nest | small fish only | crystal door from the other side |
+| Blue crystal | size 3 | Strong jaws, one size sooner |
+| Pink crystal (vault) | size 4 | Strong jaws, one size sooner |
+| Current to the island spring | size 4 | Long fins, at any size |
+| Dark cave | always open | Lantern skin lets you see |
+
+- Goal: find four pearls. The small map fills in as you explore.
+- Losing all lives sends you back to the start. You keep your size and abilities, and lose growth towards the next size.
+- `check.mjs` floods the map with every size and fails if a pearl can't be reached or a growing fish can be trapped. Run it after every map change.
+
+### Evolution
+
+- **Always exactly three cards, pick one** (owner asked for a fixed number, 2026-12-23). Two random cards too often give no real choice.
+- Four growth stages, so four picks a level. At least one simple boost and one special ability in every hand.
+- Each fish has its own pool in `evolve.js`. A pool must fill three cards after any picks; `evolve.check.mjs` tries every order.
+- Abilities last for the level. The fish regrows from small on the next one, so each run can go a different way.
+- Must show on the body where possible: longer fins, brighter skin, a colour tint.
+
+Risk to watch: in Maneater and deeeep.io, players complain that most evolutions are useless or that some animals are outclassed. Drop any card players avoid.
+
+### Checked
+
+A bot confirmed both crystals, the current, all four pearls, bites, stun, healing, eating a predator and the return to the start. It was full grown in 66 seconds with near-perfect play; the pace for a person is not known. A frame takes 2 to 4 ms at 2560 x 1440 on the development Mac. Not tested on a phone. The scripts in `bots/` ran from a scratch folder with `three` and `playwright-core` installed and the game in `map/`.
+
+## Known gaps
+
+- Prey have no opening mouth, and bites make no sound yet.
+- The skin stretches when a fish is seen from the front, which happens for a moment as it turns.
+- Three of the small fish are recoloured copies of the player's photo. Real species need their own.
+- Coral pieces repeat: four pictures for the whole reef.
+
+## Next
+
+1. Try the test on a mid-range Android phone and an iPhone.
+2. Design the giant as its own creature.
+3. Playtest the map: is growth too fast, which cards get picked, do people find the gates?
+4. Move InkFish's rules into a shared package and build Level 1.
+
+## Open decisions
+
+- The name: nothing in this look is ink any more.
+- Separate paid game, or an upgrade for people who own InkFish.
+- The same levels in 3D, or new ones.
