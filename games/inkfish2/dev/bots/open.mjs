@@ -1,4 +1,4 @@
-// Serves the build and opens it in Chrome. Run `pnpm build` first. SIZE=390x844 picks the window.
+// Serves the build and opens it in Chrome. Run `pnpm build` first. SIZE=390x844 picks the window, TOUCH=1 makes it a phone.
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -20,7 +20,7 @@ export async function open() {
   const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu'] });
   // With many browsers at once Chrome sometimes never starts its page process, and every call then waits for ever.
   const stuck = setTimeout(() => { console.log('Chrome did not start its page. Run this again.'); process.exit(2); }, 30000);
-  const page = await browser.newPage({ viewport: { width, height } });
+  const page = await browser.newPage({ viewport: { width, height }, ...(process.env.TOUCH ? { hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : {}) });
   page.on('pageerror', (e) => console.log('PAGE ERROR', e.message));
   page.on('console', (m) => m.type() === 'error' && !m.text().includes('404') && console.log('CONSOLE', m.text().slice(0, 700)));
   await page.goto(`http://localhost:${server.address().port}/`);

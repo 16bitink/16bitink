@@ -13,6 +13,7 @@ import { button, el, isTouch } from '../ui/dom';
 import { makeHud } from '../ui/hud';
 import { showPause } from '../ui/panels';
 import { drawIn, drift, gain, placePrey, seek } from './food';
+import { makeControls } from './controls';
 import { makeFlyers } from './flyers';
 import { makePasserBy } from './giant';
 import { isWon, makeGoal } from './goals';
@@ -90,7 +91,7 @@ export function createSession(stage: Stage, host: HTMLElement, level: LevelDef, 
   const place = createPlace(stage, level, level.number);
   const you = makeFish(place.group, 'player', 'player', sizeOf(1));
   you.root.position.set(level.start[0], level.start[1], 0);
-  const ui = el('div', level.sky === undefined ? 'play' : 'play open');
+  const ui = el('div', `play${level.sky === undefined ? '' : ' open'}${isTouch() ? ' touch' : ''}`);
   host.append(ui);
   const chart = makeChart(level, place.field);
   const hud = makeHud(ui, chart, { dash: () => !session.paused && dash(world), pause: () => pause() });
@@ -193,18 +194,14 @@ export function createSession(stage: Stage, host: HTMLElement, level: LevelDef, 
     }
   }
 
-  const aim = new THREE.Vector2();
-  const ray = new THREE.Raycaster();
-  const flat = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
-  const at = new THREE.Vector3();
-  /** Turns the pointer into a wish: swim towards it, slower as you arrive. */
-  function readPointer(): void {
-    ray.setFromCamera(aim, stage.camera);
-    if (!world.steering || !ray.ray.intersectPlane(flat, at)) return void world.wish.set(0, 0);
-    world.wish.set(at.x - you.root.position.x, at.y - you.root.position.y);
-    const far = world.wish.length();
-    world.wish.normalize().multiplyScalar(Math.min(swimSpeed(world.own), far * 2.4));
-  }
+  const controls = makeControls(stage, {
+    steer(touch) {
+      world.steering = true;
+      // A laptop with a touch screen gets the stick with the first touch.
+      if (touch) ui.classList.add('touch');
+    },
+    click: () => !session.paused && dash(world),
+  });
 
   let wake = 0;
   const cyan = new THREE.Color('#5fd8ff');
@@ -251,7 +248,7 @@ export function createSession(stage: Stage, host: HTMLElement, level: LevelDef, 
   }
 
   function live(dt: number, t: number): void {
-    readPointer();
+    controls.read(world.wish, you.root.position, swimSpeed(world.own));
     swimYou(world, dt);
     mouthAt(you, world.lips);
     takePearls();
@@ -320,6 +317,7 @@ export function createSession(stage: Stage, host: HTMLElement, level: LevelDef, 
     listen();
     place.update(dt, t, you.root.position.x, you.root.position.y);
     hud.tick(real, world.dash <= 0 && !session.paused);
+    hud.stick(controls.knob());
     if ((chartIn -= real) <= 0) {
       chartIn = 0.15;
       const spots = world.pearls.filter((p) => !p.taken).map((p) => ({ at: [p.x, p.y] as Point, color: '#fff0c8' }));
@@ -338,49 +336,37 @@ export function createSession(stage: Stage, host: HTMLElement, level: LevelDef, 
     }
   }
 
-  const point = (e: PointerEvent): void => {
-    world.steering = true;
-    aim.set((e.clientX / window.innerWidth) * 2 - 1, 1 - (e.clientY / window.innerHeight) * 2);
-  };
-  const press = (e: PointerEvent): void => {
-    point(e);
-    if (e.pointerType === 'mouse' && !session.paused) dash(world);
-  };
   const key = (e: KeyboardEvent): void => {
     if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) return closeMenu ? resume() : pause();
     if (e.code !== 'Space' || session.paused) return;
     e.preventDefault();
     dash(world);
   };
-  const away = (): void => {
-    if (document.hidden) pause();
+  const leave = (): void => {
+    controls.release();
+    pause();
   };
-  const canvas = stage.renderer.domElement;
-  canvas.addEventListener('pointermove', point);
-  canvas.addEventListener('pointerdown', press);
+  const away = (): void => {
+    if (document.hidden) leave();
+  };
   window.addEventListener('keydown', key);
-  window.addEventListener('blur', pause);
+  window.addEventListener('blur', leave);
   document.addEventListener('visibilitychange', away);
 
   const session: Session = {
     world, frame, pick, paused: true,
-    steerTo(x, y) {
-      const v = new THREE.Vector3(x, y, 0).project(stage.camera);
-      world.steering = true;
-      aim.set(v.x, v.y);
-    },
+    steerTo: controls.pointAt,
     dispose() {
-      canvas.removeEventListener('pointermove', point);
-      canvas.removeEventListener('pointerdown', press);
+      controls.dispose();
       window.removeEventListener('keydown', key);
-      window.removeEventListener('blur', pause);
+      window.removeEventListener('blur', leave);
       document.removeEventListener('visibilitychange', away);
       ui.remove();
       place.dispose();
     },
   };
   refresh();
-  if (level.number === 1) hud.say(isTouch() ? 'Drag to swim. Eat fish smaller than you.' : 'Move the mouse to swim, click to dash. Eat fish smaller than you.', 7);
+  if (level.number === 1) hud.say(isTouch() ? 'Swim with the stick on the left. Eat fish smaller than you.' : 'Move the mouse to swim, click to dash. Eat fish smaller than you.', 7);
   return session;
 }
 export { isFull };

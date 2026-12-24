@@ -1,7 +1,8 @@
 import type { Chart } from './chart';
 import { ABILITIES, type AbilityId, type Owned } from '../logic/evolve';
 import { iconOf } from './cards';
-import { button, el } from './dom';
+import type { Vec } from '../logic/joystick';
+import { button, el, pressButton } from './dom';
 
 export interface HudState {
   readonly hearts: number;
@@ -21,6 +22,8 @@ export interface Hud {
   show(s: HudState): void;
   say(text: string, seconds?: number): void;
   tick(dt: number, dashReady: boolean): void;
+  /** Moves the thumbstick's knob; undefined puts it back in the middle. */
+  stick(knob: Vec | undefined): void;
 }
 
 export function makeHud(host: HTMLElement, chart: Chart, on: { dash(): void; pause(): void }): Hud {
@@ -35,13 +38,18 @@ export function makeHud(host: HTMLElement, chart: Chart, on: { dash(): void; pau
   info.append(lives, bar, size, goal, owned);
   const side = el('div', 'side');
   const pearls = el('div', 'pearls');
-  side.append(chart.canvas, pearls);
   const msg = el('div', 'msg');
   msg.setAttribute('role', 'status');
-  const dash = button('round dash', 'Dash', on.dash);
+  const stick = el('div', 'stick');
+  const knob = el('i');
+  stick.append(knob);
+  const dash = pressButton('round dash', 'Dash', on.dash);
   const pause = button('round pause', '', on.pause);
   pause.setAttribute('aria-label', 'Pause');
-  host.append(info, side, msg, dash, pause);
+  const facts = el('div');
+  facts.append(chart.canvas, pearls);
+  side.append(facts, pause);
+  host.append(info, side, msg, stick, dash);
   let quiet = 0;
   return {
     show(s) {
@@ -74,6 +82,10 @@ export function makeHud(host: HTMLElement, chart: Chart, on: { dash(): void; pau
       quiet -= dt;
       if (quiet <= 0) msg.classList.remove('on');
       dash.disabled = !dashReady;
+    },
+    stick(at) {
+      stick.classList.toggle('held', at !== undefined);
+      knob.style.transform = at ? `translate(${at.x}px, ${at.y}px)` : '';
     },
   };
 }

@@ -182,9 +182,17 @@ The game is now a package, `games/inkfish2` (`@16bitink/inkfish2`, port 5204). T
 - Rock is drawn and felt from the same outline. `src/levels/distance.ts` traces it once per level and measures true distances; the shaping formulas in `field.ts` only decide where rock is. Never use those formulas as a distance: where a cave meets open water they fall to almost nothing, and big fish hit an invisible wall (owner found one in level 6, 2026-12-24).
 - `levels.test.ts` checks this for every level.
 
+### Fingers (2026-12-24)
+
+- The controls of the first InkFish, with the same numbers (`src/logic/joystick.ts`): a thumbstick at the bottom left, Dash at the bottom right. Before this you dragged the fish, and the hand hid the sea.
+- A thumb that lands anywhere in the 220 px corner has the stick until it lifts, however far it slides. A longer pull swims faster. Let go and the fish stops. The stick wins over a finger elsewhere, which still points the way.
+- Dash acts as the finger lands. Browsers send no click for a second finger, so `button()` in `src/ui/dom.ts` handles that itself; Pause and the cards work with a thumb still on the stick.
+- On touch screens Pause is at the top right, and messages and "Finish level" keep clear of both thumbs.
+- `src/play/controls.ts` reads mouse and fingers. `SIZE=844x390 node dev/bots/touch.mjs` checks it with two fingers in an emulated phone. Not tried on a real phone.
+
 ### Pause menu (2026-12-24)
 
-- The round button at the lower left, Esc or P. It also opens by itself when you leave the window or tab, so nobody is eaten while away.
+- The round button at the lower left (top right on touch screens), Esc or P. It also opens by itself when you leave the window or tab, so nobody is eaten while away.
 - Resume, Start again, Level map; also the job, the pearls and the abilities by name. Leaving a level loses that visit, and the menu says so.
 - After Resume nothing can bite for 1 second. It never opens over the start, the ability cards or the win.
 

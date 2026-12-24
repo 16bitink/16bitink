@@ -47,7 +47,7 @@ button.main:disabled { background: #6a74b8; }
 .play:has(.panel) .msg { opacity: 0; }
 .round { position: fixed; bottom: 20px; padding: 0; border-radius: 50%; }
 .dash { right: 20px; width: 76px; height: 76px; border: 2px solid var(--aqua); }
-.pause { left: 16px; width: 56px; height: 56px; }
+.pause { left: 16px; width: 56px; height: 56px; pointer-events: auto; }
 .pause::before { content: ''; display: block; width: 16px; height: 20px; margin: auto; border: solid #fff; border-width: 0 5px; }
 
 .finish { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); font-size: 18px; box-shadow: 0 0 34px #5fe3ff80; animation: glow 1.6s ease-in-out infinite alternate; }
@@ -142,3 +142,22 @@ button.main:disabled { background: #6a74b8; }
 /* Keeps the words at the top readable on a bright sky. */
 .play.open::before { content: ''; position: fixed; inset: 0 0 auto; height: 220px; pointer-events: none; background: radial-gradient(330px 150px at 0 20px, #0a0838c0 35%, #0a083800), radial-gradient(330px 170px at 100% 30px, #0a083880 35%, #0a083800); }
 .play.open .msg { top: auto; bottom: 104px; }
+
+/* Fingers: a thumbstick at the bottom left, as in the first InkFish. Its middle is 110px from both edges (logic/joystick.ts). */
+.stick { display: none; position: fixed; left: 44px; bottom: 44px; width: 132px; height: 132px; border-radius: 50%; border: 2px solid #5fe3ffb3; background: #0d125059; pointer-events: none; opacity: .7; }
+.stick i { position: absolute; left: 36px; top: 36px; width: 56px; height: 56px; border-radius: 50%; border: 2px solid #fff; background: #5fe3ffa6; }
+.stick.held { opacity: 1; }
+.touch .stick { display: block; }
+.touch:has(.panel) .stick { display: none; }
+.touch .dash { right: 37px; bottom: 37px; width: 96px; height: 96px; font-size: 18px; }
+/* The thumbs own both lower corners, so Pause goes to the top right. */
+.touch .side { display: flex; align-items: flex-start; gap: 10px; }
+.touch .pause { position: static; flex: none; width: 48px; height: 48px; }
+.touch .msg, .touch.open .msg { max-width: min(640px, 100vw - 390px); }
+@media (max-width: 640px) {
+  .touch .side { flex-direction: column; align-items: flex-end; }
+  .touch .msg { top: 26%; max-width: 88vw; }
+  .touch.open .msg { bottom: 300px; max-width: 88vw; }
+  .touch .finish { bottom: 236px; }
+}
+@media (max-height: 460px) { .touch.open .msg { bottom: 82px; } }

@@ -1,0 +1,89 @@
+import * as THREE from 'three';
+import type { Stage } from '../engine/stage';
+import { trackFingers } from '../logic/fingers';
+import type { Vec } from '../logic/joystick';
+
+export interface Controls {
+  /** Turns the hand on the mouse or the screen into a wish: which way to swim, and how fast. */
+  read(wish: THREE.Vector2, from: { readonly x: number; readonly y: number }, speed: number): void;
+  /** Where the stick's knob is, from its middle. Undefined while no thumb is on it. */
+  knob(): Vec | undefined;
+  /** Points at a place in the sea, as a mouse there would. */
+  pointAt(x: number, y: number): void;
+  /** Forgets the fingers, for when the window goes away with one still down. */
+  release(): void;
+  dispose(): void;
+}
+export interface ControlEvents {
+  /** The player took hold for the first time, or again. `touch` tells a finger from a mouse. */
+  steer(touch: boolean): void;
+  click(): void;
+}
+
+/**
+ * Mouse: the fish follows the pointer and a click dashes. Fingers, as in the first InkFish: the
+ * thumbstick at the bottom left steers; a finger elsewhere points the way; let go and the fish stops.
+ */
+export function makeControls(stage: Stage, on: ControlEvents): Controls {
+  const canvas = stage.renderer.domElement;
+  const fingers = trackFingers();
+  const mouse = new THREE.Vector2();
+  /** The last hand was a mouse: it steers by hovering. */
+  let hover = false;
+
+  const down = (e: PointerEvent): void => {
+    hover = e.pointerType === 'mouse';
+    on.steer(!hover);
+    if (!hover) return fingers.down(e.pointerId, e.clientX, e.clientY);
+    mouse.set(e.clientX, e.clientY);
+    on.click();
+  };
+  const move = (e: PointerEvent): void => {
+    if (e.pointerType !== 'mouse') return fingers.move(e.pointerId, e.clientX, e.clientY);
+    hover = true;
+    mouse.set(e.clientX, e.clientY);
+    on.steer(false);
+  };
+  const up = (e: PointerEvent): void => fingers.up(e.pointerId);
+  canvas.addEventListener('pointerdown', down);
+  canvas.addEventListener('pointermove', move);
+  canvas.addEventListener('pointerup', up);
+  canvas.addEventListener('pointercancel', up);
+
+  const aim = new THREE.Vector2();
+  const ray = new THREE.Raycaster();
+  const flat = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+  const at = new THREE.Vector3();
+  /** Swim towards a place on the screen, slower as you arrive. */
+  function follow(p: Vec | undefined, wish: THREE.Vector2, from: Vec, speed: number): void {
+    if (!p) return void wish.set(0, 0);
+    ray.setFromCamera(aim.set((p.x / canvas.clientWidth) * 2 - 1, 1 - (p.y / canvas.clientHeight) * 2), stage.camera);
+    if (!ray.ray.intersectPlane(flat, at)) return void wish.set(0, 0);
+    wish.set(at.x - from.x, at.y - from.y);
+    const far = wish.length();
+    wish.normalize().multiplyScalar(Math.min(speed, far * 2.4));
+  }
+
+  return {
+    read(wish, from, speed) {
+      const stick = hover ? undefined : fingers.stick(canvas.clientHeight);
+      // Up is up in the sea and down on the screen.
+      if (stick) wish.set(stick.push.x, -stick.push.y).multiplyScalar(speed);
+      else follow(hover ? mouse : fingers.point(canvas.clientWidth, canvas.clientHeight), wish, from, speed);
+    },
+    knob: () => fingers.stick(canvas.clientHeight)?.knob,
+    pointAt(x, y) {
+      const v = at.set(x, y, 0).project(stage.camera);
+      hover = true;
+      mouse.set(((v.x + 1) / 2) * canvas.clientWidth, ((1 - v.y) / 2) * canvas.clientHeight);
+      on.steer(false);
+    },
+    release: fingers.clear,
+    dispose() {
+      canvas.removeEventListener('pointerdown', down);
+      canvas.removeEventListener('pointermove', move);
+      canvas.removeEventListener('pointerup', up);
+      canvas.removeEventListener('pointercancel', up);
+    },
+  };
+}
