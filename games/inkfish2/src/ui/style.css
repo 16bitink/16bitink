@@ -63,7 +63,7 @@ button.main:disabled { background: #6a74b8; }
 .box .main { min-width: 170px; margin-top: 8px; font-size: 18px; }
 .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; align-items: end; }
 .paused .goal { font-weight: 700; }
-.paused .main { flex: 0 0 auto; margin: 6px 60px 0; }
+.paused .main, .win .main { flex: 0 0 auto; margin: 6px 60px 0; }
 .mine { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; margin: 2px 0 0; padding: 0; list-style: none; font-weight: 700; }
 .mine li { display: flex; align-items: center; gap: 6px; }
 .mine img { width: 34px; height: 34px; }
@@ -101,7 +101,10 @@ button.main:disabled { background: #6a74b8; }
 .mapcard h2 { font-size: 24px; }
 .mapcard .pearlrow { margin-top: 4px; }
 .mapcard .main { min-width: 104px; font-size: 18px; }
-.test { position: fixed; right: 16px; top: 16px; font-size: 14px; padding: 0 16px; border-color: #ffffff40; }
+.test { position: fixed; right: 16px; top: 74px; font-size: 14px; padding: 0 16px; border-color: #ffffff40; }
+
+.sound.corner { position: fixed; right: 16px; top: 16px; }
+.sound[aria-pressed=false] { color: #c4ccff; border-color: #ffffff40; }
 
 @media (max-width: 640px) {
   .cards { flex-direction: column; align-items: center; gap: 12px; }
@@ -126,8 +129,8 @@ button.main:disabled { background: #6a74b8; }
   .card b { font-size: 19px; }
   .words { gap: 4px; padding: 0 12px; }
   .box { padding: 14px 20px; gap: 6px; }
-  .paused .box { width: min(600px, 100%); }
-  .paused .main { margin: 0; }
+  .paused .box, .win .box { width: min(600px, 100%); }
+  .paused .main, .win .main { margin: 0; }
   .paused .goal { display: none; }
   .mapcard { bottom: 10px; padding: 10px 16px; }
   .mapcard .brief { display: none; }

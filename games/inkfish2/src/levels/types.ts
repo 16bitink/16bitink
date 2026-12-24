@@ -15,6 +15,8 @@ export interface Crystal {
   readonly y: number;
   readonly r: number;
   readonly need: number;
+  /** Seals the cave that leads out of the level. Golden, so it is easy to tell apart. */
+  readonly exit?: true;
 }
 
 /** Water that pushes sideways, too strong to swim against below size `need` without Long fins. */
@@ -43,7 +45,7 @@ export type Goal =
   | { readonly kind: 'hunt' }
   | { readonly kind: 'fry'; readonly at: readonly Point[] }
   | { readonly kind: 'lanterns'; readonly at: readonly Point[] }
-  | { readonly kind: 'gate'; readonly at: Point }
+  | { readonly kind: 'cave'; readonly at: Point }
   | { readonly kind: 'escape'; readonly at: Point }
   | { readonly kind: 'giant'; readonly hits: number };
 
@@ -82,6 +84,8 @@ export interface LevelDef extends Terrain {
   /** Growth sizes in this level: full size is 3 to 5. */
   readonly full: 3 | 4 | 5;
   readonly start: Point;
+  /** You begin inside the cave you left the last level through. */
+  readonly fromCave?: true;
   readonly crystals: readonly Crystal[];
   readonly currents: readonly Current[];
   /** Hidden extras. Found ones stay found. */

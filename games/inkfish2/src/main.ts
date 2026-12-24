@@ -1,3 +1,4 @@
+import { sound } from './audio/sound';
 import { loadAssets } from './engine/assets';
 import { createStage } from './engine/stage';
 import { CHAPTER_1 } from './levels/chapter1';
@@ -12,6 +13,7 @@ const MAX_FRAME = 0.05;
 
 async function start(): Promise<void> {
   const host = document.getElementById('app')!;
+  sound.listen();
   await loadAssets();
   const stage = createStage(host);
   const store = browserStore();
@@ -25,7 +27,10 @@ async function start(): Promise<void> {
     screen = make();
     requestAnimationFrame(() => host.classList.add('in'));
   };
-  const toMap = (): void =>
+  const toMap = (): void => {
+    sound.track('open');
+    sound.surface(false);
+    sound.hush(false);
     swap(() => createLevelMap(stage, host, CHAPTER_1, save, allOpen, {
       play,
       openAll() {
@@ -33,16 +38,20 @@ async function start(): Promise<void> {
         toMap();
       },
     }));
+  };
   function play(level: LevelDef): void {
     swap(() => {
       const session = createSession(stage, host, level, pearlsOf(save, level.id), {
         map: toMap,
         again: () => play(level),
-        won(pearls) {
+        finished(pearls) {
           save = finish(save, level.id, pearls);
           storeSave(store, save);
+        },
+        ask(stay) {
+          sound.play('win');
           const next = CHAPTER_1[level.number];
-          showWin(host.querySelector('.play')!, level, pearlsOf(save, level.id), { ...(next ? { next: () => play(next) } : {}), map: toMap, again: () => play(level) });
+          showWin(host.querySelector('.play')!, level, pearlsOf(save, level.id), { ...(next ? { next: () => play(next) } : {}), map: toMap, stay });
         },
       });
       showIntro(host.querySelector('.play')!, level, () => (session.paused = false));
@@ -64,7 +73,7 @@ async function start(): Promise<void> {
   };
   stage.renderer.setAnimationLoop(frame);
   // For the bots in dev/play.mjs.
-  Object.assign(window, { inkfish2: { stage, levels: CHAPTER_1, screen: () => screen, play: (n: number) => play(CHAPTER_1[n - 1]!), toMap, frame, save: () => save } });
+  Object.assign(window, { inkfish2: { stage, levels: CHAPTER_1, screen: () => screen, play: (n: number) => play(CHAPTER_1[n - 1]!), toMap, frame, sound, save: () => save } });
   document.getElementById('loading')?.remove();
 }
 

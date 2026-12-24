@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { sound } from '../audio/sound';
 import { makeFish, mouthAt, pose, PREY_COLORS, PREY_SKINS } from '../engine/fish';
 import { createPlace, type Place } from '../engine/place';
 import type { Stage } from '../engine/stage';
@@ -14,7 +15,7 @@ import { showPause } from '../ui/panels';
 import { drawIn, drift, gain, placePrey, seek } from './food';
 import { makeFlyers } from './flyers';
 import { makePasserBy } from './giant';
-import { endsAtOnce, isWon, makeGoal } from './goals';
+import { isWon, makeGoal } from './goals';
 import { haloOf, hunt } from './predators';
 import { ABILITY_TINT, HEARTS, isFull, maxHearts, setLamp, type Door, type PearlThing, type Predator, type Prey, type World } from './world';
 import { dash, swimYou } from './you';
@@ -29,7 +30,10 @@ export interface Session {
   dispose(): void;
 }
 export interface SessionEvents {
-  won(pearls: readonly number[]): void;
+  /** The goal is met, or another pearl was found after that: time to save. */
+  finished(pearls: readonly number[]): void;
+  /** Asks what to do next. `stay` closes the question and plays on. */
+  ask(stay: () => void): void;
   map(): void;
   again(): void;
 }
@@ -37,12 +41,13 @@ export interface SessionEvents {
 const SHOAL = 18;
 const RESUME_SAFE = 1;
 const CALM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const EXIT_COLOR = '#ffab14';
 const CRYSTAL_COLORS = ['#46e6ff', '#ff5fc8', '#a58bff', '#6dffc0'] as const;
 
 function makeDoors(place: Place, level: LevelDef): Door[] {
   const free = (x: number, y: number): boolean => place.field.solid(x, y) > 0.2;
   return level.crystals.map((c, i) => {
-    const color = CRYSTAL_COLORS[i % 4]!;
+    const color = c.exit ? EXIT_COLOR : CRYSTAL_COLORS[i % 4]!;
     const reach = c.r * 1.5;
     const sideways = free(c.x - reach, c.y) || free(c.x + reach, c.y);
     const upright = free(c.x, c.y - reach) || free(c.x, c.y + reach);
@@ -101,10 +106,12 @@ export function createSession(stage: Stage, host: HTMLElement, level: LevelDef, 
     f.root.scale.setScalar(f.size);
   }
   const goal = makeGoal(place, level);
+  if (level.fromCave) place.lamp(level.start[0], level.start[1], 0.3, EXIT_COLOR, 2.6, 3.4, { shine: 0.4, behind: 1.5 });
   const passBy = goal.giant || level.surface > level.world.top ? undefined : makePasserBy(place);
   const flyers = level.sky === undefined ? undefined : makeFlyers(world);
   const top = pointsFor(level.full);
   const marks = Array.from({ length: level.full - 2 }, (_, i) => pointsFor(i + 2) / top);
+  /** The goal was met. It stays met. */
   let won = false;
 
   function refresh(): void {
@@ -119,10 +126,10 @@ export function createSession(stage: Stage, host: HTMLElement, level: LevelDef, 
   let closeMenu: (() => void) | undefined;
   /** Stops the game and opens the menu. Does nothing while something else already holds the game. */
   function pause(): void {
-    if (session.paused || won) return;
+    if (session.paused) return;
     session.paused = true;
     const found = level.pearls.flatMap((_, i) => (had.includes(i) || world.pearls[i]!.taken ? [i] : []));
-    closeMenu = showPause(ui, level, { goal: goal.label(world), found, own: world.own }, { resume, again: on.again, map: on.map });
+    closeMenu = showPause(ui, level, { goal: goal.label(world), found, own: world.own, finished: won }, { resume, again: on.again, map: on.map });
   }
   function resume(): void {
     if (!closeMenu) return;
@@ -147,6 +154,7 @@ export function createSession(stage: Stage, host: HTMLElement, level: LevelDef, 
 
   function offer(): void {
     session.paused = true;
+    sound.play('grow');
     world.pending--;
     showCards(ui, deal('ribbonfin', world.own), world.own, world.step - world.pending, (id) => session.pick(id));
   }
@@ -168,6 +176,7 @@ export function createSession(stage: Stage, host: HTMLElement, level: LevelDef, 
     if (world.pending > 0) offer();
   }
 
+  const taken = (): number[] => world.pearls.flatMap((p, i) => (p.taken ? [i] : []));
   function takePearls(): void {
     const p = you.root.position;
     for (const q of world.pearls) {
@@ -177,8 +186,10 @@ export function createSession(stage: Stage, host: HTMLElement, level: LevelDef, 
       setLamp(q.lamp, 0, 0);
       you.flash = 1;
       place.burst(q.x, q.y, '#fff0c8', 70, 6, 1.3);
+      sound.play('pearl');
       hud.say('A pearl!');
       gain(world, 4);
+      if (won) on.finished(taken());
     }
   }
 
@@ -269,25 +280,30 @@ export function createSession(stage: Stage, host: HTMLElement, level: LevelDef, 
   }
 
   let chartIn = 0;
-  let endIn = 1.6;
-  let leave: HTMLButtonElement | undefined;
-  function end(): void {
-    if (won) return;
-    won = session.paused = true;
-    leave?.remove();
-    on.won(world.pearls.flatMap((p, i) => (p.taken ? [i] : [])));
+  /** A moment to see what you did before the question comes up. */
+  let endIn = 1.2;
+  function ask(): void {
+    session.paused = true;
+    on.ask(stay);
   }
-  /** The job is done. With pearls still hidden, the player chooses when to go. */
+  function stay(): void {
+    session.paused = false;
+    world.safe = Math.max(world.safe, RESUME_SAFE);
+    ui.querySelector('.finish')?.remove();
+    ui.append(button('main finish', 'Finish level', () => !session.paused && ask()));
+  }
   function wrapUp(real: number): void {
-    const more = world.pearls.some((p, i) => !p.taken && !had.includes(i));
-    if (endsAtOnce(world) || !more) {
-      if ((endIn -= real) <= 0) end();
-      return;
-    }
-    if (leave) return;
-    leave = button('main finish', 'Finish level', end);
-    ui.append(leave);
-    hud.say('Level complete! Finish now, or stay and look for pearls.', 6);
+    if (won || (endIn -= real) > 0) return;
+    won = true;
+    on.finished(taken());
+    ask();
+  }
+  /** The giant brings its own music. */
+  const calm = level.roof || level.weather === 'night' ? 'deep' : 'open';
+  function listen(): void {
+    sound.track(goal.giant && (level.goal.kind === 'escape' || isFull(world)) ? 'chase' : calm);
+    sound.surface(world.air > 0);
+    sound.hush(session.paused);
   }
   let lastLabel = '';
   function frame(real: number, t: number): void {
@@ -301,6 +317,7 @@ export function createSession(stage: Stage, host: HTMLElement, level: LevelDef, 
     world.dash = Math.max(0, world.dash - dt);
     if (dt) live(dt, t);
     look(real, t);
+    listen();
     place.update(dt, t, you.root.position.x, you.root.position.y);
     hud.tick(real, world.dash <= 0 && !session.paused);
     if ((chartIn -= real) <= 0) {
@@ -312,9 +329,9 @@ export function createSession(stage: Stage, host: HTMLElement, level: LevelDef, 
       if (label !== lastLabel) refresh();
       lastLabel = label;
     }
-    if (session.paused || won) return;
+    if (session.paused) return;
     if (world.pending > 0 && world.hold <= 0 && you.flash < 0.6) offer();
-    else if (!world.pending && isWon(world, goal)) {
+    else if (!won && !world.pending && isWon(world, goal)) {
       if (goal.label(world) !== lastLabel) refresh();
       lastLabel = goal.label(world);
       wrapUp(real);

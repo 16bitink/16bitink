@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { makeField, type Field } from '../levels/field';
+import { floorBelow, makeField, type Field } from '../levels/field';
 import type { Terrain } from '../levels/types';
 import { shape, tex } from './assets';
 import { makeHalos, makeJellies, makePlankton, makeShafts, makeSparks, useLamps, type Jelly, type Lamp } from './glow';
@@ -75,13 +75,6 @@ function scatter(parent: THREE.Object3D, geo: THREE.BufferGeometry, material: TH
   m.castShadow = m.receiveShadow = true;
   m.frustumCulled = false;
   parent.add(m);
-}
-
-/** Drops a point to the first rock below it. */
-export function floorBelow(field: Field, x: number, y: number): number {
-  let at = y;
-  while (field.solid(x, at) > 0 && at > y - 30) at -= 0.1;
-  return at;
 }
 
 function plantLedges(p: Place): void {

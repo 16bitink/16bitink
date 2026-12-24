@@ -71,5 +71,12 @@ export function makeField(t: Terrain): Field {
   return { solid, uncut, daylight };
 }
 
+/** Drops a point to the first rock below it. */
+export function floorBelow(field: Field, x: number, y: number): number {
+  let at = y;
+  while (field.solid(x, at) > 0 && at > y - 30) at -= 0.1;
+  return at;
+}
+
 export const currentAt = (currents: readonly Current[], x: number, y: number): Current | undefined =>
   currents.find((c) => x > c.x0 && x < c.x1 && Math.abs(y - c.y) < c.half);

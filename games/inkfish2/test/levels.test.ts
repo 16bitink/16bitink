@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CHAPTER_1 } from '../src/levels/chapter1';
-import { makeField } from '../src/levels/field';
+import { floorBelow, makeField } from '../src/levels/field';
 import { makeReach } from '../src/levels/reach';
 import type { LevelDef, Point } from '../src/levels/types';
 import { fresh, take, type Owned } from '../src/logic/evolve';
@@ -10,7 +10,7 @@ import { heightOf, leapSpeed } from '../src/logic/leap';
 /** Everything the player must or may touch. */
 function targets(l: LevelDef): Point[] {
   const g = l.goal;
-  const goal = g.kind === 'fry' || g.kind === 'lanterns' ? g.at : g.kind === 'gate' || g.kind === 'escape' ? [g.at] : [];
+  const goal = g.kind === 'fry' || g.kind === 'lanterns' ? g.at : g.kind === 'cave' || g.kind === 'escape' ? [g.at] : [];
   return [...goal, ...l.pearls.filter(([, y]) => y < l.surface), ...l.predators.map((p): Point => [p.x, p.y])];
 }
 const BUILDS: readonly Owned[] = [fresh(), take(fresh(), 'jaws'), take(fresh(), 'fins'), take(take(take(fresh(), 'speed'), 'speed'), 'speed')];
@@ -85,6 +85,26 @@ describe.each(CHAPTER_1.map((l) => [l.number, l.name, l] as const))('level %i %s
 
   it('keeps the start roomy enough for a full-grown fish', () => {
     expect(field.solid(...level.start)).toBeGreaterThan(bodyRadius(sizeOf(level.full)));
+  });
+
+  it('seals the cave out with a golden crystal, and starts the next level in a cave', () => {
+    const leaves = level.goal.kind === 'cave' || level.goal.kind === 'escape';
+    const exits = level.crystals.filter((c) => c.exit);
+    expect(exits.length).toBe(leaves ? 1 : 0);
+    const next = CHAPTER_1[level.number];
+    if (next) expect(next.fromCave ?? false, `${next.name} begins in a cave`).toBe(leaves);
+    if (level.fromCave) expect(field.uncut(...level.start), 'the start is under rock').toBeLessThan(-1);
+    if (!leaves || !('at' in level.goal)) return;
+    const way = level.goal.at as Point;
+    expect(exits[0]!.need).toBe(level.full);
+    expect(reach.flood(level.start, level.full - 1, fresh())(way), 'in without breaking it').toBe(false);
+  });
+
+  it('has a coral home that every size reaches', () => {
+    if (level.goal.kind !== 'fry') return;
+    const [x, y] = level.start;
+    const home: Point = [x, floorBelow(field, x, y) + 1.35];
+    for (let step = 1; step <= level.full; step++) expect(reach.flood(level.start, step, fresh())(home)).toBe(true);
   });
 
   it('has tunnels a full-grown fish can turn around in', () => {

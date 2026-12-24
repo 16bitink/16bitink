@@ -1,3 +1,4 @@
+import { sound } from '../audio/sound';
 import { pose, type Fish } from '../engine/fish';
 import { GRAVITY, leapSpeed } from '../logic/leap';
 import { currentAt } from '../levels/field';
@@ -29,6 +30,7 @@ export function dash(w: World): void {
   you.v.y += (l > 0.01 ? w.wish.y / l : 0) * DASH_SPEED;
   you.flash = Math.max(you.flash, 0.5);
   w.place.burst(you.root.position.x, you.root.position.y, '#46d9ff', 14, 3);
+  sound.play('dash');
 }
 
 /** How much a current moves you this frame, with a word of advice when it wins. */
@@ -53,15 +55,16 @@ function doors(w: World, you: Fish, r: number): void {
     if (breaks(c, w.step, w.own)) {
       smash(w, c);
       you.chomp = you.flash = 1;
-      w.say('Crystal broken!');
+      w.say(c.exit ? 'The cave is open! Swim in.' : 'Crystal broken!');
       continue;
     }
     p.x += (dx / d) * (reach - d);
     p.y += (dy / d) * (reach - d);
     if (c.hit.value > 0) continue;
     c.hit.value = 0.6;
+    sound.play('knock');
     w.place.burst(w.lips.x, w.lips.y, c.color, 10, 3);
-    w.say(c.need > NEVER ? 'Far too hard for you. Something bigger could break it.' : `Too hard. Grow to size ${c.need}, or find Strong jaws.`);
+    w.say(c.need > NEVER ? 'Far too hard for you. Something bigger could break it.' : c.exit ? `The way out is behind this crystal. Grow to size ${c.need}, or find Strong jaws.` : `Too hard. Grow to size ${c.need}, or find Strong jaws.`);
   }
 }
 
@@ -70,6 +73,7 @@ export function smash(w: World, c: World['doors'][number]): void {
   c.mesh.visible = false;
   setLamp(c.lamp, 0, 0);
   w.place.burst(c.x, c.y, c.color, 130, 9, 1.7);
+  sound.play('shatter');
   w.hold = 0.09;
   w.kick = 0.3;
   w.changed();
@@ -139,6 +143,7 @@ function fly(w: World, dt: number): void {
   if (p.y > level.surface - 0.5 || you.v.y > 0) return;
   w.air = w.flop = 0;
   w.place.splash(p.x, Math.min(1.3, 0.35 + Math.abs(you.v.y) * 0.05 + you.size * 0.3));
+  sound.play('dive', { gain: 0.5 + Math.min(0.5, Math.abs(you.v.y) * 0.05), pitch: 1.2 - you.size * 0.25 });
   w.kick = Math.max(w.kick, 0.07);
   you.v.y *= 0.65;
 }
@@ -156,6 +161,7 @@ function surface(w: World): void {
   }
   you.v.y = up;
   w.air = 0.001;
+  sound.play('leap', { pitch: 1.2 - you.size * 0.25 });
   if (up > STRIKE_FROM) w.place.strike();
   w.place.splash(p.x, Math.min(1.2, 0.25 + up * 0.04 + you.size * 0.25));
 }

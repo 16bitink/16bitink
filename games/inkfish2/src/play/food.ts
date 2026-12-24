@@ -1,5 +1,7 @@
 import * as THREE from 'three';
+import { sound } from '../audio/sound';
 import { mouthAt, PREY_COLORS, type Fish, type PreySkin } from '../engine/fish';
+import { biteFor, bitePitch } from '../logic/soundbook';
 import { canEat, pointsFor, sizeOf } from '../logic/growth';
 import { freeWater, maxHearts, setLamp, unstick, type Predator, type Prey, type World } from './world';
 
@@ -96,6 +98,8 @@ function swallow(w: World, f: Prey | Predator): void {
   w.hold = big ? 0.09 : 0.045;
   w.kick = big ? 0.2 : 0.08;
   w.eaten++;
+  if (big) sound.play('chomp');
+  else sound.play(biteFor(Math.random()), { pitch: bitePitch(you.size) });
   if (w.own.heal && w.eaten % HEAL_EVERY === 0 && w.hearts < maxHearts(w)) {
     w.hearts++;
     w.say('A life back!');

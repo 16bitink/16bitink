@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { sound } from '../audio/sound';
 import { mouthAt, type Fish } from '../engine/fish';
 import type { Lamp } from '../engine/glow';
 import type { Place } from '../engine/place';
@@ -9,7 +10,7 @@ export const HEARTS = 3;
 
 export interface Prey extends Fish { readonly skin: string }
 export interface Predator extends Fish { readonly home: { readonly x: number; readonly y: number }; readonly marked: boolean; away: number; eaten: boolean }
-export interface Door { readonly x: number; readonly y: number; readonly r: number; readonly need: number; readonly color: string; readonly mesh: THREE.Mesh; readonly hit: { value: number }; readonly lamp: Lamp; broken: boolean }
+export interface Door { readonly x: number; readonly y: number; readonly r: number; readonly need: number; readonly exit?: true; readonly color: string; readonly mesh: THREE.Mesh; readonly hit: { value: number }; readonly lamp: Lamp; broken: boolean }
 export interface PearlThing { readonly x: number; readonly y: number; readonly mesh: THREE.Mesh; readonly lamp: Lamp; taken: boolean }
 
 /** Everything the rules read and change while a level is being played. */
@@ -95,6 +96,7 @@ export function bitten(w: World, by: Fish, home: () => void): void {
   w.you.v.set((Math.sign(p.x - by.root.position.x) || 1) * 13, 3);
   w.safe = 1.8;
   w.hearts--;
+  sound.play('hurt');
   w.hold = 0.07;
   w.kick = 0.22;
   if (w.own.shock) {

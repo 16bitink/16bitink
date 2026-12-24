@@ -147,21 +147,35 @@ The game is now a package, `games/inkfish2` (`@16bitink/inkfish2`, port 5204). T
 | Level | Goal | Full size |
 | --- | --- | --- |
 | 1 First Light | Grow to size 3 | 3 |
-| 2 The Small Door | Lead 3 little ones home | 3 |
+| 2 The Small Door | Bring 3 little ones to the glowing coral | 3 |
 | 3 Crystal Garden | Break 4 crystals | 4 |
-| 4 The Long Current | Ride the current to the light | 4 |
+| 4 The Long Current | Ride the current, break the golden crystal (size 4), enter the cave | 4 |
 | 5 Ember Hunt | Eat 3 marked hunters | 4 |
 | 6 Twin Islands | Grow to size 5 | 5 |
 | 7 Lights Out | Wake 5 lantern flowers in the dark | 4 |
-| 8 The Lost School | Lead 5 little ones home | 4 |
-| 9 The Shadow | Escape a giant; the light opens at size 3 | 3 |
+| 8 The Lost School | Bring 5 little ones to the glowing coral | 4 |
+| 9 The Shadow | Escape a giant; break the golden crystal (size 3) and hide in the cave | 3 |
 | 10 The Giant | Lure it into 3 crystals | 4 |
 
-- Every level needs full size and its goal. Neighbouring levels never share a goal type.
-- Pearls are extras: 3 a level under water (4 in level 6), plus one in the air in each of the eight open levels, 39 in all. Found ones stay found. If some are left when the goal is done, "Finish level" appears and the player may stay.
+- Every level needs full size and its goal; the caves out of levels 4 and 9 only need their crystal broken. Neighbouring levels never share a goal type.
+- Pearls are extras: 3 a level under water (4 in level 6), plus one in the air in each of the eight open levels, 39 in all. Found ones stay found.
 - The level map is a sea you pan through. A new player starts in level 1; after that the game opens on the map, at the next level.
 - Growth pace: the owner played it and it is fine. Don't change it without a reason.
 - Cards: one aqua design for all, a painted icon for each ability, dots for how often it can still be taken.
+
+### Finishing a level (owner's rules, 2026-12-24)
+
+- When the goal is met the level is saved and a question always opens: Next level, Keep exploring, Level map. After "Keep exploring" a "Finish level" button stays at the bottom and opens the same question. Pearls found after that are saved at once.
+- **Coral home:** the little ones are brought to a coral grove where they hide, not to a ring of light. It glows brighter with each one (`src/play/coral.ts`).
+- **Caves between levels:** a level that ends with a way out ends in a cave shut by a golden crystal (`exit: true`), and the next level starts inside a cave (`fromCave: true`). The giant of level 9 is too big to follow. A test checks both sides.
+
+### Sound (2026-12-24)
+
+- `src/audio/sound.ts` is the one sound desk; `src/logic/soundbook.ts` lists every effect with its loudness. Audio starts on the first touch, click or key, and stops while the tab is hidden.
+- Three music loops: `open` (day levels and the map), `deep` (caves and night), `chase` (level 9, and level 10 once the giant comes). Under water the music and thunder are muffled; a leap opens the sound up and swaps the water bed for wind.
+- One switch, "Sound on/off", in the pause menu and on the map. Saved apart from progress, in `inkfish2:sound`.
+- Everything is generated with ElevenLabs (flow "InkFish 2 sound"). `dev/audio/prep.py` trims, levels and loops the raw takes. The music is fetched only when needed, about 1 MB a track.
+- The mix was set by measuring (`dev/bots/mix.mjs`), not by ear.
 
 ### Room and rock
 
@@ -196,7 +210,7 @@ The game is now a package, `games/inkfish2` (`@16bitink/inkfish2`, port 5204). T
 ### Checks
 
 - `npx vitest run`: reach at every size and set of abilities, no traps, sealed crystals, no narrow necks.
-- After `npx vite build`: `dev/bots/play.mjs 1 2 …` plays levels to the win, `snag.mjs` pushes a big fish into tunnel mouths, `leap.mjs` checks the jump rules in level 1, `leaps.mjs 1 2 …` checks jumping and landing everywhere in the levels named, `skies.mjs` pictures a leap under every sky, `pause.mjs` the pause menu, `clicks.mjs` clicks through the game, `perf.mjs` times a frame, `shots.mjs` and `scenes.mjs` take pictures.
+- After `npx vite build`: `dev/bots/play.mjs 1 2 …` plays levels to the win, `snag.mjs` pushes a big fish into tunnel mouths, `leap.mjs` checks the jump rules in level 1, `leaps.mjs 1 2 …` checks jumping and landing everywhere in the levels named, `skies.mjs` pictures a leap under every sky, `pause.mjs` the pause menu, `mix.mjs` measures the loudness of every sound, `clicks.mjs` clicks through the game, `perf.mjs` times a frame, `shots.mjs` and `scenes.mjs` take pictures.
 
 ## Known gaps
 

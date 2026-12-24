@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { sound } from '../audio/sound';
 import { makeFish, mouthAt, pose, type Fish } from '../engine/fish';
 import type { Place } from '../engine/place';
 import type { LevelDef } from '../levels/types';
@@ -47,10 +48,15 @@ const bites = (w: World, f: Fish, reach: number): boolean => {
 };
 
 const CHASE_LEAD = 13;
+const GROWL_EVERY = 7;
+/** It stops this far before the cave: too big to go in. */
+const TOO_BIG = 5;
 /** Follows you down the canyon, never faster than you can swim, never far behind. */
 export function makeChaser(place: Place, level: LevelDef): Giant {
   const f = makeBeast(place, 2.7, level.start[0] - CHASE_LEAD, level.start[1]);
+  const last = (level.crystals.find((c) => c.exit)?.x ?? Infinity) - TOO_BIG;
   let wait = 5;
+  let growl = 0;
   return {
     fish: f,
     hits: 0,
@@ -67,8 +73,12 @@ export function makeChaser(place: Place, level: LevelDef): Giant {
       const pace = wait > 0 || f.shut > 0 || f.stun > 0 ? 0.3 : far > 19 ? 6.2 : 3.7;
       if (far > 2) f.dir = Math.sign(dx);
       f.v.set(f.dir * pace, THREE.MathUtils.clamp((p.y - q.y) * 0.7, -2.2, 2.2) * (pace > 1 ? 1 : 0.1));
-      q.x += f.v.x * dt;
+      q.x = Math.min(last, q.x + f.v.x * dt);
       q.y += f.v.y * dt;
+      if ((growl -= dt) <= 0 && far < 16) {
+        growl = GROWL_EVERY;
+        sound.play('growl');
+      }
       f.want = pace > 1 ? 1 - THREE.MathUtils.smoothstep(far, 7, 15) + Math.sin(t * 3) * 0.05 : 0;
       if (pace > 1 && bites(w, f, 1.1)) {
         bitten(w, f, home);
@@ -95,6 +105,8 @@ export function makeBoss(place: Place): Giant {
   let hits = 0;
   const go = (next: Mood, seconds = TIMES[next]): void => {
     mood = next;
+    if (next === 'aim') sound.play('growl');
+    if (next === 'charge') sound.play('charge');
     left = seconds;
   };
   const circle = (w: World, dt: number, t: number): void => {

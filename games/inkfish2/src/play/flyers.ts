@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { sound } from '../audio/sound';
 import { tex } from '../engine/assets';
 import type { Lamp } from '../engine/glow';
 import { gain } from './food';
@@ -65,6 +66,7 @@ export function makeFlyers(w: World): (dt: number, t: number) => void {
     w.you.chomp = w.you.flash = 1;
     w.you.gape.value *= 0.3;
     w.you.shut = 0.13;
+    sound.play('chomp', { pitch: 1.15 });
     w.hold = 0.07;
     w.kick = Math.max(w.kick, 0.1);
     w.say('You caught a sky ray!');

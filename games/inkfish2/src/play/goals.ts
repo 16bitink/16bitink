@@ -1,11 +1,13 @@
 import * as THREE from 'three';
+import { sound } from '../audio/sound';
 import { makeFish, pose, type Fish } from '../engine/fish';
 import type { Lamp } from '../engine/glow';
-import { floorBelow, PLANT_LOOK, plantMaterial, relief, type Place } from '../engine/place';
-import { makeGate } from '../engine/things';
+import { PLANT_LOOK, plantMaterial, relief, type Place } from '../engine/place';
+import { floorBelow } from '../levels/field';
 import type { LevelDef, Point } from '../levels/types';
+import { makeCoralHome } from './coral';
 import { makeBoss, makeChaser, type Giant } from './giant';
-import { isFull, type World } from './world';
+import { isFull, type Door, type World } from './world';
 
 /** The job of a level, on top of growing. */
 export interface Goal {
@@ -26,10 +28,8 @@ const near = (w: World, x: number, y: number, r: number): boolean => Math.hypot(
 /** Little ones hide until you find them, then follow the path you swam. */
 function fryGoal(place: Place, level: LevelDef, at: readonly Point[]): Goal {
   type State = 'lost' | 'following' | 'home';
-  const [hx, hy] = level.start;
-  const gate = makeGate(place.group, hx, hy, 2, '#7dffd9');
-  gate.open.value = 0.16;
-  place.lamp(hx, hy, -0.4, '#7dffd9', 1.2, 3, { shine: 0.25 });
+  const coral = makeCoralHome(place, level.start);
+  const [hx, hy] = coral.at;
   const fry: { fish: Fish; x: number; y: number; state: State }[] = at.map(([x, y]) => {
     const fish = makeFish(place.group, 'player', 'player', 0.24);
     fish.root.position.set(x, y, 0);
@@ -44,18 +44,19 @@ function fryGoal(place: Place, level: LevelDef, at: readonly Point[]): Goal {
       const spot = trail[Math.min(trail.length - 1, (line + 1) * 5)];
       if (spot) return new THREE.Vector2(spot.x, spot.y);
     }
-    const [cx, cy, r] = f.state === 'home' ? [hx, hy, 1.5] : [f.x, f.y, 0.35];
+    const [cx, cy, r] = f.state === 'home' ? [hx, hy + 0.35, 1.3] : [f.x, f.y, 0.35];
     return new THREE.Vector2(cx + Math.cos(t * 0.8 + f.fish.bob) * r, cy + Math.sin(t * 1.1 + f.fish.bob) * r * 0.6);
   };
   return {
-    label: () => `Little ones home: ${count('home')} of ${fry.length}`,
+    label: () => `Little ones in the coral: ${count('home')} of ${fry.length}`,
     done: () => count('home') === fry.length,
-    marks: () => (count('following') ? [level.start] : []),
+    marks: () => (count('following') ? [coral.at] : []),
     reset(w) {
       trail.length = 0;
       for (const f of fry) if (f.state === 'following') f.fish.root.position.copy(w.you.root.position);
     },
     step(w, dt, t) {
+      coral.step(dt, t);
       const p = w.you.root.position;
       if (!trail[0] || trail[0].distanceTo(p) > 0.25) {
         trail.unshift(p.clone());
@@ -66,14 +67,19 @@ function fryGoal(place: Place, level: LevelDef, at: readonly Point[]): Goal {
         const q = f.fish.root.position;
         if (f.state === 'lost' && near(w, q.x, q.y, 1.1)) {
           f.state = 'following';
+          sound.play('fry');
           place.burst(q.x, q.y, '#9ffcff', 26, 4);
-          w.say('Found one! Lead it home to the ring of light.');
+          w.say('Found one! Bring it to the glowing coral.');
           w.changed();
         }
-        if (f.state === 'following' && near(w, hx, hy, 1.6)) {
+        if (f.state === 'following' && near(w, hx, hy, 2.2)) {
           f.state = 'home';
+          f.fish.base = 2.6;
+          coral.full.value = count('home') / fry.length;
+          sound.play('fry', { pitch: 1.2 });
+          sound.play('lantern', { gain: 0.7 });
           place.burst(hx, hy, '#7dffd9', 60, 6);
-          w.say(count('home') === fry.length ? 'Everyone is home!' : 'Safe at home!');
+          w.say(count('home') === fry.length ? 'Everyone is safe in the coral!' : 'Safe in the coral!');
           w.changed();
         }
         const to = target(w, f, line, t);
@@ -83,6 +89,8 @@ function fryGoal(place: Place, level: LevelDef, at: readonly Point[]): Goal {
         const under = q.y < level.surface;
         q.x += f.fish.v.x * dt;
         q.y += f.fish.v.y * dt;
+        // At home they swim in the hollow behind the front coral.
+        q.z += ((f.state === 'home' ? -0.5 : 0) - q.z) * Math.min(1, dt * 3);
         // They leap after you.
         if (under !== q.y < level.surface) place.burst(q.x, level.surface, '#bff4ff', 8, 3);
         pose(f.fish, dt);
@@ -117,6 +125,7 @@ function lanternGoal(place: Place, level: LevelDef, at: readonly Point[]): Goal 
           place.day = dark + (0.85 - dark) * (1 - left() / flowers.length);
           place.burst(f.x, f.y, GOLD, 90, 7, 1.4);
           w.kick = 0.1;
+          sound.play('lantern');
           w.say(left() ? 'A lantern wakes!' : 'Every lantern is lit!');
           w.changed();
         }
@@ -129,25 +138,22 @@ function lanternGoal(place: Place, level: LevelDef, at: readonly Point[]): Goal 
   };
 }
 
-function gateGoal(place: Place, [x, y]: Point, giant?: Giant): Goal {
-  const gate = makeGate(place.group, x, y, 2.3, GOLD);
-  const lamp = place.lamp(x, y, 0.4, GOLD, 1, 2, { shine: 0.5 });
+/** A golden crystal shuts the cave that leads to the next level. Inside, the level is over. */
+function caveGoal(place: Place, [x, y]: Point, giant?: Giant): Goal {
+  const lamp = place.lamp(x, y, 0.4, GOLD, 2.4, 3, { shine: 0.5, behind: 1.5 });
+  const exit = (w: World): Door | undefined => w.doors.find((d) => d.exit && !d.broken);
   let through = false;
   return {
     ...(giant ? { giant } : {}),
-    label: (w) => (isFull(w) ? 'Swim into the light' : `The light opens at size ${w.level.full}`),
+    label: (w) => (!exit(w) ? 'Swim into the cave' : isFull(w) ? 'Break the golden crystal' : `Grow to size ${exit(w)!.need} to break the golden crystal`),
     done: () => through,
-    marks: () => [[x, y]],
+    marks: (w) => [exit(w) ? [exit(w)!.x, exit(w)!.y] : [x, y]],
     reset: () => giant?.reset(),
     step(w, dt, t, home) {
-      const open = isFull(w) ? 1 : 0.2;
-      gate.open.value += (open - gate.open.value) * Math.min(1, dt * 3);
-      lamp.power = 1 + gate.open.value * 4;
-      lamp.halo = 2 + gate.open.value * 3;
+      const open = exit(w) ? 0 : 1;
+      lamp.power += (2.4 + open * 3 - lamp.power) * Math.min(1, dt * 3);
       giant?.step(w, dt, t, home);
-      if (!near(w, x, y, 1.4)) return;
-      if (isFull(w)) through = true;
-      else w.say(`Not yet. Grow to size ${w.level.full} first.`);
+      through ||= near(w, x, y, 1.2);
     },
   };
 }
@@ -177,8 +183,8 @@ export function makeGoal(place: Place, level: LevelDef): Goal {
     }
     case 'fry': return fryGoal(place, level, g.at);
     case 'lanterns': return lanternGoal(place, level, g.at);
-    case 'gate': return gateGoal(place, g.at);
-    case 'escape': return gateGoal(place, g.at, makeChaser(place, level));
+    case 'cave': return caveGoal(place, g.at);
+    case 'escape': return caveGoal(place, g.at, makeChaser(place, level));
     case 'giant': {
       const giant = makeBoss(place);
       return {
@@ -192,6 +198,6 @@ export function makeGoal(place: Place, level: LevelDef): Goal {
     }
   }
 }
-export const isWon = (w: World, goal: Goal): boolean => goal.done(w) && isFull(w);
-/** Swimming into the light ends the level there and then. Elsewhere you may stay and look for pearls. */
-export const endsAtOnce = (w: World): boolean => w.level.goal.kind === 'gate' || w.level.goal.kind === 'escape';
+export const isWon = (w: World, goal: Goal): boolean => goal.done(w) && (isFull(w) || leavesByCave(w));
+/** The way out counts even below full size, for a fish with Strong jaws. */
+const leavesByCave = (w: World): boolean => w.level.goal.kind === 'cave' || w.level.goal.kind === 'escape';

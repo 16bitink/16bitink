@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Crystal } from '../levels/types';
 import { shared } from './sea';
 
-/** Things you touch: crystals, pearls and the gate of light. */
+/** Things you touch: crystals, pearls and the level map's gate of light. */
 const OUT = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
 
 export function makeCrystal(parent: THREE.Object3D, c: Crystal, across: boolean, color: string, rnd: () => number): { mesh: THREE.Mesh; hit: { value: number } } {

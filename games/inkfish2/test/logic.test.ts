@@ -4,6 +4,7 @@ import { breaks, canEat, pushOn, swimSpeed } from '../src/logic/growth';
 import { heightOf, leapSpeed, RUN_UP } from '../src/logic/leap';
 import { makeLightning, REST } from '../src/logic/lightning';
 import { EMPTY, finish, isDone, isOpen, loadSave, nextLevel, parseSave, pearlsOf, storeSave } from '../src/logic/save';
+import { biteFor, bitePitch, RECIPES, soundIsOn } from '../src/logic/soundbook';
 
 describe('cards', () => {
   it('always deals three different ones, with a boost and a special, in every order of picks', () => {
@@ -109,5 +110,29 @@ describe('lightning', () => {
   });
   it('never strikes in a calm sky, or for players who asked for less motion', () => {
     expect(strikes(undefined, true)).toEqual([]);
+  });
+});
+
+describe('sound', () => {
+  it('is on unless the player turned it off', () => {
+    expect([null, undefined, 'on', '{broken', 'off'].map(soundIsOn)).toEqual([true, true, true, true, false]);
+  });
+  it('has a file for every effect and an effect for every file', () => {
+    const files = Object.keys(import.meta.glob('../src/audio/sfx/*.mp3')).map((f) => f.split('/').pop()!.replace('.mp3', ''));
+    expect(files.sort()).toEqual(Object.keys(RECIPES).sort());
+  });
+  it('uses all three bites, and a bigger mouth sounds deeper', () => {
+    expect([0, 0.5, 0.999, 1].map(biteFor)).toEqual(['bite1', 'bite2', 'bite3', 'bite3']);
+    expect(bitePitch(0.42)).toBeGreaterThan(bitePitch(1.28));
+  });
+  it('thunders once for each strike of lightning', () => {
+    let heard = 0;
+    const l = makeLightning(5, () => heard++);
+    l.strike();
+    expect(heard).toBe(0);
+    l.step(REST + 0.1);
+    l.strike();
+    l.strike();
+    expect(heard).toBe(1);
   });
 });

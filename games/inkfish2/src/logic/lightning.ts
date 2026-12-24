@@ -7,13 +7,14 @@ export interface Lightning {
   strike(): void;
 }
 /** One strike at a time, fading softly. None for players who asked for less motion. */
-export function makeLightning(every: number | undefined): Lightning {
+export function makeLightning(every: number | undefined, onStrike: () => void = () => undefined): Lightning {
   let wait = REST;
   let since = 0;
   let flash = 0;
   const strike = (): void => {
     if (!every || since < REST) return;
     flash = 1;
+    onStrike();
     since = 0;
     wait = every * (0.7 + Math.random() * 0.6);
   };

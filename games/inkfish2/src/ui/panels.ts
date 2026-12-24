@@ -1,7 +1,7 @@
 import type { LevelDef } from '../levels/types';
 import { ABILITIES, type AbilityId, type Owned } from '../logic/evolve';
 import { iconOf } from './cards';
-import { button, el } from './dom';
+import { button, el, soundButton } from './dom';
 
 export function pearlRow(found: readonly number[], total: number): HTMLElement {
   const row = el('div', 'pearlrow');
@@ -30,6 +30,8 @@ export interface PauseState {
   /** Pearls that are yours already or were found on this visit. */
   readonly found: readonly number[];
   readonly own: Owned;
+  /** The goal is met and the level is saved already. */
+  readonly finished: boolean;
 }
 /** The game stands still behind this. Returns what closes it. */
 export function showPause(host: HTMLElement, level: LevelDef, state: PauseState, on: { resume(): void; again(): void; map(): void }): () => void {
@@ -39,7 +41,7 @@ export function showPause(host: HTMLElement, level: LevelDef, state: PauseState,
   panel.setAttribute('aria-label', 'Paused');
   const resume = button('main', 'Resume', on.resume);
   const choices = el('div', 'actions');
-  choices.append(resume, button('', 'Start again', on.again), button('', 'Level map', on.map));
+  choices.append(resume, button('', 'Start again', on.again), button('', 'Level map', on.map), soundButton());
   box.append(el('p', 'sub', 'Paused'), el('h2', '', level.name), el('p', '', level.brief));
   if (state.goal) box.append(el('p', 'goal', state.goal));
   box.append(pearlRow(state.found, level.pearls.length));
@@ -56,22 +58,29 @@ export function showPause(host: HTMLElement, level: LevelDef, state: PauseState,
     }));
     box.append(list);
   }
-  box.append(choices, el('p', 'tip', 'Leave now, and this level starts over next time.'));
+  box.append(choices, el('p', 'tip', state.finished ? 'This level is finished, and your pearls are saved.' : 'Leave now, and this level starts over next time.'));
   panel.append(box);
   host.append(panel);
   resume.focus({ focusVisible: false } as FocusOptions);
   return () => panel.remove();
 }
 
-/** After a level. `found` holds every pearl ever found here. */
-export function showWin(host: HTMLElement, level: LevelDef, found: readonly number[], on: { next?: () => void; map(): void; again(): void }): void {
+export interface WinChoices { next?: () => void; map(): void; stay(): void }
+/** The goal is met. Shown every time, and you can always stay. `found` holds every pearl ever found here. */
+export function showWin(host: HTMLElement, level: LevelDef, found: readonly number[], on: WinChoices): void {
   const panel = el('div', 'panel win');
   const box = el('div', 'box');
+  panel.setAttribute('role', 'dialog');
+  panel.setAttribute('aria-label', 'Level complete');
   const missing = level.pearls.length - found.length;
-  const line = missing ? `${missing} ${missing === 1 ? 'pearl is' : 'pearls are'} still hidden here.` : 'You found every pearl!';
+  const line = missing ? `${missing} ${missing === 1 ? 'pearl is' : 'pearls are'} still hidden here. Stay and look for ${missing === 1 ? 'it' : 'them'}?` : 'You found every pearl!';
   const actions = el('div', 'actions');
-  if (on.next) actions.append(button('main', 'Next level', on.next));
-  actions.append(button(on.next ? '' : 'main', 'Map', on.map), button('', 'Play again', on.again));
+  const stay = button('stay', 'Keep exploring', () => {
+    panel.remove();
+    on.stay();
+  });
+  actions.append(on.next ? button('main', 'Next level', on.next) : button('main', 'Level map', on.map), stay);
+  if (on.next) actions.append(button('', 'Level map', on.map));
   box.append(el('p', 'sub', `Level ${level.number} complete`), el('h2', '', level.name), pearlRow(found, level.pearls.length), el('p', '', line), actions);
   panel.append(box);
   host.append(panel);

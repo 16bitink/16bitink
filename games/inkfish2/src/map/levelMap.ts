@@ -7,7 +7,7 @@ import { makeGate, makePearl } from '../engine/things';
 import type { LevelDef, Point } from '../levels/types';
 import { isDone, isOpen, nextLevel, pearlsOf, type SaveData } from '../logic/save';
 import { makePasserBy } from '../play/giant';
-import { button, el } from '../ui/dom';
+import { button, el, soundButton } from '../ui/dom';
 import { pearlRow } from '../ui/panels';
 import { ATLAS, DOOR, NODES } from './atlas';
 
@@ -62,7 +62,7 @@ export function createLevelMap(stage: Stage, host: HTMLElement, levels: readonly
   const head = el('div', 'maphead');
   head.append(el('h1', '', 'InkFish 2'), el('p', '', 'Chapter 1'), el('p', 'count', `Pearls ${found} of ${total}`));
   const panel = el('div', 'mapcard');
-  ui.append(head, panel);
+  ui.append(head, panel, soundButton('corner'));
   if (!allOpen) ui.append(button('test', 'Open all levels (for testing)', on.openAll));
 
   const nodes: Node[] = levels.map((level, i) => {

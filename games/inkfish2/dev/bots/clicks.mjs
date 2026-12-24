@@ -15,7 +15,11 @@ await page.locator('.card').first().waitFor(); ok('three cards', (await page.loc
 await page.locator('.card').nth(1).click(); await page.waitForTimeout(200);
 ok('one ability picked, play goes on', await page.evaluate(() => Object.values(inkfish2.screen().world.own).reduce((a, b) => a + b) === 1 && !inkfish2.screen().paused));
 await page.evaluate(() => { const w = inkfish2.screen().world; w.step = 3; w.you.size = 0.76; w.points = 45; });
-await page.getByRole('button', { name: 'Finish level' }).click(); ok('level complete panel', (await page.locator('.win .sub').textContent()) === 'Level 1 complete');
+const done = page.locator('.win'); await done.waitFor(); ok('reaching the goal always opens the question', (await page.locator('.win .sub').textContent()) === 'Level 1 complete' && (await page.evaluate(() => inkfish2.screen().paused)));
+ok('the level is saved at once', await page.evaluate(() => 'c1-first-light' in inkfish2.save().levels));
+await page.getByRole('button', { name: 'Keep exploring' }).click(); await page.waitForTimeout(1500); ok('Keep exploring plays on, and it does not ask again', !(await done.count()) && !(await page.evaluate(() => inkfish2.screen().paused)));
+await page.evaluate(() => { const w = inkfish2.screen().world, q = w.pearls[2]; w.you.root.position.set(q.x, q.y, 0); }); await page.waitForTimeout(300); ok('a pearl found after that is saved', await page.evaluate(() => inkfish2.save().levels['c1-first-light'].pearls.includes(2)));
+await page.getByRole('button', { name: 'Finish level' }).click(); ok('Finish level asks again', (await done.count()) === 1);
 await page.getByRole('button', { name: 'Next level' }).click(); ok('level 2 opens', (await title()) === 'The Small Door');
 await page.reload(); await page.waitForFunction(() => window.inkfish2); await page.waitForTimeout(700);
 ok('after a reload the map opens on level 2', (await page.locator('.mapcard h2').textContent()) === 'The Small Door');
@@ -43,4 +47,8 @@ await page.keyboard.press('Escape'); ok('Esc cannot skip the ability cards', (aw
 await page.locator('.card').first().click(); await page.waitForTimeout(200);
 await page.keyboard.press('Escape'); await page.getByRole('button', { name: 'Level map' }).click(); ok('Level map leaves the level', await page.locator('.mapcard').isVisible());
 await page.keyboard.press('Escape'); ok('Esc on the map does nothing', (await menu.count()) === 0);
+const heard = () => page.evaluate(() => { const { desk, ...s } = inkfish2.sound.state(); return { ...s, volume: desk?.master.gain.value }; });
+await page.waitForFunction(() => inkfish2.sound.state().playing && inkfish2.sound.state().effects === 19, null, { timeout: 9000 }); ok('sound plays: every effect loaded, music running', (await heard()).ctx === 'running' && (await heard()).volume > 0.7);
+await page.getByRole('button', { name: 'Sound' }).click(); await page.waitForTimeout(400); ok('the switch silences everything', !(await heard()).on && (await heard()).volume < 0.01);
+await page.reload(); await page.waitForFunction(() => window.inkfish2); ok('sound stays off after a reload', (await page.getByRole('button', { name: 'Sound' }).textContent()) === 'Sound off');
 await close();

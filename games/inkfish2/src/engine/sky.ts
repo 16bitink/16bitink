@@ -1,6 +1,7 @@
 // The world above the water: sky, waterline and splashes. Only levels with a `sky` have it.
 import * as THREE from 'three';
 import type { Terrain } from '../levels/types';
+import { sound } from '../audio/sound';
 import { makeLightning } from '../logic/lightning';
 import { tex } from './assets';
 import { shared } from './sea';
@@ -11,6 +12,8 @@ const DEPTH = -33;
 const WIDE = 80;
 const TALL = 45;
 
+/** Thunder follows the light, seconds. */
+const THUNDER_AFTER = 0.45;
 const CALM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 export interface Sky {
   /** Rings run along the waterline from here. */
@@ -30,7 +33,7 @@ export function makeSky(parent: THREE.Object3D, t: Terrain): Sky {
   shared.uFar.value.set(...look.far);
   shared.uGlint.value.set(...look.glint);
   shared.uFlash.value = 0;
-  const lightning = makeLightning(CALM ? undefined : look.bolts?.every);
+  const lightning = makeLightning(CALM ? undefined : look.bolts?.every, () => sound.play('thunder', { delay: THUNDER_AFTER, muffled: !sound.above }));
   const ring = shared.uRing.value.set(0, 9, 0);
   const m = new THREE.Mesh(
     new THREE.PlaneGeometry(220, 110),
