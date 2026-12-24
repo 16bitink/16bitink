@@ -125,3 +125,6 @@ button.main:disabled { background: #6a74b8; }
   .maphead h1 { font-size: 26px; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* With open sky the action is at the top of the picture, so messages move down. */
+.play.open .msg { top: auto; bottom: 104px; }

@@ -1,5 +1,5 @@
 // Plays the levels named on the command line from start to win, as fast as the machine allows, and reports how it went.
-// `pearls` as the first argument also collects every pearl on the way.
+// `pearls` as the first argument also collects every pearl under the water; leap.mjs takes the one in the air.
 import { open } from './open.mjs';
 const { page, close } = await open();
 const args = process.argv.slice(2);
@@ -40,7 +40,7 @@ for (const n of args.filter((a) => a !== 'pearls').map(Number)) {
       if (g.kind === 'escape') { let q, qd = 7; if (!full()) for (const o of w.shoal) { const a = o.root.position, d = Math.hypot(a.x - p.x, a.y - p.y); if (o.size < w.you.size * 0.88 && o.caught === null && a.x > p.x - 1 && d < qd) { qd = d; q = a; } } return q ? s.steerTo(q.x, q.y) : goTo(...g.at); }
       if (g.kind === 'fry' && fry < g.at.length) { const label = document.querySelector('.goal').textContent, home = Number(label.match(/(\d+) of/)[1]); if (home > fry) { fry = home; carry = false; } if (fry >= g.at.length) return; const [x, y] = carry ? L.start : g.at[fry]; if (!carry && Math.hypot(p.x - x, p.y - y) < 1.3) carry = true; if (goTo(x, y)) return; }
       if (!full()) return eat();
-      if (wantPearls) { const q = w.pearls.find((q) => !q.taken); if (q) return goTo(q.x, q.y) || (cant = 'pearl'); }
+      if (wantPearls) { const q = w.pearls.find((q) => !q.taken && q.y < L.surface); if (q) return goTo(q.x, q.y) || (cant = 'pearl'); }
       if (g.kind === 'crystals' && w.doors.some((c) => !c.broken)) { const c = w.doors.find((c) => !c.broken && flow(c.x, c.y)[cell(p.x, p.y)] >= 0) ?? w.doors.find((c) => !c.broken); return c && (goTo(c.x, c.y) || (cant = 'crystal')); }
       if (g.kind === 'hunt') { const q = w.predators.find((q) => q.marked && !q.eaten); if (!q) return; const a = q.root.position; return Math.hypot(a.x - p.x, a.y - p.y) < 5 ? s.steerTo(a.x, a.y) : goTo(a.x, a.y); }
       if (g.kind === 'lanterns') { const marks = g.at.filter((_, i) => !lit.has(i)); if (!marks.length) return; const [x, y] = marks[0]; let fy = y; while (f.solid(x, fy) > 0) fy -= 0.1; goTo(x, fy + 1.6); if (Math.hypot(p.x - x, p.y - fy - 1.2) < 2.4) lit.add(g.at.indexOf(marks[0])); return; }
@@ -51,7 +51,7 @@ for (const n of args.filter((a) => a !== 'pearls').map(Number)) {
     try { for (let i = 0; i < 60 * 420; i++) { t += 1 / 60; sec += 1 / 60;
       if (document.querySelector('.win')) break;
       if (document.querySelector('.evolve')) { const c = [...document.querySelectorAll('.card')]; const id = c[picks.length % c.length].dataset.id; picks.push(id); s.pick(id); key = ''; }
-      const leave = document.querySelector('.finish'); if (leave && (!wantPearls || w.pearls.every((q) => q.taken) || cant)) leave.click(); if (i % 4 === 0) act(); if (w.hearts < back) bites++; if (w.hearts > back + 1 && w.safe > 2.5) deaths++; back = w.hearts;
+      const leave = document.querySelector('.finish'); if (leave && (!wantPearls || w.pearls.every((q) => q.taken || q.y >= L.surface) || cant)) leave.click(); if (i % 4 === 0) act(); if (w.hearts < back) bites++; if (w.hearts > back + 1 && w.safe > 2.5) deaths++; back = w.hearts;
       if (i % 600 === 599) { if (Math.hypot(p.x - ox, p.y - oy) < 0.8) { still++; stuck.push(`${p.x.toFixed(1)},${p.y.toFixed(1)} size ${w.step} wish ${w.wish.x.toFixed(1)},${w.wish.y.toFixed(1)}`); } ox = p.x; oy = p.y; }
       s.frame(1 / 60, t); } } catch (e) { errors.push(e.stack.slice(0, 300)); }
     return { level: n, won: !!document.querySelector('.win'), seconds: Math.round(sec), size: w.step, pearls: w.pearls.filter((q) => q.taken).length + '/' + w.pearls.length, bites, deaths, picks: picks.join(','), goal: document.querySelector('.goal').textContent, at: [p.x.toFixed(1), p.y.toFixed(1)].join(), ...(cant && { cant }), ...(still && { stoodStill: still, stuck: [...new Set(stuck)].slice(0, 6), room: f.solid(p.x, p.y).toFixed(2), wish: [w.wish.x.toFixed(1), w.wish.y.toFixed(1)].join(), around: [[1,0],[-1,0],[0,1],[0,-1],[0,-2],[0,-3]].map(([a, b]) => f.solid(p.x + a, p.y + b).toFixed(1)).join() }), ...(errors.length && { errors }) };

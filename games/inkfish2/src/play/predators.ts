@@ -33,7 +33,7 @@ export function hunt(w: World, f: Predator, dt: number, t: number, home: () => v
   const m = mouthAt(f, new THREE.Vector3(), 0.95);
   const gap = Math.hypot(p.x - m.x, (p.y - m.y) * 1.5);
   const ahead = (p.x - m.x) * f.dir > -you.size;
-  const bold = w.steering && f.stun <= 0 && f.shut <= 0 && w.safe <= 0 && !edible(w, f) && gap < SIGHT && sees(w, q, p);
+  const bold = w.steering && f.stun <= 0 && f.shut <= 0 && w.safe <= 0 && w.air <= 0 && !edible(w, f) && gap < SIGHT && sees(w, q, p);
   if (bold && !ahead && gap < 6) f.dir = Math.sign(p.x - q.x) || f.dir;
   if (bold && ahead) {
     f.want = 1 - THREE.MathUtils.smoothstep(gap, 1.7 + you.size, 5 + you.size);
@@ -41,7 +41,7 @@ export function hunt(w: World, f: Predator, dt: number, t: number, home: () => v
     f.v.y += Math.sign(p.y - m.y) * f.want * 1.5;
   }
   q.x += f.v.x * dt;
-  q.y += f.v.y * dt;
+  q.y = Math.min(w.level.surface - 0.3 - f.size * 0.6, q.y + f.v.y * dt);
   unstick(w, q, 0, 0, f.size * 0.6);
   if (bold && gap < you.size * 1.5 + f.size * 0.25) bitten(w, f, home);
 }

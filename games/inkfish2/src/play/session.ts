@@ -11,6 +11,7 @@ import { makeChart } from '../ui/chart';
 import { button, el, isTouch } from '../ui/dom';
 import { makeHud } from '../ui/hud';
 import { drawIn, drift, gain, placePrey, seek } from './food';
+import { makeFlyers } from './flyers';
 import { makePasserBy } from './giant';
 import { endsAtOnce, isWon, makeGoal } from './goals';
 import { haloOf, hunt } from './predators';
@@ -81,14 +82,14 @@ export function createSession(stage: Stage, host: HTMLElement, level: LevelDef, 
   const place = createPlace(stage, level, level.number);
   const you = makeFish(place.group, 'player', 'player', sizeOf(1));
   you.root.position.set(level.start[0], level.start[1], 0);
-  const ui = el('div', 'play');
+  const ui = el('div', level.sky === undefined ? 'play' : 'play open');
   host.append(ui);
   const chart = makeChart(level, place.field);
   const hud = makeHud(ui, level.name, chart, { dash: () => !session.paused && dash(world), map: on.map });
   const world: World = {
     level, place, you, yourLamp: place.lamp(0, 0, 0, '#5fd8ff', 2, 2, { always: true, shine: 0.45, behind: 2.3 }),
     shoal: makeShoal(place), predators: makePredators(place, level), doors: makeDoors(place, level), pearls: makePearls(place, level, had),
-    lips: new THREE.Vector3(), wish: new THREE.Vector2(), pinned: 0, progress: 0, steering: false, step: 1, points: 0, hearts: HEARTS, own: fresh(), eaten: 0,
+    lips: new THREE.Vector3(), wish: new THREE.Vector2(), pinned: 0, progress: 0, steering: false, air: 0, flop: 0, step: 1, points: 0, hearts: HEARTS, own: fresh(), eaten: 0,
     safe: 0, dash: 0, pending: 0, hold: 0, kick: 0, say: hud.say, changed: () => refresh(),
   };
   for (const f of world.shoal) {
@@ -98,6 +99,7 @@ export function createSession(stage: Stage, host: HTMLElement, level: LevelDef, 
   }
   const goal = makeGoal(place, level);
   const passBy = goal.giant || level.surface > level.world.top ? undefined : makePasserBy(place);
+  const flyers = level.sky === undefined ? undefined : makeFlyers(world);
   const top = pointsFor(level.full);
   const marks = Array.from({ length: level.full - 2 }, (_, i) => pointsFor(i + 2) / top);
   let won = false;
@@ -113,6 +115,7 @@ export function createSession(stage: Stage, host: HTMLElement, level: LevelDef, 
   function home(): void {
     you.root.position.set(level.start[0], level.start[1], 0);
     you.v.set(0, 0);
+    world.air = world.flop = 0;
     world.points = pointsFor(world.step);
     world.hearts = maxHearts(world);
     world.safe = 3;
@@ -176,9 +179,10 @@ export function createSession(stage: Stage, host: HTMLElement, level: LevelDef, 
   function shine(dt: number): void {
     const p = you.root.position;
     const spread = (a: number): number => (Math.random() - 0.5) * 2 * a;
-    for (wake += dt * you.v.length() * 6; wake > 1; wake--) {
+    for (wake += world.air > 0 ? 0 : dt * you.v.length() * 6; wake > 1; wake--) {
       place.spark(p.x - you.dir * you.shown * 1.7 + spread(0.2), p.y + spread(0.4) * you.shown, spread(0.25), -you.v.x * 0.1, spread(0.3), Math.random() < 0.5 ? '#ff3fd0' : '#35e8ff', 0.07 + Math.random() * 0.1, 0.6 + Math.random() * 0.8);
     }
+    if (world.air > 0 && Math.random() < dt * 50) place.spark(p.x + spread(0.8) * you.shown, p.y + spread(0.3) * you.shown, 0.4, you.v.x * 0.5, you.v.y * 0.3, '#bff4ff', 0.08 + Math.random() * 0.08, 0.7, -13);
     for (const c of level.currents) {
       if (Math.abs(p.x - (c.x0 + c.x1) / 2) > 26 || Math.abs(p.y - c.y) > 14 || Math.random() > dt * 45) continue;
       const from = c.push < 0 ? c.x0 + 2 + Math.random() * (c.x1 - c.x0) : c.x0 - 1 + Math.random() * (c.x1 - c.x0);
@@ -198,12 +202,20 @@ export function createSession(stage: Stage, host: HTMLElement, level: LevelDef, 
     const k = Math.min(1, dt * 3.2);
     const tall = window.innerHeight > window.innerWidth ? 7 : 0;
     const wide = goal.giant ? 5 : 0;
-    const high = level.surface < roof ? 2.2 : roof - 4;
+    const high = level.surface >= roof ? roof - 4 : level.sky === undefined ? 2.2 : level.surface + (world.air > 0 ? 2.5 : -2.7);
     const clamp = THREE.MathUtils.clamp;
     eye.x += (clamp(p.x + you.v.x * 0.25, left + 9, right - 9) - eye.x) * k;
     eye.y += (clamp(p.y + you.v.y * 0.2 + 0.7, bottom + 6, high) - eye.y) * k;
     eye.z += (15.5 + you.size * 6.5 + tall + wide - eye.z) * k;
     stage.look(eye.x, eye.y, eye.z, Math.min(1, (place.field.daylight(eye.x, Math.min(eye.y, 2)) + 0.1) * place.day), CALM ? 0 : world.kick, t);
+  }
+
+  /** Said once, in the first level, when you come near the surface and have not jumped by yourself. */
+  let hint = level.number === 1 ? 1.2 : 0;
+  function hintLeap(dt: number): void {
+    if (hint <= 0) return;
+    if (world.air > 0) hint = 0;
+    else if (you.root.position.y > level.surface - 3.5 && (hint -= dt) <= 0) hud.say(isTouch() ? 'Swim up and press Dash to leap out of the water.' : 'Swim up and click to leap out of the water.', 5);
   }
 
   function live(dt: number, t: number): void {
@@ -227,6 +239,8 @@ export function createSession(stage: Stage, host: HTMLElement, level: LevelDef, 
       }
       pose(f, dt);
     }
+    flyers?.(dt, t);
+    hintLeap(dt);
     goal.step(world, dt, t, home);
     passBy?.(dt, t, stage.camera.position.y);
     you.root.visible = world.safe <= 0 || world.safe > 9 || Math.sin(t * 28) > -0.5;

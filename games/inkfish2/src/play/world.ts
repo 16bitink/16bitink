@@ -31,6 +31,10 @@ export interface World {
   /** How fast you have really been getting where you steer, smoothed. */
   progress: number;
   steering: boolean;
+  /** Seconds in the air, 0 in the water. */
+  air: number;
+  /** Hopping over rock back to the water: -1 left, 1 right, 0 not on rock. */
+  flop: number;
   step: number;
   points: number;
   hearts: number;

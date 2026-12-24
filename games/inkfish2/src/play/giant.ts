@@ -43,7 +43,7 @@ function makeBeast(place: Place, size: number, x: number, y: number): Fish {
 const bites = (w: World, f: Fish, reach: number): boolean => {
   const m = mouthAt(f, new THREE.Vector3(), 0.9);
   const p = w.you.root.position;
-  return w.safe <= 0 && Math.hypot(p.x - m.x, p.y - m.y) < reach + w.you.size;
+  return w.safe <= 0 && w.air <= 0 && Math.hypot(p.x - m.x, p.y - m.y) < reach + w.you.size;
 };
 
 const CHASE_LEAD = 13;
@@ -83,6 +83,8 @@ export function makeChaser(place: Place, level: LevelDef): Giant {
 type Mood = 'away' | 'circle' | 'aim' | 'charge' | 'dazed' | 'gone';
 const TIMES: Readonly<Record<Mood, number>> = { away: 0, circle: 2.6, aim: 1.15, charge: 1.5, dazed: 3, gone: 6 };
 const CHARGE_SPEED = 18;
+/** It never leaves the water: the air is yours. */
+const UNDER = 2;
 
 /** Circles, glows, then charges in a straight line. Only a crystal hurts it. */
 export function makeBoss(place: Place): Giant {
@@ -124,7 +126,7 @@ export function makeBoss(place: Place): Giant {
     f.want = 1;
     f.v.copy(line).multiplyScalar(CHARGE_SPEED);
     q.x += f.v.x * dt;
-    q.y += f.v.y * dt;
+    q.y = Math.min(w.level.surface - UNDER, q.y + f.v.y * dt);
     const m = mouthAt(f, new THREE.Vector3(), 0.8);
     const c = w.doors.find((d) => !d.broken && Math.hypot(d.x - m.x, d.y - m.y) < d.r + 1.7);
     if (c) {

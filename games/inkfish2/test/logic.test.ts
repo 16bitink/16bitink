@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ABILITIES, CHOICES, deal, fresh, POOLS, take, type AbilityId, type Owned } from '../src/logic/evolve';
 import { breaks, canEat, pushOn, swimSpeed } from '../src/logic/growth';
+import { heightOf, leapSpeed, RUN_UP } from '../src/logic/leap';
 import { EMPTY, finish, isDone, isOpen, loadSave, nextLevel, parseSave, pearlsOf, storeSave } from '../src/logic/save';
 
 describe('cards', () => {
@@ -38,6 +39,20 @@ describe('abilities do what their cards say', () => {
     expect(net(4, fresh())).toBeGreaterThan(0.5);
     expect(net(3, { ...fresh(), speed: 3 })).toBeLessThan(0);
   });
+});
+
+describe('leaping out of the water', () => {
+  it('needs a run-up, so drifting at the surface never throws you out', () => {
+    expect([leapSpeed(0.5, 1), leapSpeed(RUN_UP - 0.1, 5)]).toEqual([0, 0]);
+  });
+  it('goes a little way when swimming, much higher with a dash, and higher as you grow', () => {
+    const swim = heightOf(leapSpeed(swimSpeed(fresh()), 1));
+    const dash = heightOf(leapSpeed(14, 1));
+    expect(swim).toBeGreaterThan(1.5);
+    expect(dash).toBeGreaterThan(swim * 2);
+    expect(heightOf(leapSpeed(14, 5))).toBeGreaterThan(dash);
+  });
+  it('has a ceiling', () => expect(heightOf(leapSpeed(99, 5))).toBeLessThan(8));
 });
 
 describe('progress', () => {

@@ -158,10 +158,19 @@ The game is now a package, `games/inkfish2` (`@16bitink/inkfish2`, port 5204). T
 | 10 The Giant | Lure it into 3 crystals | 4 |
 
 - Every level needs full size and its goal. Neighbouring levels never share a goal type.
-- Pearls are extras: 3 a level, 4 in level 6, 31 in all. Found ones stay found. If some are left when the goal is done, "Finish level" appears and the player may stay.
+- Pearls are extras: 3 a level under water (4 in level 6), plus one in the air in each of the eight open levels, 39 in all. Found ones stay found. If some are left when the goal is done, "Finish level" appears and the player may stay.
 - The level map is a sea you pan through. A new player starts in level 1; after that the game opens on the map, at the next level.
 - Growth pace: the owner played it and it is fine. Don't change it without a reason.
 - Cards: one aqua design for all, a painted icon for each ability, dots for how often it can still be taken.
+
+### Jumping out of the water (all eight open levels, 2026-12-24)
+
+- No new button. Swim up fast to hop out; dash on the way up to leap high. Slow swimming never leaves the water. Rules in `src/logic/leap.ts`.
+- Bigger fish leap higher. Nothing can bite you in the air. A fish that lands on rock hops to the nearest water by itself, in under 4 seconds from the widest island. Lost little ones leap after you. The giant never leaves the water.
+- Reasons to jump: sky rays (worth 3 meals, back after 9 seconds; 3 to 5 of them, by the width of the level), a pearl above the water, and getting away from a hunter.
+- A level gets a sky by setting `sky` in its data. Levels 7 and 9 are closed caves and stay without one.
+- The sea is drawn as if through the glass of a tank: sky above the waterline, water below, from any camera (`src/engine/sky.ts`).
+- The owner played level 1 and liked it (2026-12-24). Next ideas: a "High leap" card, and lagoons you can only reach over a rock.
 
 ### Rules for a level
 
@@ -174,7 +183,7 @@ The game is now a package, `games/inkfish2` (`@16bitink/inkfish2`, port 5204). T
 ### Checks
 
 - `npx vitest run`: reach at every size and set of abilities, no traps, sealed crystals, no narrow necks.
-- After `npx vite build`: `dev/bots/play.mjs 1 2 …` plays levels to the win, `snag.mjs` pushes a big fish into tunnel mouths, `clicks.mjs` clicks through the game, `perf.mjs` times a frame, `shots.mjs` and `scenes.mjs` take pictures.
+- After `npx vite build`: `dev/bots/play.mjs 1 2 …` plays levels to the win, `snag.mjs` pushes a big fish into tunnel mouths, `leap.mjs` checks the jump rules in level 1, `leaps.mjs 1 2 …` checks jumping and landing everywhere in the levels named, `clicks.mjs` clicks through the game, `perf.mjs` times a frame, `shots.mjs` and `scenes.mjs` take pictures.
 
 ## Known gaps
 

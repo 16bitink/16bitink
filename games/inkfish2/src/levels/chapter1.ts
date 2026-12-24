@@ -9,17 +9,17 @@ export const CHAPTER_1: readonly LevelDef[] = [
   {
     id: 'c1-first-light', number: 1, name: 'First Light', goal: { kind: 'grow' }, full: 3,
     brief: 'Eat smaller fish and grow to size 3.', tip: 'Every time you grow, you pick one of three abilities.',
-    world: { left: -34, right: 36, bottom: -20, top: 9 }, surface: 6.5, start: [-22, -2],
+    world: { left: -34, right: 36, bottom: -20, top: 9 }, surface: 6.5, sky: 16, start: [-22, -2],
     ground: [[-34, -5], [-22, -8.5], [-6, -7.5], [10, -10], [22, -9], [36, -5]],
     masses: [[7, 6, 7, 5.4], [-9, -2.4, 3, 1.3], [24, -2.5, 3.6, 1.7]],
     caves: [{ path: [[12, -8], [15, -14.5], [23, -15]], r: 1.7 }, { path: [[7, -1], [7, 3]], r: 1.5 }],
     vents: [[22, -17]], crystals: [], currents: [],
-    pearls: [[23.4, -15], [7, 3.2], [31, -3]], predators: [{ x: 18, y: -5.5, size: 0.78 }],
+    pearls: [[23.4, -15], [7, 3.2], [31, -3], [-13, 10.6]], predators: [{ x: 18, y: -5.5, size: 0.78 }],
   },
   {
     id: 'c1-small-door', number: 2, name: 'The Small Door', goal: { kind: 'fry', at: [[-13.5, -17.5], [27.5, 3], [37, -4.5]] }, full: 3,
     brief: 'Find 3 lost little ones and lead them home. Grow to size 3.', tip: 'Some cracks only let a small fish through. Go early, or find another way later.',
-    world: { left: -46, right: 46, bottom: -27, top: 9 }, surface: 6.5, start: [-27, -3],
+    world: { left: -46, right: 46, bottom: -27, top: 9 }, surface: 6.5, sky: 16, start: [-27, -3],
     ground: [[-46, -5], [-30, -9], [-10, -8], [3, -13], [18, -14], [30, -9], [46, -6]],
     masses: [[24, 5.5, 9.5, 6.4], [-36, 0.5, 4, 1.8], [4, -3, 3.6, 1.7]],
     caves: [
@@ -28,12 +28,12 @@ export const CHAPTER_1: readonly LevelDef[] = [
     ],
     cracks: [{ path: [[-17, -7.5], [-15.5, -14.5]], r: 0.5 }], vents: [[-11, -20], [22, -23]],
     crystals: [{ x: -5, y: -17, r: 1.6, need: 3 }], currents: [],
-    pearls: [[-16, -17], [27.4, -21.5], [-36, 3.4]], predators: [{ x: 10, y: -8, size: 0.8 }, { x: 22, y: -5, size: 0.95 }],
+    pearls: [[-16, -17], [27.4, -21.5], [-36, 3.4], [-19, 10.8]], predators: [{ x: 10, y: -8, size: 0.8 }, { x: 22, y: -5, size: 0.95 }],
   },
   {
     id: 'c1-crystal-garden', number: 3, name: 'Crystal Garden', goal: { kind: 'crystals' }, full: 4,
     brief: 'Smash all 4 crystals. Grow to size 4.', tip: 'Ram a crystal to break it. Bigger fish break harder ones.',
-    world: { left: -42, right: 52, bottom: -33, top: 9 }, surface: 6.5, start: [2, -6],
+    world: { left: -42, right: 52, bottom: -33, top: 9 }, surface: 6.5, sky: 16, start: [2, -6],
     ground: [[-42, -5], [-24, -8], [-8, -7], [1, -15], [10, -15], [20, -8], [52, -7]],
     masses: [[-27, 0.6, 5, 2], [12, 1.4, 5, 2.2], [35, 0.6, 4.4, 1.8]],
     caves: [
@@ -44,13 +44,13 @@ export const CHAPTER_1: readonly LevelDef[] = [
     ],
     vents: [[-22, -20], [31, -22], [5, -16]],
     crystals: [{ x: -6, y: -17, r: 1.6, need: 2 }, { x: -17, y: -22.4, r: 1.6, need: 3 }, { x: 18, y: -17.8, r: 1.6, need: 3 }, { x: 43, y: -10.4, r: 1.7, need: 4 }],
-    currents: [], pearls: [[-10, -27.4], [34, -20.5], [-27, 3.6]],
+    currents: [], pearls: [[-10, -27.4], [34, -20.5], [-27, 3.6], [-12, 11]],
     predators: [{ x: -20, y: -4, size: 0.85 }, { x: 28, y: -4, size: 1.0 }, { x: 30, y: -18, size: 0.9 }],
   },
   {
     id: 'c1-long-current', number: 4, name: 'The Long Current', goal: { kind: 'gate', at: [51, -3] }, full: 4,
     brief: 'Ride the deep current to the far side. Grow to size 4 and swim into the light.', tip: 'A current carries you fast. Swimming against it takes size 4 or Long fins.',
-    world: { left: -60, right: 60, bottom: -28, top: 9 }, surface: 6.5, start: [-48, -3],
+    world: { left: -60, right: 60, bottom: -28, top: 9 }, surface: 6.5, sky: 16, start: [-48, -3],
     ground: [[-60, -7], [-42, -11], [-20, -15], [20, -15], [40, -11], [60, -7]],
     masses: [[0, -4, 17, 13.5], [-40, 1, 4.4, 1.9], [36, -1.5, 5, 2]],
     caves: [
@@ -60,24 +60,24 @@ export const CHAPTER_1: readonly LevelDef[] = [
     vents: [[-28, -23], [44, -22]],
     crystals: [{ x: 36.7, y: -16.5, r: 1.7, need: 3 }],
     currents: [{ x0: -13, x1: 13, y: -1, half: 1.9, push: -10.5, need: 4 }, { x0: -13, x1: 13, y: -9.5, half: 1.9, push: 10.5, need: 4 }],
-    pearls: [[0, 3.6], [-25, -21], [47, -20.5]],
+    pearls: [[0, 3.6], [-25, -21], [47, -20.5], [27, 11.2]],
     predators: [{ x: -30, y: -6, size: 0.8 }, { x: 28, y: -7, size: 0.95 }, { x: 44, y: -2, size: 1.05 }],
   },
   {
     id: 'c1-ember-hunt', number: 5, name: 'Ember Hunt', goal: { kind: 'hunt' }, full: 4,
     brief: 'Grow to size 4 and eat the 3 marked ember fish.', tip: 'They hunt you now. Once you are big enough, you hunt them.',
-    world: { left: -50, right: 50, bottom: -31, top: 9 }, surface: 6.5, start: [-34, -3],
+    world: { left: -50, right: 50, bottom: -31, top: 9 }, surface: 6.5, sky: 16, start: [-34, -3],
     ground: [[-50, -5], [-30, -12], [0, -20], [30, -12], [50, -5]],
     masses: [[-22, -3, 4.2, 2], [-9, -10, 5, 2.2], [9, -1, 4.6, 2.1], [21, -7.5, 4.2, 1.8], [36, 1.4, 3.8, 1.7], [-38, 5.6, 5, 4]],
     caves: [{ path: [[0, -18.5], [-2, -26], [-13, -26]], r: 1.7 }, { path: [[35, -10], [38, -19], [29, -22]], r: 1.7 }],
     vents: [[-8, -28], [2, -20], [32, -23]], crystals: [{ x: 37, y: -15.6, r: 1.7, need: 3 }], currents: [],
-    pearls: [[-13, -26], [29.4, -22], [9, 2.4]],
+    pearls: [[-13, -26], [29.4, -22], [9, 2.4], [24, 11.4]],
     predators: [{ x: -14, y: -5.5, size: 0.72, marked: true }, { x: 14, y: -12, size: 0.8, marked: true }, { x: 40, y: -4, size: 0.86, marked: true }, { x: -2, y: -15, size: 1.25 }],
   },
   {
     id: 'c1-twin-islands', number: 6, name: 'Twin Islands', goal: { kind: 'grow' }, full: 5,
     brief: 'The biggest sea yet. Grow to size 5.', tip: 'Caves, a crack, crystals and a current: how much of it can you open?',
-    world: { left: -66, right: 66, bottom: -37, top: 9 }, surface: 6.5, start: [-24, -2],
+    world: { left: -66, right: 66, bottom: -37, top: 9 }, surface: 6.5, sky: 16, start: [-24, -2],
     ground: [[-66, -9], [-58, -15], [-48, -16], [-40, -10], [-30, -8], [-10, -7.5], [8, -9], [17, -10.5], [24, -14], [29, -31], [40, -33.5], [52, -32], [58, -20], [66, -6]],
     masses: [[-37, 6, 8, 6], [23, 4.6, 13.5, 6.4], [-55, -5, 4, 2.2], [-6, 0.4, 3.4, 1.5], [45, -11, 5.5, 2.8], [35.5, -20.5, 3.6, 2], [53, -21, 3.4, 1.8], [57, 1, 4, 2]],
     caves: [
@@ -91,7 +91,7 @@ export const CHAPTER_1: readonly LevelDef[] = [
     vents: [[37, -33.2], [48, -32.4], [-7, -21], [22, -32.6], [-52, -15.4]],
     crystals: [{ x: -12.4, y: -17, r: 1.9, need: 3 }, { x: -4.6, y: -23.4, r: 1.9, need: 4 }],
     currents: [{ x0: 8, x1: 21, y: 1.4, half: 2.3, push: -10.5, need: 4 }],
-    pearls: [[-20, -17.4], [-3.4, -29.6], [25.6, 1], [11.6, -30.4]],
+    pearls: [[-20, -17.4], [-3.4, -29.6], [25.6, 1], [11.6, -30.4], [-15, 11.6]],
     predators: [{ x: -50, y: -7, size: 0.85 }, { x: -4, y: -3, size: 0.72 }, { x: 39, y: -5, size: 1.2 }, { x: 44, y: -24, size: 1.55 }, { x: -5, y: -15.6, size: 0.95 }, { x: 23, y: -31, size: 1.3 }],
   },
   {
@@ -112,7 +112,7 @@ export const CHAPTER_1: readonly LevelDef[] = [
   {
     id: 'c1-lost-school', number: 8, name: 'The Lost School', goal: { kind: 'fry', at: [[-41, -17], [33.6, -29], [-39, -31], [1, -38.6], [36, -4]] }, full: 4,
     brief: 'Five little ones are lost in the maze. Lead them all home and grow to size 4.', tip: 'They follow you in a line. The little map remembers where you have been.',
-    world: { left: -50, right: 44, bottom: -44, top: 9 }, surface: 6.5, start: [-12, -3],
+    world: { left: -50, right: 44, bottom: -44, top: 9 }, surface: 6.5, sky: 16, start: [-12, -3],
     ground: [[-50, -6], [-20, -8], [-6, -6.5], [10, -9], [44, -6]],
     masses: [[-34, 1, 4.6, 2], [10, 1, 4, 1.8], [30, 0.6, 3.8, 1.7]],
     caves: [
@@ -123,7 +123,7 @@ export const CHAPTER_1: readonly LevelDef[] = [
     ],
     cracks: [{ path: [[-2, -16], [-4, -28]], r: 0.5 }], vents: [[-41, -33], [30, -32], [-1, -41], [-12, -18]],
     crystals: [{ x: 13, y: -23.5, r: 1.7, need: 3 }], currents: [],
-    pearls: [[-34, 4], [36, -30], [-1.4, -38]],
+    pearls: [[-34, 4], [36, -30], [-1.4, -38], [-10, 11]],
     predators: [{ x: 18, y: -3.4, size: 0.85 }, { x: 8, y: -16.6, size: 0.8 }, { x: -14, y: -28.4, size: 1.0 }, { x: 22, y: -30, size: 0.9 }],
   },
   {
@@ -141,12 +141,12 @@ export const CHAPTER_1: readonly LevelDef[] = [
   {
     id: 'c1-the-giant', number: 10, name: 'The Giant', goal: { kind: 'giant', hits: 3 }, full: 4,
     brief: 'Grow to size 4. Then trick the giant into ramming 3 crystals.', tip: 'It glows before it charges. Get a crystal between you and it, then move.',
-    world: { left: -44, right: 44, bottom: -26, top: 9 }, surface: 6.5, start: [0, -6],
+    world: { left: -44, right: 44, bottom: -26, top: 9 }, surface: 6.5, sky: 16, start: [0, -6],
     ground: [[-44, -7], [-34, -14], [-10, -16.5], [10, -16.5], [34, -14], [44, -7]],
     masses: [[-30, -1, 3.2, 1.5], [30, -1, 3.2, 1.5]],
     caves: [{ path: [[-33, -12], [-31, -20], [-22, -21]], r: 1.5 }, { path: [[33, -12], [31, -20], [22, -21]], r: 1.5 }, { path: [[0, -15.5], [0, -20.5]], r: 1.5 }],
     vents: [[-14, -17], [14, -17]],
     crystals: [{ x: -21, y: -5, r: 1.7, need: 99 }, { x: -8, y: -11, r: 1.7, need: 99 }, { x: 8, y: -1.5, r: 1.7, need: 99 }, { x: 20, y: -9, r: 1.7, need: 99 }],
-    currents: [], pearls: [[-22, -21], [22, -21], [0, -20.6]], predators: [{ x: -24, y: -9, size: 0.8 }, { x: 24, y: -4, size: 0.85 }],
+    currents: [], pearls: [[-22, -21], [22, -21], [0, -20.6], [0, 11.2]], predators: [{ x: -24, y: -9, size: 0.8 }, { x: 24, y: -4, size: 0.85 }],
   },
 ];

@@ -59,6 +59,8 @@ export interface Terrain {
   /** Narrow ways only a small fish fits. */
   readonly cracks?: readonly Tunnel[];
   readonly vents?: readonly Point[];
+  /** How high the rock goes above the water. Set it and the level has a sky, and you can jump out of the water. */
+  readonly sky?: number;
   /** Daylight, 0 to 1. */
   readonly day?: number;
 }

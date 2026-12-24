@@ -4,6 +4,7 @@ import type { Terrain } from '../levels/types';
 import { shape, tex } from './assets';
 import { makeHalos, makeJellies, makePlankton, makeShafts, makeSparks, useLamps, type Jelly, type Lamp } from './glow';
 import { seaMaterial, shared } from './sea';
+import { makeSky } from './sky';
 import type { Stage } from './stage';
 import { makeLight, makeRock, makeSurface } from './terrain';
 
@@ -20,6 +21,8 @@ export interface Place {
   lamp(x: number, y: number, z: number, color: string, power: number, halo: number, look?: LampLook): Lamp;
   spark: ReturnType<typeof makeSparks>['add'];
   burst(x: number, y: number, color: string, count: number, speed: number, size?: number): void;
+  /** Something breaks the surface: drops fly up and rings run along the water. `power` is about 1 for a full-size leap. */
+  splash(x: number, power: number): void;
   update(dt: number, t: number, x: number, y: number): void;
   dispose(): void;
 }
@@ -35,6 +38,7 @@ export const PLANT_LOOK: Readonly<Record<Plant, PlantLook>> = {
   dome: { shape: [1.5, 0.45], glow: 1.7, light: ['#4a62ff', 0.6] },
 };
 const JELLY_COLORS = ['#ff5fd2', '#46d9ff', '#b07bff', '#46ffd0'] as const;
+const DROPS = ['#ffffff', '#8fe9ff', '#ff9fe0'] as const;
 const SHAFT_COLORS = ['#58c8ff', '#a06bff', '#4fe3ff', '#d25cff'] as const;
 
 export function seeded(seed: number): () => number {
@@ -178,7 +182,17 @@ export function createPlace(stage: Stage, terrain: Terrain, seed: number): Place
       sparks.add(x, y, 0.5, Math.cos(a) * v, Math.sin(a) * v, i % 4 ? color : '#ffffff', (0.12 + Math.random() * 0.2) * size, 0.5 + Math.random() * 0.9);
     }
   };
-  const place: Place = { group, field, terrain, rnd, day, lamp, spark: sparks.add, burst, update: () => undefined, dispose: () => undefined };
+  shared.uSurf.value = 999;
+  const sky = terrain.sky ? makeSky(group, terrain) : undefined;
+  const splash: Place['splash'] = (x, power) => {
+    sky?.splash(x, 0.35 * power);
+    for (let i = 0; i < 26 + 34 * power; i++) {
+      const side = Math.random() * 2 - 1;
+      const up = (3 + Math.random() * 8) * (1 - Math.abs(side) * 0.45) * power;
+      sparks.add(x + side * 0.7 * power, terrain.surface, 0.4, side * 5 * power, up, DROPS[i % 3]!, 0.09 + Math.random() * 0.17, 0.7 + Math.random() * 0.6, -13);
+    }
+  };
+  const place: Place = { group, field, terrain, rnd, day, lamp, spark: sparks.add, burst, splash, update: () => undefined, dispose: () => undefined };
   makeRock(group, terrain, field);
   if (terrain.surface < terrain.world.top) {
     makeSurface(group, terrain);
@@ -199,6 +213,7 @@ export function createPlace(stage: Stage, terrain: Terrain, seed: number): Place
       const warm = Math.random() < 0.6 ? '#ff7a1f' : '#ffd060';
       sparks.add(v.x + Math.random() * 0.36 - 0.18, v.y + 0.4, -0.4, Math.random() * 0.5 - 0.25, 1 + Math.random(), warm, 0.07 + Math.random() * 0.13, 1.4 + Math.random() * 1.6, 0.9);
     }
+    sky?.update(dt, stage.camera.position);
     moveJellies(t);
     sparks.step(dt);
     plankton.uPush.value.set(x, y, 0);

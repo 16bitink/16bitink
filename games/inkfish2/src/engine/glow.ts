@@ -39,10 +39,10 @@ export function makePlankton(scene: THREE.Object3D, count: number, rnd: Rnd) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('aC', new THREE.Float32BufferAttribute(c, 3)); g.setAttribute('aS', new THREE.Float32BufferAttribute(s, 2));
   const u = { ...shared, uPush: { value: new THREE.Vector3() }, uPx: { value: 1 } };
   const m = new THREE.Points(g, new THREE.ShaderMaterial({ ...ADD, uniforms: u,
-    vertexShader: `attribute vec3 aC; attribute vec2 aS; uniform float uTime,uPx; uniform vec3 uPush; varying vec3 vC; varying float vA; void main(){
+    vertexShader: `attribute vec3 aC; attribute vec2 aS; uniform float uTime,uPx,uSurf; uniform vec3 uPush; varying vec3 vC; varying float vA; void main(){
       vec3 q=position+vec3(sin(uTime*.31+aS.y)*.7+uTime*.12, sin(uTime*.23+aS.y*2.)*.6+uTime*.1, 0.); vec2 c0=cameraPosition.xy; q.xy=mod(q.xy-c0,vec2(38.,20.))+c0-vec2(19.,10.); q.z-=11.;
       vec2 d=q.xy-uPush.xy; float near=exp(-dot(d,d)*.45)*step(-3.,q.z); q.xy+=normalize(d+.001)*near*.7;          // stirred aside, and lit up, by the fish
-      vC=aC; vA=(.35+.65*pow(sin(uTime*(.8+aS.y*.2)+aS.y*7.)*.5+.5,2.))*(1.+near*2.5)*smoothstep(-12.,-1.,q.z+3.); vec4 mv=viewMatrix*vec4(q,1.); gl_Position=projectionMatrix*mv; gl_PointSize=max(1.5,aS.x*(1.+near)*uPx/-mv.z); }`, fragmentShader: pointFrag }));
+      vC=aC; vA=(.35+.65*pow(sin(uTime*(.8+aS.y*.2)+aS.y*7.)*.5+.5,2.))*(1.+near*2.5)*smoothstep(-12.,-1.,q.z+3.)*smoothstep(uSurf,uSurf-.6,cameraPosition.y+(q.y-cameraPosition.y)*cameraPosition.z/(cameraPosition.z-q.z)); vec4 mv=viewMatrix*vec4(q,1.); gl_Position=projectionMatrix*mv; gl_PointSize=max(1.5,aS.x*(1.+near)*uPx/-mv.z); }`, fragmentShader: pointFrag }));
   m.frustumCulled = false; m.renderOrder = 4; scene.add(m); return u;
 }
 /** Sparks with a short life: wakes, bites and vent embers share one pool. */
@@ -62,8 +62,8 @@ export function makeSparks(scene: THREE.Object3D, max: number, u: { uPx: { value
 }
 export function makeShafts(scene: THREE.Object3D, list: readonly (readonly [x: number, z: number, w: number, color: string])[]): void {
   const m = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ ...ADD, side: THREE.DoubleSide, uniforms: shared,
-    vertexShader: 'varying vec2 vU; varying float vP; varying vec3 vC; void main(){ vU=uv; vC=instanceColor; vP=instanceMatrix[3].x; vec3 q=position; q.x*=mix(1.5,.6,uv.y); q.x+=(uv.y-.5)*-.9; gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(q,1.); }',
-    fragmentShader: `uniform float uTime,uDay; varying vec2 vU; varying float vP; varying vec3 vC; void main(){ float x=vU.x; float e=smoothstep(0.,.35,x)*smoothstep(1.,.65,x); float s=.55+.45*sin(x*19.+uTime*.35+vP)*sin(x*7.-uTime*.22+vP); gl_FragColor=vec4(vC*e*s*pow(vU.y,1.4)*(.6+.4*sin(uTime*.3+vP))*.2*uDay,1.);${OUT}}` }), list.length);
+    vertexShader: 'varying vec2 vU; varying float vP; varying vec3 vC,vW; void main(){ vU=uv; vC=instanceColor; vP=instanceMatrix[3].x; vec3 q=position; q.x*=mix(1.5,.6,uv.y); q.x+=(uv.y-.5)*-.9; vW=(modelMatrix*instanceMatrix*vec4(q,1.)).xyz; gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(q,1.); }',
+    fragmentShader: `uniform float uTime,uDay,uSurf; varying vec2 vU; varying float vP; varying vec3 vC,vW; void main(){ if(cameraPosition.y+(vW.y-cameraPosition.y)*cameraPosition.z/(cameraPosition.z-vW.z)>uSurf) discard; float x=vU.x; float e=smoothstep(0.,.35,x)*smoothstep(1.,.65,x); float s=.55+.45*sin(x*19.+uTime*.35+vP)*sin(x*7.-uTime*.22+vP); gl_FragColor=vec4(vC*e*s*pow(vU.y,1.4)*(.6+.4*sin(uTime*.3+vP))*.2*uDay,1.);${OUT}}` }), list.length);
   const M = new THREE.Matrix4(); list.forEach(([x, z, w, c], i) => { m.setMatrixAt(i, M.makeScale(w, 17, 1).setPosition(x, 3.4, z)); m.setColorAt(i, new THREE.Color(c)); }); m.frustumCulled = false; m.renderOrder = 2; scene.add(m);
 }
 /** Jellyfish: a clear bell that beats, and ribbons that follow it. */

@@ -80,8 +80,11 @@ function fryGoal(place: Place, level: LevelDef, at: readonly Point[]): Goal {
         if (f.state === 'following') line++;
         f.fish.v.set((to.x - q.x) * 6, (to.y - q.y) * 6).clampLength(0, 16);
         if (Math.abs(f.fish.v.x) > 0.25) f.fish.dir = Math.sign(f.fish.v.x);
+        const under = q.y < level.surface;
         q.x += f.fish.v.x * dt;
         q.y += f.fish.v.y * dt;
+        // They leap after you.
+        if (under !== q.y < level.surface) place.burst(q.x, level.surface, '#bff4ff', 8, 3);
         pose(f.fish, dt);
       }
     },

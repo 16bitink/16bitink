@@ -18,11 +18,14 @@ export async function open() {
     r.writeHead(200, { 'content-type': TYPES[file.split('.').pop()] ?? 'application/octet-stream' }).end(fs.readFileSync(file));
   }).listen(0);
   const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu'] });
+  // With many browsers at once Chrome sometimes never starts its page process, and every call then waits for ever.
+  const stuck = setTimeout(() => { console.log('Chrome did not start its page. Run this again.'); process.exit(2); }, 30000);
   const page = await browser.newPage({ viewport: { width, height } });
   page.on('pageerror', (e) => console.log('PAGE ERROR', e.message));
   page.on('console', (m) => m.type() === 'error' && !m.text().includes('404') && console.log('CONSOLE', m.text().slice(0, 700)));
   await page.goto(`http://localhost:${server.address().port}/`);
   await page.waitForFunction(() => window.inkfish2, null, { timeout: 20000 });
+  clearTimeout(stuck);
   const close = async () => { await browser.close(); server.close(); };
   const shot = (name) => page.screenshot({ path: path.join(SHOTS, `${name}.png`) });
   return { page, shot, close };

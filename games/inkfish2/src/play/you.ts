@@ -1,4 +1,5 @@
 import { pose, type Fish } from '../engine/fish';
+import { GRAVITY, leapSpeed } from '../logic/leap';
 import { currentAt } from '../levels/field';
 import { bodyRadius, breaks, pushOn } from '../logic/growth';
 import { setLamp, unstick, type World } from './world';
@@ -7,9 +8,18 @@ const DASH_SPEED = 11;
 const DASH_WAIT = 2.4;
 /** Crystals this hard are not for you at any size. */
 const NEVER = 9;
+const AIR_STEERING = 1.2;
+const HOP = 4;
+const HOP_ALONG = 6;
+/** A wall only turns you away; you fall down along it. */
+const OFF_WALL = 1.5;
+/** Slower than this against rock, you are caught in a notch. */
+const WEDGED = 0.8;
+/** Water to land in must be this much wider than the fish. */
+const ROOM = 0.3;
 
 export function dash(w: World): void {
-  if (w.dash > 0 || !w.steering) return;
+  if (w.dash > 0 || !w.steering || w.air > 0) return;
   const { you } = w;
   const l = w.wish.length();
   w.dash = DASH_WAIT / (1 + w.own.fins * 0.5);
@@ -86,15 +96,84 @@ function slip(w: World, p: { x: number; y: number }, fromX: number, fromY: numbe
   p.y += ax * step;
 }
 
+/** Which way the nearest open water is, from a place on top of the rock. */
+function toWater(w: World, x: number, r: number): number {
+  const { left, right } = w.level.world;
+  const wet = (at: number): boolean => at > left + 2 && at < right - 2 && w.place.field.solid(at, w.level.surface - 1) > r + ROOM;
+  for (let d = 0.5; d < right - left; d += 0.5) {
+    if (wet(x + d)) return 1;
+    if (wet(x - d)) return -1;
+  }
+  return 1;
+}
+
+/** Out of the water: you fly in an arc, and can only lean a little to the side. */
+function fly(w: World, dt: number): void {
+  const { you, level } = w;
+  const p = you.root.position;
+  w.air += dt;
+  you.v.y -= GRAVITY * dt;
+  if (!w.flop) you.v.x += (w.wish.x - you.v.x) * Math.min(1, dt * AIR_STEERING);
+  const fromX = p.x;
+  const fromY = p.y;
+  p.x += you.v.x * dt;
+  p.y += you.v.y * dt;
+  const r = bodyRadius(you.size);
+  const { solid } = w.place.field;
+  if (solid(p.x, p.y) < r) {
+    const nx = solid(p.x + 0.2, p.y) - solid(p.x - 0.2, p.y);
+    const ny = solid(p.x, p.y + 0.2) - solid(p.x, p.y - 0.2);
+    unstick(w, p, 0, 0, r);
+    const wedged = Math.hypot(p.x - fromX, p.y - fromY) < WEDGED * dt;
+    if (wedged || ny > Math.abs(nx) * 0.5) {
+      // On top of rock: hop to the nearest water, and keep to that way until you are in, so nobody gets stranded.
+      w.flop ||= toWater(w, p.x, r);
+      you.v.set(w.flop * HOP_ALONG, Math.max(you.v.y, HOP));
+    } else {
+      you.v.x = Math.sign(nx) * OFF_WALL;
+      if (w.flop) w.flop = Math.sign(nx) || w.flop;
+    }
+  }
+  if (p.y > level.surface - 0.5 || you.v.y > 0) return;
+  w.air = w.flop = 0;
+  w.place.splash(p.x, Math.min(1.3, 0.35 + Math.abs(you.v.y) * 0.05 + you.size * 0.3));
+  w.kick = Math.max(w.kick, 0.07);
+  you.v.y *= 0.65;
+}
+
+/** At the surface a fast fish leaves the water; a slow one stops. */
+function surface(w: World): void {
+  const { you, level } = w;
+  const p = you.root.position;
+  if (p.y <= level.surface - 0.5) return;
+  const up = level.sky === undefined ? 0 : leapSpeed(you.v.y, w.step);
+  p.y = level.surface - 0.5;
+  if (!up) {
+    if (level.sky !== undefined) you.v.y = Math.min(0, you.v.y);
+    return;
+  }
+  you.v.y = up;
+  w.air = 0.001;
+  w.place.splash(p.x, Math.min(1.2, 0.25 + up * 0.04 + you.size * 0.25));
+}
+
 export function swimYou(w: World, dt: number): void {
   const { you } = w;
   const p = you.root.position;
   const { left, right } = w.level.world;
+  if (w.air > 0) {
+    fly(w, dt);
+    p.x = Math.max(left + 1.5, Math.min(right - 1.5, p.x));
+    if (Math.abs(you.v.x) > 0.5) you.dir = Math.sign(you.v.x);
+    pose(you, dt);
+    return;
+  }
   const fromX = p.x;
   const fromY = p.y;
   you.v.lerp(w.wish, Math.min(1, dt * 4));
   p.x += (you.v.x + current(w, you)) * dt;
-  p.y = Math.min(w.level.surface - 0.5, p.y + you.v.y * dt);
+  p.y += you.v.y * dt;
+  surface(w);
   const r = bodyRadius(you.size);
   // The head leads where the body points, so a fish swimming up or down a shaft is narrow.
   const tilt = you.inner.rotation.z;

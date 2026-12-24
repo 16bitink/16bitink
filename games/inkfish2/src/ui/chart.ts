@@ -32,7 +32,7 @@ export function makeChart(level: LevelDef, field: Field): Chart {
   const seen = new Uint8Array(W * H);
   const rock = new Uint8Array(W * H);
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) rock[j * W + i] = field.solid(left + (i + 0.5) / scale, roof - (j + 0.5) / scale) < 0 ? 1 : 0;
-  const at = ([x, y]: Point): Point => [(x - left) * scale, (roof - y) * scale];
+  const at = ([x, y]: Point): Point => [(x - left) * scale, Math.max(0, roof - y) * scale];
   const known = (p: Point): boolean => {
     const [i, j] = at(p);
     return seen[Math.floor(j) * W + Math.floor(i)] === 1;

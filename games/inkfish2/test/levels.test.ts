@@ -5,12 +5,13 @@ import { makeReach } from '../src/levels/reach';
 import type { LevelDef, Point } from '../src/levels/types';
 import { fresh, take, type Owned } from '../src/logic/evolve';
 import { bodyRadius, sizeOf } from '../src/logic/growth';
+import { heightOf, leapSpeed } from '../src/logic/leap';
 
 /** Everything the player must or may touch. */
 function targets(l: LevelDef): Point[] {
   const g = l.goal;
   const goal = g.kind === 'fry' || g.kind === 'lanterns' ? g.at : g.kind === 'gate' || g.kind === 'escape' ? [g.at] : [];
-  return [...goal, ...l.pearls, ...l.predators.map((p): Point => [p.x, p.y])];
+  return [...goal, ...l.pearls.filter(([, y]) => y < l.surface), ...l.predators.map((p): Point => [p.x, p.y])];
 }
 const BUILDS: readonly Owned[] = [fresh(), take(fresh(), 'jaws'), take(fresh(), 'fins'), take(take(take(fresh(), 'speed'), 'speed'), 'speed')];
 
@@ -18,6 +19,13 @@ it('has ten levels, numbered in order, with their own ids and goals', () => {
   expect(CHAPTER_1.map((l) => l.number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
   expect(new Set(CHAPTER_1.map((l) => l.id)).size).toBe(10);
   for (let i = 1; i < 10; i++) expect(CHAPTER_1[i]!.goal.kind, `level ${i + 1} repeats the goal before it`).not.toBe(CHAPTER_1[i - 1]!.goal.kind);
+});
+
+it('lets you jump wherever there is open water, with one pearl in the air to jump for', () => {
+  for (const l of CHAPTER_1) {
+    const inAir = l.pearls.filter(([, y]) => y >= l.surface).length;
+    expect([l.sky !== undefined, inAir], l.name).toEqual(l.roof ? [false, 0] : [true, 1]);
+  }
 });
 
 describe.each(CHAPTER_1.map((l) => [l.number, l.name, l] as const))('level %i %s', (_n, _name, level) => {
@@ -41,6 +49,16 @@ describe.each(CHAPTER_1.map((l) => [l.number, l.name, l] as const))('level %i %s
       const tight = one.flood(level.start, level.full, fresh(), 0.6);
       const roomy = one.flood(level.start, level.full, fresh(), 1.25);
       for (const p of targets(level).filter(tight)) expect(roomy(p), `target at ${p}, crystal ${closed} closed`).toBe(true);
+    }
+  });
+
+  it('has no pearl in the air that a leap from open water cannot reach', () => {
+    for (const [x, y] of level.pearls.filter(([, up]) => up >= level.surface)) {
+      expect(level.sky, 'an air pearl needs a sky').toBeDefined();
+      const reachUp = level.surface - 0.5 + heightOf(leapSpeed(12, level.full)) + sizeOf(level.full);
+      expect(y).toBeLessThan(reachUp);
+      for (let d = 0; d < 5; d++) expect(field.solid(x, level.surface - d), `run-up under ${x}`).toBeGreaterThan(bodyRadius(sizeOf(level.full)));
+      expect(field.solid(x, y)).toBeGreaterThan(1);
     }
   });
 
