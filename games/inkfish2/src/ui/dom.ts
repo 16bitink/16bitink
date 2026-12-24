@@ -46,3 +46,6 @@ export function soundButton(className = ''): HTMLButtonElement {
   return b;
 }
 export const isTouch = (): boolean => window.matchMedia('(pointer: coarse)').matches;
+
+/** One life: a glowing heart, or its empty outline. */
+export const heart = (full: boolean): HTMLElement => el('i', full ? 'heart full' : 'heart');

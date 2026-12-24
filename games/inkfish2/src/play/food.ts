@@ -3,7 +3,10 @@ import { sound } from '../audio/sound';
 import { mouthAt, type Fish } from '../engine/fish';
 import { pushOffCrystals } from '../levels/push';
 import { biteFor, bitePitch } from '../logic/soundbook';
+import { IN_PLACE } from '../logic/aside';
+import { CALM, fleeSpeed, nerveAfter, shyness, startles, TEMPERS } from '../logic/flee';
 import { canEat, pointsFor, sizeOf } from '../logic/growth';
+import { bloom } from './bloom';
 import { ceilingAt } from './ice';
 import { crystalAt, freeWater, maxHearts, setLamp, unstick, type Predator, type Prey, type World } from './world';
 
@@ -23,6 +26,9 @@ export function placePrey(w: World, f: Prey, near = 9, far = 19): void {
   f.size = Math.random() < 0.2 ? w.you.size * between(0.95, 1.05) : Math.max(0.17, w.you.size * between(0.35, 0.78));
   f.caught = null;
   f.stun = 0;
+  f.nerve = CALM;
+  f.aside = IN_PLACE;
+  f.dread.value = edible(w, f) ? 0 : 1;
   for (let i = 0; i < 60; i++) {
     const a = Math.random() * 6.28;
     const r = between(near, far + i * 0.2);
@@ -38,6 +44,27 @@ export function placePrey(w: World, f: Prey, near = 9, far = 19): void {
   f.root.scale.setScalar(f.shown);
 }
 
+/** Away from you, or along the rock when it is in the way. False while it is calm. */
+function flee(w: World, f: Prey, dt: number, gap: number): boolean {
+  const temper = TEMPERS[w.level.biome ?? 'reef'];
+  const scared = w.steering && w.air <= 0 && !w.iced && f.stun <= 0 && edible(w, f) && startles({ gap, size: w.you.size, speed: w.you.v.length(), shy: shyness(w.level.number, w.level.goal.kind === 'escape'), own: w.own }, temper);
+  f.nerve = nerveAfter(f.nerve, dt, scared, temper);
+  const pace = fleeSpeed(f.nerve, temper);
+  if (!pace) return false;
+  const q = f.root.position;
+  const p = w.you.root.position;
+  const [x, y] = [(q.x - p.x) / (gap || 1), (q.y - p.y) / (gap || 1)];
+  const side = Math.sign(x) || f.dir;
+  const { solid } = w.place.field;
+  const wall = solid(q.x + side * (0.7 + f.size), q.y) < 0.25 || crystalAt(w, q.x + side * (0.7 + f.size), q.y);
+  // Up or down the rock, whichever has more room.
+  const up = solid(q.x, q.y + 1.2) > solid(q.x, q.y - 1.2) ? 1 : -1;
+  f.dir = side;
+  if (wall) f.v.set(0, up * pace);
+  else f.v.set(x * pace, y * pace * 0.8);
+  return true;
+}
+
 export function drift(w: World, f: Prey, dt: number, t: number): void {
   const q = f.root.position;
   const p = w.you.root.position;
@@ -50,7 +77,9 @@ export function drift(w: World, f: Prey, dt: number, t: number): void {
     if (Math.abs(p.x - q.x) > 1) f.dir = Math.sign(p.x - q.x);
   }
   const nose = q.x + f.dir * (0.9 + f.size);
-  if (w.place.field.solid(nose, q.y) < 0.25 || crystalAt(w, nose, q.y)) f.dir *= -1;
+  if (flee(w, f, dt, d)) f.want = 0;
+  else if (w.place.field.solid(nose, q.y) < 0.25 || crystalAt(w, nose, q.y)) f.dir *= -1;
+  q.z += ((f.aside.gives > 0 ? -1.4 * f.size - w.you.size : 0) - q.z) * Math.min(1, dt * 6);
   q.x += f.v.x * dt;
   q.y = Math.min(ceilingAt(w, q.x, 0.2 + f.size * 0.7, 0.6), q.y + f.v.y * dt);
   pushOffCrystals(w.doors, q, 0, 0, 0.2 + f.size * 0.7);
@@ -136,12 +165,23 @@ function swallow(w: World, f: Prey | Predator): void {
   gain(w, 5);
 }
 
+/** Seconds you get to see yourself grow. */
+const GREW = 1;
+function celebrate(w: World): void {
+  sound.play('grow');
+  w.grew = GREW;
+  w.safe = Math.max(w.safe, GREW + 0.3);
+  w.kick = 0.16;
+  bloom(w.place, w.you, w.place.biome.aura);
+}
+
 export function gain(w: World, points: number): void {
   w.points += points * (1 + w.own.appetite * 0.25);
   while (w.step < w.level.full && w.points >= pointsFor(w.step + 1)) {
     w.step++;
     w.you.size = sizeOf(w.step);
     w.pending++;
+    celebrate(w);
   }
   w.changed();
 }

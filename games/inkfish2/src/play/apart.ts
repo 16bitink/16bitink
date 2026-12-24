@@ -1,6 +1,7 @@
 /** No fish swims through another: after everybody has moved, those that touch are moved apart. */
 import type { Fish } from '../engine/fish';
 import { apart, bodyOf, JAWS, yields, type Body } from '../logic/bodies';
+import { asideAfter, getsNowhere } from '../logic/aside';
 import type { Giant } from './giant';
 import { keepOut, unstick, type World } from './world';
 
@@ -45,7 +46,17 @@ export function shove(w: World, by: { readonly x: number; readonly y: number }, 
   else if (stops) graze(w.you, by);
 }
 
-export function keepApart(w: World, giant: Giant | undefined): void {
+/** How fast you really get where you steer, once everybody has pushed everybody. */
+function measure(w: World, dt: number): void {
+  const { x, y } = w.you.root.position;
+  const l = w.wish.length();
+  const along = dt > 0 && l > 0 ? ((x - w.was.x) * w.wish.x + (y - w.was.y) * w.wish.y) / l / dt : 0;
+  w.headway += (along - w.headway) * Math.min(1, dt / 0.2);
+  w.was.set(x, y);
+}
+
+export function keepApart(w: World, giant: Giant | undefined, dt: number): void {
+  measure(w, dt);
   const { you } = w;
   const prey = w.shoal.filter(swims);
   const hunters = w.predators.filter(swims);
@@ -63,7 +74,12 @@ export function keepApart(w: World, giant: Giant | undefined): void {
   });
   // In the air or on the ice you are out of their way.
   if (w.air > 0 || w.iced) return;
-  for (const f of prey) if (part(you, f, undefined, undefined, DRIVE)) rest(f);
+  const stopped = getsNowhere(w.wish.length(), w.headway);
+  for (const f of prey) {
+    const touched = f.aside.gives <= 0 && part(you, f, undefined, undefined, DRIVE);
+    if (touched) rest(f);
+    f.aside = asideAfter(f.aside, dt, touched && stopped);
+  }
   for (const h of hunters) {
     const by = apart(bodyFor(you), bodyFor(h, JAWS));
     if (!by) continue;

@@ -47,6 +47,7 @@ export function makeEel(place: Place, hole: Hole): Eel {
   const { x, y, ux, uy } = hole;
   const reach = hole.eel.reach ?? REACH;
   const fish = makeFish(place.group, 'eel', 'eel', SIZE, '#c06bff');
+  fish.dread.value = 1;
   const lamp = place.lamp(x, y, 0.9, EYE, 0, 0, { shine: 0.8 });
   let mood: Mood = 'hide';
   let left = 0;

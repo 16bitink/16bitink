@@ -53,7 +53,7 @@
 .places { width: 100%; margin: 4px 0; padding: 0; list-style: none; font-size: 18px; font-weight: 700; }
 .places li { display: flex; align-items: center; gap: 12px; padding: 8px 14px; border-radius: 12px; }
 .places .you { background: #ffffff1f; }
-.places i, .ranks i { flex: none; width: 14px; height: 14px; border-radius: 50%; }
+.places i, .ranks li > i { flex: none; width: 14px; height: 14px; border-radius: 50%; }
 .places span, .ranks span { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 @media (min-width: 641px) {
@@ -70,6 +70,8 @@
 .clock.last { color: #ff9ab5; }
 .ranks { margin: 8px 0 0; padding: 0; list-style: none; }
 .ranks li { display: flex; align-items: center; gap: 8px; padding: 1px 8px; margin-left: -8px; border-radius: 9px; }
+.ranks b { display: flex; gap: 2px; }
+.ranks .heart { width: 16px; filter: none; }
 .ranks .you { background: #05042ea6; }
 .nametag { position: fixed; left: 0; top: 0; pointer-events: none; font-weight: 800; font-size: 16px; white-space: nowrap; text-shadow: 0 0 4px #05042e, 0 1px 3px #05042e, 0 0 10px #05042e; }
 /* Bigger than you, or a meal. */

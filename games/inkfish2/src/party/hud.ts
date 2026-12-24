@@ -1,7 +1,9 @@
+import { mapButton } from '../ui/mapButton';
+import { growthBar } from '../ui/growthBar';
 import { dashButton } from '../ui/dashButton';
 import type { Chart } from '../ui/chart';
 import type { Vec } from '../logic/joystick';
-import { button, el } from '../ui/dom';
+import { button, el, heart } from '../ui/dom';
 import { FULL, GROW_AT, stepFor } from './rules';
 
 export interface Rank { readonly id: number; readonly name: string; readonly color: string; readonly points: number; readonly you: boolean; /** Lives left, in a mode where you can be out. */ readonly lives?: number }
@@ -12,6 +14,7 @@ export interface PartyHud {
   watching(): void;
   tick(dt: number, dashReady: boolean, charge: number): void;
   stick(knob: Vec | undefined): void;
+  dispose(): void;
 }
 const TOP = GROW_AT[FULL - 1]!;
 export const clockText = (s: number): string => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -19,16 +22,14 @@ export const clockText = (s: number): string => `${Math.floor(s / 60)}:${String(
 export function makePartyHud(host: HTMLElement, chart: Chart, on: { dash(): void; menu(): void }): PartyHud {
   const info = el('div', 'info');
   const time = el('div', 'clock');
-  const bar = el('div', 'growth');
-  const fill = el('div', 'grown');
-  bar.append(fill, ...GROW_AT.slice(1, -1).map((p) => Object.assign(el('i'), { style: `left:${(p / TOP) * 100}%` })));
-  const size = el('div', 'size');
+  const bar = growthBar(GROW_AT.slice(1, -1).map((p) => p / TOP));
   const list = el('ol', 'ranks');
-  info.append(time, bar, size, list);
+  info.append(time, bar.root, list);
   const side = el('div', 'side');
   const menu = button('round pause', '', on.menu);
   menu.setAttribute('aria-label', 'Menu');
-  side.append(chart.canvas, menu);
+  const map = mapButton(host, chart);
+  side.append(map.root, menu);
   const msg = el('div', 'msg');
   msg.setAttribute('role', 'status');
   const stick = el('div', 'stick');
@@ -39,6 +40,7 @@ export function makePartyHud(host: HTMLElement, chart: Chart, on: { dash(): void
   let quiet = 0;
   let shown = '';
   return {
+    dispose: map.dispose,
     show(ranks, left) {
       const now = JSON.stringify([ranks, left]);
       if (now === shown) return;
@@ -46,13 +48,18 @@ export function makePartyHud(host: HTMLElement, chart: Chart, on: { dash(): void
       time.textContent = clockText(left);
       time.classList.toggle('last', left <= 20);
       const points = ranks.find((r) => r.you)?.points ?? 0;
-      fill.style.width = `${Math.min(100, (points / TOP) * 100)}%`;
-      size.textContent = stepFor(points) < FULL ? `Size ${stepFor(points)} of ${FULL}` : 'Full size';
+      bar.show(points / TOP, stepFor(points), FULL);
       list.replaceChildren(...ranks.map((r) => {
         const li = el('li', `${r.you ? 'you' : ''}${r.lives === 0 ? ' out' : ''}`);
         const dot = el('i');
         dot.style.background = r.color;
-        li.append(dot, el('span', '', r.name), el('b', '', r.lives === undefined ? String(r.points) : r.lives ? '♥'.repeat(r.lives) : 'Out'));
+        const score = el('b', '', r.lives === undefined ? String(r.points) : r.lives ? '' : 'Out');
+        if (r.lives) {
+          score.setAttribute('role', 'img');
+          score.setAttribute('aria-label', r.lives === 1 ? '1 life' : `${r.lives} lives`);
+          score.append(...Array.from({ length: r.lives }, () => heart(true)));
+        }
+        li.append(dot, el('span', '', r.name), score);
         return li;
       }));
     },

@@ -6,7 +6,7 @@ const { page, close } = await open();
 // Level, where to look, how wide a piece of the sea to show, and what has to be true for the picture.
 const PICS = {
   'prey-reef': [1, 'prey', 1.9], 'fry-reef': [2, 'at0', 1.7], 'coral-reef': [2, 'coral', 5.5], 'crystal-reef': [3, 'door0', 5], 'marked-reef': [5, 'marked', 3.8],
-  'flower-reef': [7, 'flower', 4.4], 'golden-reef': [4, 'exit', 6], 'giant-reef': [10, 'giant', 10.5],
+  'flower-reef': [7, 'flower', 4.4], 'golden-reef': [4, 'exit', 6], 'giant-reef': [10, 'giant', 12.5],
   'prey-forest': [11, 'prey', 1.9], 'flower-forest': [12, 'flower', 4.4], 'spring-forest': [13, 'spring', 7], 'ray-forest': [13, 'ray', 3.7],
   'fry-forest': [14, 'at0', 1.7], 'coral-forest': [14, 'coral', 5.5], 'golden-forest': [15, 'exit', 6], 'crystal-forest': [17, 'door0', 5], 'giant-forest': [20, 'eel', 8], 'knot-forest': [20, 'knot', 6],
   'prey-ice': [21, 'prey', 1.9], 'flower-ice': [22, 'flower', 4.4], 'marked-ice': [23, 'marked', 5.4], 'icicle-ice': [23, 'icicle', 4.2],

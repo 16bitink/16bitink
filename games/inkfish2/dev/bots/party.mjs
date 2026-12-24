@@ -66,7 +66,7 @@ const eat = (page) => page.evaluate(() => {
     const p = w.you.root.position;
     const all = [];
     for (const t of m.small) if (t.fish.root.visible && t.fish.size < w.you.size * 0.9) all.push(t.fish);
-    const hunger = m.ui.querySelector('.ranks')?.textContent.includes('♥');
+    const hunger = !!m.ui.querySelector('.ranks .heart');
     // The same size: get behind it first.
     for (const f of m.friends.values()) {
       if (f.safe || !f.fish.root.visible) continue;

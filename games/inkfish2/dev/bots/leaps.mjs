@@ -1,5 +1,6 @@
 // Jumps out of the water in the levels named on the command line: the air pearl can be taken, no landing leaves you stranded,
 // and the giant neither leaves the water nor bites you in the air. Takes a picture of each leap.
+// Not for levels with ice on the water: a fish that keeps steering at a rock stays on the ice (21, 23).
 import { open } from './open.mjs';
 const { page, shot, close } = await open();
 let bad = 0;
@@ -10,8 +11,8 @@ await page.evaluate(() => {
   window.T = 1000;
   window.begin = (n) => { inkfish2.play(n); document.querySelector('.intro .main').click(); return window.W = inkfish2.screen().world; };
   window.put = (x, y, step) => { W.safe = 1e9; W.step = step; W.points = [0, 15, 45, 90, 150][step - 1]; W.pending = 0; W.you.size = SIZES[step - 1]; W.you.root.position.set(x, y, 0); W.you.v.set(0, 0); W.air = W.flop = 0; W.dash = 0; };
-  // The small fish are made too big to eat: a bite slows time and spoils the aim.
-  window.tick = (dx, dy) => { for (const q of W.shoal) { q.size = 9; q.root.visible = false; } const s = inkfish2.screen(), p = W.you.root.position; s.steerTo(p.x + dx, p.y + dy); s.frame(1 / 60, (T += 1 / 60)); document.querySelector('.win .stay')?.click(); if (document.querySelector('.card')) s.pick(document.querySelector('.card').dataset.id); };
+  // The fish are kept far away: a bite slows time, and solid ones push you off your aim.
+  window.tick = (dx, dy) => { for (const q of [...W.shoal, ...W.predators]) { q.root.position.set(W.you.root.position.x > 0 ? -400 : 400, 0, 0); q.root.visible = false; } const s = inkfish2.screen(), p = W.you.root.position; s.steerTo(p.x + dx, p.y + dy); s.frame(1 / 60, (T += 1 / 60)); document.querySelector('.win .stay')?.click(); if (document.querySelector('.card')) s.pick(document.querySelector('.card').dataset.id); };
   // Wakes this many flowers' worth of water.
   window.fill = (times) => { if (!W.level.rise) return; W.rising = W.level.rise * times; for (let i = 0; i < 60 * 15 && W.rising > 0; i++) tick(0, 0); };
   window.dash = () => window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space' }));

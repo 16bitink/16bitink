@@ -5,6 +5,7 @@ import { dyed } from '../engine/assets';
 import { makeFish, mouthAt, type Fish } from '../engine/fish';
 import { createPlace } from '../engine/place';
 import type { Stage } from '../engine/stage';
+import { bloom } from '../play/bloom';
 import { makePearl } from '../engine/things';
 import type { Point } from '../levels/types';
 import { fresh } from '../logic/evolve';
@@ -77,9 +78,9 @@ export function createMatch(stage: Stage, host: HTMLElement, map: PartyMap, play
   friends.seat(players, me.id, colors);
   const world: World = {
     level: map, eels: [], rising: 0, place, you, yourLamp: place.lamp(0, 0, 0, mine, 2, 2, { always: true, shine: 0.45, behind: 2.3 }),
-    shoal: [], predators: [], doors: [], pearls: [], lips: new THREE.Vector3(), wish: new THREE.Vector2(), pinned: 0, progress: 0, steering: false, air: 0, ice: [], chill: 0,
+    shoal: [], predators: [], doors: [], pearls: [], lips: new THREE.Vector3(), wish: new THREE.Vector2(), pinned: 0, progress: 0, headway: 0, was: new THREE.Vector2(...map.start), steering: false, air: 0, ice: [], chill: 0,
     iced: false, sliding: 0, flop: 0, pushing: 0, hopping: 0, leaptFrom: new THREE.Vector2(...map.start), skipped: false, rays: 0, step: 1, points: 0, hearts: 1, own: fresh(), eaten: 0,
-    safe: 0, dash: 0, pending: 0, hold: 0, kick: 0, say: hud.say, changed: () => undefined,
+    safe: 0, dash: 0, grew: 0, pending: 0, hold: 0, kick: 0, say: hud.say, changed: () => undefined,
   };
   you.root.position.set(map.start[0], map.start[1], 0);
 
@@ -116,15 +117,15 @@ export function createMatch(stage: Stage, host: HTMLElement, map: PartyMap, play
 
   function grow(points: number): void {
     const step = stepFor(points);
-    if (step > world.step) {
+    const bigger = step > world.step;
+    if (bigger) {
       sound.play('grow');
-      you.flash = 1;
-      place.burst(you.root.position.x, you.root.position.y, mine, 80, 8, 1.4);
       hud.say(step === FULL ? 'Full size! Now you can eat the hunters.' : `You grew to size ${step}!`);
     }
     world.points = points;
     world.step = step;
     you.size = partySize(points);
+    if (bigger) bloom(place, you, mine);
   }
   function rank(): void {
     const all = [{ id: me.id, points: world.points, lives }, ...[...friends.all.values()].map((f) => ({ id: f.card.id, points: f.points, lives: f.lives }))];
@@ -355,6 +356,7 @@ export function createMatch(stage: Stage, host: HTMLElement, map: PartyMap, play
     },
     dispose() {
       controls.dispose();
+      hud.dispose();
       window.removeEventListener('keydown', key);
       window.removeEventListener('blur', controls.release);
       ui.remove();

@@ -3,6 +3,7 @@ import { makeFish, pose, PREY_COLORS, type Fish } from '../engine/fish';
 import type { Place } from '../engine/place';
 import { crunch, pullIn, seek } from '../play/food';
 import { haloOf } from '../play/predators';
+import { sign } from '../play/sign';
 import { setLamp, type World } from '../play/world';
 import type { HunterAt, Morsel } from './messages';
 import { makeTrack, type Track } from './motion';
@@ -75,6 +76,7 @@ function makeShoal(things: readonly Thing[], place: Place): Shoal {
     step(w, dt, at, bit, ate) {
       things.forEach((f, i) => {
         const { fish } = f;
+        sign(w, fish, dt);
         if (fish.caught !== null) {
           const mine = f.by === undefined;
           if (pullIn(f.by ?? w.you, fish, dt)) {
@@ -113,6 +115,7 @@ export function makeSmallFish(place: Place, sizes: readonly number[]): Shoal {
   return makeShoal(sizes.map((size, i) => {
     const skin = skins[i % 3]!;
     const f = makeFish(place.group, shape, skin, size, PREY_COLORS[skin]);
+    f.dim = 0.65;
     f.lamp = place.lamp(0, 0, 0, PREY_COLORS[skin], 0.8, 1, { shine: 0.7, behind: 1.7 });
     return thing(f, [0.8, 1]);
   }), place);

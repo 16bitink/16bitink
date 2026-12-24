@@ -26,7 +26,7 @@ export const ABILITIES: Readonly<Record<AbilityId, Ability>> = {
   leap: { name: 'High leap', text: 'Jump much higher out of the water.', kind: 'special', max: 2 },
   skip: { name: 'Skipping stone', text: 'Dash in the air to jump once more.', kind: 'special', max: 1 },
   dive: { name: 'Splash dive', text: 'Land hard after a leap to stun the hunters nearby.', kind: 'special', max: 1 },
-  cloak: { name: 'Leaf cloak', text: 'Hunters only notice you from close by.', kind: 'special', max: 2 },
+  cloak: { name: 'Leaf cloak', text: 'Hunters and small fish only notice you from close by.', kind: 'special', max: 2 },
   horn: { name: 'Ice horn', text: 'Break ice and crystal one size sooner.', kind: 'special', max: 2 },
   slide: { name: 'Slick belly', text: 'Slide faster on ice and hop higher off it.', kind: 'special', max: 2 },
   freeze: { name: 'Cold burst', text: 'Your dash freezes hunters close to you. You can eat frozen hunters.', kind: 'special', max: 1 },

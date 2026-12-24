@@ -8,6 +8,7 @@ import { biomeOf, type Biome, type Plant } from './biomes';
 import { makeIce, type IceView } from './ice';
 import { makeHalos, makeJellies, makePlankton, makeShafts, makeSparks, useLamps, type Jelly, type Lamp } from './glow';
 import { seaMaterial, shared } from './sea';
+import { makeRing } from './ring';
 import { makeSky } from './sky';
 import type { Stage } from './stage';
 import { makeLight, makeRock, makeSurface } from './terrain';
@@ -30,6 +31,8 @@ export interface Place {
   lamp(x: number, y: number, z: number, color: string, power: number, halo: number, look?: LampLook): Lamp;
   spark: ReturnType<typeof makeSparks>['add'];
   burst(x: number, y: number, color: string, count: number, speed: number, size?: number): void;
+  /** A ring of light that runs outwards. */
+  ring(x: number, y: number, color: string, reach: number): void;
   /** Something breaks the surface: drops fly up and rings run along the water. `power` is about 1 for a full-size leap. */
   splash(x: number, power: number): void;
   /** Lightning, where the sky is stormy. */
@@ -195,6 +198,7 @@ export function createPlace(stage: Stage, terrain: Terrain, seed: number): Place
   const day = terrain.day ?? 1;
   const plankton = makePlankton(group, 620, rnd, biome.light.plankton);
   const sparks = makeSparks(group, 520, plankton);
+  const ring = makeRing(group);
   const unfit = stage.onFit((px) => (plankton.uPx.value = px));
   const lamp: Place['lamp'] = (x, y, z, color, power, halo, look = {}) => {
     const l: Lamp = { p: new THREE.Vector3(x, y, z), color: new THREE.Color(color), power, halo, ...look };
@@ -221,7 +225,7 @@ export function createPlace(stage: Stage, terrain: Terrain, seed: number): Place
   };
   const ice = terrain.ice ? makeIce(group, chunksOf(terrain.ice), terrain.surface, biome.rock) : undefined;
   const vents: Point[] = [];
-  const place: Place = { ...(ice ? { ice } : {}), vents, group, field, terrain, biome, rnd, day, lamp, spark: sparks.add, burst, splash, strike: () => sky?.strike(), update: () => undefined, dispose: () => undefined };
+  const place: Place = { ...(ice ? { ice } : {}), vents, group, field, terrain, biome, rnd, day, lamp, spark: sparks.add, burst, ring: ring.show, splash, strike: () => sky?.strike(), update: () => undefined, dispose: () => undefined };
   makeRock(group, terrain, field, biome.rock);
   const surface = terrain.surface < terrain.world.top ? makeSurface(group, terrain) : undefined;
   if (surface) {
@@ -250,6 +254,7 @@ export function createPlace(stage: Stage, terrain: Terrain, seed: number): Place
     ice?.step(dt);
     moveJellies(t);
     sparks.step(dt);
+    ring.step(dt);
     plankton.uPush.value.set(x, y, 0);
     useLamps(lamps, stage.camera.position.x, stage.camera.position.y);
     moveHalos(lamps);

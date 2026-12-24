@@ -222,6 +222,28 @@ The game is now a package, `games/inkfish2` (`@16bitink/inkfish2`, port 5204). T
 - Hunters keep nose and tail out of rock and stop at whole crystals. The chapter 1 giant follows the open water of the canyon (`src/levels/lane.ts`). The bosses stay out of rock while they circle. Only the Old Eel and the Hailback of the chases go through rock, on purpose: rubble flies where they bore.
 - `test/bodies.test.ts`; `dev/bots/play.mjs` reports `solid`: how deep hunters and giants got into rock, and how often fish were inside each other.
 
+### Can I eat it? (2026-12-24)
+
+- A fish too big to eat has a red edge and a red halo; small fish that are too big also glow less. When you outgrow it, it flashes and lights up (`src/play/sign.ts`). Eels always show red. Giants never do: it washed out their colours.
+- Growing to a new size: a ring of light, bubbles, a sound, and one second of safety before the cards open (`src/play/bloom.ts`, `src/engine/ring.ts`). The bar pulses with every meal.
+
+### Small fish flee (2026-12-24)
+
+- Rules in `src/logic/flee.ts`: a fish that notices you darts off for less than a second, then needs a breath, so you always catch it. Each chapter has its own temper.
+- Coming slowly or wearing the Leaf cloak brings you closer. The Lantern skin stops them fleeing.
+- Early levels are the calmest. In the escape levels small fish hardly flee.
+- Bots play the levels as well as before: the same time, bites and deaths within the usual spread.
+- A fish that blocks a narrow shaft swims deeper for two seconds so you can pass (`src/logic/aside.ts`).
+
+### Hearts, bar and map (2026-12-24)
+
+- All in the glass style of the buttons. Hearts are drawn (`.heart`), never a font's ♥, which differs per device. On small touch screens the map is a round lens around you; a tap shows the whole map.
+- Dash is hidden while a panel or the cards are open.
+
+### The giant of chapter 1 (2026-12-24)
+
+Its own model, `reefback`: black armour with glowing orange cracks and a coral garden on its back. Source picture and Sculta file in `dev/art/reef`, stations in `dev/art/ice/prep.py`. Its teeth stand in the lower jaw.
+
 ### Rules for a level
 
 - A level is plain data in `src/levels/chapter1.ts` and `chapter2.ts`; `chapters.ts` joins them.
@@ -346,14 +368,13 @@ Up to 6 players in one sea, each on their own device. "Play with friends" is on 
 - **Phones see the sea closer** (`src/logic/view.ts`), because the fish were too small there.
 - The game is in the catalog with a release day far ahead (2029-12-31), so its links work but no page lists it. To release: set `released` and `updated` in `apps/web/src/data/games.ts` and the date in `changelogEntries.ts`.
 - Rooms need a single server. Messages need the `VAPID_*` keys and relay the `TURN_*` keys (README).
-- The cover and the icon are frames of the game (`dev/bots/cover.mjs`).
+- The cover and the icon are frames of the game (cover: `dev/bots/coverGiant.mjs`, icon: `dev/bots/cover.mjs`).
 
 ## Known gaps
 
 - Playing with friends was only tried between browsers on one computer, not yet between two homes.
 - Never tried on a real phone.
-- Prey don't flee and have no opening mouth.
-- The giant of chapter 1 is the hunter fish scaled up.
+- Prey have no opening mouth.
 - Three of the small fish are recoloured copies of the player's photo.
 - The skin stretches for a moment as a fish turns.
 
@@ -362,7 +383,6 @@ Up to 6 players in one sea, each on their own device. "Play with friends" is on 
 1. Owner plays levels 14 to 20 (are the eels fair, and is the Old Eel clear without help?) and 21 to 30 (is luring under an icicle clear, does sliding feel good, is the freezing water fair, is it clear how to beat the Hailback?).
 2. Try it on a mid-range Android phone and an iPhone.
 3. Chapters 4 and 5, each with its own biome, skills and fishes.
-4. The giant's own model, prey that flee.
 
 ## Open decisions
 

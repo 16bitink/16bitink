@@ -14,6 +14,7 @@ const SPECIES: Readonly<Record<Shape, Species>> = {
   player: { glow: 0.8, near: 0.28, bites: true }, hunter: { glow: 2.4, near: 0.6, bites: true }, prey: { glow: 0.5, near: 0.28, bites: false },
   skipper: { glow: 0.3, near: 0.18, bites: true }, barkjaw: { glow: 2.6, near: 0.7, bites: true }, eel: { glow: 1.5, near: 0.55, bites: true, wave: 0.13 }, leaflet: { glow: 0.35, near: 0.28, bites: false },
   hailback: { glow: 1.6, near: 0.5, bites: true, blunt: 0.09 },
+  reefback: { glow: 1.7, near: 0.6, bites: true, blunt: 0.1 },
   icebreaker: { glow: 0.35, near: 0.2, bites: true }, frostjaw: { glow: 2.6, near: 0.7, bites: true }, flurry: { glow: 0.3, near: 0.28, bites: false },
 };
 const canBite = (kind: Shape): kind is MouthId => SPECIES[kind].bites;
@@ -27,6 +28,10 @@ export interface Fish {
   /** Extra fin length, 0 and up. */
   readonly fin: Val<number>;
   readonly glow: Val<number>;
+  /** 0 to 1: how red its edge is, because it is too big for you to eat. */
+  readonly dread: Val<number>;
+  /** What `dread` takes from its glow, 0 to 1. */
+  dim: number;
   readonly v: THREE.Vector2;
   readonly from: THREE.Vector3;
   readonly color: string;
@@ -88,8 +93,9 @@ export function makeFish(parent: THREE.Object3D, kind: Shape, skin: string, size
   const mark = { value: new THREE.Color('#fff') };
   const fin = { value: 0 };
   const glow = { value: SPECIES[kind].glow };
+  const dread = { value: 0 };
   const look = {
-    kind: 'fish' as const, gape, mark, glow, map: tex(skin), normals: tex(`${kind}_n`), swim, wet: 1,
+    kind: 'fish' as const, gape, mark, glow, dread, map: tex(skin), normals: tex(`${kind}_n`), swim, wet: 1,
     near: SPECIES[kind].near, wave: SPECIES[kind].wave ?? 0, ...(kit ? { hinge: kit.body.line.hinge } : {}),
   };
   const body = new THREE.Mesh(kit ? kit.body.geometry : skinned(kind), seaMaterial(look));
@@ -104,7 +110,7 @@ export function makeFish(parent: THREE.Object3D, kind: Shape, skin: string, size
   root.scale.setScalar(size);
   parent.add(root);
   return {
-    root, inner, swim, gape, mark, fin, glow, color, base: SPECIES[kind].glow, size, shown: size, v: new THREE.Vector2(), from: new THREE.Vector3(),
+    root, inner, swim, gape, mark, fin, glow, dread, dim: 0, color, base: SPECIES[kind].glow, size, shown: size, v: new THREE.Vector2(), from: new THREE.Vector3(),
     yaw: 0, dir: 1, want: 0, shut: 0, chomp: 0, flash: 0, stun: 0, caught: null, speed: 1, bob: Math.random() * 6,
   };
 }
@@ -138,7 +144,7 @@ export function pose(f: Fish, dt: number): void {
   f.chomp = Math.max(0, f.chomp - dt * 4);
   f.stun = Math.max(0, f.stun - dt);
   f.flash = Math.max(0, f.flash - dt * 1.6);
-  f.glow.value = f.base * (1 + f.flash * 1.6) * (f.stun > 0 ? 0.25 : 1);
+  f.glow.value = f.base * (1 + f.flash * 1.6) * (f.stun > 0 ? 0.25 : 1) * (1 - f.dim * f.dread.value);
   const p = f.root.position;
   f.lamp?.p.set(p.x, p.y, p.z + 0.9);
   f.swim.phase.value += dt * (4.5 + speed * 1.7) * Math.min(1.4, 0.75 / Math.sqrt(f.size)) * (f.stun > 0 ? 0.2 : 1);

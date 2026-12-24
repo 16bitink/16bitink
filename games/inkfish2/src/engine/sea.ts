@@ -5,7 +5,7 @@ export interface Val<T> { value: T }
 export interface Swim { readonly phase: Val<number>; readonly beat: Val<number> }
 export interface SeaLook {
   map: THREE.Texture; normals?: THREE.Texture | null; kind?: 'fish' | 'relief' | 'solid' | 'rock'; wet?: number; swim?: Swim | null; sway?: number; wave?: number; scale?: number; cut?: boolean; thin?: number;
-  glow?: Val<number>; tint?: string; near?: number; top?: THREE.Texture | null; mark?: Val<THREE.Color>; fin?: Val<number>; gape?: Val<number>; hinge?: THREE.Vector2;
+  glow?: Val<number>; /** A thin red edge, 0 to 1: too big for you. */ dread?: Val<number>; tint?: string; near?: number; top?: THREE.Texture | null; mark?: Val<THREE.Color>; fin?: Val<number>; gape?: Val<number>; hinge?: THREE.Vector2;
   /** Ice lying on the water: daylight shines through it from above. */
   lid?: boolean;
 }
@@ -28,10 +28,10 @@ export const shared = {
  * kind 'fish' and 'relief' read an object-space normal map baked from the photo; 'solid' uses the mesh's own normals
  * and wraps its texture from the front and the top. `swim` holds the phase and beat of a fish's tail.
  */
-export function seaMaterial({ map, normals = null, kind = 'solid', wet = 0, swim = null, sway = 0, wave = 0, scale = 0.3, cut = false, thin = 0, glow = { value: 0 }, tint = '#fff', near = 1, top = null, mark = { value: new THREE.Color('#fff') }, fin = { value: 0 }, gape = { value: 0 }, hinge = new THREE.Vector2(), lid = false }: SeaLook): THREE.MeshLambertMaterial {
+export function seaMaterial({ map, normals = null, kind = 'solid', wet = 0, swim = null, sway = 0, wave = 0, scale = 0.3, cut = false, thin = 0, glow = { value: 0 }, dread = { value: 0 }, tint = '#fff', near = 1, top = null, mark = { value: new THREE.Color('#fff') }, fin = { value: 0 }, gape = { value: 0 }, hinge = new THREE.Vector2(), lid = false }: SeaLook): THREE.MeshLambertMaterial {
   const m = new THREE.MeshLambertMaterial({ map, color: tint, vertexColors: kind === 'rock', side: cut ? THREE.DoubleSide : THREE.FrontSide, alphaTest: cut ? 0.5 : 0 });
   if (cut) m.alphaToCoverage = true;
-  const u = { uN: { value: normals }, uWet: { value: wet }, uSway: { value: sway }, uWave: { value: wave }, uScale: { value: scale }, uThin: { value: thin }, uGlow: glow, uGape: gape, uTop: { value: top ?? map }, uMark: mark, uFin: fin, uHinge: { value: hinge }, uNear: { value: near }, uPhase: swim?.phase ?? { value: 0 }, uBeat: swim?.beat ?? { value: 0 } };
+  const u = { uN: { value: normals }, uWet: { value: wet }, uSway: { value: sway }, uWave: { value: wave }, uScale: { value: scale }, uThin: { value: thin }, uGlow: glow, uDread: dread, uGape: gape, uTop: { value: top ?? map }, uMark: mark, uFin: fin, uHinge: { value: hinge }, uNear: { value: near }, uPhase: swim?.phase ?? { value: 0 }, uBeat: swim?.beat ?? { value: 0 } };
   const solid = kind === 'solid' || kind === 'rock';
   m.customProgramCacheKey = () => `sea-${kind}-${cut}-${lid}`;
   m.onBeforeCompile = (s) => {
@@ -51,7 +51,7 @@ export function seaMaterial({ map, normals = null, kind = 'solid', wet = 0, swim
       transformed.x += uSway*max(position.y,0.)*sin(uTime*.9+wm[3].x*.7+position.y*1.5)*.05;
       vW = (wm*vec4(transformed,1.)).xyz; vNW = normalize(mat3(wm)*normal); vM = mat3(wm);`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      uniform float uSurf, uTime, uDay, uWet, uScale, uThin, uGlow, uNear; uniform sampler2D uLight, uTop; uniform vec4 uBox; uniform vec3 uMark; uniform sampler2D uCaustic, uN; uniform vec3 uFog, uSun, uDry, uSunC, uLow, uHigh, uFade; uniform float uFlash; uniform vec4 uLamps[8]; uniform vec3 uLampCol[8];
+      uniform float uSurf, uTime, uDay, uWet, uScale, uThin, uGlow, uNear, uDread; uniform sampler2D uLight, uTop; uniform vec4 uBox; uniform vec3 uMark; uniform sampler2D uCaustic, uN; uniform vec3 uFog, uSun, uDry, uSunC, uLow, uHigh, uFade; uniform float uFlash; uniform vec4 uLamps[8]; uniform vec3 uLampCol[8];
       varying vec3 vO, vW, vNW; varying mat3 vM; vec3 gN;`)
       .replace('#include <map_fragment>', solid ? `
         vec3 nw = normalize(vNW); float topness = smoothstep(.5,.8,nw.y), sideness = smoothstep(.55,.8,abs(nw.x))*(1.-topness);
@@ -86,6 +86,7 @@ export function seaMaterial({ map, normals = null, kind = 'solid', wet = 0, swim
         float f = pow(1.-max(dot(gN,V),0.),3.);
         col += uWet*(sunCol*pow(max(dot(gN,normalize(uSun+V)),0.),42.)*.5*min(sun*1.3,1.)*day + shine*.6);
         col += uWet*f*uHigh*.32*(gN.y*.5+.5)*mix(.25,1.,day);
+        col = mix(col, col*.78, uDread) + uDread*vec3(1.,.05,.09)*(pow(1.-max(dot(gN,V),0.),3.2)*1.5+.015);
         float far = max(-.6-vW.z,0.)*1.25; vec3 fade = exp(-far*uFade);       // water takes the red first
         col = mix(uFog*(.08+.92*day), col, fade);
         outgoingLight = col;

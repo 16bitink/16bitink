@@ -51,7 +51,7 @@ if (on) {
   ok('the message arrives in the owner’s browser', got[0]?.[2] === `/#room=${code}`, JSON.stringify(got)); console.log('    ', JSON.stringify(got));
 }
 await first.click('text=Swim while you wait'); await first.waitForFunction(() => inkfish2.party.match); await first.waitForTimeout(1500);
-ok('alone it is a feast', !/♥/.test(await first.locator('.ranks').textContent()));
+ok('alone it is a feast', !(await first.locator('.ranks .heart').count()));
 
 const second = await stranger(`#room=${code}`);
 await second.fill('#party-name', 'Cleo'); await second.click('text=Join room'); await second.waitForFunction(() => inkfish2.party.match, null, { timeout: 25000 });

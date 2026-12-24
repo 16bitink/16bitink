@@ -6,13 +6,15 @@ import type { Place } from '../engine/place';
 import { pushFishOut, pushOut } from '../levels/push';
 import type { LevelDef } from '../levels/types';
 import type { IcePiece } from './ice';
+import type { Aside } from '../logic/aside';
+import type { Nerve } from '../logic/flee';
 import { POOLS, type AbilityId, type Owned } from '../logic/evolve';
 
 export const HEARTS = 3;
 /** What each Winter coat adds to the time nothing can bite you after a bite, in seconds. */
 const COAT = 1.5;
 
-export interface Prey extends Fish { readonly skin: string }
+export interface Prey extends Fish { readonly skin: string; nerve: Nerve; aside: Aside }
 export interface Predator extends Fish { readonly home: { readonly x: number; readonly y: number }; readonly marked: boolean; away: number; eaten: boolean; /** Seconds left in a block of ice. */ frozen: number }
 export interface Door { readonly x: number; readonly y: number; readonly r: number; readonly need: number; readonly exit?: true; readonly look: 'crystal' | 'knot'; readonly color: string; readonly mesh: THREE.Mesh; readonly hit: { value: number }; readonly lamp: Lamp; broken: boolean }
 export interface PearlThing { readonly x: number; readonly y: number; readonly mesh: THREE.Mesh; readonly lamp: Lamp; taken: boolean }
@@ -37,6 +39,9 @@ export interface World {
   pinned: number;
   /** How fast you have really been getting where you steer, smoothed. */
   progress: number;
+  /** The same, counting how other fish hold you back, and where you were after the last frame. */
+  headway: number;
+  readonly was: THREE.Vector2;
   steering: boolean;
   /** Seconds in the air, 0 in the water. */
   air: number;
@@ -68,6 +73,8 @@ export interface World {
   dash: number;
   /** How far the water has yet to rise. */
   rising: number;
+  /** Seconds left of the moment you grew: light, bubbles, and nothing can bite you. The cards wait for it. */
+  grew: number;
   /** Growth picks not made yet. */
   pending: number;
   /** Seconds the picture still holds after a bite, and how hard it shakes. */

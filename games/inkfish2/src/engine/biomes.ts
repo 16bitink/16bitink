@@ -55,7 +55,7 @@ export const BIOMES: Readonly<Record<BiomeName, Biome>> = {
       under: [[0.07, 0.2, 0.75], [0.25, 0.75, 1], [0.8, 0.5, 1]], over: [0.05, 0.16, 0.55], fade: [0.055, 0.046, 0.026],
       shafts: ['#58c8ff', '#a06bff', '#4fe3ff', '#d25cff'], jellies: ['#ff5fd2', '#46d9ff', '#b07bff', '#46ffd0'], plankton: ['#35f2ff', '#ff4fd8', '#8d6bff', '#7dffb0', '#ffd56b'],
     },
-    fish: 'ribbonfin', player: 'player', aura: '#5fd8ff', wake: ['#ff3fd0', '#35e8ff'], hunter: 'hunter', giant: { shape: 'hunter', name: 'giant', stops: 5 }, prey: { shape: 'prey', skins: ['prey', 'ember', 'rose'] },
+    fish: 'ribbonfin', player: 'player', aura: '#5fd8ff', wake: ['#ff3fd0', '#35e8ff'], hunter: 'hunter', giant: { shape: 'reefback', name: 'giant', stops: 5 }, prey: { shape: 'prey', skins: ['prey', 'ember', 'rose'] },
     chart: { rock: [92, 82, 170], water: [38, 120, 235] },
   },
   forest: {

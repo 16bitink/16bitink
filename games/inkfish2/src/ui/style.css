@@ -18,7 +18,7 @@
 .nostart { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px; font-size: 18px; text-align: center; }
 .play::before, .map::before { content: ''; position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 42%, transparent 52%, #05042eb0 118%); }
 h1, h2, p { margin: 0; }
-h1 small { font-size: 0.55em; font-weight: 700; color: #5fe3ff; }
+h1 small { font-size: 0.62em; font-weight: 800; color: #8becff; }
 h1, h2 { font-weight: 800; line-height: 1.12; text-wrap: balance; }
 button { font: 700 16px/1.2 Figtree, sans-serif; color: #fff; min-height: 48px; padding: 0 22px; border-radius: 24px; border: 1.5px solid #5fe3ff8c; background: #0d1250d9; cursor: pointer; touch-action: manipulation; }
 button:hover { background: #1b2478; }
@@ -33,13 +33,21 @@ button.main:disabled { background: #6a74b8; }
 .info, .side { position: fixed; top: calc(14px + var(--st)); pointer-events: none; text-shadow: 0 1px 6px var(--deep); font-weight: 700; }
 .info { left: calc(16px + var(--sl)); width: min(290px, 48vw); }
 .side { right: calc(16px + var(--sr)); text-align: right; }
-.side canvas { display: block; margin-left: auto; width: auto; height: auto; max-width: min(264px, 34vw); max-height: 24vh; border-radius: 10px; border: 1px solid #ffffff59; background: #05042e99; }
-.lives { font-size: 22px; line-height: 1; letter-spacing: 3px; }
-.lives i { font-style: normal; color: #ffffff40; }
-.lives i.full { color: #ff6f96; }
-.growth { position: relative; height: 14px; margin: 5px 0 6px; border-radius: 7px; overflow: hidden; background: #05042e99; border: 1px solid #ffffff59; }
-.grown { height: 100%; width: 0; background: linear-gradient(90deg, #46d9ff, #ff4be0); transition: width .25s; }
-.growth i { position: absolute; top: 0; bottom: 0; width: 2px; background: #ffffffa6; }
+.chart { display: block; margin-left: auto; padding: 0; min-height: 0; width: max-content; border-radius: 18px; border: 1.5px solid #a9f1ffb3; background: #0a1463; box-shadow: 0 6px 20px #05042e80, 0 0 18px #2f9cff59; overflow: hidden; pointer-events: none; position: relative; }
+.chart:disabled { opacity: 1; }
+.chart::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 16px #5fe3ff73, inset 0 8px 14px -8px #ffffff8c; pointer-events: none; }
+.chart canvas { display: block; width: auto; height: auto; max-width: min(264px, 34vw); max-height: 24vh; }
+/* Each life is a small bubble with a heart in it. */
+.lives { display: flex; flex-wrap: wrap; gap: 5px; }
+/* Drawn, not the ♥ of a font: every device draws that one differently. */
+.heart { display: inline-block; flex: none; width: 32px; aspect-ratio: 32 / 28; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 28'%3E%3Cpath d='M16 26.6C6.4 20 1.4 14.8 1.4 9.2 1.4 4.7 4.8 1.4 8.9 1.4c3 0 5.7 1.7 7.1 4.4 1.4-2.7 4.1-4.4 7.1-4.4 4.1 0 7.5 3.3 7.5 7.8 0 5.6-5 10.8-14.6 17.4z' fill='%230a1463' fill-opacity='.6' stroke='%23a9f1ff' stroke-opacity='.55' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat; }
+.heart.full { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 28'%3E%3Cdefs%3E%3ClinearGradient id='a' x2='0' y2='1'%3E%3Cstop stop-color='%23ff9dbd'/%3E%3Cstop offset='.5' stop-color='%23ff4f8b'/%3E%3Cstop offset='1' stop-color='%23c41e74'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x2='0' y2='1'%3E%3Cstop stop-color='%23fff' stop-opacity='.95'/%3E%3Cstop offset='1' stop-color='%23fff' stop-opacity='.1'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M16 26.6C6.4 20 1.4 14.8 1.4 9.2 1.4 4.7 4.8 1.4 8.9 1.4c3 0 5.7 1.7 7.1 4.4 1.4-2.7 4.1-4.4 7.1-4.4 4.1 0 7.5 3.3 7.5 7.8 0 5.6-5 10.8-14.6 17.4z' fill='url(%23a)' stroke='%23ffd3e2' stroke-width='1.5' stroke-linejoin='round'/%3E%3Cpath d='M4.4 9.2C4.2 6 6.2 4 8.9 4c1.700 0 3.200.7 4.200 2-3.600-.3-6.300.8-8.700 3.200z' fill='url(%23b)'/%3E%3Cpath d='M20 5.400C21 4.500 22 4 23.200 4c1.300 0 2.500.5 3.300 1.300-2.200-.6-4.300-.5-6.500.1z' fill='url(%23b)' opacity='.75'/%3E%3C/svg%3E"); filter: drop-shadow(0 0 5px #ff5f96a6); }
+/* A glass tube that fills with light */
+.growth { position: relative; height: 24px; margin: 9px 0 6px; border-radius: 12px; overflow: hidden; background: #0a1463cc; border: 1.5px solid #a9f1ffb3; box-shadow: 0 4px 16px #05042e80, 0 0 16px #2f9cff59; transform-origin: 0 50%; }
+.growth::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(#ffffff80, #ffffff1a 38%, #ffffff00 46%); box-shadow: inset 0 0 10px #5fe3ff59; pointer-events: none; }
+.grown { height: 100%; width: 0; border-radius: 0 12px 12px 0; background: linear-gradient(90deg, #2fb8ff, #7d7bff 55%, #ff4be0); box-shadow: 0 0 16px #ff4be0b3, inset -5px 0 8px #ffffff8c; transition: width .3s ease-out; }
+.growth i { position: absolute; top: 0; bottom: 0; width: 2px; background: #ffffffb3; }
+.size { width: max-content; transform-origin: 0 50%; }
 .goal { color: var(--gold); }
 .goal.done { color: #7dffd9; }
 .goal.done::after { content: ' ✓'; }
@@ -110,7 +118,9 @@ button.main:disabled { background: #6a74b8; }
 .pips i.next { background: #fff; border-color: #fff; box-shadow: 0 0 10px var(--aqua); }
 
 /* The level map */
-.maphead { position: fixed; left: calc(20px + var(--sl)); top: calc(16px + var(--st)); pointer-events: none; text-shadow: 0 2px 12px var(--deep); font-weight: 700; }
+.maphead { position: fixed; left: calc(20px + var(--sl)); top: calc(16px + var(--st)); pointer-events: none; text-shadow: 0 1px 3px #05042ecc, 0 2px 12px var(--deep); font-weight: 700; }
+/* A soft shade, so the words are easy to read on bright water. */
+.maphead::before { content: ''; position: absolute; z-index: -1; inset: -60px -90px -46px -70px; background: radial-gradient(closest-side, #05042ed9 30%, #05042e00); pointer-events: none; }
 .maphead h1 { font-size: 36px; }
 .maphead .count { color: var(--gold); }
 .node { position: fixed; left: 0; top: 0; width: 64px; height: 64px; padding: 0; border: 0; border-radius: 50%; background: none; font-size: 26px; font-weight: 800; text-shadow: 0 1px 3px #05042e, 0 0 12px #05042e; }
@@ -177,11 +187,16 @@ button.main:disabled { background: #6a74b8; }
 .stick i { position: absolute; left: 36px; top: 36px; width: 56px; height: 56px; border-radius: 50%; border: 1.5px solid #e2fbff; background: radial-gradient(circle at 50% 22%, #ffffffd9, #ffffff00 42%), radial-gradient(circle at 50% 100%, #a5f0ff, #2f9cffd9 70%); box-shadow: 0 4px 14px #05042e80, 0 0 16px #5fe3ff80; }
 .stick.held { opacity: 1; }
 .touch .stick { display: block; }
-.touch:has(.panel) .stick { display: none; }
+.touch:has(.panel) .stick, .play:has(.panel) .dash { display: none; }
 .touch .dash { right: calc(37px + var(--sr)); bottom: calc(37px + var(--sb)); width: 96px; height: 96px; font-size: 16px; }
 /* The thumbs own both lower corners, so Pause goes to the top right. */
 .touch .side { display: flex; align-items: flex-start; gap: 10px; }
 .touch .pause { position: relative; left: auto; bottom: auto; flex: none; width: 48px; height: 48px; }
+.lens.chart { width: 88px; height: 88px; border-radius: 50%; pointer-events: auto; }
+.lens.chart:hover { background: #0a1463; }
+.lens.chart canvas { width: 100%; height: 100%; max-width: none; max-height: none; }
+.lens.chart.wide { width: max-content; height: auto; border-radius: 18px; }
+.lens.chart.wide canvas { width: auto; height: auto; max-width: min(264px, 40vw); max-height: 40vh; }
 .touch .msg, .touch.open .msg { max-width: min(640px, 100vw - 390px); }
 @media (max-width: 640px) {
   .touch .side { flex-direction: column; align-items: flex-end; }
