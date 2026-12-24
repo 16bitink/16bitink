@@ -10,6 +10,7 @@ import type { FindKind, FindPic } from '../logic/mission';
 import { makeCoralHome } from './coral';
 import { edible } from './food';
 import { makeBoss, makeChaser, type Giant } from './giant';
+import { makeOldEel } from './oldEel';
 import { isFull, type Door, type World } from './world';
 
 /** Something to go to now, with the picture that shows it. */
@@ -32,6 +33,7 @@ export interface Goal {
 
 const GOLD = '#ffd98a';
 const find = (level: LevelDef, kind: FindKind, at: Point): Find => ({ at, pic: `${kind}-${level.biome ?? 'reef'}` });
+const knots = (w: World): Find[] => w.doors.filter((d) => !d.broken).map((d) => find(w.level, d.look, [d.x, d.y]));
 const crystals = (w: World): Find[] => w.doors.filter((d) => !d.broken && !d.exit && breaks(d, w.step, w.own)).map((d) => find(w.level, 'crystal', [d.x, d.y]));
 const near = (w: World, x: number, y: number, r: number): boolean => Math.hypot(w.you.root.position.x - x, w.you.root.position.y - y) < r + w.you.size;
 
@@ -140,7 +142,8 @@ function lanternGoal(place: Place, level: LevelDef, at: readonly Point[]): Goal 
           place.burst(f.x, f.y, GOLD, 90, 7, 1.4);
           w.kick = 0.1;
           sound.play('lantern');
-          w.say(left() ? one : all);
+          w.rising += level.rise ?? 0;
+          w.say(level.rise ? 'A flower wakes, and the water rises!' : left() ? one : all);
           w.changed();
         }
         f.warm += ((f.woken ? 1 : 0) - f.warm) * Math.min(1, dt * 2.2);
@@ -210,13 +213,15 @@ export function makeGoal(place: Place, level: LevelDef): Goal {
     case 'cave': return caveGoal(place, g.at);
     case 'escape': return caveGoal(place, g.at, makeChaser(place, level));
     case 'giant': {
-      const giant = makeBoss(place);
+      const { name } = place.biome.giant;
+      const old = place.field.holes.some((h) => h.eel.old);
+      const giant = old ? makeOldEel(place) : makeBoss(place);
       return {
         giant,
-        label: (w) => (isFull(w) ? `Giant hits: ${giant.hits} of ${g.hits}` : 'The giant comes when you are full size'),
+        label: (w) => (isFull(w) ? `${old ? 'Root knots bitten' : 'Giant hits'}: ${giant.hits} of ${g.hits}` : `The ${name} comes when you are full size`),
         done: () => giant.hits >= g.hits,
         marks: () => [],
-        finds: (w) => (isFull(w) ? crystals(w) : []),
+        finds: (w) => (isFull(w) ? knots(w) : []),
         reset: () => giant.reset(),
         step: (w, dt, t, home) => giant.step(w, dt, t, home),
       };

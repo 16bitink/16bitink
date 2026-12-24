@@ -1,5 +1,5 @@
 import { trueDistance } from './distance';
-import type { Current, Point, Root, Spring, Terrain, Tunnel } from './types';
+import type { Current, EelHole, Point, Root, Spring, Terrain, Tunnel } from './types';
 
 const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v));
 
@@ -51,7 +51,22 @@ const blend = (a: number, b: number, soft: number): number => {
 const rough = (x: number, y: number): number =>
   0.3 * Math.sin(x * 0.9 + Math.sin(y * 0.7) * 1.4) * Math.cos(y * 0.8 + x * 0.23) + 0.14 * Math.sin(x * 2.3 - y * 1.9);
 
+/** Where an eel comes out of the rock, and the way it strikes, as a direction of length 1. */
+export interface Hole {
+  readonly x: number;
+  readonly y: number;
+  readonly ux: number;
+  readonly uy: number;
+  readonly eel: EelHole;
+}
+const HOLE = { r: 0.95, deep: 2.6 };
+const OLD_HOLE = { r: 1.6, deep: 4 };
+/** How far behind its spot the rock may begin. */
+const HOLE_SEARCH = 14;
+
 export interface Field {
+  /** One for each eel of the level, in the same order. */
+  readonly holes: readonly Hole[];
   /** Distance to rock: above 0 is water, below 0 is inside rock. */
   solid(x: number, y: number): number;
   /** The rock before any cave is cut: the wall behind the caves, and how much daylight gets in. */
@@ -73,17 +88,31 @@ export function makeField(t: Terrain): Field {
   };
   const cut = (d: number, tunnel: Tunnel, x: number, y: number, noise: number, soft: number): number =>
     blend(d, tunnel.r - toPath(tunnel.path, x, y) + noise, soft);
-  const outline = (x: number, y: number): number => {
+  const carved = (x: number, y: number): number => {
     let d = uncut(x, y);
     const noise = rough(x * 1.3, y * 1.3) * 0.45;
     for (const c of t.caves) d = cut(d, c, x, y, noise, JOIN);
     for (const c of t.cracks ?? []) d = cut(d, c, x, y, 0, 0);
+    return d;
+  };
+  const holes = (t.eels ?? []).map((eel): Hole => {
+    const [ux, uy] = [Math.cos((eel.toward * Math.PI) / 180), Math.sin((eel.toward * Math.PI) / 180)];
+    let back = 0;
+    while (back < HOLE_SEARCH && carved(eel.x - ux * back, eel.y - uy * back) > 0) back += 0.1;
+    return { x: eel.x - ux * back, y: eel.y - uy * back, ux, uy, eel };
+  });
+  const outline = (x: number, y: number): number => {
+    let d = carved(x, y);
+    for (const { x: hx, y: hy, ux, uy, eel } of holes) {
+      const { r, deep } = eel.old ? OLD_HOLE : HOLE;
+      if (Math.hypot(x - hx, y - hy) < deep + r * 2) d = cut(d, { path: [[hx - ux * deep, hy - uy * deep], [hx + ux * 0.5, hy + uy * 0.5]], r }, x, y, 0, 0);
+    }
     return Math.min(d, y - bottom - 1);
   };
   const solid = trueDistance(outline, { left: left - 1, right: right + 1, bottom: bottom - 1, top: Math.max(top, t.sky ?? top) + 1 });
   const daylight = (x: number, y: number): number =>
     clamp(1.05 - (t.surface - y) / 46, 0.1, 1) * Math.exp(Math.min(0, uncut(x, y) + 0.4) / 2.6);
-  return { solid, uncut, daylight };
+  return { solid, uncut, daylight, holes };
 }
 
 /** Drops a point to the first rock below it. */

@@ -41,7 +41,7 @@ async function loadShape(name: string, url: string): Promise<void> {
 }
 
 /** Pictures that wait until the game runs, with the skies that belong to them. */
-const LATER: Readonly<Partial<Record<BiomeName, readonly string[]>>> = { forest: [...picturesOf('forest'), 'sky_canopy', 'sky_fireflies'] };
+const LATER: Readonly<Partial<Record<BiomeName, readonly string[]>>> = { forest: [...picturesOf('forest'), 'sky_canopy', 'sky_fireflies', 'sky_rain', 'sky_moon'] };
 const loads = new Map<BiomeName, Promise<void>>();
 const ready = new Set<BiomeName>(['reef']);
 export const hasBiome = (name: BiomeName): boolean => ready.has(name);

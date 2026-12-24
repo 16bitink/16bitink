@@ -228,7 +228,7 @@ The game is now a package, `games/inkfish2` (`@16bitink/inkfish2`, port 5204). T
 - `npx vitest run`: reach at every size and set of abilities, no traps, sealed crystals, no narrow necks.
 - After `npx vite build`: `dev/bots/play.mjs 1 2 …` plays levels to the win, `snag.mjs` pushes a big fish into tunnel mouths, `leap.mjs` checks the jump rules in level 1, `leaps.mjs 1 2 …` checks jumping and landing everywhere in the levels named, `skies.mjs` pictures a leap under every sky, `pause.mjs` the pause menu, `mix.mjs` measures the loudness of every sound, `clicks.mjs` clicks through the game, `offline.mjs` lets chapter 2 fail to load or come late, `perf.mjs` times a frame, `shots.mjs` and `scenes.mjs` take pictures.
 
-## Chapter 2: The Drowned Forest (levels 11 to 13 built, 2026-12-24)
+## Chapter 2: The Drowned Forest (levels 11 to 20, built 2026-12-24)
 
 **Owner's rule: every chapter has its own biome, its own skills and its own fishes** (the one you play, the prey and the hunters). Never reuse another chapter's fish or an unchanged set of cards.
 
@@ -239,21 +239,22 @@ A flooded forest of giant trees: green water, bark and moss for rock, roots that
 | 11 Green Door | Grow to size 3 | 3 | Leap over a root into a closed pool |
 | 12 Over the Root | Wake a flower in each of 3 closed pools | 4 | Three pools, a taller root |
 | 13 Bubble Springs | Catch 5 sky rays | 4 | Springs that throw you over the tallest root |
-| 14 Eel Alley | Bring 4 little ones past the eel holes | 4 | Root eel: hides in holes, its eyes glow first |
-| 15 The Hollow Tree | To be decided | | |
-| 16 Firefly Night | Only what you wake gives light | 4 | |
-| 17 Root Maze | Break 5 crystals, some only from above | | |
-| 18 The Flood | The water rises and opens new places | | |
-| 19 The Chase | Escape through treetop pools into a cave | | |
-| 20 The Old Eel | Trick the boss into biting its own roots 3 times | | |
+| 14 Eel Alley | Bring 4 little ones past the eel holes | 4 | Root eel: hides in a hole, its eyes glow before it strikes |
+| 15 The Hollow Tree | Swim down inside a trunk to the golden crystal | 4 | Eels in the walls of a dark shaft |
+| 16 Firefly Night | Wake 5 flowers | 4 | Darkness: only what you wake gives light |
+| 17 Root Maze | Break 5 crystals | 5 | Wells you reach only from above |
+| 18 The Flood | Wake 4 flowers | 4 | Every flower raises the water and opens the way to the next |
+| 19 The Chase | Reach the cave behind the golden crystal | 3 | The Old Eel bores through roots, but slowly |
+| 20 The Old Eel | Make it bite 3 root knots | 4 | Boss: it strikes where you were from its six holes |
 
-Levels 14 to 20 are only a plan. The owner plays 11 to 13 first.
-
-- **Fishes:** the Skipper (you), the barkjaw (hunter), and leaflets in three colours (prey). Models in `src/art/models`, sources in `dev/art/forest`.
+- **Fishes:** the Skipper (you), the barkjaw (hunter), the root eel (and the Old Eel, the same model), and leaflets in three colours (prey). Models in `src/art/models`, sources in `dev/art/forest`.
 - **Cards:** High leap, Skipping stone (jump again in the air), Splash dive (a hard landing stuns hunters), Bubble tail (dash sooner), Leaf cloak (hunters notice you later), Sky hunter (sky rays grow you more, caught from further), and Thick scales, the only one shared with chapter 1.
-- **Skies:** `canopy` (11, 13) and `fireflies` (12).
+- **Skies:** `canopy` (11, 13, 15, 17), `fireflies` (12, 16, 19), `rain` (14, 18) and `moon` (20).
 - **A biome is data.** `src/engine/biomes.ts` holds its pictures, colours, plants, fishes and card pool. A level names it with `biome`. Its pictures load in the background, so chapter 1 starts no slower.
-- **New level parts:** `roots` (tapered rock), `walls` (a root you leap over; `need` is the size that clears it), `springs`.
+- **New level parts:** `roots` (tapered rock), `walls` (a root you leap over; `need` is the size that clears it), `springs`, `eels` (holes, `old` for the boss), `rise` (how far each flower lifts the water).
+- **Fair eels:** a hole sits in thick rock, never within 9 of the start, and faces open water. `test/oldEel.test.ts` checks that every root knot shelters you from at least 25 spots.
+- **Never stranded:** after 3.5 seconds of hopping on dry rock you are put back where you leapt from.
+- **The arrow over a root** leans the way a good leap leans, and points across the root while you are in the air.
 - **How high a root may be:** `dev/bots/walls.mjs` leaps at every wall from many places and slants. At least a quarter of the tries must clear it, from both sides; under that it feels impossible. Two roots were lowered for this.
 - The map has a page for each chapter, joined by a door that opens when level 10 is done.
 
@@ -261,15 +262,15 @@ Levels 14 to 20 are only a plan. The owner plays 11 to 13 first.
 
 - Never tried on a real phone.
 - Prey don't flee and have no opening mouth.
-- The giant is the hunter fish scaled up.
+- The giant of chapter 1 is the hunter fish scaled up.
 - Three of the small fish are recoloured copies of the player's photo.
 - The skin stretches for a moment as a fish turns.
 
 ## Next
 
-1. Owner plays levels 11 to 13: are the leaps fun, and is any root too hard to clear?
+1. Owner plays levels 14 to 20: are the eels fair, and is the Old Eel clear without help?
 2. Try it on a mid-range Android phone and an iPhone.
-3. Levels 14 to 20 with the root eel, then chapters 3 to 5, each with its own biome, skills and fishes.
+3. Chapters 3 to 5, each with its own biome, skills and fishes.
 4. The giant's own model, prey that flee.
 
 ## Open decisions

@@ -2,19 +2,20 @@
 // Skin far from the lips turns less, so the cheek and throat stretch and no gap appears anywhere but the mouth.
 import * as THREE from 'three';
 
-export type MouthId = 'player' | 'hunter' | 'skipper' | 'barkjaw';
+export type MouthId = 'player' | 'hunter' | 'skipper' | 'barkjaw' | 'eel';
 type Corner = number[];
 type Tri = [Corner, Corner, Corner];
 /** How far the lower and the upper jaw turn when the mouth is fully open, in radians. Long jaws need less. */
-const TURN: Record<MouthId, readonly [number, number]> = { player: [-0.85, 0.36], hunter: [-0.85, 0.36], skipper: [-0.62, 0.34], barkjaw: [-0.36, 0.2] };
+const TURN: Record<MouthId, readonly [number, number]> = { player: [-0.85, 0.36], hunter: [-0.85, 0.36], skipper: [-0.62, 0.34], barkjaw: [-0.36, 0.2], eel: [-0.5, 0.3] };
 /** Lip lines from hinge to nose, in the pixels of a 640 x 360 view of the photo. */
 const LIPS: Record<MouthId, [number, number][]> = {
   player: [[564, 243], [584, 233], [600, 223.5], [612, 211], [620, 207], [634, 204.5]],
   hunter: [[564, 206], [583, 200.5], [600, 199], [615, 197], [634, 196]],
   skipper: [[582, 217], [597, 210.5], [610, 205], [621, 199.5], [634, 195]],
+  eel: [[537, 199.5], [555, 194.5], [575, 190.5], [590, 188.3], [605, 186.8], [620, 184.6], [634, 182.5]],
   barkjaw: [[527, 194.5], [545, 192.6], [575, 192], [600, 192.6], [620, 193.6], [636, 194]],
 };
-const COLORS: Record<MouthId, [string, string, string]> = { player: ['#ff2f9e', '#5a1660', '#ff9ad8'], hunter: ['#ff5a10', '#3a0b12', '#c4553a'], skipper: ['#ffb02f', '#5a2316', '#ffb79a'], barkjaw: ['#ff5a10', '#2a1108', '#8a4a2a'] }; // throat light, deep flesh, lip flesh
+const COLORS: Record<MouthId, [string, string, string]> = { player: ['#ff2f9e', '#5a1660', '#ff9ad8'], hunter: ['#ff5a10', '#3a0b12', '#c4553a'], skipper: ['#ffb02f', '#5a2316', '#ffb79a'], barkjaw: ['#ff5a10', '#2a1108', '#8a4a2a'], eel: ['#ff3fd0', '#2a0f24', '#8a4a6a'] }; // throat light, deep flesh, lip flesh
 const smooth = THREE.MathUtils.smoothstep;
 
 function lipLine(name: MouthId) {

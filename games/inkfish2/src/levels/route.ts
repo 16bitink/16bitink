@@ -22,6 +22,8 @@ export interface Way {
   readonly ahead: Point;
   /** Length of the way that is left. */
   readonly left: number;
+  /** The way leads out of the water here: which side to come down on. */
+  readonly over?: { readonly side: number; readonly spring: boolean };
 }
 export interface Routes {
   /** Finds the ways to the nearest target from everywhere, for a fish of this size. `shut` are the crystals it cannot break. */
@@ -106,16 +108,19 @@ export function makeRoutes(level: LevelDef, field: Field): Routes {
       let k = near(from, (m) => far[m]! >= 0);
       if (k === undefined) return undefined;
       const way = { target: whose[k]!, left: far[k]! * CELL };
+      const next = (here: number): number | undefined => [here + 1, here - 1, here + W, here - W].find((m) => m >= 0 && m < W * H && far[m] === far[here]! - 1 && passes(here, m));
       let ahead = at(k);
       for (let i = 0; i < AHEAD / CELL && far[k]! > 0; i++) {
-        const here: number = k;
-        const next: number | undefined = [k + 1, k - 1, k + W, k - W].find((m) => m >= 0 && m < W * H && far[m] === far[here]! - 1 && passes(here, m));
-        if (next === undefined) break;
-        k = next;
+        const on = next(k);
+        if (on === undefined) break;
+        k = on;
         if (i > 1 && !straight(from, at(k))) break;
         ahead = at(k);
       }
-      return { ...way, ahead };
+      if (wet(ahead[1])) return { ...way, ahead };
+      let land = cell(ahead);
+      for (let on: number | undefined = land; on !== undefined && !wet(at(land)[1]); on = next(land)) land = on;
+      return { ...way, ahead, over: { side: Math.sign(at(land)[0] - from[0]) || 1, spring: wallAt(...ahead, step)?.spring ?? false } };
     };
   };
   return { to };

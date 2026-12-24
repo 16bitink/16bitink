@@ -139,11 +139,14 @@ function toWater(w: World, x: number, r: number): number {
 /** A hard landing leaves the hunters around it dazed. */
 function shockwave(w: World, x: number): void {
   const y = w.level.surface;
-  const near = w.predators.filter((f) => f.away <= 0 && Math.hypot(f.root.position.x - x, f.root.position.y - y) < DIVE_REACH);
+  const near = [...w.predators.filter((f) => f.away <= 0), ...w.eels.filter((f) => f.root.visible)].filter((f) => Math.hypot(f.root.position.x - x, f.root.position.y - y) < DIVE_REACH);
   for (const f of near) f.stun = Math.max(f.stun, DIVE_STUN);
   w.place.burst(x, y - 0.8, '#8fe9ff', 70, 10, 1.3);
   if (near.length) w.say(near.length > 1 ? 'Splash! The hunters are stunned.' : 'Splash! The hunter is stunned.');
 }
+
+/** Hopping on dry rock this long means there is no way down to the water. */
+const STRANDED = 3.5;
 
 /** Out of the water: you fly in an arc, and can only lean a little to the side. */
 function fly(w: World, dt: number): void {
@@ -151,6 +154,15 @@ function fly(w: World, dt: number): void {
   const p = you.root.position;
   w.air += dt;
   you.v.y -= GRAVITY * dt;
+  w.hopping = w.flop ? w.hopping + dt : 0;
+  if (w.hopping > STRANDED) {
+    // A bubble brings you back to where you leapt from.
+    p.set(w.leaptFrom.x, w.leaptFrom.y, 0);
+    you.v.set(0, 0);
+    w.air = w.flop = w.hopping = 0;
+    w.place.burst(p.x, p.y, '#8fe9ff', 60, 5, 1.2);
+    return;
+  }
   if (!w.flop) you.v.x += (w.wish.x - you.v.x) * Math.min(1, dt * AIR_STEERING);
   const fromX = p.x;
   const fromY = p.y;
@@ -194,6 +206,7 @@ function surface(w: World): void {
     return;
   }
   you.v.y = up;
+  w.leaptFrom.set(p.x, p.y);
   w.air = 0.001;
   w.skipped = false;
   sound.play('leap', { pitch: 1.2 - you.size * 0.25 });

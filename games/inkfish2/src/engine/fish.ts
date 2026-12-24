@@ -9,10 +9,10 @@ export type Shape = MouthId | 'prey' | 'leaflet';
 export type PreySkin = 'prey' | 'ember' | 'rose' | 'leaflet' | 'iris' | 'aqua';
 export const PREY_COLORS: Readonly<Record<PreySkin, string>> = { prey: '#a8ff3c', ember: '#ff8a2a', rose: '#ff4be0', leaflet: '#ff5a9e', iris: '#b07bff', aqua: '#5ff0ff' };
 /** How bright the markings are, how strongly nearby lamps light the skin, and whether the mouth opens. */
-interface Species { readonly glow: number; readonly near: number; readonly bites: boolean }
+interface Species { readonly glow: number; readonly near: number; readonly bites: boolean; /** How much a long body snakes. */ readonly wave?: number }
 const SPECIES: Readonly<Record<Shape, Species>> = {
   player: { glow: 0.8, near: 0.28, bites: true }, hunter: { glow: 2.4, near: 0.6, bites: true }, prey: { glow: 0.5, near: 0.28, bites: false },
-  skipper: { glow: 0.3, near: 0.18, bites: true }, barkjaw: { glow: 2.6, near: 0.7, bites: true }, leaflet: { glow: 0.35, near: 0.28, bites: false },
+  skipper: { glow: 0.3, near: 0.18, bites: true }, barkjaw: { glow: 2.6, near: 0.7, bites: true }, eel: { glow: 1.5, near: 0.55, bites: true, wave: 0.13 }, leaflet: { glow: 0.35, near: 0.28, bites: false },
 };
 const canBite = (kind: Shape): kind is MouthId => SPECIES[kind].bites;
 
@@ -86,7 +86,7 @@ export function makeFish(parent: THREE.Object3D, kind: Shape, skin: string, size
   const glow = { value: SPECIES[kind].glow };
   const look = {
     kind: 'fish' as const, gape, mark, glow, map: tex(skin), normals: tex(`${kind}_n`), swim, wet: 1,
-    near: SPECIES[kind].near, ...(kit ? { hinge: kit.body.line.hinge } : {}),
+    near: SPECIES[kind].near, wave: SPECIES[kind].wave ?? 0, ...(kit ? { hinge: kit.body.line.hinge } : {}),
   };
   const body = new THREE.Mesh(kit ? kit.body.geometry : skinned(kind), seaMaterial(look));
   const fins = new THREE.Mesh(kit ? kit.fins : sheet, seaMaterial({ ...look, fin, cut: true, thin: 1, wet: 0.6 }));
@@ -112,6 +112,13 @@ export function mouthAt(f: Fish, out: THREE.Vector3, reach = 1): THREE.Vector3 {
   const y = -0.16;
   const p = f.root.position;
   return out.set(p.x + f.dir * f.shown * (x * Math.cos(a) - y * Math.sin(a)), p.y + f.shown * (x * Math.sin(a) + y * Math.cos(a)), 0.2);
+}
+
+/** Points the whole fish along a direction at once, straight up or down as well. Call it after `pose`. */
+export function point(f: Fish, ux: number, uy: number): void {
+  f.dir = ux < 0 ? -1 : 1;
+  f.yaw = f.root.rotation.y = ux < 0 ? Math.PI : 0;
+  f.inner.rotation.z = Math.atan2(uy, Math.abs(ux));
 }
 
 /** Turning, tail beat, jaws and glow. Mouths open fast, shut faster, and stay shut for a moment after a bite. */

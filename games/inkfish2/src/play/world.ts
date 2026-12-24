@@ -10,7 +10,7 @@ export const HEARTS = 3;
 
 export interface Prey extends Fish { readonly skin: string }
 export interface Predator extends Fish { readonly home: { readonly x: number; readonly y: number }; readonly marked: boolean; away: number; eaten: boolean }
-export interface Door { readonly x: number; readonly y: number; readonly r: number; readonly need: number; readonly exit?: true; readonly color: string; readonly mesh: THREE.Mesh; readonly hit: { value: number }; readonly lamp: Lamp; broken: boolean }
+export interface Door { readonly x: number; readonly y: number; readonly r: number; readonly need: number; readonly exit?: true; readonly look: 'crystal' | 'knot'; readonly color: string; readonly mesh: THREE.Mesh; readonly hit: { value: number }; readonly lamp: Lamp; broken: boolean }
 export interface PearlThing { readonly x: number; readonly y: number; readonly mesh: THREE.Mesh; readonly lamp: Lamp; taken: boolean }
 
 /** Everything the rules read and change while a level is being played. */
@@ -21,6 +21,8 @@ export interface World {
   readonly yourLamp: Lamp;
   readonly shoal: readonly Prey[];
   readonly predators: readonly Predator[];
+  /** Root eels in their holes. */
+  readonly eels: readonly Fish[];
   readonly doors: readonly Door[];
   readonly pearls: readonly PearlThing[];
   /** Where your lips are this frame. */
@@ -36,6 +38,9 @@ export interface World {
   air: number;
   /** Hopping over rock back to the water: -1 left, 1 right, 0 not on rock. */
   flop: number;
+  /** Seconds of hopping on dry rock without a break, and where you last left the water. */
+  hopping: number;
+  readonly leaptFrom: THREE.Vector2;
   /** The Skipping stone jump of this flight is used up. */
   skipped: boolean;
   /** Sky rays caught in this visit. */
@@ -48,6 +53,8 @@ export interface World {
   /** Seconds left in which nothing can bite you. */
   safe: number;
   dash: number;
+  /** How far the water has yet to rise. */
+  rising: number;
   /** Growth picks not made yet. */
   pending: number;
   /** Seconds the picture still holds after a bite, and how hard it shakes. */

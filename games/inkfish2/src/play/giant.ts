@@ -9,15 +9,18 @@ import { bitten, isFull, type World } from './world';
 /** The giant only ever swims past in the distance, unless the level is about it. */
 export function makePasserBy(place: Place): (dt: number, t: number, cameraY: number) => void {
   const { left, right } = place.terrain.world;
-  const f = makeFish(place.group, place.biome.hunter, place.biome.hunter, 6.5);
+  const { shape } = place.biome.giant;
+  const f = makeFish(place.group, shape, shape, 6.5);
   f.base = 3.4;
   f.dir = -1;
   f.inner.children.forEach((m) => (m.castShadow = m.receiveShadow = false));
-  f.root.position.set(left + (right - left) * 0.62, -1, -19);
+  // Low water keeps it low too.
+  const depth = Math.min(-1, place.terrain.surface - 8);
+  f.root.position.set(left + (right - left) * 0.62, depth, -19);
   return (dt, t, cameraY) => {
     const g = f.root.position;
     g.x += f.dir * 1.3 * dt;
-    g.y = -1 + Math.sin(t * 0.15) * 0.8 + Math.min(0, cameraY + 2) * 0.8;
+    g.y = depth + Math.sin(t * 0.15) * 0.8 + Math.min(0, cameraY - depth + 1) * 0.8;
     f.v.set(f.dir * 1.3, 0);
     f.want = Math.max(0, Math.sin(t * 0.45)) ** 6 * 0.8;
     if (g.x < left - 6) f.dir = 1;
@@ -34,8 +37,9 @@ export interface Giant {
   reset(): void;
 }
 
-function makeBeast(place: Place, size: number, x: number, y: number): Fish {
-  const f = makeFish(place.group, place.biome.hunter, place.biome.hunter, size);
+export function makeBeast(place: Place, size: number, x: number, y: number): Fish {
+  const { shape } = place.biome.giant;
+  const f = makeFish(place.group, shape, shape, size);
   f.base = 3.2;
   f.root.position.set(x, y, 0);
   f.lamp = place.lamp(x, y, 1, '#ff5a1c', 3, 4.6, { shine: 0.35, behind: 3 });
@@ -49,12 +53,14 @@ const bites = (w: World, f: Fish, reach: number): boolean => {
 
 const CHASE_LEAD = 13;
 const GROWL_EVERY = 7;
-/** It stops this far before the cave: too big to go in. */
-const TOO_BIG = 5;
+/** Its back never shows above the water. */
+const UNDER_SKIN = 1.2;
+/** It bores through roots, but that takes it a while: your head start for the next leap. */
+const BORING = 0.62;
 /** Follows you down the canyon, never faster than you can swim, never far behind. */
 export function makeChaser(place: Place, level: LevelDef): Giant {
   const f = makeBeast(place, 2.7, level.start[0] - CHASE_LEAD, level.start[1]);
-  const last = (level.crystals.find((c) => c.exit)?.x ?? Infinity) - TOO_BIG;
+  const last = (level.crystals.find((c) => c.exit)?.x ?? Infinity) - place.biome.giant.stops;
   let wait = 5;
   let growl = 0;
   return {
@@ -70,11 +76,12 @@ export function makeChaser(place: Place, level: LevelDef): Giant {
       wait -= dt;
       const dx = p.x - q.x;
       const far = Math.abs(dx);
-      const pace = wait > 0 || f.shut > 0 || f.stun > 0 ? 0.3 : far > 19 ? 6.2 : 3.7;
+      const boring = w.place.field.solid(q.x, q.y) < 0;
+      const pace = (wait > 0 || f.shut > 0 || f.stun > 0 ? 0.3 : far > 19 ? 6.2 : 3.7) * (boring && w.place.biome.giant.bores ? BORING : 1);
       if (far > 2) f.dir = Math.sign(dx);
       f.v.set(f.dir * pace, THREE.MathUtils.clamp((p.y - q.y) * 0.7, -2.2, 2.2) * (pace > 1 ? 1 : 0.1));
       q.x = Math.min(last, q.x + f.v.x * dt);
-      q.y += f.v.y * dt;
+      q.y = Math.min(w.level.surface - UNDER_SKIN, q.y + f.v.y * dt);
       if ((growl -= dt) <= 0 && far < 16) {
         growl = GROWL_EVERY;
         sound.play('growl');

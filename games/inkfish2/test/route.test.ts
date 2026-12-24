@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LEVELS } from '../src/levels/chapters';
 import { makeField } from '../src/levels/field';
+import { flooded } from '../src/levels/flood';
 import { makeRoutes, type Way } from '../src/levels/route';
 import type { LevelDef, Point } from '../src/levels/types';
 import { fresh } from '../src/logic/evolve';
@@ -20,7 +21,8 @@ function targetsOf(level: LevelDef): readonly Point[] {
 }
 
 describe('the arrow', () => {
-  for (const level of LEVELS) {
+  // Where the water rises, every way is open only in the end.
+  for (const level of LEVELS.map((l) => flooded(l))) {
     it(`leads a full-grown fish to everything in level ${level.number}`, () => {
       const field = makeField(level);
       const routes = makeRoutes(level, field);

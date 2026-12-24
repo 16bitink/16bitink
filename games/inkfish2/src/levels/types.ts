@@ -31,6 +31,18 @@ export interface Spring {
   readonly half: number;
 }
 
+/** A hole in the rock with an eel in it. Give a spot in the water in front; the hole is cut where the rock behind it begins. */
+export interface EelHole {
+  readonly x: number;
+  readonly y: number;
+  /** Which way it strikes, in degrees: 0 right, 90 up. */
+  readonly toward: number;
+  /** How far out its mouth comes. */
+  readonly reach?: number;
+  /** One of the holes of the Old Eel, for the level about it. */
+  readonly old?: true;
+}
+
 /** A crystal that blocks the way until a fish of growth size `need` rams it, or one size sooner per Strong jaws. */
 export interface Crystal {
   readonly x: number;
@@ -78,6 +90,8 @@ export interface Terrain {
   readonly biome?: BiomeName;
   readonly world: { readonly left: number; readonly right: number; readonly bottom: number; readonly top: number };
   readonly surface: number;
+  /** How far the water rises with every flower you wake. */
+  readonly rise?: number;
   /** Seabed line, left to right. */
   readonly ground: readonly Point[];
   /** Rock ceiling line, left to right, for places with no open sky. */
@@ -88,6 +102,7 @@ export interface Terrain {
   readonly caves: readonly Tunnel[];
   /** Narrow ways only a small fish fits. */
   readonly cracks?: readonly Tunnel[];
+  readonly eels?: readonly EelHole[];
   readonly vents?: readonly Point[];
   /** How high the rock goes above the water. Set it and the level has a sky, and you can jump out of the water. */
   readonly sky?: number;

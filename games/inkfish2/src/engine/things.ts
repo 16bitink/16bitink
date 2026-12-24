@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Crystal } from '../levels/types';
-import { shared } from './sea';
+import { tex } from './assets';
+import { seaMaterial, shared } from './sea';
 
 /** Things you touch: crystals, pearls and the level map's gate of light. */
 const OUT = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
@@ -30,7 +31,7 @@ export function makeCrystal(parent: THREE.Object3D, c: Crystal, across: boolean,
     o.position.set(c.x + (across ? a : off), c.y + (across ? off : a), 0.9 - rnd() * 4);
     const lean = across ? (up > 0 ? Math.PI : 0) : up > 0 ? 1.57 : -1.57;
     o.rotation.set((rnd() - 0.5) * 0.9, rnd() * 3, (rnd() - 0.5) * 0.9 + lean);
-    const s = 0.6 + rnd() * 0.65;
+    const s = (0.6 + rnd() * 0.65) * Math.max(1, k);
     o.scale.set(s * 0.85, s, s * 0.85);
     o.updateMatrix();
     m.setMatrixAt(i, o.matrix);
@@ -56,6 +57,45 @@ export function makeCrystalStar(parent: THREE.Object3D, c: Crystal, color: strin
   }
   m.position.set(c.x, c.y, -0.3);
   return made;
+}
+
+/** A tangle of living roots around an amber light. */
+export function makeKnot(parent: THREE.Object3D, c: Crystal, bark: string, color: string, rnd: () => number): { mesh: THREE.Mesh; hit: { value: number } } {
+  const LOOPS = 15;
+  const pos: number[] = [];
+  const nor: number[] = [];
+  const at = new THREE.Vector3();
+  for (let i = 0; i < LOOPS; i++) {
+    const turn = new THREE.Euler(rnd() * 6.28, rnd() * 6.28, rnd() * 6.28);
+    const wild = rnd() * 6.28;
+    const loop = Array.from({ length: 9 }, (_, k) => {
+      const a = (k / 9) * Math.PI * 2;
+      const r = c.r * (0.8 + 0.2 * Math.sin(a * 3 + wild));
+      return new THREE.Vector3(Math.cos(a) * r, Math.sin(a) * r, Math.sin(a * 2 + wild) * c.r * 0.25).applyEuler(turn);
+    });
+    const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(loop, true), 40, c.r * (0.055 + rnd() * 0.055), 7, true).toNonIndexed();
+    pos.push(...g.attributes.position!.array);
+    nor.push(...g.attributes.normal!.array);
+    g.dispose();
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  const m = new THREE.Mesh(geo, seaMaterial({ map: tex(bark), scale: 0.35, wet: 0.5, tint: '#ffd9b0' }));
+  m.castShadow = m.receiveShadow = true;
+  const hit = { value: 0 };
+  const core = new THREE.Mesh(
+    new THREE.SphereGeometry(c.r * 0.66, 20, 14),
+    new THREE.ShaderMaterial({
+      uniforms: { ...shared, uC: { value: new THREE.Color(color) }, uHit: hit },
+      vertexShader: 'varying vec3 vN,vV; void main(){ vec4 mv=modelViewMatrix*vec4(position,1.); vN=normalize(normalMatrix*normal); vV=normalize(-mv.xyz); gl_Position=projectionMatrix*mv; }',
+      fragmentShader: `uniform float uTime,uHit; uniform vec3 uC; varying vec3 vN,vV; void main(){ float f=max(dot(vN,vV),0.); gl_FragColor=vec4(uC*uC*(.55+f*.75+.2*sin(uTime*2.4))+uHit*.6,1.);${OUT}}`,
+    }),
+  );
+  m.add(core);
+  m.position.copy(at.set(c.x, c.y, 0));
+  parent.add(m);
+  return { mesh: m, hit };
 }
 
 /** A pearl: the same rainbow skin at any size and colour. */

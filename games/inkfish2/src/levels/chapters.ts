@@ -15,7 +15,7 @@ export interface Chapter {
 
 export const CHAPTERS: readonly Chapter[] = [
   { number: 1, name: 'The Glowing Reef', biome: 'reef', levels: CHAPTER_1, soon: 'Chapter 2, coming later' },
-  { number: 2, name: 'The Drowned Forest', biome: 'forest', levels: CHAPTER_2, soon: 'More levels, coming later' },
+  { number: 2, name: 'The Drowned Forest', biome: 'forest', levels: CHAPTER_2, soon: 'Chapter 3, coming later' },
 ];
 /** All levels in the order they open. Level n is at n - 1. */
 export const LEVELS: readonly LevelDef[] = CHAPTERS.flatMap((c) => c.levels);

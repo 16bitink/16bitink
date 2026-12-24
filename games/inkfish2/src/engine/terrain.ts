@@ -157,10 +157,10 @@ export function makeLight(t: Terrain, field: Field): THREE.DataTexture {
 }
 
 /** The moving ceiling of the sea, seen from below. */
-export function makeSurface(parent: THREE.Object3D, t: Terrain): void {
+export function makeSurface(parent: THREE.Object3D, t: Terrain): THREE.Mesh {
   const { left, right } = t.world;
   const m = new THREE.Mesh(
-    new THREE.PlaneGeometry(right - left + 80, 60).rotateX(Math.PI / 2).translate((left + right) / 2, t.surface, t.sky ? -30 : -26),
+    new THREE.PlaneGeometry(right - left + 80, 60).rotateX(Math.PI / 2).translate((left + right) / 2, 0, t.sky ? -30 : -26),
     new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: shared,
       vertexShader: 'varying vec3 vP; void main(){ vP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
@@ -177,5 +177,7 @@ export function makeSurface(parent: THREE.Object3D, t: Terrain): void {
     }),
   );
   m.renderOrder = 1;
+  m.position.y = t.surface;
   parent.add(m);
+  return m;
 }

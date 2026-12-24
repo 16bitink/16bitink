@@ -37,6 +37,8 @@ export interface Biome {
   readonly aura: string;
   readonly wake: readonly [string, string];
   readonly hunter: Shape;
+  /** The great beast of the chapter, and what it is called. */
+  readonly giant: { readonly shape: Shape; readonly name: string; /** How far before a golden crystal it must stop. */ readonly stops: number; /** It eats its way through roots, slowly. */ readonly bores?: boolean };
   readonly prey: { readonly shape: Shape; readonly skins: readonly [PreySkin, PreySkin, PreySkin] };
   /** The small map. */
   readonly chart: { readonly rock: Rgb; readonly water: Rgb };
@@ -53,7 +55,7 @@ export const BIOMES: Readonly<Record<BiomeName, Biome>> = {
       under: [[0.07, 0.2, 0.75], [0.25, 0.75, 1], [0.8, 0.5, 1]], over: [0.05, 0.16, 0.55], fade: [0.055, 0.046, 0.026],
       shafts: ['#58c8ff', '#a06bff', '#4fe3ff', '#d25cff'], jellies: ['#ff5fd2', '#46d9ff', '#b07bff', '#46ffd0'], plankton: ['#35f2ff', '#ff4fd8', '#8d6bff', '#7dffb0', '#ffd56b'],
     },
-    fish: 'ribbonfin', player: 'player', aura: '#5fd8ff', wake: ['#ff3fd0', '#35e8ff'], hunter: 'hunter', prey: { shape: 'prey', skins: ['prey', 'ember', 'rose'] },
+    fish: 'ribbonfin', player: 'player', aura: '#5fd8ff', wake: ['#ff3fd0', '#35e8ff'], hunter: 'hunter', giant: { shape: 'hunter', name: 'giant', stops: 5 }, prey: { shape: 'prey', skins: ['prey', 'ember', 'rose'] },
     chart: { rock: [92, 82, 170], water: [38, 120, 235] },
   },
   forest: {
@@ -66,7 +68,7 @@ export const BIOMES: Readonly<Record<BiomeName, Biome>> = {
       under: [[0.03, 0.34, 0.3], [0.16, 0.74, 0.5], [0.62, 0.55, 0.2]], over: [0.03, 0.24, 0.22], fade: [0.06, 0.026, 0.034],
       shafts: ['#ffe08a', '#a8ffb0', '#fff0b0', '#7dffd0'], jellies: ['#ffd05a', '#6dffc0', '#ff8ad0', '#9ffcff'], plankton: ['#ffe27a', '#8dffb0', '#5fffe0', '#ff9ad8', '#fff6d0'],
     },
-    fish: 'skipper', player: 'skipper', aura: '#ffe6a0', wake: ['#ffd05a', '#35e8ff'], hunter: 'barkjaw', prey: { shape: 'leaflet', skins: ['leaflet', 'iris', 'aqua'] },
+    fish: 'skipper', player: 'skipper', aura: '#ffe6a0', wake: ['#ffd05a', '#35e8ff'], hunter: 'barkjaw', giant: { shape: 'eel', name: 'Old Eel', stops: 16, bores: true }, prey: { shape: 'leaflet', skins: ['leaflet', 'iris', 'aqua'] },
     chart: { rock: [120, 92, 58], water: [22, 150, 124] },
   },
 };
@@ -74,6 +76,6 @@ export const biomeOf = (name: BiomeName = 'reef'): Biome => BIOMES[name];
 /** Pictures only this biome needs. They load after the game has started. */
 export const picturesOf = (name: BiomeName): readonly string[] => {
   const b = BIOMES[name];
-  const both = [...b.plants, b.player, b.hunter, b.prey.shape];
+  const both = [...b.plants, b.player, b.hunter, b.giant.shape, b.prey.shape];
   return [...new Set([b.backdrop, b.rock.side, b.rock.top, ...both, ...both.map((n) => `${n}_n`), ...b.prey.skins])];
 };

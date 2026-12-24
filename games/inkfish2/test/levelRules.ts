@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { biomeOf } from '../src/engine/biomes';
 import { LEVELS } from '../src/levels/chapters';
 import { floorBelow, makeField, springAt } from '../src/levels/field';
+import { flooded, highestWater } from '../src/levels/flood';
 import { makeReach } from '../src/levels/reach';
 import type { LevelDef, Point } from '../src/levels/types';
 import { fresh, POOLS, take, type Owned } from '../src/logic/evolve';
@@ -20,7 +21,9 @@ const builds = (l: LevelDef): readonly Owned[] =>
 
 /** What every level must keep to. Each chapter has its own test file, so they run side by side. */
 export function checkLevels(levels: readonly LevelDef[]): void {
-describe.each(levels.map((l) => [l.number, l.name, l] as const))('level %i %s', (_n, _name, level) => {
+describe.each(levels.map((l) => [l.number, l.name, l] as const))('level %i %s', (_n, _name, atFirst) => {
+  // Where the water rises, the whole level is open only in the end.
+  const level = flooded(atFirst);
   const reach = makeReach(level);
   const field = makeField(level);
   const BUILDS = builds(level);
@@ -42,6 +45,7 @@ describe.each(levels.map((l) => [l.number, l.name, l] as const))('level %i %s', 
 
   it('starts in open water, with every target in water', () => {
     expect(field.solid(...level.start)).toBeGreaterThan(1);
+    expect(level.start[1]).toBeLessThan(atFirst.surface - 1);
     for (const p of targets(level)) expect(field.solid(...p), `target at ${p}`).toBeGreaterThan(0.3);
   });
 
@@ -136,6 +140,30 @@ describe.each(levels.map((l) => [l.number, l.name, l] as const))('level %i %s', 
         if (w.spring) expect(clears(level, field, { ...w, spring: undefined }, side, level.full), `wall at ${w.x} needs no spring`).toBe(0);
         else if (w.need > 1) expect(clears(level, field, w, side, w.need - 1)).toBeLessThan(good);
       }
+    }
+  });
+
+  it('hides every eel in thick rock, and gives it open water to strike into', () => {
+    for (const { x, y, ux, uy, eel } of field.holes) {
+      const at = (d: number, side = 0): number => field.solid(x + ux * d - uy * side, y + uy * d + ux * side);
+      const [pocket, body, wide, reach] = eel.old ? [5.8, 15.5, 0.6, 6] : [3.7, 9.6, 0.4, eel.reach ?? 5.2];
+      for (let d = pocket; d < body; d += 0.3) for (const side of [-wide, 0, wide]) {
+        const deep = y - uy * d < level.world.bottom || x - ux * d < level.world.left || x - ux * d > level.world.right || y - uy * d > (level.sky ?? 99);
+        if (!deep) expect(at(-d, side), `eel at ${eel.x},${eel.y} shows ${d.toFixed(1)} behind its hole`).toBeLessThan(0);
+      }
+      for (let d = 0.5; d < reach; d += 0.3) expect(at(d), `eel at ${eel.x},${eel.y} strikes rock ${d.toFixed(1)} out`).toBeGreaterThan(0.2);
+      expect(Math.hypot(x - level.start[0], y - level.start[1]), 'an eel right at the start').toBeGreaterThan(9);
+    }
+  });
+
+  it('opens new places every time the water rises', () => {
+    if (!atFirst.rise || atFirst.goal.kind !== 'lanterns') return;
+    const flowers = atFirst.goal.at;
+    expect(highestWater(atFirst)).toBeLessThan(level.world.top);
+    for (let woken = 0; woken < flowers.length; woken++) {
+      // By swimming alone, whatever leaping may open sooner.
+      const can = makeReach(flooded(atFirst, woken)).flood(level.start, 1, fresh());
+      expect(flowers.map((p) => can(p)), `with ${woken} awake`).toEqual(flowers.map((_, i) => i <= woken));
     }
   });
 

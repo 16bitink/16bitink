@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import { BIOMES } from '../src/engine/biomes';
 import { CHAPTER_2 } from '../src/levels/chapter2';
 import { CHAPTERS, LEVELS } from '../src/levels/chapters';
+import { highestWater } from '../src/levels/flood';
 import { POOLS } from '../src/logic/evolve';
 import { checkLevels } from './levelRules';
 
@@ -22,9 +23,10 @@ it('gives every chapter its own biome, fish, plants and abilities', () => {
 
 it('changes the goal and the sky from level to level, with a pearl in every sky', () => {
   for (const [i, l] of CHAPTER_2.entries()) {
-    expect(l.pearls.filter(([, y]) => y >= l.surface).length, l.name).toBe(1);
+    expect(l.pearls.filter(([, y]) => y >= highestWater(l)).length, l.name).toBe(1);
     if (i) expect([l.goal.kind, l.weather]).not.toEqual(expect.arrayContaining([CHAPTER_2[i - 1]!.goal.kind, CHAPTER_2[i - 1]!.weather]));
   }
 });
 
-checkLevels(CHAPTER_2);
+// The second half is in chapter2b.test.ts, so both run at once.
+checkLevels(CHAPTER_2.slice(0, 5));

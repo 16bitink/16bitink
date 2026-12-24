@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { floorBelow, makeField, type Field } from '../levels/field';
+import { highestWater } from '../levels/flood';
 import type { Terrain } from '../levels/types';
 import { shape, tex } from './assets';
 import { biomeOf, type Biome, type Plant } from './biomes';
@@ -82,7 +83,7 @@ function scatter(parent: THREE.Object3D, geo: THREE.BufferGeometry, material: TH
 function plantLedges(p: Place): void {
   const { field, terrain, rnd } = p;
   const { left, right, bottom } = terrain.world;
-  const top = Math.min(terrain.surface - 2, terrain.world.top);
+  const top = Math.min(highestWater(terrain) - 2, terrain.world.top);
   const beds = p.biome.plants.map((kind) => ({ kind, spots: [] as Spot[] }));
   let n = 0;
   for (let x = left + 3; x < right - 3; x += 0.75) {
@@ -207,8 +208,8 @@ export function createPlace(stage: Stage, terrain: Terrain, seed: number): Place
   };
   const place: Place = { group, field, terrain, biome, rnd, day, lamp, spark: sparks.add, burst, splash, strike: () => sky?.strike(), update: () => undefined, dispose: () => undefined };
   makeRock(group, terrain, field, biome.rock);
-  if (terrain.surface < terrain.world.top) {
-    makeSurface(group, terrain);
+  const surface = terrain.surface < terrain.world.top ? makeSurface(group, terrain) : undefined;
+  if (surface) {
     makeShafts(group, shaftsFor(place));
   }
   plantLedges(place);
@@ -226,6 +227,9 @@ export function createPlace(stage: Stage, terrain: Terrain, seed: number): Place
       const warm = Math.random() < 0.6 ? '#ff7a1f' : '#ffd060';
       sparks.add(v.x + Math.random() * 0.36 - 0.18, v.y + 0.4, -0.4, Math.random() * 0.5 - 0.25, 1 + Math.random(), warm, 0.07 + Math.random() * 0.13, 1.4 + Math.random() * 1.6, 0.9);
     }
+    // The level can raise its water while you play.
+    if (surface) surface.position.y = terrain.surface;
+    if (sky) shared.uSurf.value = terrain.surface;
     sky?.update(dt, stage.camera.position);
     moveJellies(t);
     sparks.step(dt);

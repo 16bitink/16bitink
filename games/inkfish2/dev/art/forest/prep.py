@@ -1,5 +1,5 @@
 """Chapter 2 photos in, game textures out: python3 -I prep.py <packages folder> <photos folder> <out folder> <models folder> <job>...
-Same method as dev/arttest-alien/prep.py. Jobs: skipper barkjaw leaflet plants tiles views icons."""
+Same method as dev/arttest-alien/prep.py. Jobs: skipper barkjaw eel leaflet plants tiles views icons."""
 import sys, os, subprocess
 sys.path.append(sys.argv[1]); P, OUT, MOD = sys.argv[2:5]; JOBS = sys.argv[5:]
 import numpy as np
@@ -9,6 +9,7 @@ W, H = 1024, 576; K = W/640
 FISH = {
  'skipper': ([(140,159,195),(170,163,192),(200,158,198),(230,148,214),(260,138,228),(300,128,241),(350,122,247),(400,120,249),(450,124,247),(500,134,242),(540,145,235),(575,157,226),(600,169,216),(620,180,208),(633,189,200)], .5),
  'barkjaw': ([(105,151,191),(150,150,193),(200,144,204),(250,140,214),(300,141,219),(350,143,223),(400,146,226),(450,150,225),(480,154,220),(510,161,214),(540,168,210),(570,172.5,207),(600,174,205),(622,174,205),(633,179,201)], .72),
+ 'eel': ([(10,174,179),(60,165,189),(100,157,192),(150,156,196),(200,156,201),(250,155,206),(300,154,208),(350,153,211),(400,151,214),(440,146,215),(470,141,217),(505,140,219),(540,144,217),(570,152,211),(600,163,206),(618,171,201),(633,182,192)], .85),
  'leaflet': ([(130,166,189),(160,160,196),(200,143,212),(250,112,240),(300,80,274),(340,56,300),(380,43,302),(420,47,292),(460,63,276),(500,86,256),(540,112,235),(580,139,213),(605,156,200),(624,169,188)], .26),
 }
 # The leaf fish in two more colours: how far to turn its hue, of 256.
@@ -74,7 +75,7 @@ def tiles():
             a = np.moveaxis(a, ax, 0); t = np.linspace(0,1,m)[:,None,None]; a = np.moveaxis(np.concatenate([a[:m]*t + a[-m:]*(1-t), a[m:-m]]), 0, ax)
         save(Image.fromarray(a.astype(np.uint8)).resize((512,512), Image.LANCZOS), n, 84)
 def views():
-    for n in ('forest','sky_canopy','sky_fireflies'): save(Image.open(f'{P}/{n}.png').convert('RGB'), n, 88)
+    for n in ('forest','sky_canopy','sky_fireflies','sky_rain','sky_moon'): save(Image.open(f'{P}/{n}.png').convert('RGB'), n, 88)
 def icons():
     im = Image.open(f'{P}/icons2.png').convert('RGB'); w, h = im.width/3, im.height/2
     for i, n in enumerate(('leap','skip','dive','bubble','cloak','ray')):

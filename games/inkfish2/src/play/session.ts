@@ -3,7 +3,7 @@ import { sound } from '../audio/sound';
 import { makeFish, mouthAt, pose, PREY_COLORS } from '../engine/fish';
 import { createPlace, type Place } from '../engine/place';
 import type { Stage } from '../engine/stage';
-import { makeCrystal, makeCrystalStar, makePearl, makeSpring } from '../engine/things';
+import { makeCrystal, makeCrystalStar, makeKnot, makePearl, makeSpring } from '../engine/things';
 import { floorBelow } from '../levels/field';
 import type { LevelDef, Point } from '../levels/types';
 import { ABILITIES, deal, fresh, take, type AbilityId } from '../logic/evolve';
@@ -17,6 +17,7 @@ import { makeHud } from '../ui/hud';
 import { showPause } from '../ui/panels';
 import { drawIn, drift, gain, placePrey, seek } from './food';
 import { makeControls } from './controls';
+import { makeEel } from './eel';
 import { makeFlyers } from './flyers';
 import { makePasserBy } from './giant';
 import { isWon, makeGoal } from './goals';
@@ -44,20 +45,25 @@ export interface SessionEvents {
 }
 
 const SHOAL = 18;
+/** How fast the water rises, units a second. */
+const FLOOD_SPEED = 1.7;
 const RESUME_SAFE = 1;
 const CALM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const EXIT_COLOR = '#ffab14';
+const KNOT_COLOR = '#ff9a2a';
 const CRYSTAL_COLORS = ['#46e6ff', '#ff5fc8', '#a58bff', '#6dffc0'] as const;
 
 function makeDoors(place: Place, level: LevelDef): Door[] {
   const free = (x: number, y: number): boolean => place.field.solid(x, y) > 0.2;
   return level.crystals.map((c, i) => {
-    const color = c.exit ? EXIT_COLOR : CRYSTAL_COLORS[i % 4]!;
+    // Too hard for you at any size: something bigger has to break it.
+    const knot = c.need > 9 && place.biome.rock.side === 'bark';
+    const color = c.exit ? EXIT_COLOR : knot ? KNOT_COLOR : CRYSTAL_COLORS[i % 4]!;
     const reach = c.r * 1.5;
     const sideways = free(c.x - reach, c.y) || free(c.x + reach, c.y);
     const upright = free(c.x, c.y - reach) || free(c.x, c.y + reach);
-    const made = sideways && upright && c.need > 9 ? makeCrystalStar(place.group, c, color, place.rnd) : makeCrystal(place.group, c, sideways, color, place.rnd);
-    return { ...c, color, mesh: made.mesh, hit: made.hit, lamp: place.lamp(c.x, c.y, 0.8, color, 2.6, 2.8, { shine: 0.5 }), broken: false };
+    const made = knot ? makeKnot(place.group, c, place.biome.rock.side, color, place.rnd) : sideways && upright && c.need > 9 ? makeCrystalStar(place.group, c, color, place.rnd) : makeCrystal(place.group, c, sideways, color, place.rnd);
+    return { ...c, color, look: knot ? 'knot' : 'crystal', mesh: made.mesh, hit: made.hit, lamp: place.lamp(c.x, c.y, 0.8, color, 2.6, 2.8, { shine: 0.5 }), broken: false };
   });
 }
 function makePearls(place: Place, level: LevelDef, had: readonly number[]): PearlThing[] {
@@ -102,7 +108,9 @@ function makeSprings(place: Place, level: LevelDef): void {
 }
 
 /** One visit to a level, from the first stroke to the win. */
-export function createSession(stage: Stage, host: HTMLElement, level: LevelDef, had: readonly number[], on: SessionEvents): Session {
+export function createSession(stage: Stage, host: HTMLElement, def: LevelDef, had: readonly number[], on: SessionEvents): Session {
+  // Its water can rise while you play, so every visit has its own copy.
+  const level: { -readonly [K in keyof LevelDef]: LevelDef[K] } = { ...def };
   const place = createPlace(stage, level, level.number);
   const you = makeFish(place.group, place.biome.player, place.biome.player, sizeOf(1));
   const glow = you.base;
@@ -112,10 +120,11 @@ export function createSession(stage: Stage, host: HTMLElement, level: LevelDef, 
   host.append(ui);
   const chart = makeChart(level, place.field, place.biome.chart);
   const hud = makeHud(ui, chart, { dash: () => !session.paused && dash(world), pause: () => pause() });
+  const eels = place.field.holes.filter((h) => !h.eel.old).map((h) => makeEel(place, h));
   const world: World = {
-    level, place, you, yourLamp: place.lamp(0, 0, 0, place.biome.aura, 2, 2, { always: true, shine: 0.45, behind: 2.3 }),
+    level, eels: eels.map((e) => e.fish), rising: 0, place, you, yourLamp: place.lamp(0, 0, 0, place.biome.aura, 2, 2, { always: true, shine: 0.45, behind: 2.3 }),
     shoal: makeShoal(place), predators: makePredators(place, level), doors: makeDoors(place, level), pearls: makePearls(place, level, had),
-    lips: new THREE.Vector3(), wish: new THREE.Vector2(), pinned: 0, progress: 0, steering: false, air: 0, flop: 0, skipped: false, rays: 0, step: 1, points: 0, hearts: HEARTS, own: fresh(), eaten: 0,
+    lips: new THREE.Vector3(), wish: new THREE.Vector2(), pinned: 0, progress: 0, steering: false, air: 0, flop: 0, hopping: 0, leaptFrom: new THREE.Vector2(...level.start), skipped: false, rays: 0, step: 1, points: 0, hearts: HEARTS, own: fresh(), eaten: 0,
     safe: 0, dash: 0, pending: 0, hold: 0, kick: 0, say: hud.say, changed: () => refresh(),
   };
   for (const f of world.shoal) {
@@ -162,7 +171,7 @@ export function createSession(stage: Stage, host: HTMLElement, level: LevelDef, 
   function home(): void {
     you.root.position.set(level.start[0], level.start[1], 0);
     you.v.set(0, 0);
-    world.air = world.flop = 0;
+    world.air = world.flop = world.hopping = 0;
     world.points = pointsFor(world.step);
     world.hearts = maxHearts(world);
     world.safe = 3;
@@ -266,6 +275,12 @@ export function createSession(stage: Stage, host: HTMLElement, level: LevelDef, 
     else if (you.root.position.y > level.surface - 3.5 && (hint -= dt) <= 0) hud.say(isTouch() ? 'Swim up and press Dash to leap out of the water.' : 'Swim up and click to leap out of the water.', 5);
   }
 
+  function flood(dt: number): void {
+    const up = Math.min(world.rising, dt * FLOOD_SPEED);
+    level.surface += up;
+    world.rising -= up;
+  }
+
   function live(dt: number, t: number): void {
     controls.read(world.wish, you.root.position, swimSpeed(world.own));
     swimYou(world, dt);
@@ -287,6 +302,8 @@ export function createSession(stage: Stage, host: HTMLElement, level: LevelDef, 
       }
       pose(f, dt);
     }
+    for (const e of eels) e.step(world, dt, home);
+    flood(dt);
     flyers?.(dt, t);
     hintLeap(dt);
     goal.step(world, dt, t, home);
@@ -315,7 +332,7 @@ export function createSession(stage: Stage, host: HTMLElement, level: LevelDef, 
     ask();
   }
   /** The giant brings its own music. */
-  const calm = level.roof || level.weather === 'night' ? 'deep' : 'open';
+  const calm = level.roof || level.weather === 'night' || level.weather === 'moon' || (level.day ?? 1) < 0.5 ? 'deep' : 'open';
   function listen(): void {
     sound.track(goal.giant && (level.goal.kind === 'escape' || isFull(world)) ? 'chase' : calm);
     sound.surface(world.air > 0);

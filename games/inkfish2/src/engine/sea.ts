@@ -4,7 +4,7 @@ import * as THREE from 'three';
 export interface Val<T> { value: T }
 export interface Swim { readonly phase: Val<number>; readonly beat: Val<number> }
 export interface SeaLook {
-  map: THREE.Texture; normals?: THREE.Texture | null; kind?: 'fish' | 'relief' | 'solid' | 'rock'; wet?: number; swim?: Swim | null; sway?: number; scale?: number; cut?: boolean; thin?: number;
+  map: THREE.Texture; normals?: THREE.Texture | null; kind?: 'fish' | 'relief' | 'solid' | 'rock'; wet?: number; swim?: Swim | null; sway?: number; wave?: number; scale?: number; cut?: boolean; thin?: number;
   glow?: Val<number>; tint?: string; near?: number; top?: THREE.Texture | null; mark?: Val<THREE.Color>; fin?: Val<number>; gape?: Val<number>; hinge?: THREE.Vector2;
 }
 export const LAMPS = 8;
@@ -26,20 +26,21 @@ export const shared = {
  * kind 'fish' and 'relief' read an object-space normal map baked from the photo; 'solid' uses the mesh's own normals
  * and wraps its texture from the front and the top. `swim` holds the phase and beat of a fish's tail.
  */
-export function seaMaterial({ map, normals = null, kind = 'solid', wet = 0, swim = null, sway = 0, scale = 0.3, cut = false, thin = 0, glow = { value: 0 }, tint = '#fff', near = 1, top = null, mark = { value: new THREE.Color('#fff') }, fin = { value: 0 }, gape = { value: 0 }, hinge = new THREE.Vector2() }: SeaLook): THREE.MeshLambertMaterial {
+export function seaMaterial({ map, normals = null, kind = 'solid', wet = 0, swim = null, sway = 0, wave = 0, scale = 0.3, cut = false, thin = 0, glow = { value: 0 }, tint = '#fff', near = 1, top = null, mark = { value: new THREE.Color('#fff') }, fin = { value: 0 }, gape = { value: 0 }, hinge = new THREE.Vector2() }: SeaLook): THREE.MeshLambertMaterial {
   const m = new THREE.MeshLambertMaterial({ map, color: tint, vertexColors: kind === 'rock', side: cut ? THREE.DoubleSide : THREE.FrontSide, alphaTest: cut ? 0.5 : 0 });
   if (cut) m.alphaToCoverage = true;
-  const u = { uN: { value: normals }, uWet: { value: wet }, uSway: { value: sway }, uScale: { value: scale }, uThin: { value: thin }, uGlow: glow, uGape: gape, uTop: { value: top ?? map }, uMark: mark, uFin: fin, uHinge: { value: hinge }, uNear: { value: near }, uPhase: swim?.phase ?? { value: 0 }, uBeat: swim?.beat ?? { value: 0 } };
+  const u = { uN: { value: normals }, uWet: { value: wet }, uSway: { value: sway }, uWave: { value: wave }, uScale: { value: scale }, uThin: { value: thin }, uGlow: glow, uGape: gape, uTop: { value: top ?? map }, uMark: mark, uFin: fin, uHinge: { value: hinge }, uNear: { value: near }, uPhase: swim?.phase ?? { value: 0 }, uBeat: swim?.beat ?? { value: 0 } };
   const solid = kind === 'solid' || kind === 'rock';
   m.customProgramCacheKey = () => `sea-${kind}-${cut}`;
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, shared, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-      uniform float uTime, uPhase, uBeat, uSway, uGape, uFin; uniform vec2 uHinge; attribute float aJaw; varying vec3 vO, vW, vNW; varying mat3 vM;`)
+      uniform float uTime, uPhase, uBeat, uSway, uWave, uGape, uFin; uniform vec2 uHinge; attribute float aJaw; varying vec3 vO, vW, vNW; varying mat3 vM;`)
       .replace('#include <begin_vertex>', `vec3 transformed = position; vO = position; float ja = aJaw*uGape, jc = cos(ja), js = sin(ja); transformed.xy = uHinge + mat2(jc,js,-js,jc)*(transformed.xy-uHinge)*(1.+.4*abs(ja)); // jaws push forward as they open
       transformed.y *= 1.+uFin*smoothstep(.4,1.1,abs(position.y)); transformed.x -= uFin*.6*smoothstep(1.,2.,-position.x);
       float rear = clamp((.9-position.x)/2.9, 0., 1.);
       transformed.z += uBeat*(pow(rear,1.5)*sin(uPhase+position.x*1.5) + .02*sin(uPhase*1.7+position.x*5.)*step(.62,abs(position.y)));
+      transformed.y += uWave*rear*sin(uPhase*.8+position.x*2.1); // long bodies snake up and down too
       #ifdef USE_INSTANCING
         mat4 wm = modelMatrix*instanceMatrix;
       #else

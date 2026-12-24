@@ -1,5 +1,6 @@
 import type { Biome } from '../engine/biomes';
 import type { Field } from '../levels/field';
+import { highestWater } from '../levels/flood';
 import type { LevelDef, Point } from '../levels/types';
 
 const LONG = 264;
@@ -20,7 +21,7 @@ export function makeChart(level: LevelDef, field: Field, colors: Biome['chart'])
   const ROCK: Rgba = [...colors.rock, 255];
   const WATER: Rgba = [...colors.water, 255];
   const { left, right, bottom, top } = level.world;
-  const roof = Math.min(top, level.surface + 1);
+  const roof = Math.min(top, highestWater(level) + 1);
   const scale = Math.min(LONG / (right - left), TALL / (roof - bottom));
   const W = Math.round((right - left) * scale);
   const H = Math.round((roof - bottom) * scale);

@@ -1,14 +1,16 @@
-import type { BiomeName } from '../engine/biomes';
+import { biomeOf, type BiomeName } from '../engine/biomes';
 import type { LevelDef } from '../levels/types';
 
 /** Things a level asks you to find, each with a picture in `src/art/finds`. The look differs from sea to sea. */
-export type FindKind = 'prey' | 'fry' | 'coral' | 'crystal' | 'marked' | 'flower' | 'ray' | 'spring' | 'golden' | 'giant';
+export type FindKind = 'prey' | 'fry' | 'coral' | 'crystal' | 'marked' | 'flower' | 'ray' | 'spring' | 'golden' | 'giant' | 'knot';
 export type FindPic = `${FindKind}-${BiomeName}`;
 export interface MissionPart { readonly pic: FindPic; readonly text: string }
 
 /** The job of a level in pictures. Growing is part of every job until you are full size. */
 export function missionOf(level: LevelDef, full: boolean): readonly MissionPart[] {
   const biome = level.biome ?? 'reef';
+  const reef = biome === 'reef';
+  const giant = biomeOf(biome).giant.name;
   const part = (kind: FindKind, text: string): MissionPart => ({ pic: `${kind}-${biome}`, text });
   const grow = full ? [] : [part('prey', `Eat small fish and grow to size ${level.full}`)];
   const g = level.goal;
@@ -17,11 +19,11 @@ export function missionOf(level: LevelDef, full: boolean): readonly MissionPart[
     case 'fry': return [part('fry', `Find ${g.at.length} little ones`), part('coral', 'Bring them to the glowing coral'), ...grow];
     case 'crystals': return [part('crystal', `Break ${level.crystals.length} crystals`), ...grow];
     case 'hunt': return [part('marked', 'Eat the marked fish'), ...grow];
-    case 'lanterns': return [part('flower', `Touch ${g.at.length} sleeping ${biome === 'reef' ? 'lanterns' : 'flowers'}`), ...grow];
+    case 'lanterns': return [part('flower', `Touch ${g.at.length} sleeping ${reef ? 'lanterns' : 'flowers'}`), ...grow];
     case 'rays': return [part('spring', 'Ride a bubble spring'), part('ray', `Catch ${g.count} sky rays`), ...grow];
     case 'cave': return [part('golden', 'Break the golden crystal and swim in'), ...grow];
-    case 'escape': return [part('giant', 'Get away from the giant'), part('golden', 'Break the golden crystal and hide'), ...grow];
-    case 'giant': return [part('giant', 'Let the giant charge at you'), part('crystal', `Make it ram ${g.hits} crystals`), ...grow];
+    case 'escape': return [part('giant', `Get away from the ${giant}`), part('golden', 'Break the golden crystal and hide'), ...grow];
+    case 'giant': return [part('giant', reef ? 'Let the giant charge at you' : `Let the ${giant} strike at you`), reef ? part('crystal', `Make it ram ${g.hits} crystals`) : part('knot', `Make it bite ${g.hits} of its own root knots`), ...grow];
   }
 }
 

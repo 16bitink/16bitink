@@ -1,3 +1,4 @@
+import { CHAPTER_2B } from './chapter2b';
 import type { LevelDef } from './types';
 
 /**
@@ -52,4 +53,5 @@ export const CHAPTER_2: readonly LevelDef[] = [
     springs: [{ x: -30, y: -10.5, half: 1.5 }, { x: 1.6, y: -12, half: 1.5 }, { x: 14.6, y: -13, half: 1.5 }, { x: 40, y: -13, half: 1.5 }],
     pearls: [[-30, 14], [30, -23], [-53, -2], [-9, -9]], predators: [{ x: -9, y: -4, size: 0.85 }, { x: 28, y: 2, size: 1 }, { x: 47, y: -5, size: 0.95 }],
   },
+  ...CHAPTER_2B,
 ];
