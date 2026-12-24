@@ -39,8 +39,10 @@ type News = Extract<ToPlayer, { k: 'ate' | 'bitten' }>;
 
 export interface Sea {
   readonly field: Field;
-  join(id: number): void;
-  leave(id: number): void;
+  /** `atMost`: the lives somebody had who left this round and comes back. */
+  join(id: number, atMost?: number): void;
+  /** Says how many lives were left. */
+  leave(id: number): number | undefined;
   /** Where a player's own device says it is. */
   moved(id: number, m: { readonly n: number; readonly life: number; readonly x: number; readonly y: number; readonly vx: number; readonly vy: number; readonly dir: number }): void;
   /** A player says it bit something. Nothing happens if that cannot be true. */
@@ -214,12 +216,16 @@ export function makeSea(map: PartyMap, random: () => number = Math.random, first
 
   return {
     field,
-    join(id) {
-      players.set(id, { ...NO_FISH, ...homeFor(id), id, dir: 1, points: 0, safe: true, life: firstLife, rest: SAFE, quiet: 0, seq: -1, cold: 0, turned: 9, outAt: -1, lives: !mode.lives ? 1 : time > TOO_LATE ? 0 : mode.lives });
+    join(id, atMost = Infinity) {
+      players.set(id, { ...NO_FISH, ...homeFor(id), id, dir: 1, points: 0, safe: true, life: firstLife, rest: SAFE, quiet: 0, seq: -1, cold: 0, turned: 9, outAt: -1, lives: !mode.lives ? 1 : time > TOO_LATE ? 0 : Math.min(mode.lives, atMost) });
       const p = players.get(id)!;
       told.push({ k: 'bitten', id, by: id, x: p.x, y: p.y, life: firstLife, lives: p.lives });
     },
-    leave: (id) => void players.delete(id),
+    leave(id) {
+      const lives = players.get(id)?.lives;
+      players.delete(id);
+      return lives;
+    },
     moved(id, m) {
       const p = players.get(id);
       // Old news, or sent before it heard that it was bitten.

@@ -2,7 +2,7 @@
 import type { PartyMap } from './maps';
 import { bites } from './rules';
 
-export type ModeId = 'feast' | 'hunger';
+export type ModeId = 'hunger' | 'feast';
 export interface Mode {
   readonly id: ModeId;
   readonly name: string;
@@ -19,9 +19,11 @@ export interface Mode {
   readonly closes: boolean;
 }
 export const MODES: readonly Mode[] = [
-  { id: 'feast', name: 'Feast', brief: 'Most points after 4 minutes wins. Bitten? You come back a size smaller.', hint: 'Eat fish smaller than you. Bigger friends can bite you!', lives: 0, behind: false, worth: 4, closes: false },
   { id: 'hunger', name: 'Hunger Games', brief: 'The last fish wins. Three lives each. Bigger eats smaller; same size, bite from behind.', hint: 'Bigger eats smaller. Same size? Bite from behind!', lives: 3, behind: true, worth: 8, closes: true },
+  { id: 'feast', name: 'Feast', brief: 'Most points after 4 minutes wins. Bitten? You come back a size smaller.', hint: 'Eat fish smaller than you. Bigger friends can bite you!', lives: 0, behind: false, worth: 4, closes: false },
 ];
+/** What a new room starts with. */
+export const DEFAULT_MODE: ModeId = 'hunger';
 export const modeOf = (id: ModeId): Mode => MODES.find((m) => m.id === id)!;
 export const isMode = (v: unknown): v is ModeId => MODES.some((m) => m.id === v);
 

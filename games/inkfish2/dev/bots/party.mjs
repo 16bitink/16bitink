@@ -126,7 +126,6 @@ for (let i = 1; i < N; i++) {
 await shot(host, 'room');
 await shot(friends[0], 'room-guest');
 if (process.env.MODE === 'hunger') {
-  await host.click('text="Hunger Games"');
   await friends[0].waitForFunction(() => document.querySelector('.modename').textContent === 'Hunger Games');
   check('friends see the mode', true);
   // Another colour: everybody sees it, and nobody else can take it.
@@ -135,6 +134,10 @@ if (process.env.MODE === 'hunger') {
   await friends[0].waitForSelector(`.paint[aria-label="${picked}, taken"]`).then(() => check('the host changes colour', true, picked), () => check('the host changes colour', false, picked));
   await host.waitForTimeout(300);
   await Promise.all([shot(host, 'mode'), shot(friends[0], 'mode-guest')]);
+} else {
+  await host.click('text="Feast"');
+  await friends[0].waitForFunction(() => document.querySelector('.modename').textContent === 'Feast');
+  check('friends see the mode', true);
 }
 await host.click('text="Start"');
 const all = [host, ...friends];
@@ -149,6 +152,7 @@ const gather = () => Promise.all(all.map((p, i) => p.evaluate((k) => {
 await gather();
 await host.waitForTimeout(700);
 await shot(host, 'together');
+check('every device has a name of its own', new Set(await Promise.all(all.map((p) => p.evaluate(() => localStorage.getItem('inkfish2:device') ?? '')))).size === N);
 await Promise.all(all.map(eat));
 await host.waitForTimeout(3000);
 await Promise.all([shot(host, 'start'), shot(friends[0], 'start-guest')]);

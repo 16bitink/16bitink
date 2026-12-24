@@ -1,7 +1,7 @@
 /** Runs a room on the host's device: who is in it, when a round starts and ends, and the shared sea. Knows nothing about WebRTC. */
 import { readToHost, writeToPlayer, type Phase, type PlayerCard, type ToHost, type ToPlayer } from './messages';
 import { mapOf, MAPS } from './maps';
-import { modeOf, type ModeId } from './modes';
+import { DEFAULT_MODE, modeOf, type ModeId } from './modes';
 import { cleanName, freePaint, MAX_PLAYERS, VERSION } from './rules';
 import { makeSea, type Sea } from './sea';
 
@@ -39,15 +39,17 @@ const MAX_STEP = 0.05;
 const MAX_PAUSE = 2;
 /** Messages a second from one player before the rest is ignored. */
 const MAX_TALK = 90;
-interface Seat { readonly wire: Wire; card?: PlayerCard; talk: number; since: number }
+interface Seat { readonly wire: Wire; card?: PlayerCard; who?: string | undefined; talk: number; since: number }
 
 export function makeKeeper(mapId = MAPS[0]!.id, random: () => number = Math.random): Keeper {
   const map = mapOf(mapId)!;
   const seats = new Set<Seat>();
   let phase: Phase = 'lobby';
-  let mode: ModeId = 'feast';
+  let mode: ModeId = DEFAULT_MODE;
   let sea: Sea | undefined;
   let round = 0;
+  /** The lives of those who left this round, by device. */
+  const left = new Map<string, number>();
   let nextId = 0;
   let result: Extract<ToPlayer, { k: 'room' }>['result'] = [];
   let last: number | undefined;
@@ -71,7 +73,8 @@ export function makeKeeper(mapId = MAPS[0]!.id, random: () => number = Math.rand
   }
   function drop(s: Seat): void {
     if (!seats.delete(s) || !s.card) return;
-    sea?.leave(s.card.id);
+    const lives = sea?.leave(s.card.id);
+    if (s.who && lives !== undefined) left.set(s.who, lives);
     tellRoom();
   }
   /** Two friends may type the same name. */
@@ -90,7 +93,8 @@ export function makeKeeper(mapId = MAPS[0]!.id, random: () => number = Math.rand
       if (m.v !== VERSION) return turnAway(s, 'version');
       if (seated().length >= MAX_PLAYERS) return turnAway(s, 'full');
       s.card = { id: nextId++, name: ownName(m.name), fish: m.fish, color: freePaint(m.color, cards().map((c) => c.color), random) };
-      if (phase === 'play') sea?.join(s.card.id);
+      s.who = m.who;
+      if (phase === 'play') sea?.join(s.card.id, s.who ? left.get(s.who) : undefined);
       return tellRoom();
     }
     if (!s.card) return;
@@ -148,6 +152,7 @@ export function makeKeeper(mapId = MAPS[0]!.id, random: () => number = Math.rand
     start() {
       if (phase === 'play') return;
       round++;
+      left.clear();
       sea = makeSea(map, random, round * LIVES, modeOf(mode));
       for (const c of cards()) sea.join(c.id);
       result = [];

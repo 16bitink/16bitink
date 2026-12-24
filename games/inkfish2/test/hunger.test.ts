@@ -3,7 +3,7 @@ import { apart, bodyOf, JAWS } from '../src/logic/bodies';
 import { lean } from '../src/party/crowd';
 import { makeKeeper } from '../src/party/keeper';
 import { MAPS } from '../src/party/maps';
-import { readToPlayer, writeToHost, writeToPlayer, type ToPlayer } from '../src/party/messages';
+import { readToHost, readToPlayer, writeToHost, writeToPlayer, type ToPlayer } from '../src/party/messages';
 import { canBite, CLOSES_BY, CLOSES_FROM, FREEZES, fromBehind, modeOf, warmAt } from '../src/party/modes';
 import { GROW_AT, HUNTER_SIZE, partySize, ROUND, SAFE, VERSION } from '../src/party/rules';
 import { makeSea, PREY_SIZES, type Sea } from '../src/party/sea';
@@ -236,6 +236,8 @@ describe('the room and the mode', () => {
     const keeper = makeKeeper(MAP.id, seeded(2));
     const a = guest(keeper, 'Ana');
     guest(keeper, 'Ben');
+    expect(a.room().mode).toBe('hunger'); // a new room starts with it
+    keeper.choose('feast');
     expect(a.room().mode).toBe('feast');
     keeper.choose('hunger');
     expect(a.room().mode).toBe('hunger');
@@ -246,6 +248,78 @@ describe('the room and the mode', () => {
     expect(a.room().result.length).toBe(2);
     expect(a.got.every(Boolean)).toBe(true);
     expect(a.room().result[0]!.place).toBe(1);
+  });
+  describe('leaving and coming back in a round', () => {
+    const enter = (keeper: ReturnType<typeof makeKeeper>, name: string, who?: string) => {
+      const got: ToPlayer[] = [];
+      const line = keeper.greet({ send: (text) => void got.push(readToPlayer(text)!), close: () => undefined });
+      line.hear(writeToHost({ k: 'hello', v: VERSION, name, fish: 'ribbonfin', ...(who ? { who } : {}) }));
+      const you = (): number => got.filter((m) => m.k === 'room').at(-1)!.you;
+      const lives = (): number | undefined => got.filter((m) => m.k === 'sea').at(-1)?.swimmers.find((s) => s.id === you())?.lives;
+      return { line, lives };
+    };
+    /** Three play, and Ana has bitten Ben from behind once. */
+    const played = () => {
+      const keeper = makeKeeper(MAP.id, seeded(2));
+      const [ana, ben, cat] = [enter(keeper, 'Ana', 'device-of-ana'), enter(keeper, 'Ben', 'device-of-ben'), enter(keeper, 'Cat')];
+      keeper.start();
+      let now = 0;
+      let n = 0;
+      let still = true;
+      const run = (seconds: number): void => {
+        for (const end = now + seconds * 1000; now < end; now += 33) {
+          if (still) [ana, ben, cat].forEach((p, i) => p.line.hear(writeToHost({ k: 'me', n: n++, life: 1000, x: [-1, 0, 8][i]!, y: 4.4, vx: 0, vy: 0, dir: 1 })));
+          keeper.tick(now);
+        }
+      };
+      run(SAFE + 0.5);
+      expect(ben.lives()).toBe(3);
+      ana.line.hear(writeToHost({ k: 'bite', what: 'friend', i: 1, turn: 1000 }));
+      still = false;
+      run(0.2);
+      expect(ben.lives()).toBe(2);
+      return { keeper, ana, ben, run };
+    };
+    it('gives no new lives', () => {
+      const { keeper, ben, run } = played();
+      ben.line.gone();
+      const back = enter(keeper, 'Ben', 'device-of-ben');
+      run(0.2);
+      expect(back.lives()).toBe(2);
+      back.line.gone();
+      const again = enter(keeper, 'Another name', 'device-of-ben');
+      run(0.2);
+      expect(again.lives()).toBe(2);
+    });
+    it('is forgotten in the next round', () => {
+      const { keeper, ben, run } = played();
+      ben.line.gone();
+      const back = enter(keeper, 'Ben', 'device-of-ben');
+      keeper.hurry(0);
+      run(0.2);
+      expect(keeper.phase).toBe('end');
+      keeper.start();
+      run(0.2);
+      expect(back.lives()).toBe(3);
+    });
+    it('a second window of the same browser is another player', () => {
+      const { keeper, run } = played();
+      const window = enter(keeper, 'Ben', 'device-of-ben');
+      run(0.2);
+      expect(window.lives()).toBe(3);
+    });
+    it('somebody new gets all lives', () => {
+      const { keeper, ben, run } = played();
+      ben.line.gone();
+      const dan = enter(keeper, 'Ben', 'device-of-dan');
+      run(0.2);
+      expect(dan.lives()).toBe(3);
+    });
+    it('reads only a short plain name for the device', () => {
+      const hello = { k: 'hello', v: VERSION, name: 'Ana', fish: 'ribbonfin' };
+      expect(readToHost(JSON.stringify({ ...hello, who: 'device-of-ana' }))).toMatchObject({ who: 'device-of-ana' });
+      for (const who of ['', 'short', 'x'.repeat(65), 'no spaces here', 5, null, {}]) expect(readToHost(JSON.stringify({ ...hello, who }))).not.toHaveProperty('who');
+    });
   });
   it('checks what it is told', () => {
     const sea = makeSea(MAP, seeded(5), 0, hunger);

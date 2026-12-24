@@ -8,7 +8,7 @@ import { hostRoom, joinRoom, type Link } from '../net/room';
 import { RoomError, type Trouble } from '../net/signal';
 import { mapOf } from './maps';
 import { createMatch, type Match } from './match';
-import { isPaint, type ToPlayer } from './messages';
+import { isDevice, isPaint, type ToPlayer } from './messages';
 import { isCode, showDoor, showMenu, showResult, showRoom, type DoorChoice } from './panels';
 import { cleanName, fishOf, NAMES, paintOf, VERSION } from './rules';
 
@@ -47,6 +47,22 @@ function remember(c: DoorChoice & { readonly color?: number }): void {
     browserStore()?.setItem(PARTY_KEY, JSON.stringify(c));
   } catch (err) {
     console.warn('[inkfish2] could not remember your name', err);
+  }
+}
+
+const DEVICE_KEY = 'inkfish2:device';
+/** A random name for this device, so a host knows somebody who left a round and comes back. Nobody but the host gets it. */
+function deviceName(): { who?: string } {
+  try {
+    const store = browserStore();
+    const had = store?.getItem(DEVICE_KEY);
+    if (isDevice(had)) return { who: had };
+    const who = [...crypto.getRandomValues(new Uint8Array(12))].map((n) => n.toString(16).padStart(2, '0')).join('');
+    store?.setItem(DEVICE_KEY, who);
+    return { who };
+  } catch (err) {
+    console.warn('[inkfish2] could not remember this device', err);
+    return {};
   }
 }
 
@@ -124,7 +140,7 @@ export function createParty({ stage, host, openFishes, show, home }: PartyHost):
       connect().then((made) => {
         if (!going) return made.leave();
         link = made;
-        made.say({ k: 'hello', v: VERSION, ...me, ...color });
+        made.say({ k: 'hello', v: VERSION, ...me, ...color, ...deviceName() });
       }).catch((err: unknown) => {
         if (!(err instanceof RoomError)) console.error('[inkfish2] could not connect', err);
         door.fail(TROUBLE[err instanceof RoomError ? err.trouble : 'no-way']);

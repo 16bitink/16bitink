@@ -15,7 +15,7 @@ export interface HunterAt extends Morsel { readonly away: boolean; readonly want
 
 /** From a player to the host. */
 export type ToHost =
-  | { readonly k: 'hello'; readonly v: number; readonly name: string; readonly fish: FishId; /** Left out: any. */ readonly color?: number }
+  | { readonly k: 'hello'; readonly v: number; readonly name: string; readonly fish: FishId; /** Left out: any. */ readonly color?: number; /** The same each time this device comes, so leaving a round gives no new lives. Only the host hears it. */ readonly who?: string }
   | { readonly k: 'color'; readonly color: number }
   | { readonly k: 'fish'; readonly fish: FishId }
   | { readonly k: 'me'; readonly n: number; readonly life: number; readonly x: number; readonly y: number; readonly vx: number; readonly vy: number; readonly dir: number }
@@ -75,12 +75,13 @@ function parse(raw: unknown, max: number): Record<string, unknown> | undefined {
 export function writeToHost(m: ToHost): string {
   return JSON.stringify(m.k === 'me' ? { k: 'me', m: [m.n, m.life, pack(m.x), pack(m.y), pack(m.vx), pack(m.vy), m.dir < 0 ? -1 : 1] } : m);
 }
+export const isDevice = (v: unknown): v is string => typeof v === 'string' && /^[a-z0-9-]{8,64}$/.test(v);
 export function readToHost(raw: unknown): ToHost | undefined {
   const d = parse(raw, MAX_TO_HOST);
   switch (d?.['k']) {
     case 'hello': {
-      const { v, name, fish, color } = d;
-      return whole(v, 0, BIG) && typeof name === 'string' && isFish(fish) ? { k: 'hello', v, name: cleanName(name) || 'Friend', fish, ...(isPaint(color) ? { color } : {}) } : undefined;
+      const { v, name, fish, color, who } = d;
+      return whole(v, 0, BIG) && typeof name === 'string' && isFish(fish) ? { k: 'hello', v, name: cleanName(name) || 'Friend', fish, ...(isPaint(color) ? { color } : {}), ...(isDevice(who) ? { who } : {}) } : undefined;
     }
     case 'color': return isPaint(d['color']) ? { k: 'color', color: d['color'] } : undefined;
     case 'fish': return isFish(d['fish']) ? { k: 'fish', fish: d['fish'] } : undefined;
