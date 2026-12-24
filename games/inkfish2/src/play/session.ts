@@ -1,0 +1,326 @@
+import * as THREE from 'three';
+import { makeFish, mouthAt, pose, PREY_COLORS, PREY_SKINS } from '../engine/fish';
+import { createPlace, type Place } from '../engine/place';
+import type { Stage } from '../engine/stage';
+import { makeCrystal, makeCrystalStar, makePearl } from '../engine/things';
+import type { LevelDef, Point } from '../levels/types';
+import { ABILITIES, deal, fresh, take, type AbilityId } from '../logic/evolve';
+import { pointsFor, sizeOf, swimSpeed } from '../logic/growth';
+import { showCards } from '../ui/cards';
+import { makeChart } from '../ui/chart';
+import { button, el, isTouch } from '../ui/dom';
+import { makeHud } from '../ui/hud';
+import { drawIn, drift, gain, placePrey, seek } from './food';
+import { makePasserBy } from './giant';
+import { endsAtOnce, isWon, makeGoal } from './goals';
+import { haloOf, hunt } from './predators';
+import { ABILITY_TINT, HEARTS, isFull, maxHearts, setLamp, type Door, type PearlThing, type Predator, type Prey, type World } from './world';
+import { dash, swimYou } from './you';
+
+export interface Session {
+  readonly world: World;
+  frame(real: number, t: number): void;
+  /** True while a card panel is up or before the start. */
+  paused: boolean;
+  pick(id: AbilityId): void;
+  steerTo(x: number, y: number): void;
+  dispose(): void;
+}
+export interface SessionEvents {
+  won(pearls: readonly number[]): void;
+  map(): void;
+}
+
+const SHOAL = 18;
+const CALM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const CRYSTAL_COLORS = ['#46e6ff', '#ff5fc8', '#a58bff', '#6dffc0'] as const;
+
+function makeDoors(place: Place, level: LevelDef): Door[] {
+  const free = (x: number, y: number): boolean => place.field.solid(x, y) > 0.2;
+  return level.crystals.map((c, i) => {
+    const color = CRYSTAL_COLORS[i % 4]!;
+    const reach = c.r * 1.5;
+    const sideways = free(c.x - reach, c.y) || free(c.x + reach, c.y);
+    const upright = free(c.x, c.y - reach) || free(c.x, c.y + reach);
+    const made = sideways && upright && c.need > 9 ? makeCrystalStar(place.group, c, color, place.rnd) : makeCrystal(place.group, c, sideways, color, place.rnd);
+    return { ...c, color, mesh: made.mesh, hit: made.hit, lamp: place.lamp(c.x, c.y, 0.8, color, 2.6, 2.8, { shine: 0.5 }), broken: false };
+  });
+}
+function makePearls(place: Place, level: LevelDef, had: readonly number[]): PearlThing[] {
+  return level.pearls.map(([x, y], i) => {
+    const { mesh, lit } = makePearl(place.group, x, y, 0.34);
+    // One you found on an earlier visit is a faint ghost: it can be taken again, but it is already yours.
+    lit.value = had.includes(i) ? 0.45 : 1;
+    return { x, y, mesh, lamp: place.lamp(x, y, 0.8, '#fff0c8', had.includes(i) ? 1 : 2.6, had.includes(i) ? 1.2 : 2.4, { behind: 1.2, shine: 0.6 }), taken: false };
+  });
+}
+function makePredators(place: Place, level: LevelDef): Predator[] {
+  return level.predators.map((d, i) => {
+    const color = d.marked ? '#ff2fc0' : '#ff5a1c';
+    const f = makeFish(place.group, 'hunter', 'hunter', d.size, color);
+    f.root.position.set(d.x, d.y, 0);
+    f.dir = i % 2 ? 1 : -1;
+    f.speed = 1.1;
+    f.bob = i * 2;
+    f.lamp = place.lamp(d.x, d.y, 0.9, color, 1.9, haloOf(d.size) * (d.marked ? 1.4 : 1), { shine: d.marked ? 0.8 : 0.35, behind: 2.4 });
+    if (d.marked) f.mark.value.set('#ff5fd8');
+    return Object.assign(f, { home: { x: d.x, y: d.y }, marked: d.marked ?? false, away: 0, eaten: false });
+  });
+}
+function makeShoal(place: Place): Prey[] {
+  return Array.from({ length: SHOAL }, (_, i) => {
+    const skin = PREY_SKINS[i % 3]!;
+    const f = makeFish(place.group, 'prey', skin, 0.2, PREY_COLORS[skin]);
+    f.lamp = place.lamp(0, 0, 0, PREY_COLORS[skin], 0.8, 1, { shine: 0.7, behind: 1.7 });
+    return Object.assign(f, { skin });
+  });
+}
+
+/** One visit to a level, from the first stroke to the win. */
+export function createSession(stage: Stage, host: HTMLElement, level: LevelDef, had: readonly number[], on: SessionEvents): Session {
+  const place = createPlace(stage, level, level.number);
+  const you = makeFish(place.group, 'player', 'player', sizeOf(1));
+  you.root.position.set(level.start[0], level.start[1], 0);
+  const ui = el('div', 'play');
+  host.append(ui);
+  const chart = makeChart(level, place.field);
+  const hud = makeHud(ui, level.name, chart, { dash: () => !session.paused && dash(world), map: on.map });
+  const world: World = {
+    level, place, you, yourLamp: place.lamp(0, 0, 0, '#5fd8ff', 2, 2, { always: true, shine: 0.45, behind: 2.3 }),
+    shoal: makeShoal(place), predators: makePredators(place, level), doors: makeDoors(place, level), pearls: makePearls(place, level, had),
+    lips: new THREE.Vector3(), wish: new THREE.Vector2(), pinned: 0, progress: 0, steering: false, step: 1, points: 0, hearts: HEARTS, own: fresh(), eaten: 0,
+    safe: 0, dash: 0, pending: 0, hold: 0, kick: 0, say: hud.say, changed: () => refresh(),
+  };
+  for (const f of world.shoal) {
+    placePrey(world, f, 3, 17);
+    f.shown = f.size;
+    f.root.scale.setScalar(f.size);
+  }
+  const goal = makeGoal(place, level);
+  const passBy = goal.giant || level.surface > level.world.top ? undefined : makePasserBy(place);
+  const top = pointsFor(level.full);
+  const marks = Array.from({ length: level.full - 2 }, (_, i) => pointsFor(i + 2) / top);
+  let won = false;
+
+  function refresh(): void {
+    const label = goal.label(world);
+    hud.show({
+      hearts: world.hearts, maxHearts: maxHearts(world), step: world.step, full: level.full, growth: world.points / top, marks,
+      goal: label, goalDone: label !== '' && goal.done(world), pearls: world.pearls.filter((p) => p.taken).length, maxPearls: level.pearls.length, own: world.own,
+    });
+  }
+
+  function home(): void {
+    you.root.position.set(level.start[0], level.start[1], 0);
+    you.v.set(0, 0);
+    world.points = pointsFor(world.step);
+    world.hearts = maxHearts(world);
+    world.safe = 3;
+    goal.reset?.(world);
+    for (const s of world.shoal) placePrey(world, s, 4, 17);
+    hud.say('Back to the start. You keep your size and abilities.', 4);
+  }
+
+  function offer(): void {
+    session.paused = true;
+    world.pending--;
+    showCards(ui, deal('ribbonfin', world.own), world.own, world.step - world.pending, (id) => session.pick(id));
+  }
+
+  function pick(id: AbilityId): void {
+    ui.querySelector('.evolve')?.remove();
+    world.own = take(world.own, id);
+    session.paused = false;
+    if (id === 'life') world.hearts = maxHearts(world);
+    you.fin.value = world.own.fins * 0.3;
+    you.base = 0.8 + world.own.glow * 0.7;
+    you.flash = 1;
+    world.safe = 1.5;
+    you.mark.value.set('#fff');
+    for (const [k, color] of Object.entries(ABILITY_TINT)) if (world.own[k as AbilityId]) you.mark.value.lerp(new THREE.Color(color), 0.45);
+    place.burst(you.root.position.x, you.root.position.y, '#5fe3ff', 80, 8, 1.4);
+    hud.say(`${ABILITIES[id].name}!`);
+    refresh();
+    if (world.pending > 0) offer();
+  }
+
+  function takePearls(): void {
+    const p = you.root.position;
+    for (const q of world.pearls) {
+      if (q.taken || Math.hypot(q.x - p.x, q.y - p.y) > 0.6 + you.size) continue;
+      q.taken = true;
+      q.mesh.visible = false;
+      setLamp(q.lamp, 0, 0);
+      you.flash = 1;
+      place.burst(q.x, q.y, '#fff0c8', 70, 6, 1.3);
+      hud.say('A pearl!');
+      gain(world, 4);
+    }
+  }
+
+  const aim = new THREE.Vector2();
+  const ray = new THREE.Raycaster();
+  const flat = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+  const at = new THREE.Vector3();
+  /** Turns the pointer into a wish: swim towards it, slower as you arrive. */
+  function readPointer(): void {
+    ray.setFromCamera(aim, stage.camera);
+    if (!world.steering || !ray.ray.intersectPlane(flat, at)) return void world.wish.set(0, 0);
+    world.wish.set(at.x - you.root.position.x, at.y - you.root.position.y);
+    const far = world.wish.length();
+    world.wish.normalize().multiplyScalar(Math.min(swimSpeed(world.own), far * 2.4));
+  }
+
+  let wake = 0;
+  const cyan = new THREE.Color('#5fd8ff');
+  function shine(dt: number): void {
+    const p = you.root.position;
+    const spread = (a: number): number => (Math.random() - 0.5) * 2 * a;
+    for (wake += dt * you.v.length() * 6; wake > 1; wake--) {
+      place.spark(p.x - you.dir * you.shown * 1.7 + spread(0.2), p.y + spread(0.4) * you.shown, spread(0.25), -you.v.x * 0.1, spread(0.3), Math.random() < 0.5 ? '#ff3fd0' : '#35e8ff', 0.07 + Math.random() * 0.1, 0.6 + Math.random() * 0.8);
+    }
+    for (const c of level.currents) {
+      if (Math.abs(p.x - (c.x0 + c.x1) / 2) > 26 || Math.abs(p.y - c.y) > 14 || Math.random() > dt * 45) continue;
+      const from = c.push < 0 ? c.x0 + 2 + Math.random() * (c.x1 - c.x0) : c.x0 - 1 + Math.random() * (c.x1 - c.x0);
+      place.spark(from, c.y + spread(c.half * 0.8), spread(0.8), Math.sign(c.push) * 16, 0, '#9fe8ff', 0.08 + Math.random() * 0.08, 0.6 + Math.random() * 0.5);
+    }
+    const { yourLamp: l, own } = world;
+    l.color.lerp(cyan, Math.min(1, dt * 0.5));
+    l.p.set(p.x + you.dir * 0.4, p.y + 0.2, 1.5);
+    setLamp(l, 1.7 + you.size + own.glow * 3.4 + you.flash * 1.6, 1.2 + you.size * 1.5 + own.glow * 1.1 + you.flash * 0.5);
+    for (const q of world.pearls) if (!q.taken) q.mesh.position.y = q.y + Math.sin(l.p.x * 0.2 + performance.now() / 600) * 0.12;
+  }
+
+  const eye = new THREE.Vector3(level.start[0], level.start[1], sizeOf(1) * 6.5 + 15.5);
+  function look(dt: number, t: number): void {
+    const p = you.root.position;
+    const { left, right, bottom, top: roof } = level.world;
+    const k = Math.min(1, dt * 3.2);
+    const tall = window.innerHeight > window.innerWidth ? 7 : 0;
+    const wide = goal.giant ? 5 : 0;
+    const high = level.surface < roof ? 2.2 : roof - 4;
+    const clamp = THREE.MathUtils.clamp;
+    eye.x += (clamp(p.x + you.v.x * 0.25, left + 9, right - 9) - eye.x) * k;
+    eye.y += (clamp(p.y + you.v.y * 0.2 + 0.7, bottom + 6, high) - eye.y) * k;
+    eye.z += (15.5 + you.size * 6.5 + tall + wide - eye.z) * k;
+    stage.look(eye.x, eye.y, eye.z, Math.min(1, (place.field.daylight(eye.x, Math.min(eye.y, 2)) + 0.1) * place.day), CALM ? 0 : world.kick, t);
+  }
+
+  function live(dt: number, t: number): void {
+    readPointer();
+    swimYou(world, dt);
+    mouthAt(you, world.lips);
+    takePearls();
+    for (const f of world.shoal) {
+      if (f.caught !== null) drawIn(world, f, dt);
+      else {
+        drift(world, f, dt, t);
+        seek(world, f);
+      }
+      pose(f, dt);
+    }
+    for (const f of world.predators) {
+      if (f.caught !== null) drawIn(world, f, dt);
+      else {
+        hunt(world, f, dt, t, home);
+        if (f.away <= 0) seek(world, f);
+      }
+      pose(f, dt);
+    }
+    goal.step(world, dt, t, home);
+    passBy?.(dt, t, stage.camera.position.y);
+    you.root.visible = world.safe <= 0 || world.safe > 9 || Math.sin(t * 28) > -0.5;
+    shine(dt);
+  }
+
+  let chartIn = 0;
+  let endIn = 1.6;
+  let leave: HTMLButtonElement | undefined;
+  function end(): void {
+    if (won) return;
+    won = session.paused = true;
+    leave?.remove();
+    on.won(world.pearls.flatMap((p, i) => (p.taken ? [i] : [])));
+  }
+  /** The job is done. With pearls still hidden, the player chooses when to go. */
+  function wrapUp(real: number): void {
+    const more = world.pearls.some((p, i) => !p.taken && !had.includes(i));
+    if (endsAtOnce(world) || !more) {
+      if ((endIn -= real) <= 0) end();
+      return;
+    }
+    if (leave) return;
+    leave = button('main finish', 'Finish level', end);
+    ui.append(leave);
+    hud.say('Level complete! Finish now, or stay and look for pearls.', 6);
+  }
+  let lastLabel = '';
+  function frame(real: number, t: number): void {
+    let dt = session.paused ? 0 : real;
+    if (world.hold > 0) {
+      world.hold -= dt;
+      dt *= 0.12;
+    }
+    world.kick = Math.max(0, world.kick - real * 0.7);
+    world.safe = Math.max(0, world.safe - dt);
+    world.dash = Math.max(0, world.dash - dt);
+    if (dt) live(dt, t);
+    look(real, t);
+    place.update(dt, t, you.root.position.x, you.root.position.y);
+    hud.tick(real, world.dash <= 0 && !session.paused);
+    if ((chartIn -= real) <= 0) {
+      chartIn = 0.15;
+      const spots = world.pearls.filter((p) => !p.taken).map((p) => ({ at: [p.x, p.y] as Point, color: '#fff0c8' }));
+      const shut = world.doors.filter((d) => !d.broken).map((d) => ({ at: [d.x, d.y] as Point, color: d.color }));
+      chart.draw([you.root.position.x, you.root.position.y], goal.marks(world), [...spots, ...shut]);
+      const label = goal.label(world);
+      if (label !== lastLabel) refresh();
+      lastLabel = label;
+    }
+    if (session.paused || won) return;
+    if (world.pending > 0 && world.hold <= 0 && you.flash < 0.6) offer();
+    else if (!world.pending && isWon(world, goal)) {
+      if (goal.label(world) !== lastLabel) refresh();
+      lastLabel = goal.label(world);
+      wrapUp(real);
+    }
+  }
+
+  const point = (e: PointerEvent): void => {
+    world.steering = true;
+    aim.set((e.clientX / window.innerWidth) * 2 - 1, 1 - (e.clientY / window.innerHeight) * 2);
+  };
+  const press = (e: PointerEvent): void => {
+    point(e);
+    if (e.pointerType === 'mouse' && !session.paused) dash(world);
+  };
+  const key = (e: KeyboardEvent): void => {
+    if (e.code !== 'Space' || session.paused) return;
+    e.preventDefault();
+    dash(world);
+  };
+  const canvas = stage.renderer.domElement;
+  canvas.addEventListener('pointermove', point);
+  canvas.addEventListener('pointerdown', press);
+  window.addEventListener('keydown', key);
+
+  const session: Session = {
+    world, frame, pick, paused: true,
+    steerTo(x, y) {
+      const v = new THREE.Vector3(x, y, 0).project(stage.camera);
+      world.steering = true;
+      aim.set(v.x, v.y);
+    },
+    dispose() {
+      canvas.removeEventListener('pointermove', point);
+      canvas.removeEventListener('pointerdown', press);
+      window.removeEventListener('keydown', key);
+      ui.remove();
+      place.dispose();
+    },
+  };
+  refresh();
+  if (level.number === 1) hud.say(isTouch() ? 'Drag to swim. Eat fish smaller than you.' : 'Move the mouse to swim, click to dash. Eat fish smaller than you.', 7);
+  return session;
+}
+export { isFull };

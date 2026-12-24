@@ -1,0 +1,25 @@
+// The way a person goes through it: real clicks from the first visit to level 2, then a reload.
+import { open } from './open.mjs';
+const { page, close } = await open();
+const ok = (what, yes) => { console.log(yes ? 'ok  ' : 'FAIL', what); if (!yes) process.exitCode = 1; };
+const title = () => page.locator('.panel h2').textContent();
+ok('a new player starts in level 1', (await title()) === 'First Light');
+await page.getByRole('button', { name: 'Swim' }).click();
+await page.mouse.move(900, 300); await page.waitForTimeout(500);
+ok('the fish follows the mouse', await page.evaluate(() => inkfish2.screen().world.you.root.position.x > -21.5));
+await page.mouse.click(900, 300);
+ok('a click dashes', await page.evaluate(() => inkfish2.screen().world.dash > 0));
+await page.evaluate(() => { const w = inkfish2.screen().world; w.safe = 1e9; w.points = 14.5; });
+await page.evaluate(() => { const w = inkfish2.screen().world; w.step = 2; w.you.size = 0.56; w.pending = 1; w.points = 15; });
+await page.locator('.card').first().waitFor(); ok('three cards', (await page.locator('.card').count()) === 3);
+await page.locator('.card').nth(1).click(); await page.waitForTimeout(200);
+ok('one ability picked, play goes on', await page.evaluate(() => Object.values(inkfish2.screen().world.own).reduce((a, b) => a + b) === 1 && !inkfish2.screen().paused));
+await page.evaluate(() => { const w = inkfish2.screen().world; w.step = 3; w.you.size = 0.76; w.points = 45; });
+await page.getByRole('button', { name: 'Finish level' }).click(); ok('level complete panel', (await page.locator('.win .sub').textContent()) === 'Level 1 complete');
+await page.getByRole('button', { name: 'Next level' }).click(); ok('level 2 opens', (await title()) === 'The Small Door');
+await page.reload(); await page.waitForFunction(() => window.inkfish2); await page.waitForTimeout(700);
+ok('after a reload the map opens on level 2', (await page.locator('.mapcard h2').textContent()) === 'The Small Door');
+await page.getByRole('button', { name: /^Level 3,/ }).click(); ok('level 3 is locked', await page.locator('.mapcard .main').isDisabled());
+await page.keyboard.press('ArrowLeft'); await page.keyboard.press('ArrowLeft'); await page.waitForTimeout(900); await page.locator('.mapcard .main').click(); ok('level 1 can be replayed', (await title()) === 'First Light');
+await page.getByRole('button', { name: 'Swim' }).click(); await page.getByRole('button', { name: /go to the map/ }).click(); ok('Map button leaves the level', await page.locator('.mapcard').isVisible());
+await close();

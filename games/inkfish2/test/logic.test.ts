@@ -1,0 +1,72 @@
+import { describe, expect, it } from 'vitest';
+import { ABILITIES, CHOICES, deal, fresh, POOLS, take, type AbilityId, type Owned } from '../src/logic/evolve';
+import { breaks, canEat, pushOn, swimSpeed } from '../src/logic/growth';
+import { EMPTY, finish, isDone, isOpen, loadSave, nextLevel, parseSave, pearlsOf, storeSave } from '../src/logic/save';
+
+describe('cards', () => {
+  it('always deals three different ones, with a boost and a special, in every order of picks', () => {
+    const walk = (own: Owned, stage: number): void => {
+      if (stage === 4) return;
+      const hand = deal('ribbonfin', own);
+      expect(new Set(hand).size).toBe(CHOICES);
+      expect(CHOICES).toBe(3);
+      expect(new Set(hand.map((k) => ABILITIES[k].kind)).size).toBe(2);
+      for (const k of POOLS.ribbonfin) if (own[k] < ABILITIES[k].max) walk(take(own, k), stage + 1);
+    };
+    walk(fresh(), 0);
+  });
+  it('never offers one that is used up, and fails loudly when a pool runs dry', () => {
+    const own = { ...fresh(), shock: 1, heal: 1 };
+    for (let i = 0; i < 200; i++) expect(deal('ribbonfin', own)).not.toContain('shock');
+    const all = Object.fromEntries(Object.entries(ABILITIES).map(([k, a]) => [k, a.max])) as Record<AbilityId, number>;
+    expect(() => deal('ribbonfin', all)).toThrow(/cards left/);
+  });
+});
+
+describe('abilities do what their cards say', () => {
+  it('Quick tail swims 12% faster', () => expect(swimSpeed(take(fresh(), 'speed')) / swimSpeed(fresh())).toBeCloseTo(1.12));
+  it('Strong jaws eat your own size and break crystal one size sooner', () => {
+    const jaws = take(fresh(), 'jaws');
+    expect([canEat(1, 1, fresh()), canEat(1, 1, jaws)]).toEqual([false, true]);
+    const door = { x: 0, y: 0, r: 1, need: 3 };
+    expect([breaks(door, 2, fresh()), breaks(door, 2, jaws), breaks(door, 3, fresh())]).toEqual([false, true, true]);
+  });
+  it('Long fins beat a current at any size, Quick tail never does', () => {
+    const c = { x0: 0, x1: 1, y: 0, half: 1, push: -10.5, need: 4 };
+    const net = (step: number, own: Owned): number => swimSpeed(own) + pushOn(c, step, own);
+    expect(net(1, take(fresh(), 'fins'))).toBeGreaterThan(0.5);
+    expect(net(4, fresh())).toBeGreaterThan(0.5);
+    expect(net(3, { ...fresh(), speed: 3 })).toBeLessThan(0);
+  });
+});
+
+describe('progress', () => {
+  const ids = ['a', 'b', 'c'];
+  it('opens levels one after another', () => {
+    expect(ids.map((id) => isOpen(EMPTY, ids, id))).toEqual([true, false, false]);
+    const one = finish(EMPTY, 'a', []);
+    expect(ids.map((id) => isOpen(one, ids, id))).toEqual([true, true, false]);
+    expect([nextLevel(EMPTY, ids), nextLevel(one, ids)]).toEqual(['a', 'b']);
+    expect(isOpen(one, ids, 'nope')).toBe(false);
+  });
+  it('keeps every pearl ever found, and never changes the old save', () => {
+    const one = finish(EMPTY, 'a', [2]);
+    expect(pearlsOf(finish(one, 'a', [0]), 'a')).toEqual([0, 2]);
+    expect(pearlsOf(one, 'a')).toEqual([2]);
+    expect(isDone(EMPTY, 'a')).toBe(false);
+  });
+  it('drops broken or hostile storage', () => {
+    for (const raw of [null, '', '{', 'null', '3', '{"levels":null}', '{"levels":{"a":null}}']) expect(parseSave(raw)).toEqual(EMPTY);
+    expect(parseSave('{"levels":{"a":{"pearls":[1,1,"x",-2,99,0]}}}').levels).toEqual({ a: { pearls: [0, 1] } });
+    expect(isDone(EMPTY, 'constructor')).toBe(false);
+  });
+  it('survives a browser that refuses storage', () => {
+    const broken = { getItem: () => { throw new Error('no'); }, setItem: () => { throw new Error('no'); } };
+    expect(loadSave(broken)).toEqual(EMPTY);
+    expect(() => storeSave(broken, EMPTY)).not.toThrow();
+    const kept = new Map<string, string>();
+    const store = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) };
+    storeSave(store, finish(EMPTY, 'a', [1]));
+    expect(pearlsOf(loadSave(store), 'a')).toEqual([1]);
+  });
+});

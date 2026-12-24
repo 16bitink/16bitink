@@ -1,0 +1,133 @@
+import * as THREE from 'three';
+import { shape, tex } from './assets';
+import type { Lamp } from './glow';
+import { cutMouth, makeInside, type Cut } from './jaw';
+import { seaMaterial, type Val } from './sea';
+
+export type Shape = 'player' | 'hunter' | 'prey';
+export type PreySkin = 'prey' | 'ember' | 'rose';
+export const PREY_COLORS: Readonly<Record<PreySkin, string>> = { prey: '#a8ff3c', ember: '#ff8a2a', rose: '#ff4be0' };
+export const PREY_SKINS = Object.keys(PREY_COLORS) as readonly PreySkin[];
+const GLOW: Readonly<Record<Shape, number>> = { player: 0.8, hunter: 2.4, prey: 0.5 };
+
+export interface Fish {
+  readonly root: THREE.Group;
+  readonly inner: THREE.Group;
+  readonly swim: { readonly phase: Val<number>; readonly beat: Val<number> };
+  readonly gape: Val<number>;
+  readonly mark: Val<THREE.Color>;
+  /** Extra fin length, 0 and up. */
+  readonly fin: Val<number>;
+  readonly glow: Val<number>;
+  readonly v: THREE.Vector2;
+  readonly from: THREE.Vector3;
+  readonly color: string;
+  base: number;
+  size: number;
+  /** The size on screen, easing towards `size`. */
+  shown: number;
+  yaw: number;
+  dir: number;
+  /** How far it wants its mouth open this frame, 0 to 1. */
+  want: number;
+  shut: number;
+  chomp: number;
+  flash: number;
+  stun: number;
+  /** 0 to 1 while being pulled into a mouth, else null. */
+  caught: number | null;
+  speed: number;
+  bob: number;
+  lamp?: Lamp;
+}
+
+interface Kit { readonly body: Cut; readonly fins: THREE.BufferGeometry }
+let sheet: THREE.PlaneGeometry | undefined;
+const kits = new Map<Shape, Kit>();
+const planar = new Set<string>();
+
+/** The side photo is laid straight onto the body. */
+function skinned(name: Shape): THREE.BufferGeometry {
+  const g = shape(name);
+  if (planar.has(name)) return g;
+  const p = g.attributes.position!;
+  const uv = new Float32Array(p.count * 2);
+  for (let i = 0; i < p.count; i++) {
+    uv[i * 2] = p.getX(i) / 4 + 0.5;
+    uv[i * 2 + 1] = p.getY(i) / 2.25 + 0.5;
+  }
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  planar.add(name);
+  return g;
+}
+
+function kitFor(name: Shape, fins: THREE.PlaneGeometry): Kit | undefined {
+  if (name === 'prey') return undefined;
+  const known = kits.get(name);
+  if (known) return known;
+  const kit = { body: cutMouth(skinned(name), name), fins: cutMouth(fins, name, 3).geometry };
+  kits.set(name, kit);
+  return kit;
+}
+
+export function makeFish(parent: THREE.Object3D, kind: Shape, skin: string, size: number, color = '#ffffff'): Fish {
+  sheet ??= new THREE.PlaneGeometry(4, 2.25, 26, 4);
+  const kit = kitFor(kind, sheet);
+  const swim = { phase: { value: Math.random() * 9 }, beat: { value: 0.1 } };
+  const gape = { value: 0 };
+  const mark = { value: new THREE.Color('#fff') };
+  const fin = { value: 0 };
+  const glow = { value: GLOW[kind] };
+  const look = {
+    kind: 'fish' as const, gape, mark, glow, map: tex(skin), normals: tex(`${kind}_n`), swim, wet: 1,
+    near: kind === 'hunter' ? 0.6 : 0.28, ...(kit ? { hinge: kit.body.line.hinge } : {}),
+  };
+  const body = new THREE.Mesh(kit ? kit.body.geometry : skinned(kind), seaMaterial(look));
+  const fins = new THREE.Mesh(kit ? kit.fins : sheet, seaMaterial({ ...look, fin, cut: true, thin: 1, wet: 0.6 }));
+  body.receiveShadow = true;
+  fins.castShadow = true;
+  const inner = new THREE.Group();
+  inner.add(body, fins);
+  if (kit && kind !== 'prey') inner.add(makeInside(kind, kit.body, gape));
+  const root = new THREE.Group();
+  root.add(inner);
+  root.scale.setScalar(size);
+  parent.add(root);
+  return {
+    root, inner, swim, gape, mark, fin, glow, color, base: GLOW[kind], size, shown: size, v: new THREE.Vector2(), from: new THREE.Vector3(),
+    yaw: 0, dir: 1, want: 0, shut: 0, chomp: 0, flash: 0, stun: 0, caught: null, speed: 1, bob: Math.random() * 6,
+  };
+}
+
+/** Where the lips are now. `reach` 1 is the nose, less is further back in the throat. */
+export function mouthAt(f: Fish, out: THREE.Vector3, reach = 1): THREE.Vector3 {
+  const a = f.inner.rotation.z;
+  const x = 1.86 * reach;
+  const y = -0.16;
+  const p = f.root.position;
+  return out.set(p.x + f.dir * f.shown * (x * Math.cos(a) - y * Math.sin(a)), p.y + f.shown * (x * Math.sin(a) + y * Math.cos(a)), 0.2);
+}
+
+/** Turning, tail beat, jaws and glow. Mouths open fast, shut faster, and stay shut for a moment after a bite. */
+export function pose(f: Fish, dt: number): void {
+  const ease = (rate: number): number => Math.min(1, dt * rate);
+  f.shut = Math.max(0, f.shut - dt);
+  const open = f.shut > 0 ? 0 : f.want;
+  f.gape.value += (open - f.gape.value) * ease(open > f.gape.value ? 15 : 38);
+  f.want = 0;
+  const speed = f.v.length();
+  f.yaw += ((f.dir > 0 ? -0.22 : Math.PI + 0.22) - f.yaw) * ease(7);
+  f.shown += (f.size - f.shown) * ease(5);
+  f.chomp = Math.max(0, f.chomp - dt * 4);
+  f.stun = Math.max(0, f.stun - dt);
+  f.flash = Math.max(0, f.flash - dt * 1.6);
+  f.glow.value = f.base * (1 + f.flash * 1.6) * (f.stun > 0 ? 0.25 : 1);
+  const p = f.root.position;
+  f.lamp?.p.set(p.x, p.y, p.z + 0.9);
+  f.swim.phase.value += dt * (4.5 + speed * 1.7) * Math.min(1.4, 0.75 / Math.sqrt(f.size)) * (f.stun > 0 ? 0.2 : 1);
+  f.swim.beat.value = 0.16 + Math.min(0.26, speed * 0.04);
+  f.root.rotation.y = f.yaw;
+  f.inner.rotation.z += (Math.atan2(f.v.y, Math.abs(f.v.x) + 1.4) * 0.75 - f.inner.rotation.z) * ease(7);
+  const k = Math.sin(f.chomp * Math.PI) * 0.1;
+  f.root.scale.set(f.shown * (1 + k), f.shown * (1 - k * 0.6), f.shown);
+}

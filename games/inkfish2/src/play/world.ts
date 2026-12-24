@@ -1,0 +1,105 @@
+import * as THREE from 'three';
+import { mouthAt, type Fish } from '../engine/fish';
+import type { Lamp } from '../engine/glow';
+import type { Place } from '../engine/place';
+import type { LevelDef } from '../levels/types';
+import type { AbilityId, Owned } from '../logic/evolve';
+
+export const HEARTS = 3;
+
+export interface Prey extends Fish { readonly skin: string }
+export interface Predator extends Fish { readonly home: { readonly x: number; readonly y: number }; readonly marked: boolean; away: number; eaten: boolean }
+export interface Door { readonly x: number; readonly y: number; readonly r: number; readonly need: number; readonly color: string; readonly mesh: THREE.Mesh; readonly hit: { value: number }; readonly lamp: Lamp; broken: boolean }
+export interface PearlThing { readonly x: number; readonly y: number; readonly mesh: THREE.Mesh; readonly lamp: Lamp; taken: boolean }
+
+/** Everything the rules read and change while a level is being played. */
+export interface World {
+  readonly level: LevelDef;
+  readonly place: Place;
+  readonly you: Fish;
+  readonly yourLamp: Lamp;
+  readonly shoal: readonly Prey[];
+  readonly predators: readonly Predator[];
+  readonly doors: readonly Door[];
+  readonly pearls: readonly PearlThing[];
+  /** Where your lips are this frame. */
+  readonly lips: THREE.Vector3;
+  /** Where the player wants to go, in units a second. */
+  readonly wish: THREE.Vector2;
+  /** 0 to 1: held between two rocks with open water ahead. The nose then gives way, so the body can lead. */
+  pinned: number;
+  /** How fast you have really been getting where you steer, smoothed. */
+  progress: number;
+  steering: boolean;
+  step: number;
+  points: number;
+  hearts: number;
+  own: Owned;
+  eaten: number;
+  /** Seconds left in which nothing can bite you. */
+  safe: number;
+  dash: number;
+  /** Growth picks not made yet. */
+  pending: number;
+  /** Seconds the picture still holds after a bite, and how hard it shakes. */
+  hold: number;
+  kick: number;
+  say(text: string, seconds?: number): void;
+  changed(): void;
+}
+
+export const maxHearts = (w: World): number => HEARTS + w.own.life;
+export const isFull = (w: World): boolean => w.step >= w.level.full;
+export const freeWater = (w: World, x: number, y: number, r: number): boolean =>
+  x > w.level.world.left + 2 && x < w.level.world.right - 2 && y < w.level.surface - 0.6 && w.place.field.solid(x, y) > r;
+
+/** Pushes a circle out of the rock, along the shortest way. */
+export function unstick(w: World, p: THREE.Vector3, ox: number, oy: number, r: number): void {
+  const { solid } = w.place.field;
+  for (let i = 0; i < 3; i++) {
+    const x = p.x + ox;
+    const y = p.y + oy;
+    const d = solid(x, y);
+    if (d >= r) return;
+    const gx = solid(x + 0.08, y) - solid(x - 0.08, y);
+    const gy = solid(x, y + 0.08) - solid(x, y - 0.08);
+    const l = Math.hypot(gx, gy) || 1;
+    p.x += (gx / l) * (r - d);
+    p.y += (gy / l) * (r - d);
+  }
+}
+
+/** True when no rock is in the way. */
+export function sees(w: World, a: THREE.Vector3, b: THREE.Vector3): boolean {
+  for (let i = 1; i < 6; i++) if (w.place.field.solid(a.x + ((b.x - a.x) * i) / 6, a.y + ((b.y - a.y) * i) / 6) < 0.1) return false;
+  return true;
+}
+
+export function setLamp(l: Lamp, power: number, halo: number): void {
+  l.power = power;
+  l.halo = halo;
+}
+
+/** Something with teeth got you. */
+export function bitten(w: World, by: Fish, home: () => void): void {
+  const p = w.you.root.position;
+  const m = mouthAt(by, new THREE.Vector3(), 0.95);
+  by.chomp = by.flash = 1;
+  by.shut = 0.9;
+  by.gape.value *= 0.3;
+  w.place.burst(m.x, m.y, '#ff5a1c', 40, 6);
+  w.you.v.set((Math.sign(p.x - by.root.position.x) || 1) * 13, 3);
+  w.safe = 1.8;
+  w.hearts--;
+  w.hold = 0.07;
+  w.kick = 0.22;
+  if (w.own.shock) {
+    by.stun = 4;
+    w.place.burst(p.x, p.y, '#ffe14b', 90, 11, 1.4);
+    w.say('Shocked it!');
+  }
+  if (w.hearts <= 0) home();
+  w.changed();
+}
+
+export const ABILITY_TINT: Readonly<Partial<Record<AbilityId, string>>> = { jaws: '#ff8a2a', fins: '#ff4be0', glow: '#5ff3ff', shock: '#ffe14b', heal: '#7dffb0' };

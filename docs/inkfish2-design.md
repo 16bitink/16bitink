@@ -140,19 +140,57 @@ Risk to watch: in Maneater and deeeep.io, players complain that most evolutions 
 
 A bot confirmed both crystals, the current, all four pearls, bites, stun, healing, eating a predator and the return to the start. It was full grown in 66 seconds with near-perfect play; the pace for a person is not known. A frame takes 2 to 4 ms at 2560 x 1440 on the development Mac. Not tested on a phone. The scripts in `bots/` ran from a scratch folder with `three` and `playwright-core` installed and the game in `map/`.
 
+## Chapter 1: ten levels and the level map (2026-12-23)
+
+The game is now a package, `games/inkfish2` (`@16bitink/inkfish2`, port 5204). The prototypes stay in `dev/` for reference.
+
+| Level | Goal | Full size |
+| --- | --- | --- |
+| 1 First Light | Grow to size 3 | 3 |
+| 2 The Small Door | Lead 3 little ones home | 3 |
+| 3 Crystal Garden | Break 4 crystals | 4 |
+| 4 The Long Current | Ride the current to the light | 4 |
+| 5 Ember Hunt | Eat 3 marked hunters | 4 |
+| 6 Twin Islands | Grow to size 5 | 5 |
+| 7 Lights Out | Wake 5 lantern flowers in the dark | 4 |
+| 8 The Lost School | Lead 5 little ones home | 4 |
+| 9 The Shadow | Escape a giant; the light opens at size 3 | 3 |
+| 10 The Giant | Lure it into 3 crystals | 4 |
+
+- Every level needs full size and its goal. Neighbouring levels never share a goal type.
+- Pearls are extras: 3 a level, 4 in level 6, 31 in all. Found ones stay found. If some are left when the goal is done, "Finish level" appears and the player may stay.
+- The level map is a sea you pan through. A new player starts in level 1; after that the game opens on the map, at the next level.
+- Growth pace: the owner played it and it is fine. Don't change it without a reason.
+- Cards: one aqua design for all, a painted icon for each ability, dots for how often it can still be taken.
+
+### Rules for a level
+
+- A level is plain data in `src/levels/chapter1.ts`.
+- Every closed place opens by growing or by an ability, so random cards never trap anyone.
+- Tunnels are at least 1.5 times as wide as a full-grown fish. Crystals must seal their tunnel.
+- Caves blend where they meet (`JOIN` in `field.ts`). A hard join feels like a wall in open water.
+- A fish held between two rocks slips round the corner (`slip` in `you.ts`).
+
+### Checks
+
+- `npx vitest run`: reach at every size and set of abilities, no traps, sealed crystals, no narrow necks.
+- After `npx vite build`: `dev/bots/play.mjs 1 2 …` plays levels to the win, `snag.mjs` pushes a big fish into tunnel mouths, `clicks.mjs` clicks through the game, `perf.mjs` times a frame, `shots.mjs` and `scenes.mjs` take pictures.
+
 ## Known gaps
 
-- Prey have no opening mouth, and bites make no sound yet.
-- The skin stretches when a fish is seen from the front, which happens for a moment as it turns.
-- Three of the small fish are recoloured copies of the player's photo. Real species need their own.
-- Coral pieces repeat: four pictures for the whole reef.
+- Never tried on a real phone.
+- No sound.
+- Prey don't flee and have no opening mouth.
+- The giant is the hunter fish scaled up.
+- Three of the small fish are recoloured copies of the player's photo.
+- The skin stretches for a moment as a fish turns.
 
 ## Next
 
-1. Try the test on a mid-range Android phone and an iPhone.
-2. Design the giant as its own creature.
-3. Playtest the map: is growth too fast, which cards get picked, do people find the gates?
-4. Move InkFish's rules into a shared package and build Level 1.
+1. Owner plays the ten levels: which are dull, which are too hard?
+2. Try it on a mid-range Android phone and an iPhone.
+3. Sound and music, the giant's own model, prey that flee.
+4. Chapters 2 to 5, and more fish to play.
 
 ## Open decisions
 

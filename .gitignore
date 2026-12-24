@@ -55,3 +55,6 @@ games/inkdragon/dev/arttest/*/frames
 
 # Local MCP server logs (YouTube uploader writes OAuth codes and channel ids here)
 *.log
+
+# InkFish 2: review screenshots (regenerable with dev/bots)
+games/inkfish2/dev/shots

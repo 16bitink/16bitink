@@ -1,0 +1,182 @@
+import * as THREE from 'three';
+import { makeFish, mouthAt, pose, type Fish } from '../engine/fish';
+import type { Place } from '../engine/place';
+import type { LevelDef } from '../levels/types';
+import { smash } from './you';
+import { bitten, isFull, type World } from './world';
+
+/** The giant only ever swims past in the distance, unless the level is about it. */
+export function makePasserBy(place: Place): (dt: number, t: number, cameraY: number) => void {
+  const { left, right } = place.terrain.world;
+  const f = makeFish(place.group, 'hunter', 'hunter', 6.5);
+  f.base = 3.4;
+  f.dir = -1;
+  f.inner.children.forEach((m) => (m.castShadow = m.receiveShadow = false));
+  f.root.position.set(left + (right - left) * 0.62, -1, -19);
+  return (dt, t, cameraY) => {
+    const g = f.root.position;
+    g.x += f.dir * 1.3 * dt;
+    g.y = -1 + Math.sin(t * 0.15) * 0.8 + Math.min(0, cameraY + 2) * 0.8;
+    f.v.set(f.dir * 1.3, 0);
+    f.want = Math.max(0, Math.sin(t * 0.45)) ** 6 * 0.8;
+    if (g.x < left - 6) f.dir = 1;
+    if (g.x > right + 6) f.dir = -1;
+    pose(f, dt);
+  };
+}
+
+export interface Giant {
+  readonly fish: Fish;
+  readonly hits: number;
+  step(w: World, dt: number, t: number, home: () => void): void;
+  /** Called when the player goes back to the start. */
+  reset(): void;
+}
+
+function makeBeast(place: Place, size: number, x: number, y: number): Fish {
+  const f = makeFish(place.group, 'hunter', 'hunter', size);
+  f.base = 3.2;
+  f.root.position.set(x, y, 0);
+  f.lamp = place.lamp(x, y, 1, '#ff5a1c', 3, 4.6, { shine: 0.35, behind: 3 });
+  return f;
+}
+const bites = (w: World, f: Fish, reach: number): boolean => {
+  const m = mouthAt(f, new THREE.Vector3(), 0.9);
+  const p = w.you.root.position;
+  return w.safe <= 0 && Math.hypot(p.x - m.x, p.y - m.y) < reach + w.you.size;
+};
+
+const CHASE_LEAD = 13;
+/** Follows you down the canyon, never faster than you can swim, never far behind. */
+export function makeChaser(place: Place, level: LevelDef): Giant {
+  const f = makeBeast(place, 2.7, level.start[0] - CHASE_LEAD, level.start[1]);
+  let wait = 5;
+  return {
+    fish: f,
+    hits: 0,
+    reset() {
+      f.root.position.set(level.start[0] - CHASE_LEAD, level.start[1], 0);
+      wait = 3;
+    },
+    step(w, dt, t, home) {
+      const q = f.root.position;
+      const p = w.you.root.position;
+      wait -= dt;
+      const dx = p.x - q.x;
+      const far = Math.abs(dx);
+      const pace = wait > 0 || f.shut > 0 || f.stun > 0 ? 0.3 : far > 19 ? 6.2 : 3.7;
+      if (far > 2) f.dir = Math.sign(dx);
+      f.v.set(f.dir * pace, THREE.MathUtils.clamp((p.y - q.y) * 0.7, -2.2, 2.2) * (pace > 1 ? 1 : 0.1));
+      q.x += f.v.x * dt;
+      q.y += f.v.y * dt;
+      f.want = pace > 1 ? 1 - THREE.MathUtils.smoothstep(far, 7, 15) + Math.sin(t * 3) * 0.05 : 0;
+      if (pace > 1 && bites(w, f, 1.1)) {
+        bitten(w, f, home);
+        w.you.v.x = 15;
+        f.shut = 2.4;
+      }
+      pose(f, dt);
+    },
+  };
+}
+
+type Mood = 'away' | 'circle' | 'aim' | 'charge' | 'dazed' | 'gone';
+const TIMES: Readonly<Record<Mood, number>> = { away: 0, circle: 2.6, aim: 1.15, charge: 1.5, dazed: 3, gone: 6 };
+const CHARGE_SPEED = 18;
+
+/** Circles, glows, then charges in a straight line. Only a crystal hurts it. */
+export function makeBoss(place: Place): Giant {
+  const f = makeBeast(place, 2.7, 60, -5);
+  const line = new THREE.Vector2(1, 0);
+  let mood: Mood = 'away';
+  let left = 0;
+  let hits = 0;
+  const go = (next: Mood, seconds = TIMES[next]): void => {
+    mood = next;
+    left = seconds;
+  };
+  const circle = (w: World, dt: number, t: number): void => {
+    const p = w.you.root.position;
+    const q = f.root.position;
+    const side = Math.sign(q.x - p.x) || 1;
+    const room = w.level.world.right - 6;
+    const tx = THREE.MathUtils.clamp(p.x + side * 13, -room, room);
+    const ty = THREE.MathUtils.clamp(p.y + Math.sin(t * 0.9) * 4, -11, 3);
+    f.v.set(THREE.MathUtils.clamp((tx - q.x) * 1.4, -11, 11), THREE.MathUtils.clamp((ty - q.y) * 1.2, -6, 6));
+    f.dir = Math.sign(p.x - q.x) || f.dir;
+    q.x += f.v.x * dt;
+    q.y += f.v.y * dt;
+    if (left <= 0 && Math.abs(tx - q.x) < 3) go('aim');
+  };
+  const aim = (w: World): void => {
+    const p = w.you.root.position;
+    const q = f.root.position;
+    f.v.set(0, 0);
+    f.flash = 1;
+    f.want = 0.8;
+    // It stops following you a moment before it goes: that is your chance to move.
+    if (left > 0.35) line.set(p.x - q.x, p.y - q.y).normalize();
+    f.dir = Math.sign(line.x) || f.dir;
+    if (left <= 0) go('charge');
+  };
+  const charge = (w: World, dt: number, home: () => void): void => {
+    const q = f.root.position;
+    f.want = 1;
+    f.v.copy(line).multiplyScalar(CHARGE_SPEED);
+    q.x += f.v.x * dt;
+    q.y += f.v.y * dt;
+    const m = mouthAt(f, new THREE.Vector3(), 0.8);
+    const c = w.doors.find((d) => !d.broken && Math.hypot(d.x - m.x, d.y - m.y) < d.r + 1.7);
+    if (c) {
+      smash(w, c);
+      hits++;
+      w.kick = 0.45;
+      f.stun = TIMES.dazed;
+      w.say(hits === 1 ? 'It hit the crystal! Again!' : 'Direct hit!');
+      go('dazed');
+    } else if (bites(w, f, 0.9)) {
+      bitten(w, f, home);
+      go('circle');
+    } else if (w.place.field.solid(m.x, m.y) < -0.4) {
+      w.kick = 0.25;
+      f.stun = 1;
+      go('dazed', 1);
+    } else if (left <= 0) go('circle');
+  };
+  return {
+    fish: f,
+    get hits() {
+      return hits;
+    },
+    reset() {
+      if (mood === 'away' || mood === 'gone') return;
+      f.root.position.set(36, -4, 0);
+      go('circle', 5);
+    },
+    step(w, dt, t, home) {
+      left -= dt;
+      const goal = w.level.goal;
+      if (goal.kind === 'giant' && hits >= goal.hits && mood !== 'gone') go('gone');
+      if (mood === 'away' && isFull(w) && !w.pending) {
+        const side = w.you.root.position.x > 0 ? -1 : 1;
+        f.root.position.set(side * 38, -3, 0);
+        w.say('Here it comes! Put a crystal between you and it.', 5);
+        go('circle', 3.5);
+      }
+      f.root.visible = mood !== 'away';
+      if (mood === 'circle') circle(w, dt, t);
+      else if (mood === 'aim') aim(w);
+      else if (mood === 'charge') charge(w, dt, home);
+      else if (mood === 'dazed') {
+        f.v.set(0, -0.4);
+        f.root.position.y -= 0.3 * dt;
+        if (left <= 0) go('circle');
+      } else if (mood === 'gone') {
+        f.dir = Math.sign(f.root.position.x) || 1;
+        f.v.set(f.dir * 9, 1);
+        f.root.position.x += f.v.x * dt;
+      }
+      pose(f, dt);
+    },
+  };
+}

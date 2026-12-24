@@ -1,0 +1,61 @@
+// Plays the levels named on the command line from start to win, as fast as the machine allows, and reports how it went.
+// `pearls` as the first argument also collects every pearl on the way.
+import { open } from './open.mjs';
+const { page, close } = await open();
+const args = process.argv.slice(2);
+const wantPearls = args[0] === 'pearls';
+for (const n of args.filter((a) => a !== 'pearls').map(Number)) {
+  const r = await page.evaluate(([n, wantPearls]) => {
+    const { stage } = inkfish2;
+    stage.renderer.setAnimationLoop(null);
+    inkfish2.play(n);
+    document.querySelector('.intro .main').click();
+    const s = inkfish2.screen(), w = s.world, L = w.level, f = w.place.field, g = L.goal, C = 0.5, { left, right, bottom } = L.world;
+    const W = Math.ceil((right - left) / C), H = Math.ceil((Math.min(L.surface - 0.5, L.world.top) - bottom) / C), room = new Float32Array(W * H);
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) room[j * W + i] = f.solid(left + i * C, bottom + j * C);
+    const cell = (x, y) => Math.max(0, Math.min(H - 1, Math.round((y - bottom) / C))) * W + Math.max(0, Math.min(W - 1, Math.round((x - left) / C)));
+    // Distance to a target from everywhere, for this size; walked again when the target or the size changes.
+    const flow = (tx, ty) => {
+      const r = w.you.size * 0.7 * 0.8, d = new Int32Array(W * H).fill(-1), shut = w.doors.filter((c) => !c.broken && w.step + w.own.jaws < c.need), q = [cell(tx, ty)];
+      d[q[0]] = 0;
+      for (let h = 0; h < q.length; h++) { const k = q[h]; for (const m of [k - 1, k + 1, k - W, k + W]) { if (m < 0 || m >= d.length || d[m] >= 0 || room[m] < r) continue; const x = left + (m % W) * C, y = bottom + ((m / W) | 0) * C; if (shut.some((c) => Math.hypot(x - c.x, y - c.y) < c.r + r && Math.hypot(c.x - tx, c.y - ty) > 0.1)) continue;
+        const c = L.currents.find((c) => x > c.x0 && x < c.x1 && Math.abs(y - c.y) < c.half); if (c && Math.sign(c.push) === (m === k - 1 ? -1 : m === k + 1 ? 1 : 0) && w.step < c.need && !w.own.fins) continue; d[m] = d[k] + 1; q.push(m); } }
+      return d;
+    };
+    let route, key = '';
+    const p = w.you.root.position;
+    const goTo = (x, y) => {
+      const id = `${Math.round(x)},${Math.round(y)},${w.step},${w.doors.filter((c) => c.broken).length}`; if (id !== key) { route = flow(x, y); key = id; }
+      let k = cell(p.x, p.y); if (route[k] < 0) { let best = 1e9, b = k; for (let a = -4; a <= 4; a++) for (let c = -4; c <= 4; c++) { const m = k + a * W + c, e = Math.hypot(a, c); if (route[m] >= 0 && e < best) { best = e; b = m; } } k = b; }
+      if (route[k] < 0) return false;
+      if (route[k] < 3) return s.steerTo(x, y), true;
+      const open = (m) => { const x = left + (m % W) * C, y = bottom + ((m / W) | 0) * C; for (let i = 1; i <= 6; i++) if (f.solid(p.x + (x - p.x) * i / 6, p.y + (y - p.y) * i / 6) < w.you.size * 0.55) return false; return true; };
+      for (let i = 0; i < 8; i++) { let best = k; for (const m of [k - 1, k + 1, k - W, k + W, k - W - 1, k - W + 1, k + W - 1, k + W + 1]) if (route[m] >= 0 && route[m] < route[best]) best = m; if (i > 1 && !open(best)) break; k = best; }
+      s.steerTo(p.x + (left + (k % W) * C - p.x) * 2.2, p.y + (bottom + ((k / W) | 0) * C - p.y) * 2.2); return true;
+    };
+    let t = 1000, sec = 0, deaths = 0, back = 3, bites = 0, fry = 0, carry = false, cant = '', still = 0, ox = 0, oy = 0; const picks = [], errors = [], stuck = [];
+    const eat = () => { let best, bd = 1e9; for (const q of w.shoal) { if (q.size >= w.you.size * 0.88 || q.caught !== null) continue; const a = q.root.position, d = Math.hypot(a.x - p.x, a.y - p.y) + Math.max(0, 1 - f.solid((a.x + p.x) / 2, (a.y + p.y) / 2)) * 9; if (d < bd) { bd = d; best = a; } } if (!best) return; if (bd < 6) s.steerTo(best.x, best.y); else goTo(best.x, best.y); };
+    const full = () => w.step >= L.full;
+    const act = () => {
+      if (g.kind === 'escape') { let q, qd = 7; if (!full()) for (const o of w.shoal) { const a = o.root.position, d = Math.hypot(a.x - p.x, a.y - p.y); if (o.size < w.you.size * 0.88 && o.caught === null && a.x > p.x - 1 && d < qd) { qd = d; q = a; } } return q ? s.steerTo(q.x, q.y) : goTo(...g.at); }
+      if (g.kind === 'fry' && fry < g.at.length) { const label = document.querySelector('.goal').textContent, home = Number(label.match(/(\d+) of/)[1]); if (home > fry) { fry = home; carry = false; } if (fry >= g.at.length) return; const [x, y] = carry ? L.start : g.at[fry]; if (!carry && Math.hypot(p.x - x, p.y - y) < 1.3) carry = true; if (goTo(x, y)) return; }
+      if (!full()) return eat();
+      if (wantPearls) { const q = w.pearls.find((q) => !q.taken); if (q) return goTo(q.x, q.y) || (cant = 'pearl'); }
+      if (g.kind === 'crystals' && w.doors.some((c) => !c.broken)) { const c = w.doors.find((c) => !c.broken && flow(c.x, c.y)[cell(p.x, p.y)] >= 0) ?? w.doors.find((c) => !c.broken); return c && (goTo(c.x, c.y) || (cant = 'crystal')); }
+      if (g.kind === 'hunt') { const q = w.predators.find((q) => q.marked && !q.eaten); if (!q) return; const a = q.root.position; return Math.hypot(a.x - p.x, a.y - p.y) < 5 ? s.steerTo(a.x, a.y) : goTo(a.x, a.y); }
+      if (g.kind === 'lanterns') { const marks = g.at.filter((_, i) => !lit.has(i)); if (!marks.length) return; const [x, y] = marks[0]; let fy = y; while (f.solid(x, fy) > 0) fy -= 0.1; goTo(x, fy + 1.6); if (Math.hypot(p.x - x, p.y - fy - 1.2) < 2.4) lit.add(g.at.indexOf(marks[0])); return; }
+      if (g.kind === 'gate') return goTo(...g.at);
+      if (g.kind === 'giant') { const b = boss(); if (!b) return eat(); let best, bd = 1e9; for (const c of w.doors) { if (c.broken) continue; const dx = c.x - b.x, dy = c.y - b.y, l = Math.hypot(dx, dy) || 1, x = c.x + dx / l * 5, y = c.y + dy / l * 5, d = Math.hypot(x - p.x, y - p.y) + (f.solid(x, y) < 1.2 ? 50 : 0); if (d < bd) { bd = d; best = [x, y]; } } if (best) goTo(...best); }
+    };
+    const lit = new Set(); const boss = () => { let b; w.place.group.traverse((o) => { if (o.isGroup && o.visible && o.scale.x > 2.3 && o.scale.x < 3.2 && Math.abs(o.position.z) < 0.1) b = o.position; }); return b; };
+    try { for (let i = 0; i < 60 * 420; i++) { t += 1 / 60; sec += 1 / 60;
+      if (document.querySelector('.win')) break;
+      if (document.querySelector('.evolve')) { const c = [...document.querySelectorAll('.card')]; const id = c[picks.length % c.length].dataset.id; picks.push(id); s.pick(id); key = ''; }
+      const leave = document.querySelector('.finish'); if (leave && (!wantPearls || w.pearls.every((q) => q.taken) || cant)) leave.click(); if (i % 4 === 0) act(); if (w.hearts < back) bites++; if (w.hearts > back + 1 && w.safe > 2.5) deaths++; back = w.hearts;
+      if (i % 600 === 599) { if (Math.hypot(p.x - ox, p.y - oy) < 0.8) { still++; stuck.push(`${p.x.toFixed(1)},${p.y.toFixed(1)} size ${w.step} wish ${w.wish.x.toFixed(1)},${w.wish.y.toFixed(1)}`); } ox = p.x; oy = p.y; }
+      s.frame(1 / 60, t); } } catch (e) { errors.push(e.stack.slice(0, 300)); }
+    return { level: n, won: !!document.querySelector('.win'), seconds: Math.round(sec), size: w.step, pearls: w.pearls.filter((q) => q.taken).length + '/' + w.pearls.length, bites, deaths, picks: picks.join(','), goal: document.querySelector('.goal').textContent, at: [p.x.toFixed(1), p.y.toFixed(1)].join(), ...(cant && { cant }), ...(still && { stoodStill: still, stuck: [...new Set(stuck)].slice(0, 6), room: f.solid(p.x, p.y).toFixed(2), wish: [w.wish.x.toFixed(1), w.wish.y.toFixed(1)].join(), around: [[1,0],[-1,0],[0,1],[0,-1],[0,-2],[0,-3]].map(([a, b]) => f.solid(p.x + a, p.y + b).toFixed(1)).join() }), ...(errors.length && { errors }) };
+  }, [n, wantPearls]);
+  console.log(JSON.stringify(r));
+}
+await close();

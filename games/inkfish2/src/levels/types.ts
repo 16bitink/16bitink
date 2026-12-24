@@ -1,0 +1,84 @@
+/** A level as plain numbers: no graphics, so it can be checked without a browser. Units are the game's own; the smallest fish is about 1.6 long. */
+export type Point = readonly [x: number, y: number];
+
+/** Water cut out of the rock along a line, `r` to each side. */
+export interface Tunnel {
+  readonly path: readonly Point[];
+  readonly r: number;
+}
+
+/** A crystal that blocks the way until a fish of growth size `need` rams it, or one size sooner per Strong jaws. */
+export interface Crystal {
+  readonly x: number;
+  readonly y: number;
+  readonly r: number;
+  readonly need: number;
+}
+
+/** Water that pushes sideways, too strong to swim against below size `need` without Long fins. */
+export interface Current {
+  readonly x0: number;
+  readonly x1: number;
+  readonly y: number;
+  readonly half: number;
+  /** Speed in units a second. Below 0 pushes to the left. */
+  readonly push: number;
+  readonly need: number;
+}
+
+export interface Predator {
+  readonly x: number;
+  readonly y: number;
+  readonly size: number;
+  /** Marked prey of a hunt level. */
+  readonly marked?: boolean;
+}
+
+/** What wins the level, together with full size. */
+export type Goal =
+  | { readonly kind: 'grow' }
+  | { readonly kind: 'crystals' }
+  | { readonly kind: 'hunt' }
+  | { readonly kind: 'fry'; readonly at: readonly Point[] }
+  | { readonly kind: 'lanterns'; readonly at: readonly Point[] }
+  | { readonly kind: 'gate'; readonly at: Point }
+  | { readonly kind: 'escape'; readonly at: Point }
+  | { readonly kind: 'giant'; readonly hits: number };
+
+/** The shape of the sea. The level map uses it too. */
+export interface Terrain {
+  readonly world: { readonly left: number; readonly right: number; readonly bottom: number; readonly top: number };
+  readonly surface: number;
+  /** Seabed line, left to right. */
+  readonly ground: readonly Point[];
+  /** Rock ceiling line, left to right, for places with no open sky. */
+  readonly roof?: readonly Point[];
+  /** Rock masses: x, y, half width, half height. */
+  readonly masses: readonly (readonly [number, number, number, number])[];
+  readonly caves: readonly Tunnel[];
+  /** Narrow ways only a small fish fits. */
+  readonly cracks?: readonly Tunnel[];
+  readonly vents?: readonly Point[];
+  /** Daylight, 0 to 1. */
+  readonly day?: number;
+}
+
+export interface LevelDef extends Terrain {
+  /** Permanent: saves are keyed by it. */
+  readonly id: string;
+  readonly number: number;
+  readonly name: string;
+  readonly goal: Goal;
+  /** What to do, one line. */
+  readonly brief: string;
+  /** What is new here, one line. */
+  readonly tip: string;
+  /** Growth sizes in this level: full size is 3 to 5. */
+  readonly full: 3 | 4 | 5;
+  readonly start: Point;
+  readonly crystals: readonly Crystal[];
+  readonly currents: readonly Current[];
+  /** Hidden extras. Found ones stay found. */
+  readonly pearls: readonly Point[];
+  readonly predators: readonly Predator[];
+}

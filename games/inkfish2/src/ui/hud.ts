@@ -1,0 +1,79 @@
+import type { Chart } from './chart';
+import { ABILITIES, type AbilityId, type Owned } from '../logic/evolve';
+import { iconOf } from './cards';
+import { button, el } from './dom';
+
+export interface HudState {
+  readonly hearts: number;
+  readonly maxHearts: number;
+  readonly step: number;
+  readonly full: number;
+  /** 0 to 1 towards full size, and where each size begins. */
+  readonly growth: number;
+  readonly marks: readonly number[];
+  readonly goal: string;
+  readonly goalDone: boolean;
+  readonly pearls: number;
+  readonly maxPearls: number;
+  readonly own: Owned;
+}
+export interface Hud {
+  show(s: HudState): void;
+  say(text: string, seconds?: number): void;
+  tick(dt: number, dashReady: boolean): void;
+}
+
+export function makeHud(host: HTMLElement, title: string, chart: Chart, on: { dash(): void; map(): void }): Hud {
+  const info = el('div', 'info');
+  const lives = el('div', 'lives');
+  const bar = el('div', 'bar');
+  const fill = el('div', 'fill');
+  const size = el('div', 'size');
+  const goal = el('div', 'goal');
+  const owned = el('div', 'owned');
+  bar.append(fill);
+  info.append(lives, bar, size, goal, owned);
+  const side = el('div', 'side');
+  const pearls = el('div', 'pearls');
+  side.append(chart.canvas, pearls);
+  const msg = el('div', 'msg');
+  msg.setAttribute('role', 'status');
+  const dash = button('round dash', 'Dash', on.dash);
+  const map = button('round back', 'Map', on.map);
+  map.setAttribute('aria-label', `Leave ${title} and go to the map`);
+  host.append(info, side, msg, dash, map);
+  let quiet = 0;
+  return {
+    show(s) {
+      lives.replaceChildren(...Array.from({ length: s.maxHearts }, (_, i) => el('i', i < s.hearts ? 'full' : '', '♥')));
+      lives.setAttribute('aria-label', `${s.hearts} of ${s.maxHearts} lives`);
+      fill.style.width = `${Math.min(100, s.growth * 100)}%`;
+      if (bar.childElementCount === 1) for (const m of s.marks) bar.append(Object.assign(el('i'), { style: `left:${m * 100}%` }));
+      size.textContent = s.step < s.full ? `Size ${s.step} of ${s.full}` : 'Full size';
+      goal.textContent = s.goal;
+      goal.classList.toggle('done', s.goalDone);
+      pearls.textContent = `Pearls ${s.pearls} of ${s.maxPearls}`;
+      const mine = (Object.keys(s.own) as AbilityId[]).filter((k) => s.own[k]);
+      owned.replaceChildren(...mine.map((k) => {
+        const chip = el('span');
+        const img = el('img');
+        img.src = iconOf(k);
+        img.alt = ABILITIES[k].name;
+        chip.title = ABILITIES[k].name;
+        chip.append(img);
+        if (s.own[k] > 1) chip.append(el('b', '', String(s.own[k])));
+        return chip;
+      }));
+    },
+    say(text, seconds = 2.6) {
+      msg.textContent = text;
+      msg.classList.add('on');
+      quiet = seconds;
+    },
+    tick(dt, dashReady) {
+      quiet -= dt;
+      if (quiet <= 0) msg.classList.remove('on');
+      dash.disabled = !dashReady;
+    },
+  };
+}

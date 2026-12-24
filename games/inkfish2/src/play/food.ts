@@ -1,0 +1,127 @@
+import * as THREE from 'three';
+import { mouthAt, PREY_COLORS, type Fish, type PreySkin } from '../engine/fish';
+import { canEat, pointsFor, sizeOf } from '../logic/growth';
+import { freeWater, maxHearts, setLamp, unstick, type Predator, type Prey, type World } from './world';
+
+/** Farther from you than this, small fish move to somewhere closer. */
+const FAR = 25;
+const HEAL_EVERY = 8;
+const colorOf = (f: Fish): string => f.color;
+const isPredator = (f: Fish): f is Predator => 'home' in f;
+const between = (a: number, b: number): number => a + Math.random() * (b - a);
+
+export const edible = (w: World, f: Fish): boolean =>
+  canEat(f.size, w.you.size, w.own) || (f.stun > 0 && f.size < w.you.size * 1.1);
+
+/** Prey appear just out of sight, never inside rock. About one in five is your own size, a meal for strong jaws. */
+export function placePrey(w: World, f: Prey, near = 9, far = 19): void {
+  const p = w.you.root.position;
+  f.size = Math.random() < 0.2 ? w.you.size * between(0.95, 1.05) : Math.max(0.17, w.you.size * between(0.35, 0.78));
+  f.caught = null;
+  f.stun = 0;
+  for (let i = 0; i < 60; i++) {
+    const a = Math.random() * 6.28;
+    const r = between(near, far + i * 0.2);
+    const x = p.x + Math.cos(a) * r;
+    const y = p.y + Math.sin(a) * r * 0.7;
+    if (!freeWater(w, x, y, 0.5 + f.size)) continue;
+    f.root.position.set(x, y, 0);
+    break;
+  }
+  f.dir = Math.random() < 0.5 ? -1 : 1;
+  f.speed = between(0.9, 1.9);
+  f.shown = 0.01;
+  f.root.scale.setScalar(f.shown);
+}
+
+export function drift(w: World, f: Prey, dt: number, t: number): void {
+  const q = f.root.position;
+  const p = w.you.root.position;
+  const d = Math.hypot(q.x - p.x, q.y - p.y);
+  if (d > FAR) placePrey(w, f, 13, 20);
+  f.v.set(f.dir * f.speed, Math.sin(t * 0.8 + f.bob) * 0.5);
+  if (w.own.glow && edible(w, f) && d < 5 + w.own.glow * 2 && d > 1) {
+    f.v.x += ((p.x - q.x) / d) * 1.1;
+    f.v.y += ((p.y - q.y) / d) * 1.1;
+    if (Math.abs(p.x - q.x) > 1) f.dir = Math.sign(p.x - q.x);
+  }
+  if (w.place.field.solid(q.x + f.dir * (0.9 + f.size), q.y) < 0.25) f.dir *= -1;
+  q.x += f.v.x * dt;
+  q.y = Math.min(w.level.surface - 0.6, q.y + f.v.y * dt);
+  unstick(w, q, 0, 0, 0.2 + f.size * 0.7);
+}
+
+/** Your mouth opens as prey comes close in front, and the bite starts when it is within reach. */
+export function seek(w: World, f: Fish): void {
+  const { you, lips } = w;
+  const q = f.root.position;
+  const p = you.root.position;
+  if (!w.steering || (q.x - p.x) * you.dir <= -0.3 * you.size || !edible(w, f)) return;
+  const gap = Math.hypot(q.x - lips.x, q.y - lips.y);
+  const reach = you.size * (1 + w.own.jaws * 0.35);
+  you.want = Math.max(you.want, 1 - THREE.MathUtils.smoothstep(gap, 1.1 * reach + f.size, 3.6 * reach + f.size));
+  if (gap > reach * 0.95 + f.size * 1.5 || you.shut > 0) return;
+  f.caught = 0;
+  f.from.copy(q);
+  you.v.x += (q.x - p.x) * 3;
+  you.v.y += (q.y - p.y) * 3;
+  for (let i = 0; i < 10; i++) {
+    const a = Math.random() * 6.28;
+    const r = between(0.5, 1.1);
+    w.place.spark(q.x + Math.cos(a) * r, q.y + Math.sin(a) * r, 0.3, (lips.x - q.x) * 3 - Math.cos(a) * r * 4, (lips.y - q.y) * 3 - Math.sin(a) * r * 4, colorOf(f), 0.1, 0.35);
+  }
+}
+
+/** Pulls a caught fish into your mouth, then shuts it. */
+export function drawIn(w: World, f: Prey | Predator, dt: number): void {
+  const { you } = w;
+  f.caught = (f.caught ?? 0) + dt / 0.15;
+  you.want = 1;
+  const e = Math.min(1, f.caught) ** 2;
+  const m = mouthAt(you, new THREE.Vector3(), 0.86);
+  f.root.position.set(f.from.x + (m.x - f.from.x) * e, f.from.y + (m.y - f.from.y) * e, 0);
+  f.shown = f.size * (1 - e * 0.72);
+  if (f.caught >= 1) swallow(w, f);
+}
+
+function swallow(w: World, f: Prey | Predator): void {
+  const { you } = w;
+  const big = isPredator(f) || f.size > you.size * 0.9;
+  const m = mouthAt(you, new THREE.Vector3(), 0.95);
+  w.place.burst(m.x, m.y, colorOf(f), big ? 70 : 34, big ? 7 : 4.8);
+  w.yourLamp.color.set(colorOf(f));
+  you.gape.value *= 0.3;
+  you.shut = 0.13;
+  you.chomp = you.flash = 1;
+  w.hold = big ? 0.09 : 0.045;
+  w.kick = big ? 0.2 : 0.08;
+  w.eaten++;
+  if (w.own.heal && w.eaten % HEAL_EVERY === 0 && w.hearts < maxHearts(w)) {
+    w.hearts++;
+    w.say('A life back!');
+  }
+  if (!isPredator(f)) {
+    gain(w, f.size > you.size * 0.9 ? 2 : 1);
+    placePrey(w, f);
+    return;
+  }
+  f.caught = null;
+  f.away = 25;
+  f.eaten = true;
+  f.root.position.set(f.home.x, f.home.y, 0);
+  f.root.visible = false;
+  if (f.lamp) setLamp(f.lamp, 0, 0);
+  w.say(f.marked ? 'One ember fish down!' : 'You ate a predator!');
+  gain(w, 5);
+}
+
+export function gain(w: World, points: number): void {
+  w.points += points * (1 + w.own.appetite * 0.25);
+  while (w.step < w.level.full && w.points >= pointsFor(w.step + 1)) {
+    w.step++;
+    w.you.size = sizeOf(w.step);
+    w.pending++;
+  }
+  w.changed();
+}
+export const preyColor = (skin: PreySkin): string => PREY_COLORS[skin];

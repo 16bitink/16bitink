@@ -1,0 +1,215 @@
+import * as THREE from 'three';
+import { makeField, type Field } from '../levels/field';
+import type { Terrain } from '../levels/types';
+import { shape, tex } from './assets';
+import { makeHalos, makeJellies, makePlankton, makeShafts, makeSparks, useLamps, type Jelly, type Lamp } from './glow';
+import { seaMaterial, shared } from './sea';
+import type { Stage } from './stage';
+import { makeLight, makeRock, makeSurface } from './terrain';
+
+export interface LampLook { readonly behind?: number; readonly shine?: number; readonly always?: boolean }
+
+/** A whole stretch of sea: rock, plants, jellyfish, lamps and particles. Levels and the level map are both places. */
+export interface Place {
+  readonly group: THREE.Group;
+  readonly field: Field;
+  readonly terrain: Terrain;
+  readonly rnd: () => number;
+  /** 0 to 1, how bright the daylight is. */
+  day: number;
+  lamp(x: number, y: number, z: number, color: string, power: number, halo: number, look?: LampLook): Lamp;
+  spark: ReturnType<typeof makeSparks>['add'];
+  burst(x: number, y: number, color: string, count: number, speed: number, size?: number): void;
+  update(dt: number, t: number, x: number, y: number): void;
+  dispose(): void;
+}
+
+const MAX_LAMPS = 420;
+const PLANTS = ['finger', 'fan', 'trumpet', 'dome'] as const;
+type Plant = (typeof PLANTS)[number];
+interface PlantLook { readonly shape: readonly [aspect: number, depth: number]; readonly glow: number; readonly light: readonly [string, number] }
+export const PLANT_LOOK: Readonly<Record<Plant, PlantLook>> = {
+  finger: { shape: [1.31, 0.4], glow: 1.5, light: ['#25e6ff', 0.75] },
+  fan: { shape: [1.62, 0.1], glow: 1.1, light: ['#ff2fc0', 0.5] },
+  trumpet: { shape: [1.15, 0.35], glow: 1.2, light: ['#ff4f9e', 0.95] },
+  dome: { shape: [1.5, 0.45], glow: 1.7, light: ['#4a62ff', 0.6] },
+};
+const JELLY_COLORS = ['#ff5fd2', '#46d9ff', '#b07bff', '#46ffd0'] as const;
+const SHAFT_COLORS = ['#58c8ff', '#a06bff', '#4fe3ff', '#d25cff'] as const;
+
+export function seeded(seed: number): () => number {
+  let s = seed;
+  return () => (s = (s * 16807) % 2147483647) / 2147483647;
+}
+
+/** A plant photo pressed into a shallow dome, so it turns, catches light and casts a shadow. Base on y = 0, 1 unit high. */
+export function relief(aspect: number, depth: number): THREE.BufferGeometry {
+  const g = new THREE.PlaneGeometry(aspect, 1, 8, 6).translate(0, 0.47, 0);
+  const p = g.attributes.position!;
+  for (let i = 0; i < p.count; i++) {
+    const u = (p.getX(i) / aspect) * 2;
+    const v = p.getY(i) * 1.6 - 0.6;
+    p.setZ(i, depth * Math.sqrt(Math.max(0, 1 - Math.min(1, u * u + v * v))));
+  }
+  return g;
+}
+
+type Spot = readonly [x: number, y: number, z: number, size: number, turn: number];
+function scatter(parent: THREE.Object3D, geo: THREE.BufferGeometry, material: THREE.Material, spots: readonly Spot[]): void {
+  if (!spots.length) return;
+  const m = new THREE.InstancedMesh(geo, material, spots.length);
+  const o = new THREE.Object3D();
+  spots.forEach(([x, y, z, s, turn], i) => {
+    o.position.set(x, y, z);
+    o.rotation.y = turn;
+    o.scale.setScalar(s);
+    o.updateMatrix();
+    m.setMatrixAt(i, o.matrix);
+  });
+  m.castShadow = m.receiveShadow = true;
+  m.frustumCulled = false;
+  parent.add(m);
+}
+
+/** Drops a point to the first rock below it. */
+export function floorBelow(field: Field, x: number, y: number): number {
+  let at = y;
+  while (field.solid(x, at) > 0 && at > y - 30) at -= 0.1;
+  return at;
+}
+
+function plantLedges(p: Place): void {
+  const { field, terrain, rnd } = p;
+  const { left, right, bottom } = terrain.world;
+  const top = Math.min(terrain.surface - 2, terrain.world.top);
+  const spots: Record<Plant, Spot[]> = { finger: [], fan: [], trumpet: [], dome: [] };
+  let n = 0;
+  for (let x = left + 3; x < right - 3; x += 0.75) {
+    for (let y = bottom + 1; y < top; y += 0.2) {
+      if (field.solid(x, y) >= 0 || field.solid(x, y + 0.2) < 0) continue;
+      const room = field.solid(x, y + 1.1);
+      const steep = Math.abs(field.solid(x + 0.4, y + 0.1) - field.solid(x - 0.4, y + 0.1)) >= 0.62;
+      if (room <= 0.6 || steep || rnd() > (field.daylight(x, y + 0.5) < 0.25 ? 0.4 : 0.66)) continue;
+      const kind = PLANTS[Math.floor((Math.sin(x * 0.21) * 0.5 + 0.5 + rnd() * 0.9) * 2.1) % 4]!;
+      const size = Math.min(1 + rnd() * 1.5, room * 1.1 + 0.4);
+      const z = -4 + rnd() * 3;
+      const px = x + (rnd() - 0.5) * 0.5;
+      spots[kind].push([px, y + 0.05 - 0.12 * size, z, size, (rnd() - 0.5) * 0.7]);
+      if (n++ % 4 === 0) {
+        const [color, up] = PLANT_LOOK[kind].light;
+        p.lamp(px, y + up * size, z + 0.9, color, 1.7 + size * 0.4, 1.3 + size * 0.5);
+      }
+    }
+  }
+  for (const k of PLANTS) scatter(p.group, relief(...PLANT_LOOK[k].shape), plantMaterial(k, { value: PLANT_LOOK[k].glow }), spots[k]);
+}
+
+export const plantMaterial = (k: Plant, glow: { value: number }): THREE.Material =>
+  seaMaterial({ map: tex(k), normals: tex(`${k}_n`), kind: 'relief', cut: true, sway: k === 'fan' ? 1.4 : 0, wet: 0.25, thin: k === 'fan' ? 1 : 0.35, glow });
+
+/** Jellyfish in the open water, spread out. */
+function placeJellies(p: Place): Jelly[] {
+  const { left, right, bottom, top } = p.terrain.world;
+  const out: Jelly[] = [];
+  const want = Math.round((right - left) / 13);
+  for (let i = 0; i < 600 && out.length < want; i++) {
+    const x = left + p.rnd() * (right - left);
+    const y = bottom + p.rnd() * (Math.min(top, p.terrain.surface - 2.5) - bottom);
+    if (p.field.solid(x, y) < 2.2 || out.some((j) => Math.hypot(j.x - x, j.y - y) < 8)) continue;
+    const z = -3 - p.rnd() * 1.2;
+    const s = 0.6 + p.rnd() * 0.7;
+    out.push({ x, y, z, s, lamp: p.lamp(x, y, z, JELLY_COLORS[out.length % 4]!, 1.6, s * 2.6, { shine: 0.55 }) });
+  }
+  return out;
+}
+
+function shaftsFor(p: Place): readonly (readonly [number, number, number, string])[] {
+  const out: [number, number, number, string][] = [];
+  const { left, right } = p.terrain.world;
+  for (let x = left + 6; x < right - 5; x += 10 + p.rnd() * 5) {
+    if (p.field.uncut(x, p.terrain.surface - 1.5) > 1) out.push([x, -8 + p.rnd() * 2, 4 + p.rnd() * 5, SHAFT_COLORS[out.length % 4]!]);
+  }
+  return out;
+}
+
+interface Vent { readonly x: number; readonly y: number; readonly lamp: Lamp }
+function placeVents(p: Place): Vent[] {
+  const vents = (p.terrain.vents ?? []).map(([x, y]) => {
+    let at = y;
+    while (p.field.solid(x, at) < 0 && at < y + 12) at += 0.1;
+    if (at === y) at = floorBelow(p.field, x, y);
+    return { x, y: at, lamp: p.lamp(x, at + 0.9, 0.2, '#ff7a1f', 2.2, 2.2) };
+  });
+  const rocks = seaMaterial({ map: tex('rock'), scale: 0.3, tint: '#7f78c8' });
+  scatter(p.group, shape('rocks').clone(), rocks, vents.map((v) => [v.x, v.y - 0.1, -0.7, 0.45, 1] as const));
+  return vents;
+}
+
+function disposeGroup(group: THREE.Group): void {
+  group.removeFromParent();
+  group.traverse((o) => {
+    if (!(o instanceof THREE.Mesh || o instanceof THREE.Points)) return;
+    (o.geometry as THREE.BufferGeometry).dispose();
+    for (const m of [o.material].flat() as THREE.Material[]) m.dispose();
+    if (o instanceof THREE.InstancedMesh) o.dispose();
+  });
+}
+
+export function createPlace(stage: Stage, terrain: Terrain, seed: number): Place {
+  const group = new THREE.Group();
+  const field = makeField(terrain);
+  const rnd = seeded(seed * 7919 + 11);
+  const lamps: Lamp[] = [];
+  const light = makeLight(terrain, field);
+  const day = terrain.day ?? 1;
+  const plankton = makePlankton(group, 620, rnd);
+  const sparks = makeSparks(group, 520, plankton);
+  const unfit = stage.onFit((px) => (plankton.uPx.value = px));
+  const lamp: Place['lamp'] = (x, y, z, color, power, halo, look = {}) => {
+    const l: Lamp = { p: new THREE.Vector3(x, y, z), color: new THREE.Color(color), power, halo, ...look };
+    lamps.push(l);
+    if (lamps.length > MAX_LAMPS) throw new Error('Too many lamps in one place');
+    return l;
+  };
+  const burst: Place['burst'] = (x, y, color, count, speed, size = 1) => {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * 6.28;
+      const v = speed * (0.3 + Math.random());
+      sparks.add(x, y, 0.5, Math.cos(a) * v, Math.sin(a) * v, i % 4 ? color : '#ffffff', (0.12 + Math.random() * 0.2) * size, 0.5 + Math.random() * 0.9);
+    }
+  };
+  const place: Place = { group, field, terrain, rnd, day, lamp, spark: sparks.add, burst, update: () => undefined, dispose: () => undefined };
+  makeRock(group, terrain, field);
+  if (terrain.surface < terrain.world.top) {
+    makeSurface(group, terrain);
+    makeShafts(group, shaftsFor(place));
+  }
+  plantLedges(place);
+  const vents = placeVents(place);
+  const moveJellies = makeJellies(group, placeJellies(place));
+  const moveHalos = makeHalos(group, MAX_LAMPS);
+  stage.scene.add(group);
+
+  place.update = (dt, t, x, y) => {
+    shared.uTime.value = t;
+    shared.uDay.value += (place.day - shared.uDay.value) * Math.min(1, dt * 2 + 0.001);
+    for (const v of vents) {
+      v.lamp.power = 2 + Math.sin(t * 9 + v.x) * 0.3;
+      if (Math.hypot(v.x - x, v.y - y) > 17 || Math.random() > dt * 16) continue;
+      const warm = Math.random() < 0.6 ? '#ff7a1f' : '#ffd060';
+      sparks.add(v.x + Math.random() * 0.36 - 0.18, v.y + 0.4, -0.4, Math.random() * 0.5 - 0.25, 1 + Math.random(), warm, 0.07 + Math.random() * 0.13, 1.4 + Math.random() * 1.6, 0.9);
+    }
+    moveJellies(t);
+    sparks.step(dt);
+    plankton.uPush.value.set(x, y, 0);
+    useLamps(lamps, stage.camera.position.x, stage.camera.position.y);
+    moveHalos(lamps);
+  };
+  place.dispose = () => {
+    unfit();
+    light.dispose();
+    disposeGroup(group);
+  };
+  shared.uDay.value = day;
+  return place;
+}
