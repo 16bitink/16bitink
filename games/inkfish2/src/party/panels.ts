@@ -139,7 +139,7 @@ export function showRoom(host: HTMLElement, view: RoomView, on: { start(): void;
   const note = el('p', 'note');
   note.setAttribute('role', 'status');
   const invite = button(view.host ? 'main' : '', 'Invite friends', () => {
-    const data = { title: 'InkFish 2', text: `Come and swim with me! Room ${view.code}`, url: view.link };
+    const data = { title: 'InkFish 2: Glowing Sea', text: `Come and swim with me! Room ${view.code}`, url: view.link };
     // Phones open their own list of apps to send it with; elsewhere the link is copied.
     const share = window.matchMedia('(pointer: coarse)').matches && navigator.share ? navigator.share(data) : (navigator.clipboard?.writeText(view.link) ?? Promise.reject(new Error('no clipboard'))).then(() => void (note.textContent = 'Link copied. Send it to your friends.'));
     share.catch((err: unknown) => {

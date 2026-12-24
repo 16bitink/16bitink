@@ -18,6 +18,7 @@
 .nostart { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px; font-size: 18px; text-align: center; }
 .play::before, .map::before { content: ''; position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 42%, transparent 52%, #05042eb0 118%); }
 h1, h2, p { margin: 0; }
+h1 small { font-size: 0.55em; font-weight: 700; color: #5fe3ff; }
 h1, h2 { font-weight: 800; line-height: 1.12; text-wrap: balance; }
 button { font: 700 16px/1.2 Figtree, sans-serif; color: #fff; min-height: 48px; padding: 0 22px; border-radius: 24px; border: 1.5px solid #5fe3ff8c; background: #0d1250d9; cursor: pointer; touch-action: manipulation; }
 button:hover { background: #1b2478; }
@@ -49,10 +50,19 @@ button.main:disabled { background: #6a74b8; }
 .msg { position: fixed; left: 50%; top: 20%; transform: translateX(-50%); width: max-content; max-width: min(88vw, 640px); padding: 10px 20px; border-radius: 22px; background: #05042ed0; font-weight: 700; font-size: 18px; text-align: center; opacity: 0; transition: opacity .3s; pointer-events: none; }
 .msg.on { opacity: 1; }
 .play:has(.panel) .msg { opacity: 0; }
-.round { position: fixed; bottom: calc(20px + var(--sb)); padding: 0; border-radius: 50%; }
-.dash { right: calc(20px + var(--sr)); width: 76px; height: 76px; border: 2px solid var(--aqua); }
+/* Glass bubbles: light gathers at the bottom, and the water above is mirrored at the top. */
+.round { position: fixed; bottom: calc(20px + var(--sb)); padding: 0; border-radius: 50%; border: 1.5px solid #a9f1ffb3; background: radial-gradient(circle at 50% 118%, #5fe3ff8c, #5fe3ff00 58%), radial-gradient(circle at 50% 50%, #123a9ccc 30%, #0a1463e6 100%); box-shadow: 0 6px 20px #05042e80, 0 0 18px #2f9cff59, inset 0 0 14px #5fe3ff59; transition: transform .1s, box-shadow .2s, filter .2s; }
+.round:hover { background: radial-gradient(circle at 50% 118%, #5fe3ff8c, #5fe3ff00 58%), radial-gradient(circle at 50% 50%, #123a9ccc 30%, #0a1463e6 100%); filter: brightness(1.18); }
+.round:active { transform: scale(.92); }
+.round::after { content: ''; position: absolute; inset: 5%; border-radius: 50%; background: radial-gradient(circle at 50% 62%, #fff0 60%, #ffffff66 74%); -webkit-mask: linear-gradient(#000, transparent 42%); mask: linear-gradient(#000, transparent 42%); pointer-events: none; }
+.dash { right: calc(24px + var(--sr)); bottom: calc(24px + var(--sb)); width: 84px; height: 84px; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 0; font-size: 15px; font-weight: 800; line-height: 1; text-shadow: 0 1px 4px #05042e; --charge: 100%; }
+.dash img { width: 86%; aspect-ratio: 2.4; object-fit: cover; margin: 6% 6% 2% 0; filter: brightness(1.35) drop-shadow(0 0 5px #5fe3ff); pointer-events: none; }
+/* The ring that fills until the next dash. */
+.dash::before { content: ''; position: absolute; inset: -5px; border-radius: 50%; background: conic-gradient(var(--aqua) var(--charge), #ffffff2e 0); -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 5px), #000 calc(100% - 4px)); mask: radial-gradient(closest-side, transparent calc(100% - 5px), #000 calc(100% - 4px)); pointer-events: none; }
+.dash:disabled { opacity: 1; box-shadow: 0 6px 20px #05042e80, inset 0 0 10px #5fe3ff26; }
+.dash:disabled :is(img, span) { opacity: .45; }
 .pause { left: calc(16px + var(--sl)); width: 56px; height: 56px; pointer-events: auto; }
-.pause::before { content: ''; display: block; width: 16px; height: 20px; margin: auto; border: solid #fff; border-width: 0 5px; }
+.pause::before { content: ''; display: block; width: 18px; height: 20px; margin: auto; background: radial-gradient(#fff, #fff) 0 0 / 6px 100% no-repeat, radial-gradient(#fff, #fff) 100% 0 / 6px 100% no-repeat; filter: drop-shadow(0 0 4px #5fe3ff); clip-path: path('M3 0a3 3 0 0 1 3 3v14a3 3 0 0 1-6 0V3a3 3 0 0 1 3-3zM15 0a3 3 0 0 1 3 3v14a3 3 0 0 1-6 0V3a3 3 0 0 1 3-3z'); }
 
 .finish { position: fixed; left: 50%; bottom: calc(24px + var(--sb)); transform: translateX(-50%); font-size: 18px; box-shadow: 0 0 34px #5fe3ff80; animation: glow 1.6s ease-in-out infinite alternate; }
 
@@ -163,15 +173,15 @@ button.main:disabled { background: #6a74b8; }
 .play.open .msg { top: auto; bottom: calc(104px + var(--sb)); }
 
 /* Fingers: a thumbstick at the bottom left, as in the first InkFish. Its middle is 110px from both edges (logic/joystick.ts). */
-.stick { display: none; position: fixed; left: calc(44px + var(--sl)); bottom: calc(44px + var(--sb)); width: 132px; height: 132px; border-radius: 50%; border: 2px solid #5fe3ffb3; background: #0d125059; pointer-events: none; opacity: .7; }
-.stick i { position: absolute; left: 36px; top: 36px; width: 56px; height: 56px; border-radius: 50%; border: 2px solid #fff; background: #5fe3ffa6; }
+.stick { display: none; position: fixed; left: calc(44px + var(--sl)); bottom: calc(44px + var(--sb)); width: 132px; height: 132px; border-radius: 50%; border: 1.5px solid #a9f1ff80; background: radial-gradient(circle, #0a146300 40%, #1b5fd073 100%); box-shadow: 0 0 18px #2f9cff40, inset 0 0 20px #5fe3ff40; pointer-events: none; opacity: .8; }
+.stick i { position: absolute; left: 36px; top: 36px; width: 56px; height: 56px; border-radius: 50%; border: 1.5px solid #e2fbff; background: radial-gradient(circle at 50% 22%, #ffffffd9, #ffffff00 42%), radial-gradient(circle at 50% 100%, #a5f0ff, #2f9cffd9 70%); box-shadow: 0 4px 14px #05042e80, 0 0 16px #5fe3ff80; }
 .stick.held { opacity: 1; }
 .touch .stick { display: block; }
 .touch:has(.panel) .stick { display: none; }
-.touch .dash { right: calc(37px + var(--sr)); bottom: calc(37px + var(--sb)); width: 96px; height: 96px; font-size: 18px; }
+.touch .dash { right: calc(37px + var(--sr)); bottom: calc(37px + var(--sb)); width: 96px; height: 96px; font-size: 16px; }
 /* The thumbs own both lower corners, so Pause goes to the top right. */
 .touch .side { display: flex; align-items: flex-start; gap: 10px; }
-.touch .pause { position: static; flex: none; width: 48px; height: 48px; }
+.touch .pause { position: relative; left: auto; bottom: auto; flex: none; width: 48px; height: 48px; }
 .touch .msg, .touch.open .msg { max-width: min(640px, 100vw - 390px); }
 @media (max-width: 640px) {
   .touch .side { flex-direction: column; align-items: flex-end; }

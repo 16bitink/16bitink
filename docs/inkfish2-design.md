@@ -366,5 +366,5 @@ Up to 6 players in one sea, each on their own device. "Play with friends" is on 
 
 ## Open decisions
 
-- The name: nothing in this look is ink any more.
+- None about the name: it is **InkFish 2: Glowing Sea** (owner, 2026-12-24). InkFish is the most played game, and the subtitle says it stands on its own.
 - The same levels in 3D, or new ones.

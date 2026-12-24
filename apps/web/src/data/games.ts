@@ -516,7 +516,9 @@ export const GAMES: readonly CatalogGame[] = [
   {
     slug: 'inkfish2',
     title: 'InkFish 2',
-    tagline: 'A glowing sea in 3D. Start small, eat, and grow into the big one.',
+    // Says what is new, and that it stands on its own (owner, 2026-12-24).
+    subtitle: 'Glowing Sea',
+    tagline: 'A 3D sea full of light. Start small, eat, and grow into the big one.',
     kind: '3D fish-eat-fish game',
     fansOf: {
       games: ['Feeding Frenzy', 'Hungry Shark'],

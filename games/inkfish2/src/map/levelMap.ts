@@ -70,7 +70,9 @@ export function createLevelMap(stage: Stage, host: HTMLElement, chapter: Chapter
   const found = levels.reduce((n, l) => n + pearlsOf(save, l.id).length, 0);
   const total = levels.reduce((n, l) => n + l.pearls.length, 0);
   const head = el('div', 'maphead');
-  head.append(el('h1', '', 'InkFish 2'), el('p', '', `Chapter ${chapter.number}: ${chapter.name}`), el('p', 'count', `Pearls ${found} of ${total}`));
+  const name = el('h1', '', 'InkFish 2');
+  name.append(el('small', '', ' Glowing Sea'));
+  head.append(name, el('p', '', `Chapter ${chapter.number}: ${chapter.name}`), el('p', 'count', `Pearls ${found} of ${total}`));
   const panel = el('div', 'mapcard');
   const side = el('div', 'mapside');
   side.append(soundButton('corner'), button('withfriends', 'Play with friends', on.friends));

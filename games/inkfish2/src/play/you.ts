@@ -77,6 +77,8 @@ function coldBurst(w: World): void {
 const atSurface = (w: World): boolean =>
   w.air <= 0 && w.level.sky !== undefined && dashLeaps(w.level.surface - 0.5 - w.you.root.position.y, w.wish.x, w.wish.y);
 /** Whether pressing Dash does something now. At the surface it always gives at least a hop. */
+/** How far the next dash is, from 0 to 1. */
+export const dashCharge = (w: World): number => 1 - w.dash / dashWait(w.own);
 export const canDash = (w: World): boolean => w.dash <= 0 || canSkip(w) || atSurface(w);
 
 export function dash(w: World): void {

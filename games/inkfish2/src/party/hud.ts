@@ -1,6 +1,7 @@
+import { dashButton } from '../ui/dashButton';
 import type { Chart } from '../ui/chart';
 import type { Vec } from '../logic/joystick';
-import { button, el, pressButton } from '../ui/dom';
+import { button, el } from '../ui/dom';
 import { FULL, GROW_AT, stepFor } from './rules';
 
 export interface Rank { readonly id: number; readonly name: string; readonly color: string; readonly points: number; readonly you: boolean; /** Lives left, in a mode where you can be out. */ readonly lives?: number }
@@ -9,7 +10,7 @@ export interface PartyHud {
   say(text: string, seconds?: number): void;
   /** You are out and only watch: the big button goes to the next fish. */
   watching(): void;
-  tick(dt: number, dashReady: boolean): void;
+  tick(dt: number, dashReady: boolean, charge: number): void;
   stick(knob: Vec | undefined): void;
 }
 const TOP = GROW_AT[FULL - 1]!;
@@ -33,8 +34,8 @@ export function makePartyHud(host: HTMLElement, chart: Chart, on: { dash(): void
   const stick = el('div', 'stick');
   const knob = el('i');
   stick.append(knob);
-  const dash = pressButton('round dash', 'Dash', on.dash);
-  host.append(info, side, msg, stick, dash);
+  const dash = dashButton(on.dash);
+  host.append(info, side, msg, stick, dash.root);
   let quiet = 0;
   let shown = '';
   return {
@@ -61,13 +62,13 @@ export function makePartyHud(host: HTMLElement, chart: Chart, on: { dash(): void
       quiet = seconds;
     },
     watching() {
-      dash.textContent = 'Next';
+      dash.rename('Next');
       info.classList.add('watching');
     },
-    tick(dt, ready) {
+    tick(dt, ready, charge) {
       quiet -= dt;
       if (quiet <= 0) msg.classList.remove('on');
-      dash.disabled = !ready;
+      dash.tick(ready, charge);
     },
     stick(at) {
       stick.classList.toggle('held', at !== undefined);

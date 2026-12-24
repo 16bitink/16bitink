@@ -29,7 +29,7 @@ import { piecesOf } from './ice';
 import { makeFrost, makeIcicles } from './icicles';
 import { haloOf, hunt } from './predators';
 import { ABILITY_TINT, HEARTS, isFull, maxHearts, setLamp, type Door, type PearlThing, type Predator, type Prey, type World } from './world';
-import { canDash, dash, swimYou } from './you';
+import { canDash, dash, dashCharge, swimYou } from './you';
 
 export interface Session {
   readonly world: World;
@@ -389,7 +389,7 @@ export function createSession(stage: Stage, host: HTMLElement, def: LevelDef, ha
     helper.draw(stage.camera, real);
     listen();
     place.update(dt, t, you.root.position.x, you.root.position.y);
-    hud.tick(real, canDash(world) && !session.paused);
+    hud.tick(real, canDash(world) && !session.paused, dashCharge(world));
     hud.stick(controls.knob());
     if ((chartIn -= real) <= 0) {
       chartIn = 0.15;

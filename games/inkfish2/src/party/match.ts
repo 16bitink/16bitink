@@ -13,7 +13,7 @@ import { swimSpeed } from '../logic/growth';
 import { relish } from '../play/food';
 import { makeControls } from '../play/controls';
 import { setLamp, type World } from '../play/world';
-import { canDash, dash, swimYou } from '../play/you';
+import { canDash, dash, dashCharge, swimYou } from '../play/you';
 import { makeChart } from '../ui/chart';
 import { el, isTouch } from '../ui/dom';
 import { makeFriends, type Friend } from './friends';
@@ -303,7 +303,7 @@ export function createMatch(stage: Stage, host: HTMLElement, map: PartyMap, play
     sound.surface(world.air > 0);
     place.update(real, t, you.root.position.x, you.root.position.y);
     friends.pin(stage.camera, out ? undefined : you);
-    hud.tick(real, (out || canDash(world)) && !match.covered);
+    hud.tick(real, (out || canDash(world)) && !match.covered, dashCharge(world));
     hud.stick(controls.knob());
     const lost = now - heard > SILENCE;
     if (lost) hud.say('Waiting for the host…', 0.5);
