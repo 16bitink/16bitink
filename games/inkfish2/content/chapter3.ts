@@ -1,5 +1,5 @@
 import { CHAPTER_3B } from './chapter3b';
-import type { LevelDef } from './types';
+import type { LevelDef } from '../src/levels/types';
 
 /**
  * Chapter 3, a sea under ice. You play the Icebreaker: a dash up smashes thin ice, ice as hard as rock is a floor to slide over,

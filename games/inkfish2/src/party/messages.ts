@@ -27,7 +27,7 @@ export type ToPlayer =
   | { readonly k: 'sea'; readonly t: number; readonly left: number; readonly swimmers: readonly Swimmer[]; readonly prey: readonly Morsel[]; readonly hunters: readonly HunterAt[]; readonly pearl: { readonly x: number; readonly y: number } | null; /** How far from the middle the water is warm, when it is not all warm. */ readonly warm: number | null }
   | { readonly k: 'ate'; readonly by: number; readonly what: 'prey' | 'hunter' | 'pearl'; readonly i: number; /** Which life of it. */ readonly turn: number }
   | { readonly k: 'bitten'; readonly id: number; /** The friend who did it, -1 for a hunter, -2 for the cold. */ readonly by: number; readonly x: number; readonly y: number; readonly life: number; readonly lives: number }
-  | { readonly k: 'bye'; readonly why: 'left' | 'full' | 'version' };
+  | { readonly k: 'bye'; readonly why: 'left' | 'full' | 'version' | 'removed' };
 
 export const MAX_TO_HOST = 400;
 export const MAX_TO_PLAYER = 12_000;
@@ -157,7 +157,7 @@ export function readToPlayer(raw: unknown): ToPlayer | undefined {
       const { id, by, x, y, life, lives } = d;
       return isId(id) && whole(by, -2, BIG) && isId(life) && whole(lives, 0, MOST_LIVES) && typeof x === 'number' && typeof y === 'number' && near(x * 100, y * 100) ? { k: 'bitten', id, by, x, y, life, lives } : undefined;
     }
-    case 'bye': return { k: 'bye', why: d['why'] === 'full' || d['why'] === 'version' ? d['why'] : 'left' };
+    case 'bye': return { k: 'bye', why: d['why'] === 'full' || d['why'] === 'version' || d['why'] === 'removed' ? d['why'] : 'left' };
     default: return undefined;
   }
 }

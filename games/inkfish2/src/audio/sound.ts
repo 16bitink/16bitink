@@ -73,7 +73,7 @@ function switchTrack(d: Desk): void {
   const id = wanted;
   if (playing?.id === id) return;
   loadLoop(d.ctx, id).then((buffer) => {
-    if (wanted !== id || playing?.id === id) return;
+    if (desk !== d || wanted !== id || playing?.id === id) return;
     const t = d.ctx.currentTime;
     const old = playing;
     if (old) {
@@ -120,7 +120,7 @@ function unlock(): void {
     const d = (desk = open());
     d.ctx.resume().catch(warn);
     import('./effects').then(({ EFFECTS }) => Promise.all(Object.entries(EFFECTS).map(async ([id, url]) => effects.set(id, await decode(d.ctx, url))))).catch(warn);
-    for (const id of ['water', 'air'] as const) loadLoop(d.ctx, id).then((b) => startLoop(d.ctx, b, d[id])).catch(warn);
+    for (const id of ['water', 'air'] as const) loadLoop(d.ctx, id).then((b) => desk === d && startLoop(d.ctx, b, d[id])).catch(warn);
     switchTrack(d);
     mix();
   } catch (err) {
@@ -131,11 +131,26 @@ function unlock(): void {
 
 /** The game's one sound desk. Everything here is safe to call before audio is allowed, and does nothing then. */
 export const sound = {
-  listen(): void {
-    for (const g of GESTURES) window.addEventListener(g, unlock, { capture: true, passive: true });
-    document.addEventListener('visibilitychange', () => {
+  /** Waits for the player's first touch. Returns what ends all sound. */
+  listen(): () => void {
+    const hidden = (): void => {
       if (desk) (document.hidden ? desk.ctx.suspend() : desk.ctx.resume()).catch(warn);
-    });
+    };
+    for (const g of GESTURES) window.addEventListener(g, unlock, { capture: true, passive: true });
+    document.addEventListener('visibilitychange', hidden);
+    return () => {
+      for (const g of GESTURES) window.removeEventListener(g, unlock, { capture: true });
+      document.removeEventListener('visibilitychange', hidden);
+      desk?.ctx.close().catch(warn);
+      desk = playing = undefined;
+      effects.clear();
+      last.clear();
+    };
+  },
+  /** The setting may lie in another storage than when the page loaded. */
+  reread(): void {
+    on = soundIsOn(readSetting());
+    mix();
   },
   get on(): boolean {
     return on;

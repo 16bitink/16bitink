@@ -3,28 +3,30 @@ import { sound } from '../audio/sound';
 import { loadBiome } from '../engine/assets';
 import type { Stage } from '../engine/stage';
 import type { FishId } from '../logic/evolve';
-import { browserStore } from '../logic/save';
-import { hostRoom, joinRoom, type Link } from '../net/room';
-import { RoomError, type Trouble } from '../net/signal';
+import { bellState, signUp } from '../net/bell';
+import { enterRoom, ownRoom, type Link } from '../net/room';
+import { endLink, RoomError, setBell, type Trouble } from '../net/signal';
 import { mapOf } from './maps';
 import { createMatch, type Match } from './match';
-import { isDevice, isPaint, type ToPlayer } from './messages';
-import { isCode, showDoor, showMenu, showResult, showRoom, type DoorChoice } from './panels';
-import { cleanName, fishOf, NAMES, paintOf, VERSION } from './rules';
+import type { ToPlayer } from './messages';
+import { deviceName, keepLink, myLink, remember, remembered } from './mine';
+import { showDoor, showMenu, showResult, showRoom, type DoorChoice } from './panels';
+import { cleanName, fishOf, isCode, NAMES, paintOf, VERSION } from './rules';
 
 const MAX_EARLY = 200;
 /** Keeps what matters while the pictures load: who was put where and who ate what, and only the newest look at the sea. */
 export const keepEarly = (had: readonly ToPlayer[], m: ToPlayer): ToPlayer[] => [...(m.k === 'sea' ? had.filter((e) => e.k !== 'sea') : had), m].slice(-MAX_EARLY);
-export const PARTY_KEY = 'inkfish2:party';
 const TROUBLE: Readonly<Record<Trouble, string>> = {
   offline: 'Playing with friends is not possible right now. Check your connection and try again.',
-  'no-room': 'There is no open room with this code. Ask your friend for a new one.',
+  'no-room': 'This room is closed. Ask for a new link, or open a room of your own.',
   full: 'This room is full. Six can play together.',
   version: 'You and the host have different versions of the game. Reload the page, both of you.',
   busy: 'Too many tries. Wait a minute and try again.',
   'no-way': 'Your two networks do not let you connect. Try another network, like mobile data.',
   lost: 'The connection to the room was lost.',
-  left: 'The host closed the room.',
+  left: 'The host left. Join again, and the room goes on.',
+  removed: 'The host took you out of this room.',
+  taken: 'Somebody else opened the room while you were away. Join them.',
 };
 
 /** The room somebody invites you to with a link. It stands after the #, so it is never sent to a server with the page. */
@@ -34,51 +36,24 @@ export function invitedTo(hash: string): string | undefined {
 }
 const linkTo = (code: string): string => `${location.origin}${location.pathname}${location.search}#room=${code}`;
 
-function remembered(): { name: string; fish: string; color?: number } {
-  try {
-    const d = JSON.parse(browserStore()?.getItem(PARTY_KEY) ?? '{}') as { name?: unknown; fish?: unknown; color?: unknown } | null;
-    return { name: typeof d?.name === 'string' ? cleanName(d.name) : '', fish: typeof d?.fish === 'string' ? d.fish : '', ...(isPaint(d?.color) ? { color: d.color } : {}) };
-  } catch {
-    return { name: '', fish: '' };
-  }
-}
-function remember(c: DoorChoice & { readonly color?: number }): void {
-  try {
-    browserStore()?.setItem(PARTY_KEY, JSON.stringify(c));
-  } catch (err) {
-    console.warn('[inkfish2] could not remember your name', err);
-  }
-}
-
-const DEVICE_KEY = 'inkfish2:device';
-/** A random name for this device, so a host knows somebody who left a round and comes back. Nobody but the host gets it. */
-function deviceName(): { who?: string } {
-  try {
-    const store = browserStore();
-    const had = store?.getItem(DEVICE_KEY);
-    if (isDevice(had)) return { who: had };
-    const who = [...crypto.getRandomValues(new Uint8Array(12))].map((n) => n.toString(16).padStart(2, '0')).join('');
-    store?.setItem(DEVICE_KEY, who);
-    return { who };
-  } catch (err) {
-    console.warn('[inkfish2] could not remember this device', err);
-    return {};
-  }
-}
+/** After these the same link still leads somewhere. */
+const GOES_ON: ReadonlySet<Trouble> = new Set<Trouble>(['left', 'lost', 'taken']);
 
 export interface PartyHost {
   readonly stage: Stage;
   readonly host: HTMLElement;
   /** The fishes this player has opened. */
   openFishes(): readonly FishId[];
+  /** This player has the full game. */
+  readonly owner: boolean;
   /** Puts a round on the screen instead of what is there. */
   show(make: () => Match): void;
   /** Goes back to the level map. */
   home(): void;
 }
-export interface Party { open(code?: string): void; readonly match: Match | undefined; readonly link: Link | undefined }
+export interface Party { open(code?: string): void; /** The game closes. */ quit(): void; readonly match: Match | undefined; readonly link: Link | undefined }
 
-export function createParty({ stage, host, openFishes, show, home }: PartyHost): Party {
+export function createParty({ stage, host, owner, openFishes, show, home }: PartyHost): Party {
   let link: Link | undefined;
   let match: Match | undefined;
   /** Takes away the panel on screen. */
@@ -87,6 +62,8 @@ export function createParty({ stage, host, openFishes, show, home }: PartyHost):
   /** The last word on who is here and what goes on. */
   let room: Extract<ToPlayer, { k: 'room' }> | undefined;
   let round = 0;
+  /** You closed the link for good while in the room. */
+  let ended = false;
   /** A round is on the screen, playing or over. */
   let shown = false;
   /** News that came while the pictures for a round were still loading. */
@@ -106,6 +83,7 @@ export function createParty({ stage, host, openFishes, show, home }: PartyHost):
   }
   function forget(): void {
     link = room = undefined;
+    ended = false;
     round = 0;
     early = [];
     if (invitedTo(location.hash)) history.replaceState(null, '', location.pathname + location.search);
@@ -119,9 +97,10 @@ export function createParty({ stage, host, openFishes, show, home }: PartyHost):
   function over(why: Trouble): void {
     // You have left already.
     if (!link) return;
+    const { code } = link;
     forget();
     clear();
-    open(undefined, TROUBLE[why]);
+    open(GOES_ON.has(why) ? code : undefined, TROUBLE[why]);
   }
 
   function open(code?: string, trouble = ''): void {
@@ -140,15 +119,17 @@ export function createParty({ stage, host, openFishes, show, home }: PartyHost):
       connect().then((made) => {
         if (!going) return made.leave();
         link = made;
+        if (made.own) keepLink({ code: made.code, owner: made.own.owner });
         made.say({ k: 'hello', v: VERSION, ...me, ...color, ...deviceName() });
       }).catch((err: unknown) => {
         if (!(err instanceof RoomError)) console.error('[inkfish2] could not connect', err);
-        door.fail(TROUBLE[err instanceof RoomError ? err.trouble : 'no-way']);
+        const why = err instanceof RoomError ? err.trouble : 'no-way';
+        door.fail(TROUBLE[why], why === 'no-room');
       });
     };
-    const door = showDoor(host, { name: had.name, placeholder, fish, code: code ?? '' }, fishes, {
-      host: (c) => enter(c, 'Opening a room…', () => hostRoom({ hear, over })),
-      join: (to, c) => enter(c, 'Connecting to your friend…', () => joinRoom(to, { hear, over })),
+    const door = showDoor(host, { name: had.name, placeholder, fish, code: code ?? '' }, fishes, owner, {
+      host: (c) => enter(c, 'Opening a room…', () => ownRoom({ hear, over }, myLink())),
+      join: (to, c) => enter(c, 'Going to the room…', () => enterRoom(to, { hear, over }, myLink()?.code === to ? myLink()!.owner : undefined)),
       back() {
         forget();
         put(() => undefined);
@@ -164,7 +145,8 @@ export function createParty({ stage, host, openFishes, show, home }: PartyHost):
   function showLobby(m: NonNullable<typeof room>): void {
     clear();
     if (lobby) return lobby.update(m.players, m.mode);
-    const made = showRoom(host, { code: link!.code, link: linkTo(link!.code), map: mapOf(m.map)!, mode: m.mode, host: link!.keeper !== undefined, you: m.you, players: m.players, open: openFishes() }, {
+    const { own, told, code } = link!;
+    const made = showRoom(host, { told, ...(own && !ended ? { own: { bell: own.bell ? bellState() : 'no', rings: own.rings } } : {}), code: link!.code, link: linkTo(link!.code), map: mapOf(m.map)!, mode: m.mode, host: link!.keeper !== undefined, you: m.you, players: m.players, open: openFishes(), owner }, {
       start: () => link?.keeper?.start(),
       mode: (id) => link?.keeper?.choose(id),
       fish: (fish) => link?.say({ k: 'fish', fish }),
@@ -174,6 +156,18 @@ export function createParty({ stage, host, openFishes, show, home }: PartyHost):
         link?.say({ k: 'color', color });
       },
       leave,
+      remove: (id) => link?.keeper?.remove(id),
+      async ring(on) {
+        const push = on ? await signUp(own!.bell!) : null;
+        if (push === undefined) return false;
+        await setBell(code, own!.owner, push);
+        return on;
+      },
+      async end() {
+        await endLink(code, own!.owner);
+        keepLink(undefined);
+        ended = true;
+      },
     });
     put(made.close);
     lobby = made;
@@ -212,7 +206,7 @@ export function createParty({ stage, host, openFishes, show, home }: PartyHost):
       sound.hush(false);
       if (match) match.covered = false;
     };
-    put(showMenu(match.ui, link?.keeper !== undefined, { resume, leave }));
+    put(showMenu(match.ui, link?.keeper !== undefined, (room?.players ?? []).filter((p) => p.id !== room?.you), { resume, leave, remove: (id) => link?.keeper?.remove(id) }));
   }
   function finish(m: NonNullable<typeof room>): void {
     if (!match) return showLobby(m);
@@ -237,6 +231,11 @@ export function createParty({ stage, host, openFishes, show, home }: PartyHost):
   }
   return {
     open: (code) => open(code),
+    quit() {
+      link?.leave();
+      link = room = undefined;
+      put(() => undefined);
+    },
     get match() {
       return match;
     },

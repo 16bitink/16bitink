@@ -52,7 +52,9 @@ export const FISHES: readonly PartyFish[] = [
 export const fishOf = (id: FishId): PartyFish => FISHES.find((f) => f.id === id)!;
 
 /** The fishes you may be: the first, and those you met alone. Later chapters are for owners, so their fishes are too. */
-export const openFishes = (done: (level: number) => boolean): FishId[] => FISHES.filter((f) => f.after === undefined || done(f.after)).map((f) => f.id);
+/** A room code: no letters or digits that look alike. */
+export const isCode = (code: string): boolean => /^[A-Z2-9]{5}$/.test(code);
+export const openFishes = (done: (level: number) => boolean, owner: boolean): FishId[] => FISHES.filter((f) => f.after === undefined || (owner && done(f.after))).map((f) => f.id);
 
 export const NAME_LONG = 14;
 /** Friendly names for players who do not type one. */

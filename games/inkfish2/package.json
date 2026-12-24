@@ -1,8 +1,17 @@
 {
   "name": "@16bitink/inkfish2",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./content": "./content/paid.ts",
+    "./rooms": "./server/rooms.ts",
+    "./ice": "./server/ice.ts",
+    "./links": "./server/links.ts",
+    "./push": "./server/push.ts",
+    "./package.json": "./package.json"
+  },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "dev": "vite dev --port 5204",
@@ -12,10 +21,14 @@
     "play": "node dev/bots/play.mjs"
   },
   "dependencies": {
-    "three": "0.188.0"
+    "@16bitink/game-sdk": "workspace:*",
+    "three": "0.188.0",
+    "web-push": "^4.0.0"
   },
   "devDependencies": {
+    "@types/node": "^24.19.1",
     "@types/three": "0.188.0",
+    "@types/web-push": "^3.6.4",
     "@vitest/coverage-v8": "^5.0.3",
     "playwright-core": "1.56.1",
     "typescript": "^7.0.2",

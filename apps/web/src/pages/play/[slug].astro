@@ -44,7 +44,7 @@ const fontFamilies = ['family=Silkscreen', game.fonts?.googleCss].filter(Boolean
   </head>
   <body style={`--paper:${theme.paper};--ink:${theme.ink};--accent:${theme.accent}`}>
     <div id="stage" aria-label={`${game.title} game`} data-game={game.slug} data-title={game.title} data-price={game.price ?? ''} data-orientation={game.orientation ?? 'any'} data-fonts={JSON.stringify(game.fonts?.await ?? [])}>
-      <div id="splash">
+      <div id="splash" data-style={game.style}>
         <p class="brand"><span class="bits">16bit</span><span class="ink">.ink</span></p>
         <!-- What you're about to play, while there's room for it (not on a phone held sideways). Usually cached from the home page. -->
         <picture class="shot">
@@ -139,6 +139,11 @@ const fontFamilies = ['family=Silkscreen', game.fonts?.googleCss].filter(Boolean
         color: var(--paper); background: var(--accent); border: 3px solid var(--ink);
         border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px; box-shadow: 3px 4px 0 var(--ink);
       }
+      /* The 3D game has nothing drawn by pen: its own letters, round button, no wobbly frame. */
+      [data-style='glow'] :is(.tag, .back) { font-family: Figtree, system-ui, sans-serif; font-size: 1.15rem; font-weight: 500; }
+      [data-style='glow'] #play { font: 800 1.5rem Figtree, system-ui, sans-serif; border: 0; border-radius: 999px; box-shadow: 0 0 28px color-mix(in srgb, var(--accent) 45%, transparent); }
+      [data-style='glow'] .shot img { transform: none; border: 0; border-radius: 14px; box-shadow: 0 0 40px color-mix(in srgb, var(--accent) 25%, transparent); }
+      @media (max-height: 440px) { [data-style='glow'] h1 { font-size: 3.4rem; margin: 0; } [data-style='glow'] .back { margin-top: 8px; } }
       #play:active { transform: translate(2px, 3px); box-shadow: none; }
       #play:focus-visible { outline: 3px dashed var(--accent); outline-offset: 5px; }
       #loader { display: flex; flex-direction: column; align-items: center; width: min(340px, 78vw); min-height: 60px; }

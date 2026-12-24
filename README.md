@@ -77,6 +77,12 @@ Connect it in claude.ai: Settings → Connectors → Add custom connector → `h
    - `SMTP_USER`, `SMTP_PASS`: Amazon SES SMTP credentials, for email sign-in (a code and a link). SES must be out of its sandbox to email players.
    - `ADMIN_EMAILS`: comma-separated Google account emails of admins. On each deploy (server start) and at sign-in, these users get role `admin` and everyone else `user`. Admins can open `/admin` to list players and unlock games for them, and `/admin/keys` to create activation keys (e.g. for YouTubers) that unlock a game at `/redeem` for one account, or for up to N accounts sharing the same key.
 
+   Optional, for playing InkFish 2 with friends:
+   - `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`: the site's own keys for browser messages ("a friend joined"). Make one pair with `pnpm --filter @16bitink/web exec web-push generate-vapid-keys` and keep it: new keys silence everybody who signed up. Without them nobody is offered messages.
+   - `TURN_KEY_ID`, `TURN_KEY_API_TOKEN`: a Cloudflare Realtime TURN key. It passes the game's traffic on where two players can't connect directly (some offices and mobile networks). Without it those players can't join each other.
+
+   Rooms live in the server's memory, so run a single instance; the links to them are in MongoDB (`roomlinks`).
+
    Never set `DEV_UNLOCK` or `DEV_ALL_LEVELS` in production.
 4. **Stripe webhook:** add an endpoint for `https://16bit.ink/api/webhook` with these events:
    - `checkout.session.completed`

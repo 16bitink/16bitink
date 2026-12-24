@@ -1,4 +1,4 @@
-import type { LevelDef } from './types';
+import type { LevelDef } from '../src/levels/types';
 
 /** The second half of the Drowned Forest: root eels, rising water, and the Old Eel itself. */
 export const CHAPTER_2B: readonly LevelDef[] = [

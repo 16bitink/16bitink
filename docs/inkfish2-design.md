@@ -322,16 +322,31 @@ Up to 6 players in one sea, each on their own device. "Play with friends" is on 
 2. **Pearl Run:** two teams bring golden pearls to their own coral; a bite makes you drop yours.
 3. **Together against the giant:** all six against the boss of chapter 1, luring it into crystals.
 
-### Before it goes on the site
+### Links that stay open (owner's idea, 2026-12-24)
 
-1. An API route for `/api/rooms` that calls `makeRooms`, with the visitor's real address as `from` (behind the proxy all players would otherwise share one limit), and a limit on body size.
-2. The Cloudflare TURN key, and an alert on its use: anyone who opens a room gets relay passwords for 3 hours.
-3. The ownership check for paid maps (`mapsFor` in `src/party/maps.ts`; maps have `paid`).
-4. A way for the host to remove a player. Players in a room can see each other's network address; that is how direct connections work.
+- A link works after its host has left. Whoever opens it then opens the room again and can swim alone in Feast until somebody comes. The host can get a browser message: "Somebody is in your InkFish 2 room".
+- **Three days:** messages come for 72 hours after the host last opened the room. X shows a post in its main feed for 48 hours at most (`MAX_POST_AGE` in X's published code), and half of a post's views come within the first hour or so. The third day is for profiles, reposts and other time zones. After that a link that somebody used, or whose host asked for messages, still works without them and is forgotten after 60 days. A link nobody used goes after the three days.
+- **Against abuse:** limits per address (a whole IPv6 network counts as one), 60 new links a day each, 5 waiting guests per room from one address, and a cap on memory (`test/abuse.test.ts`). A removed player can come back by clearing their browser; closing the link is what really shuts them out.
+- At most one message in 10 minutes, and 20 until the host comes back. The text is fixed, so a stranger can't write into it.
+- An iPhone only gets messages when the game is on its Home Screen. The game says so.
+- The host can remove a player (two taps); that device stays out of the room. The host can also close the link for good.
+- `server/links.ts` (rules and a store in memory), `server/push.ts`, `apps/web/src/lib/db/roomLink*.ts` (the site's store), `apps/web/public/push-sw.js`. Both stores run the same tests.
+- Players in a room can see each other's network address; that is how direct connections work.
 
 ### Checks
 
-`test/party.test.ts`, `test/hunger.test.ts`, `test/rooms.test.ts`, and `dev/bots/party.mjs` (MODE=hunger for the Hunger Games, PLAYERS=6, LAG=150 for a bad connection, OWNED=1 for the other fishes, SIZE and TOUCH for phones).
+`test/party.test.ts`, `test/hunger.test.ts`, `test/rooms.test.ts`, and `dev/bots/party.mjs` (MODE=hunger for the Hunger Games, PLAYERS=6, LAG=150 for a bad connection, OWNED=1 for the other fishes, SIZE and TOUCH for phones). `dev/bots/links.mjs` leaves a room and comes back to it, with a real browser message (needs the internet).
+
+## On the site (2026-12-24)
+
+- `src/index.ts` is the game for the site, `dev/page.ts` the page for working on it (`?free` plays without the full game, `?noshop` where nothing may be sold).
+- Chapters 2 and 3 are in `content/`, which only the server reads; owners get them from `/api/content/inkfish2` and `src/levels/paid.ts` checks them.
+- $4.99 once. **Early buyers get chapters 4 and 5 at no extra cost (owner, 2026-12-24)**; the offer and the game page say so. Playing with friends is free.
+- Progress of a signed-in player is saved to the account and merged: finished levels, pearls and choices from both devices stay.
+- **Phones see the sea closer** (`src/logic/view.ts`), because the fish were too small there.
+- The game is in the catalog with a release day far ahead (2029-12-31), so its links work but no page lists it. To release: set `released` and `updated` in `apps/web/src/data/games.ts` and the date in `changelogEntries.ts`.
+- Rooms need a single server. Messages need the `VAPID_*` keys and relay the `TURN_*` keys (README).
+- The cover and the icon are frames of the game (`dev/bots/cover.mjs`).
 
 ## Known gaps
 
@@ -352,5 +367,4 @@ Up to 6 players in one sea, each on their own device. "Play with friends" is on 
 ## Open decisions
 
 - The name: nothing in this look is ink any more.
-- Separate paid game, or an upgrade for people who own InkFish.
 - The same levels in 3D, or new ones.

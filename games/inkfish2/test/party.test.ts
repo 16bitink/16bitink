@@ -32,8 +32,8 @@ describe('rules with friends', () => {
     expect(stepFor(afterBite(90))).toBe(stepFor(90) - 1);
   });
   it('gives everybody the first fish, and the others by playing', () => {
-    expect(openFishes(() => false)).toEqual(['ribbonfin']);
-    expect(openFishes((l) => l === 10)).toEqual(['ribbonfin', 'skipper']);
+    expect(openFishes(() => false, true)).toEqual(['ribbonfin']);
+    expect(openFishes((l) => l === 10, true)).toEqual(['ribbonfin', 'skipper']);
     expect(mapsFor(false).length).toBeGreaterThan(0);
   });
   it('keeps names short and plain', () => {

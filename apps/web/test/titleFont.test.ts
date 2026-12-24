@@ -11,7 +11,8 @@ describe('titleFont', () => {
     expect(titleFont(findGame('inkheroes')!)).toBe('pixel');
   });
 
-  it('marks InkHeroes and InkTanks as the pixel games and every other playable game as ink', () => {
+  it('marks InkHeroes and InkTanks as the pixel games and InkFish 2 as the glowing one', () => {
+    expect(GAMES.filter((g) => titleFont(g) === 'glow').map((g) => g.slug)).toEqual(['inkfish2']);
     expect(GAMES.filter((g) => g.style === 'pixel').map((g) => g.slug)).toEqual(['inkheroes', 'inktanks']);
   });
 });

@@ -27,7 +27,7 @@ const sticker = label && STICKERS[label];
 // and the price are said once for the page (the ticks above the list, the pass card below it) and on each game's own page.
 const terms = owned ? '' : isPurchasable(game) ? `${freeLine(game)} · ` : 'Free demo, full game coming soon · ';
 ---
-<article class:list={['spread', { featured }]} data-game={game.slug} data-slot={position}>
+<article class:list={['spread', { featured }]} data-game={game.slug} data-slot={position} data-style={game.style}>
   <a href={play} class="cover" aria-label={`${playLabel}: ${game.title}${sticker ? ` (${sticker.toLowerCase()})` : ''}`} data-click="cover">
     <picture>
       <source type="image/avif" srcset={coverSrcset(cover, 'avif')} sizes={sizes} />
@@ -102,6 +102,8 @@ const terms = owned ? '' : isPurchasable(game) ? `${freeLine(game)} · ` : 'Free
   @media (prefers-reduced-motion: no-preference) {
     /* Line boil, the wobble the games use: always on the first cover, on the others while pointed at. One at a time keeps phones cool. */
     .spread[data-slot="1"] .cover img, .cover:hover img { filter: url(#boil); }
+    /* A 3D picture has no lines to wobble. */
+    .spread[data-style="glow"] .cover img { filter: none; }
     /* Hidden under a playing loop: no point redrawing the wobble 8 times a second. */
     .spread .cover:has(video.on) img { filter: none; }
   }

@@ -95,7 +95,8 @@ await host.waitForSelector('.bigcode');
 const code = await host.textContent('.bigcode');
 check('a room opens', /^[A-Z2-9]{5}$/.test(code), code);
 await shot(host, 'room-alone');
-check('nobody starts alone', await host.isDisabled('text=Start'));
+check('somebody alone can swim while they wait', await host.isVisible('text=Swim while you wait'));
+check('the link row is there for its owner', await host.isVisible('text=This link works for 3 days'));
 
 const friends = [];
 for (let i = 1; i < N; i++) {

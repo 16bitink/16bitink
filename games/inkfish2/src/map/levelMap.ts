@@ -16,7 +16,13 @@ export interface LevelMap {
   frame(real: number, t: number): void;
   dispose(): void;
 }
-export interface MapEvents { play(level: LevelDef): void; openAll(): void; go(chapter: Chapter): void; friends(): void }
+export interface MapEvents { play(level: LevelDef): void; go(chapter: Chapter): void; friends(): void; exit(): void;
+  /** Shows what the full game holds. Absent for owners, and where nothing may be sold. */
+  offer?(): void;
+  /** Loads the paid chapters again, for an owner. */
+  retry?(): void;
+  /** Keeps the progress in an account. Absent when there is nothing to keep yet. */
+  signIn?(): void }
 interface Node { readonly level: LevelDef; readonly at: Point; readonly tag: HTMLButtonElement; readonly lamp: Lamp; readonly state: 'done' | 'next' | 'open' | 'shut' }
 
 const COLORS = { done: '#46d9ff', next: '#ffd98a', open: '#46d9ff', shut: '#6a6fb8' } as const;
@@ -66,8 +72,11 @@ export function createLevelMap(stage: Stage, host: HTMLElement, chapter: Chapter
   const head = el('div', 'maphead');
   head.append(el('h1', '', 'InkFish 2'), el('p', '', `Chapter ${chapter.number}: ${chapter.name}`), el('p', 'count', `Pearls ${found} of ${total}`));
   const panel = el('div', 'mapcard');
-  ui.append(head, panel, soundButton('corner'), button('withfriends', 'Play with friends', on.friends));
-  if (!allOpen) ui.append(button('test', 'Open all levels (for testing)', on.openAll));
+  const side = el('div', 'mapside');
+  side.append(soundButton('corner'), button('withfriends', 'Play with friends', on.friends));
+  if (on.signIn) side.append(button('', 'Sign in to save', on.signIn));
+  side.append(button('', 'Exit', on.exit));
+  ui.append(head, panel, side);
 
   const nodes: Node[] = levels.map((level, i) => {
     const at = NODES[i]!;
@@ -85,19 +94,23 @@ export function createLevelMap(stage: Stage, host: HTMLElement, chapter: Chapter
   trail(place.group, NODES, here < 0 && allDone ? nodes.length : here);
 
   /** A gate of light with a label. It leads to another chapter once that one is open. */
-  function gate([x, y]: Point, to: Chapter | undefined, open: boolean, text: string): (() => void) {
+  function gate([x, y]: Point, go: (() => void) | undefined, open: boolean, text: string): (() => void) {
     const color = open ? '#ffd98a' : '#a58bff';
     makeGate(place.group, x, y, 2.6, color).open.value = open ? 0.5 : 0.25;
     place.lamp(x, y, 0.5, color, open ? 3 : 1.6, 4, { shine: 0.35 });
-    const tag = to && open ? button('door go', text, () => on.go(to)) : el('div', 'door', text);
+    const tag = go ? button('door go', text, go) : el('div', 'door', text);
     ui.append(tag);
-    return () => pin(tag, [x, y + (open ? 0 : 3.6)]);
+    return () => pin(tag, [x, y + (go ? 0 : 3.6)]);
   }
   const before = CHAPTERS[chapter.number - 2];
   const after = CHAPTERS[chapter.number];
-  const afterOpen = after !== undefined && (allOpen || isOpen(save, ids, after.levels[0]!.id) || isDone(save, after.levels[0]!.id));
-  const pinDoor = gate(DOOR, after, afterOpen, !after ? chapter.soon : afterOpen ? `Chapter ${after.number}: ${after.name}` : `Finish level ${levels[levels.length - 1]!.number} to open chapter ${after.number}`);
-  const pinBack = BACK && before ? gate(BACK, before, true, `Back to chapter ${before.number}`) : undefined;
+  const missing = after !== undefined && !after.levels.length;
+  const afterOpen = after !== undefined && !missing && (allOpen || isOpen(save, ids, after.levels[0]!.id) || isDone(save, after.levels[0]!.id));
+  const title = after ? `Chapter ${after.number}: ${after.name}` : '';
+  const pinDoor = !after ? gate(DOOR, undefined, false, 'More chapters are coming')
+    : missing ? gate(DOOR, on.offer ?? on.retry, false, on.offer || on.retry ? title : 'The end of the reef')
+      : gate(DOOR, afterOpen ? () => on.go(after) : undefined, afterOpen, afterOpen ? title : `Finish level ${levels[levels.length - 1]!.number} to open chapter ${after.number}`);
+  const pinBack = BACK && before ? gate(BACK, () => on.go(before), true, `Back to chapter ${before.number}`) : undefined;
 
   let chosen = here >= 0 ? here : allDone ? nodes.length - 1 : 0;
   const you = makeFish(place.group, place.biome.player, place.biome.player, 0.62);
@@ -163,7 +176,8 @@ export function createLevelMap(stage: Stage, host: HTMLElement, chapter: Chapter
     const px = ((v.x + 1) / 2) * window.innerWidth;
     const py = ((1 - v.y) / 2) * window.innerHeight;
     const title = head.getBoundingClientRect();
-    const off = Math.abs(v.x) > 1.15 || (px < title.right + 24 && py < title.bottom + 16);
+    const menu = side.getBoundingClientRect();
+    const off = Math.abs(v.x) > 1.15 || (px < title.right + 24 && py < title.bottom + 16) || (px > menu.left - 24 && py < menu.bottom + 16);
     tag.style.visibility = off ? 'hidden' : 'visible';
     tag.style.transform = `translate(${px}px, ${py}px) translate(-50%, -50%)`;
   };

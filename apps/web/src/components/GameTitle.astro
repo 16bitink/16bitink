@@ -9,7 +9,7 @@ const { game } = Astro.props;
 // Lettered in the game's art style; the heading around it sets the size (and an ink title's colour).
 const font = titleFont(game);
 ---
-{font === 'pixel' ? <span class="pixel">{game.title}</span> : game.title}
+{font === 'hand' ? game.title : <span class={font}>{game.title}</span>}
 
 <style>
   /* Declared here, not in global.css, so the play page (which doesn't load it) letters titles the same. Fetched only where a pixel title shows. */
@@ -22,4 +22,6 @@ const font = titleFont(game);
     font-family: 'Geist Pixel', ui-monospace, monospace; font-weight: 400; font-size: 0.82em; letter-spacing: 0;
     color: var(--gold-ink, currentColor);
   }
+  /* InkFish 2 letters itself in Figtree; the site doesn't load that font for one title, and the system's own is close. */
+  .glow { font-family: Figtree, ui-rounded, system-ui, sans-serif; font-weight: 800; font-size: 0.72em; letter-spacing: -0.02em; }
 </style>

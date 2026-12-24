@@ -24,6 +24,8 @@ export const MODES: readonly Mode[] = [
 ];
 /** What a new room starts with. */
 export const DEFAULT_MODE: ModeId = 'hunger';
+/** What somebody plays who is still alone. */
+export const ALONE_MODE: ModeId = 'feast';
 export const modeOf = (id: ModeId): Mode => MODES.find((m) => m.id === id)!;
 export const isMode = (v: unknown): v is ModeId => MODES.some((m) => m.id === v);
 

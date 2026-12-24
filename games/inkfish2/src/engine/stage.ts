@@ -13,6 +13,9 @@ export interface Stage {
   /** Call once a frame with the real time passed. */
   pace(dt: number): void;
   readonly fps: () => number;
+  /** Runs `lost` when the browser takes the graphics away, and what that returns once they are back. */
+  onLost(lost: () => () => void): () => void;
+  dispose(): void;
 }
 
 const MAX_RATIO = Math.min(window.devicePixelRatio, 2);
@@ -58,7 +61,7 @@ function makeBackdrop(scene: THREE.Scene): (x: number, y: number, day: number) =
 
 export function createStage(host: HTMLElement): Stage {
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-  renderer.domElement.id = 'sea';
+  renderer.domElement.className = 'sea';
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1.05;
   renderer.shadowMap.enabled = true;
@@ -115,5 +118,32 @@ export function createStage(host: HTMLElement): Stage {
     fn(px());
     return () => void listeners.delete(fn);
   };
-  return { renderer, scene, camera, look, onFit, pace, fps: () => fps };
+  const canvas = renderer.domElement;
+  const onLost: Stage['onLost'] = (lost) => {
+    let back: (() => void) | undefined;
+    const gone = (e: Event): void => {
+      // Without this the browser never gives them back.
+      e.preventDefault();
+      back ??= lost();
+    };
+    const here = (): void => {
+      back?.();
+      back = undefined;
+      fit();
+    };
+    canvas.addEventListener('webglcontextlost', gone);
+    canvas.addEventListener('webglcontextrestored', here);
+    return () => {
+      canvas.removeEventListener('webglcontextlost', gone);
+      canvas.removeEventListener('webglcontextrestored', here);
+    };
+  };
+  function dispose(): void {
+    window.removeEventListener('resize', fit);
+    renderer.setAnimationLoop(null);
+    renderer.dispose();
+    renderer.forceContextLoss();
+    canvas.remove();
+  }
+  return { renderer, scene, camera, look, onFit, pace, fps: () => fps, onLost, dispose };
 }

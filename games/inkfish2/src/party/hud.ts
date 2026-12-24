@@ -18,8 +18,8 @@ export const clockText = (s: number): string => `${Math.floor(s / 60)}:${String(
 export function makePartyHud(host: HTMLElement, chart: Chart, on: { dash(): void; menu(): void }): PartyHud {
   const info = el('div', 'info');
   const time = el('div', 'clock');
-  const bar = el('div', 'bar');
-  const fill = el('div', 'fill');
+  const bar = el('div', 'growth');
+  const fill = el('div', 'grown');
   bar.append(fill, ...GROW_AT.slice(1, -1).map((p) => Object.assign(el('i'), { style: `left:${(p / TOP) * 100}%` })));
   const size = el('div', 'size');
   const list = el('ol', 'ranks');

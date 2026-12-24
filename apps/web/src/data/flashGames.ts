@@ -176,7 +176,7 @@ export const FLASH_PAGE: FlashPage = {
     },
     {
       q: 'Are there new games like the old Flash games?',
-      a: 'Yes. We make small browser games in a pen-and-ink style, some in the spirit of Flash classics: InkMine plays like Motherload and InkFish like Fishy. They are free to start, with no ads.',
+      a: 'Yes. We make small browser games, most of them in a pen-and-ink style, some in the spirit of Flash classics: InkMine plays like Motherload and InkFish like Fishy. They are free to start, with no ads.',
     },
   ],
   sources: [

@@ -36,6 +36,7 @@
     "@16bitink/inkcell": "workspace:*",
     "@16bitink/inkcrab": "workspace:*",
     "@16bitink/inkfish": "workspace:*",
+    "@16bitink/inkfish2": "workspace:*",
     "@16bitink/inkgecko": "workspace:*",
     "@16bitink/inkheroes": "workspace:*",
     "@16bitink/inkmine": "workspace:*",
@@ -51,6 +52,7 @@
     "nodemailer": "^10.2.1",
     "react": "^19.3.1",
     "stripe": "^23.0.0",
+    "web-push": "^4.0.0",
     "zod": "^4.6.5"
   }
 }

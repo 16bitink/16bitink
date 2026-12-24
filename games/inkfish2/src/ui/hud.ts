@@ -29,8 +29,8 @@ export interface Hud {
 export function makeHud(host: HTMLElement, chart: Chart, on: { dash(): void; pause(): void }): Hud {
   const info = el('div', 'info');
   const lives = el('div', 'lives');
-  const bar = el('div', 'bar');
-  const fill = el('div', 'fill');
+  const bar = el('div', 'growth');
+  const fill = el('div', 'grown');
   const size = el('div', 'size');
   const goal = el('div', 'goal');
   const owned = el('div', 'owned');

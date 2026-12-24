@@ -7,6 +7,7 @@ import { makeCrystal, makeCrystalStar, makeKnot, makePearl, makeSpring } from '.
 import { floorBelow } from '../levels/field';
 import type { LevelDef, Point } from '../levels/types';
 import { ABILITIES, deal, fresh, take, type AbilityId } from '../logic/evolve';
+import { margins, standAt } from '../logic/view';
 import { pointsFor, sizeOf, swimSpeed } from '../logic/growth';
 import { missionOf } from '../logic/mission';
 import { showCards } from '../ui/cards';
@@ -32,6 +33,8 @@ import { canDash, dash, swimYou } from './you';
 
 export interface Session {
   readonly world: World;
+  /** Time spent swimming here. */
+  readonly seconds: number;
   frame(real: number, t: number): void;
   /** True while a card panel is up or before the start. */
   paused: boolean;
@@ -46,6 +49,8 @@ export interface SessionEvents {
   ask(stay: () => void): void;
   map(): void;
   again(): void;
+  /** The level is over for this visit, won or not. */
+  left(): void;
 }
 
 const SHOAL = 18;
@@ -274,18 +279,19 @@ export function createSession(stage: Stage, host: HTMLElement, def: LevelDef, ha
     for (const q of world.pearls) if (!q.taken) q.mesh.position.y = q.y + Math.sin(l.p.x * 0.2 + performance.now() / 600) * 0.12;
   }
 
-  const eye = new THREE.Vector3(level.start[0], level.start[1], sizeOf(1) * 6.5 + 15.5);
+  const eye = new THREE.Vector3(level.start[0], level.start[1], standAt(sizeOf(1) * 6.5 + 15.5, window.innerWidth, window.innerHeight));
   function look(dt: number, t: number): void {
     const p = you.root.position;
     const { left, right, bottom, top: roof } = level.world;
     const k = Math.min(1, dt * 3.2);
-    const tall = window.innerHeight > window.innerWidth ? 7 : 0;
+    const { innerWidth: w, innerHeight: h } = window;
+    const { side, floor, up } = margins(eye.z, w, h);
     const wide = goal.giant ? 5 : 0;
     const high = level.surface >= roof ? roof - 4 : level.sky === undefined ? 2.2 : level.surface + (world.air > 0 ? Math.max(2.5, p.y - level.surface - 2.5) : -2.7);
     const clamp = THREE.MathUtils.clamp;
-    eye.x += (clamp(p.x + you.v.x * 0.25, left + 9, right - 9) - eye.x) * k;
-    eye.y += (clamp(p.y + you.v.y * 0.2 + 0.7, bottom + 6, high) - eye.y) * k;
-    eye.z += (15.5 + you.size * 6.5 + tall + wide - eye.z) * k;
+    eye.x += (clamp(p.x + you.v.x * 0.25, left + side, right - side) - eye.x) * k;
+    eye.y += (clamp(p.y + you.v.y * 0.2 + 0.7, bottom + floor, high + up) - eye.y) * k;
+    eye.z += (standAt(15.5 + you.size * 6.5 + wide, w, h) - eye.z) * k;
     stage.look(eye.x, eye.y, eye.z, Math.min(1, (place.field.daylight(eye.x, Math.min(eye.y, 2)) + 0.1) * place.day), CALM ? 0 : world.kick, t);
   }
 
@@ -366,8 +372,10 @@ export function createSession(stage: Stage, host: HTMLElement, def: LevelDef, ha
     sound.hush(session.paused);
   }
   let lastLabel = '';
+  let seconds = 0;
   function frame(real: number, t: number): void {
     let dt = session.paused ? 0 : real;
+    seconds += dt;
     if (world.hold > 0) {
       world.hold -= dt;
       dt *= 0.12;
@@ -421,7 +429,11 @@ export function createSession(stage: Stage, host: HTMLElement, def: LevelDef, ha
   const session: Session = {
     world, frame, pick, paused: true,
     steerTo: controls.pointAt,
+    get seconds() {
+      return seconds;
+    },
     dispose() {
+      on.left();
       controls.dispose();
       window.removeEventListener('keydown', key);
       window.removeEventListener('blur', leave);

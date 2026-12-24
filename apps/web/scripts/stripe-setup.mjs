@@ -5,6 +5,7 @@
 //   cd apps/web
 //   pnpm stripe:setup            # uses STRIPE_SECRET_KEY from .env
 //   pnpm stripe:setup:prod       # ... from .env.production
+//   pnpm stripe:setup inkfish2_full   # only this one
 //
 // Run it once with the test key, and once with the live key before launch.
 import Stripe from 'stripe';
@@ -80,7 +81,23 @@ const PRODUCTS = [
     unitAmount: 499,
     currency: 'usd',
   },
+  {
+    lookupKey: 'inkfish2_full',
+    name: 'InkFish 2: Full Game',
+    description: 'The full InkFish 2 game on 16bit.ink: 30 levels, with the Drowned Forest and the Frozen Sea after the free Glowing Reef. One-time purchase, no subscription.',
+    unitAmount: 499,
+    currency: 'usd',
+  },
 ];
+
+// Lookup keys after the command limit the run to those: pnpm stripe:setup inkfish2_full
+const only = process.argv.slice(2);
+const unknown = only.filter((k) => !PRODUCTS.some((p) => p.lookupKey === k));
+if (unknown.length) {
+  console.error(`No such lookup key: ${unknown.join(', ')}`);
+  process.exit(1);
+}
+const wanted = PRODUCTS.filter((p) => !only.length || only.includes(p.lookupKey));
 
 const key = process.env.STRIPE_SECRET_KEY;
 // A restricted key (rk_…) works too, if it may write Products and Prices.
@@ -91,7 +108,7 @@ if (!key || !/^[sr]k_(test|live)_[A-Za-z0-9]{20,}$/.test(key)) {
 const stripe = new Stripe(key);
 const mode = key.includes('_live_') ? 'LIVE' : 'test';
 
-for (const p of PRODUCTS) {
+for (const p of wanted) {
   const existing = (await stripe.prices.list({ lookup_keys: [p.lookupKey], limit: 1, expand: ['data.product'] })).data[0];
   if (existing) {
     const matches = existing.type === 'one_time' && existing.unit_amount === p.unitAmount && existing.currency === p.currency && existing.active;

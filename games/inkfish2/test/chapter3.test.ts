@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { CHAPTER_3 } from '../src/levels/chapter3';
+import { CHAPTER_3 } from '../content/chapter3';
 import { checkLevels } from './levelRules';
 
 it('changes the goal and the sky from level to level, with a pearl in every sky', () => {

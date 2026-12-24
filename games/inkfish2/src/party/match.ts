@@ -8,6 +8,7 @@ import type { Stage } from '../engine/stage';
 import { makePearl } from '../engine/things';
 import type { Point } from '../levels/types';
 import { fresh } from '../logic/evolve';
+import { margins, standAt } from '../logic/view';
 import { swimSpeed } from '../logic/growth';
 import { relish } from '../play/food';
 import { makeControls } from '../play/controls';
@@ -236,18 +237,19 @@ export function createMatch(stage: Stage, host: HTMLElement, map: PartyMap, play
     },
     click: () => press(),
   });
-  const eye = new THREE.Vector3(map.start[0], map.start[1], 18);
+  const eye = new THREE.Vector3(map.start[0], map.start[1], standAt(18, window.innerWidth, window.innerHeight));
   function look(dt: number, t: number): void {
     const p = you.root.position;
     const { left: west, right, bottom } = map.world;
     const k = Math.min(1, dt * 3.2);
     const { clamp } = THREE.MathUtils;
-    const tall = window.innerHeight > window.innerWidth ? 7 : 0;
+    const { innerWidth: w, innerHeight: h } = window;
+    const { side, floor, up } = margins(eye.z, w, h);
     const high = map.surface + (world.air > 0 ? Math.max(2.5, p.y - map.surface - 2.5) : -2.7);
-    eye.x += (clamp(p.x + you.v.x * 0.25, west + 9, right - 9) - eye.x) * k;
-    eye.y += (clamp(p.y + you.v.y * 0.2 + 0.7, bottom + 6, high) - eye.y) * k;
+    eye.x += (clamp(p.x + you.v.x * 0.25, west + side, right - side) - eye.x) * k;
+    eye.y += (clamp(p.y + you.v.y * 0.2 + 0.7, bottom + floor, high + up) - eye.y) * k;
     // A little farther away than alone, so you see your friends come.
-    eye.z += (18 + you.size * 6.5 + tall - eye.z) * k;
+    eye.z += (standAt(18 + you.size * 6.5, w, h) - eye.z) * k;
     stage.look(eye.x, eye.y, eye.z, Math.min(1, place.field.daylight(eye.x, Math.min(eye.y, 2)) + 0.1), CALM ? 0 : world.kick, t);
   }
   const aura = new THREE.Color(mine);

@@ -85,7 +85,7 @@ export function showPause(host: HTMLElement, level: LevelDef, state: PauseState,
   return () => panel.remove();
 }
 
-export interface WinChoices { next?: () => void; map(): void; stay(): void }
+export interface WinChoices { next?: () => void; /** The free part ends here. */ beyond?: () => void; map(): void; stay(): void }
 /** The goal is met. Shown every time, and you can always stay. `found` holds every pearl ever found here. */
 export function showWin(host: HTMLElement, level: LevelDef, found: readonly number[], on: WinChoices): void {
   const panel = el('div', 'panel win');
@@ -99,8 +99,8 @@ export function showWin(host: HTMLElement, level: LevelDef, found: readonly numb
     panel.remove();
     on.stay();
   });
-  actions.append(on.next ? button('main', 'Next level', on.next) : button('main', 'Level map', on.map), stay);
-  if (on.next) actions.append(button('', 'Level map', on.map));
+  actions.append(on.next ? button('main', 'Next level', on.next) : on.beyond ? button('main', 'What lies beyond', on.beyond) : button('main', 'Level map', on.map), stay);
+  if (on.next || on.beyond) actions.append(button('', 'Level map', on.map));
   box.append(el('p', 'sub', `Level ${level.number} complete`), el('h2', '', level.name), pearlRow(found, level.pearls.length), el('p', '', line), actions);
   panel.append(box);
   host.append(panel);

@@ -1,3 +1,4 @@
+import { safeAreaIn } from '@16bitink/game-sdk';
 import * as THREE from 'three';
 import type { Stage } from '../engine/stage';
 import { trackFingers } from '../logic/fingers';
@@ -31,15 +32,22 @@ export function makeControls(stage: Stage, on: ControlEvents): Controls {
   /** The last hand was a mouse: it steers by hovering. */
   let hover = false;
 
+  // The stick keeps clear of a notch and the home bar, so its corner lies further in (style.css does the same).
+  let edge = safeAreaIn(canvas);
+  const measure = (): void => void (edge = safeAreaIn(canvas));
+  window.addEventListener('resize', measure);
+  const tall = (): number => canvas.clientHeight - edge.bottom;
+  const wide = (): number => canvas.clientWidth - edge.left - edge.right;
+
   const down = (e: PointerEvent): void => {
     hover = e.pointerType === 'mouse';
     on.steer(!hover);
-    if (!hover) return fingers.down(e.pointerId, e.clientX, e.clientY);
+    if (!hover) return fingers.down(e.pointerId, Math.max(0, e.clientX - edge.left), Math.min(tall(), e.clientY));
     mouse.set(e.clientX, e.clientY);
     on.click();
   };
   const move = (e: PointerEvent): void => {
-    if (e.pointerType !== 'mouse') return fingers.move(e.pointerId, e.clientX, e.clientY);
+    if (e.pointerType !== 'mouse') return fingers.move(e.pointerId, e.clientX - edge.left, e.clientY);
     hover = true;
     mouse.set(e.clientX, e.clientY);
     on.steer(false);
@@ -64,14 +72,18 @@ export function makeControls(stage: Stage, on: ControlEvents): Controls {
     wish.normalize().multiplyScalar(Math.min(speed, far * 2.4));
   }
 
+  const pointed = (): Vec | undefined => {
+    const p = fingers.point(wide(), tall());
+    return p && { x: p.x + edge.left, y: p.y };
+  };
   return {
     read(wish, from, speed) {
-      const stick = hover ? undefined : fingers.stick(canvas.clientHeight);
+      const stick = hover ? undefined : fingers.stick(tall());
       // Up is up in the sea and down on the screen.
       if (stick) wish.set(stick.push.x, -stick.push.y).multiplyScalar(speed);
-      else follow(hover ? mouse : fingers.point(canvas.clientWidth, canvas.clientHeight), wish, from, speed);
+      else follow(hover ? mouse : pointed(), wish, from, speed);
     },
-    knob: () => fingers.stick(canvas.clientHeight)?.knob,
+    knob: () => fingers.stick(tall())?.knob,
     pointAt(x, y) {
       const v = at.set(x, y, 0).project(stage.camera);
       hover = true;
@@ -80,6 +92,7 @@ export function makeControls(stage: Stage, on: ControlEvents): Controls {
     },
     release: fingers.clear,
     dispose() {
+      window.removeEventListener('resize', measure);
       canvas.removeEventListener('pointerdown', down);
       canvas.removeEventListener('pointermove', move);
       canvas.removeEventListener('pointerup', up);

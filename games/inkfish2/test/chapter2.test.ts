@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { BIOMES } from '../src/engine/biomes';
-import { CHAPTER_2 } from '../src/levels/chapter2';
+import { CHAPTER_2 } from '../content/chapter2';
 import { CHAPTERS, LEVELS } from '../src/levels/chapters';
 import { highestWater } from '../src/levels/flood';
 import { POOLS } from '../src/logic/evolve';

@@ -1,4 +1,4 @@
-import type { LevelDef } from './types';
+import type { LevelDef } from '../src/levels/types';
 
 /** The second half of the Frozen Sea: friends in the ice, freezing deep water, the great thaw, and the Hailback. */
 export const CHAPTER_3B: readonly LevelDef[] = [

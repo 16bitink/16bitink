@@ -1,4 +1,5 @@
-.withfriends { position: fixed; right: 16px; top: 74px; }
+/* Everything lies under the game's own element, so nothing touches the page around it. */
+.inkfish2 {
 
 /* The panels around a round. The level map may come after them, when its pictures had to load first. */
 .friends { z-index: 3; }
@@ -39,7 +40,16 @@
 .seats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; margin: 4px 0; padding: 0; list-style: none; }
 .seats li { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 82px; padding: 6px; border-radius: 16px; border: 2px solid var(--mine); background: #05042e80; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
 .seats img { width: 78px; aspect-ratio: 16 / 9; object-fit: contain; }
-.seats .free { border: 2px dashed #ffffff40; background: none; color: #a9b2ee; font-weight: 500; }
+.seats li { position: relative; }
+/* The whole seat is the button: a finger needs room. The cross only says so. */
+.kick { position: absolute; inset: 0; min-height: 0; padding: 2px 8px; display: flex; justify-content: flex-end; align-items: flex-start; border: 0; border-radius: 14px; background: none; font-size: 20px; line-height: 1; }
+.kick:hover { background: #ffffff1a; }
+.seats .armed { border-color: #ff8a9c; background: #5a1238; }
+.linkrow { width: 100%; padding-top: 10px; border-top: 1px solid #ffffff26; }
+.linkrow [aria-pressed=true] { border-color: #fff; background: #2546a8; }
+.friends .linkrow .tip { margin: 0; }
+.others button { font-size: 14px; padding: 0 14px; }
+.seats .seat { border: 2px dashed #ffffff40; background: none; color: #a9b2ee; font-weight: 500; }
 .places { width: 100%; margin: 4px 0; padding: 0; list-style: none; font-size: 18px; font-weight: 700; }
 .places li { display: flex; align-items: center; gap: 12px; padding: 8px 14px; border-radius: 12px; }
 .places .you { background: #ffffff1f; }
@@ -66,10 +76,9 @@
 .nametag[data-is=bigger]::after { content: ' ▲'; color: #ff8a9c; }
 .nametag[data-is=smaller]::after { content: ' ▼'; color: #8dffb8; }
 .ranks .out { opacity: .55; }
-.watching .bar, .watching .size { display: none; }
+.watching .growth, .watching .size { display: none; }
 
 @media (max-width: 640px) {
-  .test { top: 186px !important; }
   .friends .box { padding: 20px 16px; }
   .party .side { flex-direction: column; align-items: flex-end; }
   .bigcode { font-size: 38px !important; }
@@ -84,12 +93,12 @@
   .bigcode { font-size: 26px !important; }
   /* Start has to be in sight without scrolling. */
   .lobby .box { padding: 8px 16px; gap: 4px; }
-  .lobby .sub, .lobby .tip { display: none; }
+  .lobby .sub, .lobby .box > .tip { display: none; }
   .lobby .seats { margin: 0; }
   .lobby .seats li { min-height: 54px; padding: 2px; }
   .lobby .seats img { width: 44px; }
   .lobby .fish img { width: 44px; }
   .lobby .actions { margin-top: 2px; }
-  .withfriends { top: 16px; right: 140px; }
   .ranks li { font-size: 14px; }
+}
 }

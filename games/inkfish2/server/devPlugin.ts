@@ -1,6 +1,11 @@
 import { randomInt } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { generateVAPIDKeys } from 'web-push';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { makeIce } from './ice';
+import { memoryLinks } from './links';
+import { makeBell } from './push';
 import { makeRooms } from './rooms';
 
 const MAX_BODY = 20_000;
@@ -30,11 +35,20 @@ function read(req: IncomingMessage): Promise<unknown> {
   });
 }
 
+/** The site's own script for messages, so both are tested alike. */
+const PUSH_SCRIPT = fileURLToPath(new URL('../../../apps/web/public/push-sw.js', import.meta.url));
+
 /** Serves /api/rooms. The dev server, the preview server and the bots all use it. */
 export function roomsMiddleware(): (req: IncomingMessage, res: ServerResponse, next: () => void) => void {
-  const rooms = makeRooms({ ice: makeIce(process.env), random: () => randomInt(RANGE - 1) / RANGE });
+  // Keys that live as long as this server.
+  const { publicKey, privateKey } = generateVAPIDKeys();
+  const rooms = makeRooms({
+    ice: makeIce(process.env), random: () => randomInt(RANGE - 1) / RANGE, links: memoryLinks(),
+    bell: makeBell({ VAPID_PUBLIC_KEY: publicKey, VAPID_PRIVATE_KEY: privateKey }), page: (code) => `/#room=${code}`,
+  });
   return (req, res, next) => {
     const path = (req.url ?? '').split('?')[0]!;
+    if (path === '/push-sw.js') return void res.writeHead(200, { 'content-type': 'text/javascript' }).end(readFileSync(PUSH_SCRIPT));
     if (path !== '/api/rooms' && !path.startsWith('/api/rooms/')) return next();
     const send = (status: number, body: unknown): void => void res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify(body));
     if (req.method !== 'POST') return send(405, { error: 'POST only' });

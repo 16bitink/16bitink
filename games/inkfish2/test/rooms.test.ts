@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { makeIce } from '../server/ice';
-import { LIMITS, makeRooms, ROOM_LIFE, ROOMS_EACH } from '../server/rooms';
+import { memoryLinks } from '../server/links';
+import { LIMITS, makeRooms, ROOMS_EACH } from '../server/rooms';
 
 const setup = () => {
-  const rooms = makeRooms({ ice: async () => [{ urls: ['stun:x'] }], random: Math.random });
+  const rooms = makeRooms({ ice: async () => [{ urls: ['stun:x'] }], random: Math.random, links: memoryLinks(), page: (c) => `/#room=${c}` });
   const ask = (path: string, body: unknown = {}, now = 1000, from = 'a') => rooms.handle({ path, body, now, from });
   return { rooms, ask };
 };
@@ -63,12 +64,6 @@ describe('introducing two browsers', () => {
     for (let i = ROOMS_EACH + 1; i < LIMITS.open; i++) await ask('', {}, 70_000, 'c');
     expect((await ask('', {}, 70_000, 'c')).status).toBe(429);
     expect((await ask('', {}, 70_000, 'd')).status).toBe(200);
-  });
-  it('forgets a room its host left, but waits while a phone sleeps', async () => {
-    const { ask } = setup();
-    const { code } = await opened(ask);
-    expect((await ask(`/${code}/look`, {}, ROOM_LIFE - 60_000)).status).toBe(200);
-    expect((await ask(`/${code}/look`, {}, ROOM_LIFE + 20_000)).status).toBe(404);
   });
 });
 

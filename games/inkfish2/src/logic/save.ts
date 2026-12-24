@@ -19,7 +19,15 @@ const isPearl = (n: unknown): n is number => typeof n === 'number' && Number.isI
 export function parseSave(raw: string | null): SaveData {
   if (!raw) return EMPTY;
   try {
-    const data = JSON.parse(raw) as { levels?: unknown } | null;
+    return readSave(JSON.parse(raw));
+  } catch {
+    return EMPTY;
+  }
+}
+/** The same for a save that came from the player's account. */
+export function readSave(from: unknown): SaveData {
+  try {
+    const data = from as { levels?: unknown } | null | undefined;
     if (typeof data?.levels !== 'object' || data.levels === null) return EMPTY;
     const levels = Object.entries(data.levels as Record<string, unknown>).flatMap(([id, rec]) => {
       const pearls = (rec as { pearls?: unknown } | null)?.pearls;
@@ -40,6 +48,9 @@ export function finish(save: SaveData, id: string, pearls: readonly number[]): S
   return { ...save, levels: { ...save.levels, [id]: { pearls: all } } };
 }
 
+/** Two saves of one player: every level and pearl of both. */
+export const mergeSaves = (a: SaveData, b: SaveData): SaveData => Object.entries(b.levels).reduce((all, [id, { pearls }]) => finish(all, id, pearls), a);
+
 /** Levels open one after another. */
 export function isOpen(save: SaveData, ids: readonly string[], id: string): boolean {
   const i = ids.indexOf(id);
@@ -48,8 +59,12 @@ export function isOpen(save: SaveData, ids: readonly string[], id: string): bool
 /** The first level not finished yet, or the last one. */
 export const nextLevel = (save: SaveData, ids: readonly string[]): string => ids.find((id) => !isDone(save, id)) ?? ids[ids.length - 1]!;
 
-/** The browser's storage, or undefined where it is not allowed. */
+let given: Store | undefined;
+/** The site keeps each player's things apart and hands over the right storage. */
+export const useStore = (store: Store | undefined): void => void (given = store);
+/** Where this player's things are kept, or undefined where the browser does not allow it. */
 export function browserStore(): Store | undefined {
+  if (given) return given;
   try {
     return window.localStorage;
   } catch {

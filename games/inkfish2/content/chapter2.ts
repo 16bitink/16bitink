@@ -1,5 +1,5 @@
 import { CHAPTER_2B } from './chapter2b';
-import type { LevelDef } from './types';
+import type { LevelDef } from '../src/levels/types';
 
 /**
  * Chapter 2, a flooded forest of giant trees. Roots shut pools in, so you travel by leaping: you play the Skipper here, a fish made for the air.

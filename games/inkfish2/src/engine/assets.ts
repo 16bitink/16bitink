@@ -102,8 +102,11 @@ export function loadBiome(name: BiomeName): Promise<void> {
   return load;
 }
 
-export async function loadAssets(): Promise<void> {
+/** Everything chapter 1 needs. `progress` hears how much is here, from 0 to 1. */
+export async function loadAssets(progress: (done: number) => void = () => undefined): Promise<void> {
   const later = new Set(Object.values(LATER).flat());
-  await Promise.all([...Object.entries(TEX).filter(([n]) => !later.has(n)).map(([n, u]) => loadTexture(n, u)), ...Object.entries(GLB).map(([n, u]) => loadShape(n, u))]);
+  const all = [...Object.entries(TEX).filter(([n]) => !later.has(n) && !textures.has(n)).map(([n, u]) => loadTexture(n, u)), ...Object.entries(GLB).map(([n, u]) => loadShape(n, u))];
+  let here = 0;
+  await Promise.all(all.map((p) => p.then(() => progress(++here / all.length))));
   shared.uCaustic.value = tex('caustic');
 }

@@ -1,7 +1,7 @@
 /** Runs a room on the host's device: who is in it, when a round starts and ends, and the shared sea. Knows nothing about WebRTC. */
 import { readToHost, writeToPlayer, type Phase, type PlayerCard, type ToHost, type ToPlayer } from './messages';
 import { mapOf, MAPS } from './maps';
-import { DEFAULT_MODE, modeOf, type ModeId } from './modes';
+import { ALONE_MODE, DEFAULT_MODE, modeOf, type ModeId } from './modes';
 import { cleanName, freePaint, MAX_PLAYERS, VERSION } from './rules';
 import { makeSea, type Sea } from './sea';
 
@@ -20,6 +20,8 @@ export interface Keeper {
   start(): void;
   /** Picks what to play. Not during a round. */
   choose(mode: ModeId): void;
+  /** Takes somebody out of the room. The same device does not get back in. */
+  remove(id: number): void;
   /** Back to the room after a round. */
   lobby(): void;
   /** Call many times a second, with the time in milliseconds. */
@@ -46,6 +48,9 @@ export function makeKeeper(mapId = MAPS[0]!.id, random: () => number = Math.rand
   const seats = new Set<Seat>();
   let phase: Phase = 'lobby';
   let mode: ModeId = DEFAULT_MODE;
+  /** What this round is. Alone there is nobody to beat, so it is a swim until friends come. */
+  let kind: ModeId = mode;
+  const removed = new Set<string>();
   let sea: Sea | undefined;
   let round = 0;
   /** The lives of those who left this round, by device. */
@@ -63,9 +68,9 @@ export function makeKeeper(mapId = MAPS[0]!.id, random: () => number = Math.rand
     for (const s of seated()) s.wire.send(text, sure);
   }
   function tellRoom(): void {
-    for (const s of seated()) s.wire.send(writeToPlayer({ k: 'room', you: s.card!.id, phase, map: map.id, mode, players: cards(), round, result }), true);
+    for (const s of seated()) s.wire.send(writeToPlayer({ k: 'room', you: s.card!.id, phase, map: map.id, mode: phase === 'lobby' ? mode : kind, players: cards(), round, result }), true);
   }
-  function turnAway(s: Seat, why: 'full' | 'version'): void {
+  function turnAway(s: Seat, why: 'full' | 'version' | 'removed'): void {
     s.wire.send(writeToPlayer({ k: 'bye', why }), true);
     seats.delete(s);
     // A moment for the message to get there.
@@ -91,6 +96,7 @@ export function makeKeeper(mapId = MAPS[0]!.id, random: () => number = Math.rand
     if (m.k === 'hello') {
       if (s.card) return;
       if (m.v !== VERSION) return turnAway(s, 'version');
+      if (m.who && removed.has(m.who)) return turnAway(s, 'removed');
       if (seated().length >= MAX_PLAYERS) return turnAway(s, 'full');
       s.card = { id: nextId++, name: ownName(m.name), fish: m.fish, color: freePaint(m.color, cards().map((c) => c.color), random) };
       s.who = m.who;
@@ -152,8 +158,9 @@ export function makeKeeper(mapId = MAPS[0]!.id, random: () => number = Math.rand
     start() {
       if (phase === 'play') return;
       round++;
+      kind = seated().length > 1 ? mode : ALONE_MODE;
       left.clear();
-      sea = makeSea(map, random, round * LIVES, modeOf(mode));
+      sea = makeSea(map, random, round * LIVES, modeOf(kind));
       for (const c of cards()) sea.join(c.id);
       result = [];
       phase = 'play';
@@ -163,6 +170,14 @@ export function makeKeeper(mapId = MAPS[0]!.id, random: () => number = Math.rand
       if (phase === 'play' || next === mode) return;
       mode = next;
       tellRoom();
+    },
+    remove(id) {
+      const s = seated().find((o) => o.card!.id === id);
+      if (!s) return;
+      if (s.who) removed.add(s.who);
+      s.wire.send(writeToPlayer({ k: 'bye', why: 'removed' }), true);
+      drop(s);
+      setTimeout(() => s.wire.close(), 500);
     },
     lobby() {
       if (phase !== 'end') return;
