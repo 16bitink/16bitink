@@ -124,7 +124,7 @@ export function createSession(stage: Stage, host: HTMLElement, def: LevelDef, ha
   const world: World = {
     level, eels: eels.map((e) => e.fish), rising: 0, place, you, yourLamp: place.lamp(0, 0, 0, place.biome.aura, 2, 2, { always: true, shine: 0.45, behind: 2.3 }),
     shoal: makeShoal(place), predators: makePredators(place, level), doors: makeDoors(place, level), pearls: makePearls(place, level, had),
-    lips: new THREE.Vector3(), wish: new THREE.Vector2(), pinned: 0, progress: 0, steering: false, air: 0, flop: 0, hopping: 0, leaptFrom: new THREE.Vector2(...level.start), skipped: false, rays: 0, step: 1, points: 0, hearts: HEARTS, own: fresh(), eaten: 0,
+    lips: new THREE.Vector3(), wish: new THREE.Vector2(), pinned: 0, progress: 0, steering: false, air: 0, flop: 0, pushing: 0, hopping: 0, leaptFrom: new THREE.Vector2(...level.start), skipped: false, rays: 0, step: 1, points: 0, hearts: HEARTS, own: fresh(), eaten: 0,
     safe: 0, dash: 0, pending: 0, hold: 0, kick: 0, say: hud.say, changed: () => refresh(),
   };
   for (const f of world.shoal) {
@@ -272,7 +272,7 @@ export function createSession(stage: Stage, host: HTMLElement, def: LevelDef, ha
   function hintLeap(dt: number): void {
     if (hint <= 0) return;
     if (world.air > 0) hint = 0;
-    else if (you.root.position.y > level.surface - 3.5 && (hint -= dt) <= 0) hud.say(isTouch() ? 'Swim up and press Dash to leap out of the water.' : 'Swim up and click to leap out of the water.', 5);
+    else if (you.root.position.y > level.surface - 3.5 && (hint -= dt) <= 0) hud.say(isTouch() ? 'Hold up to hop out of the water. Press Dash to leap higher.' : 'Swim up to hop out of the water. Click to leap higher.', 5);
   }
 
   function flood(dt: number): void {

@@ -23,7 +23,7 @@ export const CHAPTER_2: readonly LevelDef[] = [
   },
   {
     id: 'c2-over-the-root', number: 12, name: 'Over the Root', biome: 'forest', goal: { kind: 'lanterns', at: [[-47, -2], [38, -2], [60, -2]] }, full: 4,
-    brief: 'Leap into the 3 closed pools and touch the sleeping flower in each. Grow to size 4.', tip: 'Swim up fast and dash just below the surface to leap your highest.',
+    brief: 'Leap into the 3 closed pools and touch the sleeping flower in each. Grow to size 4.', tip: 'Hold up at the surface to hop out. Dash there to leap your highest.',
     world: { left: -62, right: 72, bottom: -27, top: 9 }, surface: 6.5, sky: 16, weather: 'fireflies', start: [-15, 1],
     ground: [[-62, -4], [-46, -7.5], [-36, -7], [-20, -11], [0, -9], [20, -12], [32, -7.5], [44, -7.5], [54, -7], [72, -4]],
     masses: [],

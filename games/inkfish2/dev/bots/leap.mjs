@@ -12,6 +12,12 @@ await page.evaluate(() => {
 });
 const go = async (x, y, step, sec, dx, dy, dash) => page.evaluate(([x, y, step, sec, dx, dy, dash]) => { setup(x, y, step); run(0.3, dx, dy); if (dash) window.dash(); return run(sec, dx, dy); }, [x, y, step, sec, dx, dy, dash]);
 let r = await go(-14, 5.8, 1, 3, 6, 0.6); check(r.flew === 0, 'swimming along the surface stays in the water', JSON.stringify(r));
+r = await go(-14, 5.9, 1, 0.6, 1, 4); check(r.flew > 0, 'holding up at the surface leaps', JSON.stringify(r));
+r = await page.evaluate(() => { setup(-14, 5.9, 1); const w = inkfish2.screen().world; for (let i = 0; i < 60 && !w.air; i++) run(1 / 60, 0, 5); run(0.1, 0, 5); dash(); return run(0.7, 0, 5); }); check(r.high > 10, 'a dash just after a hop makes it a high leap', JSON.stringify(r));
+r = await go(-14, 3, 1, 1.4, 4, 4); check(r.flew > 0, 'swimming up at a slant leaps', JSON.stringify(r));
+r = await go(-14, 5.9, 1, 0.8, 6, 0, true); check(r.high > 10, 'a dash along the surface leaps', JSON.stringify(r));
+r = await go(-14, 5.9, 1, 0.8, 4, -4, true); check(r.flew === 0, 'a dash down stays in the water', JSON.stringify(r));
+r = await page.evaluate(() => { setup(-14, 5.9, 1); run(0.2, 6, 0); inkfish2.screen().world.dash = 2; dash(); return run(0.6, 6, 0); }); check(r.flew > 0, 'Dash hops at the surface even while it recharges', JSON.stringify(r));
 r = await go(-14, 1, 1, 1.4, 1, 5); const swim = r.high; check(r.flew > 0 && swim > 7, 'swimming up fast leaps', JSON.stringify(r));
 r = await go(-14, 3, 1, 1.4, 1, 5, true); check(r.high > swim + 2, 'a dash leaps much higher', JSON.stringify(r));
 r = await page.evaluate(() => { setup(-14, 3, 1); run(0.3, 1, 5); dash(); run(0.9, 1, 5); return run(1.6, 1, -1); }); check(r.flew > 30 && r.air === 0 && r.y < 6.5, 'back in the water', JSON.stringify(r));

@@ -206,7 +206,7 @@ The game is now a package, `games/inkfish2` (`@16bitink/inkfish2`, port 5204). T
 
 ### Jumping out of the water (all eight open levels, 2026-12-24)
 
-- No new button. Swim up fast to hop out; dash on the way up to leap high. Slow swimming never leaves the water. Rules in `src/logic/leap.ts`.
+- No new button. Swim up, or hold up at the surface, to hop out. Dash at the surface to leap high, even when you swim level; a dash up to 0.25 s after a hop still counts. While Dash recharges it gives a small hop. Only swimming along the surface keeps you in (made easier 2026-12-24, the owner found it hard). Rules in `src/logic/leap.ts`.
 - Bigger fish leap higher. Nothing can bite you in the air. A fish that lands on rock hops to the nearest water by itself, in under 4 seconds from the widest island. Lost little ones leap after you. The giant never leaves the water.
 - Reasons to jump: sky rays (worth 3 meals, back after 9 seconds; 3 to 5 of them, by the width of the level), a pearl above the water, and getting away from a hunter.
 - A level gets a sky by setting `sky` in its data. Levels 7 and 9 are closed caves and stay without one.

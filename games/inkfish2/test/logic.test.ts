@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ABILITIES, CHOICES, deal, fresh, POOLS, take, type AbilityId, type FishId, type Owned } from '../src/logic/evolve';
 import { breaks, canEat, dashWait, noticed, pushOn, swimSpeed } from '../src/logic/growth';
-import { heightOf, leapSpeed, RUN_UP, SPRING_LEAP } from '../src/logic/leap';
+import { dashLeaps, heightOf, leapSpeed, RUN_UP, SPRING_LEAP, wantsUp } from '../src/logic/leap';
 import { makeLightning, REST } from '../src/logic/lightning';
 import { EMPTY, finish, isDone, isOpen, loadSave, nextLevel, parseSave, pearlsOf, storeSave } from '../src/logic/save';
 import { biteFor, bitePitch, RECIPES, soundIsOn } from '../src/logic/soundbook';
@@ -63,6 +63,13 @@ describe('leaping out of the water', () => {
     expect(height(1) / height(0)).toBeCloseTo(1.25, 1);
     expect(height(2)).toBeGreaterThan(height(1));
     expect(heightOf(SPRING_LEAP)).toBeGreaterThan(heightOf(leapSpeed(99, 5)));
+  });
+  it('makes even a slow leap a real one', () => expect(heightOf(leapSpeed(RUN_UP, 1))).toBeGreaterThan(1.5));
+  it('leaps when you hold up, not when you swim along', () => {
+    expect([wantsUp(0, 6), wantsUp(4, 4), wantsUp(6, 0.6), wantsUp(0, 1), wantsUp(0, -6)]).toEqual([true, true, false, false, false]);
+  });
+  it('turns a dash at the surface into a leap, unless you aim down', () => {
+    expect([dashLeaps(0, 6, 0), dashLeaps(2, 5, 3), dashLeaps(0, 3, -5), dashLeaps(2, 6, 0), dashLeaps(5, 0, 6)]).toEqual([true, true, false, false, false]);
   });
   it('has a ceiling', () => expect(heightOf(leapSpeed(99, 5))).toBeLessThan(8));
 });

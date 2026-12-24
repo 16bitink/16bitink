@@ -1,8 +1,8 @@
 import { sound } from '../audio/sound';
 import { pose, type Fish } from '../engine/fish';
-import { GRAVITY, leapSpeed, SPRING_LEAP } from '../logic/leap';
+import { dashLeaps, GRAVITY, HOLD_UP, LATE_DASH, leapSpeed, SPRING_LEAP, wantsUp } from '../logic/leap';
 import { currentAt, springAt } from '../levels/field';
-import { bodyRadius, breaks, dashWait, pushOn } from '../logic/growth';
+import { bodyRadius, breaks, dashWait, pushOn, swimSpeed } from '../logic/growth';
 import { canFind, setLamp, unstick, type World } from './world';
 
 const DASH_SPEED = 11;
@@ -42,14 +42,35 @@ function skip(w: World): void {
   sound.play('leap', { pitch: 1.35 });
 }
 
-export function dash(w: World): void {
-  if (canSkip(w)) return skip(w);
-  if (w.dash > 0 || !w.steering || w.air > 0) return;
+/** A dash that comes a moment after a small hop: the high leap you meant. */
+function boost(w: World): boolean {
   const { you } = w;
+  const high = leapSpeed(DASH_SPEED * 2, w.step, w.own.leap) - GRAVITY * w.air;
+  if (w.air <= 0 || w.air > LATE_DASH || w.flop || w.dash > 0 || you.v.y >= high) return false;
+  you.v.y = high;
+  you.flash = Math.max(you.flash, 0.5);
+  w.dash = dashWait(w.own);
+  w.place.strike();
+  w.place.splash(you.root.position.x, 1);
+  sound.play('dash');
+  return true;
+}
+
+export function dash(w: World): void {
+  if (boost(w)) return;
+  if (canSkip(w)) return skip(w);
+  if (!w.steering || w.air > 0) return;
+  const { you, level } = w;
   const l = w.wish.length();
+  const leaps = level.sky !== undefined && dashLeaps(level.surface - 0.5 - you.root.position.y, w.wish.x, w.wish.y);
+  if (w.dash > 0) {
+    // Still catching its breath: at the surface it can always hop.
+    if (leaps) you.v.y = Math.max(you.v.y, swimSpeed(w.own));
+    return;
+  }
   w.dash = dashWait(w.own);
   you.v.x += (l > 0.01 ? w.wish.x / l : you.dir) * DASH_SPEED;
-  you.v.y += (l > 0.01 ? w.wish.y / l : 0) * DASH_SPEED;
+  you.v.y = leaps ? Math.max(you.v.y, 0) + DASH_SPEED : you.v.y + (l > 0.01 ? w.wish.y / l : 0) * DASH_SPEED;
   you.flash = Math.max(you.flash, 0.5);
   w.place.burst(you.root.position.x, you.root.position.y, '#46d9ff', 14, 3);
   sound.play('dash');
@@ -193,13 +214,18 @@ function fly(w: World, dt: number): void {
   you.v.y *= 0.65;
 }
 
-/** At the surface a fast fish leaves the water; a slow one stops. */
-function surface(w: World): void {
+/** At the surface a fast fish leaves the water, and so does one that keeps pushing up. */
+function surface(w: World, dt: number): void {
   const { you, level } = w;
   const p = you.root.position;
-  if (p.y <= level.surface - 0.5) return;
+  if (p.y <= level.surface - 0.5) {
+    if (p.y < level.surface - 1) w.pushing = 0;
+    return;
+  }
+  w.pushing = wantsUp(w.wish.x, w.wish.y) ? w.pushing + dt : 0;
+  const speed = w.pushing > HOLD_UP ? Math.max(you.v.y, w.wish.y) : you.v.y;
   const spring = springAt(level.springs, p.x, p.y);
-  const up = level.sky === undefined ? 0 : spring ? SPRING_LEAP : leapSpeed(you.v.y, w.step, w.own.leap);
+  const up = level.sky === undefined ? 0 : spring ? SPRING_LEAP : leapSpeed(speed, w.step, w.own.leap);
   p.y = level.surface - 0.5;
   if (!up) {
     if (level.sky !== undefined) you.v.y = Math.min(0, you.v.y);
@@ -208,6 +234,7 @@ function surface(w: World): void {
   you.v.y = up;
   w.leaptFrom.set(p.x, p.y);
   w.air = 0.001;
+  w.pushing = 0;
   w.skipped = false;
   sound.play('leap', { pitch: 1.2 - you.size * 0.25 });
   if (up > STRIKE_FROM) w.place.strike();
@@ -231,7 +258,7 @@ export function swimYou(w: World, dt: number): void {
   if (springAt(w.level.springs, p.x, p.y)) you.v.y += (SPRING_LIFT - you.v.y) * Math.min(1, dt * SPRING_GRIP);
   p.x += (you.v.x + current(w, you)) * dt;
   p.y += you.v.y * dt;
-  surface(w);
+  surface(w, dt);
   const r = bodyRadius(you.size);
   // The head leads where the body points, so a fish swimming up or down a shaft is narrow.
   const tilt = you.inner.rotation.z;

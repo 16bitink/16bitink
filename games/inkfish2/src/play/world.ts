@@ -38,6 +38,8 @@ export interface World {
   air: number;
   /** Hopping over rock back to the water: -1 left, 1 right, 0 not on rock. */
   flop: number;
+  /** Seconds of pushing up against the surface. */
+  pushing: number;
   /** Seconds of hopping on dry rock without a break, and where you last left the water. */
   hopping: number;
   readonly leaptFrom: THREE.Vector2;
