@@ -13,11 +13,11 @@ const UNKNOWN: Rgba = [10, 10, 50, 150];
 export interface Chart {
   readonly canvas: HTMLCanvasElement;
   /** `hidden` dots only show where you have been. */
-  draw(you: Point, always: readonly Point[], hidden: readonly { at: Point; color: string }[]): void;
+  draw(you: Point, always: readonly Point[], hidden: readonly { at: Point; color: string }[], /** Water outside these two is freezing. */ warm?: readonly [number, number]): void;
 }
 
-/** The small map. It draws itself as you explore. */
-export function makeChart(level: LevelDef, field: Field, colors: Biome['chart']): Chart {
+/** The small map. It draws itself as you explore, unless you know the place already. */
+export function makeChart(level: LevelDef, field: Field, colors: Biome['chart'], known = false): Chart {
   const ROCK: Rgba = [...colors.rock, 255];
   const WATER: Rgba = [...colors.water, 255];
   const { left, right, bottom, top } = level.world;
@@ -28,14 +28,14 @@ export function makeChart(level: LevelDef, field: Field, colors: Biome['chart'])
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
-  canvas.setAttribute('aria-label', 'Map of what you have explored');
+  canvas.setAttribute('aria-label', known ? 'Map' : 'Map of what you have explored');
   const g = canvas.getContext('2d')!;
   const picture = g.createImageData(W, H);
-  const seen = new Uint8Array(W * H);
+  const seen = new Uint8Array(W * H).fill(known ? 1 : 0);
   const rock = new Uint8Array(W * H);
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) rock[j * W + i] = field.solid(left + (i + 0.5) / scale, roof - (j + 0.5) / scale) < 0 ? 1 : 0;
   const at = ([x, y]: Point): Point => [(x - left) * scale, Math.max(0, roof - y) * scale];
-  const known = (p: Point): boolean => {
+  const visited = (p: Point): boolean => {
     const [i, j] = at(p);
     return seen[Math.floor(j) * W + Math.floor(i)] === 1;
   };
@@ -56,11 +56,17 @@ export function makeChart(level: LevelDef, field: Field, colors: Biome['chart'])
   };
   return {
     canvas,
-    draw(you, always, hidden) {
-      look(you);
+    draw(you, always, hidden, warm) {
+      if (!known) look(you);
       for (let k = 0; k < seen.length; k++) picture.data.set(!seen[k] ? UNKNOWN : rock[k] ? ROCK : WATER, k * 4);
       g.putImageData(picture, 0, 0);
-      for (const h of hidden) if (known(h.at)) dot(h.at, h.color, 3);
+      if (warm) {
+        const [from, to] = warm.map((x) => Math.max(0, Math.min(W, (x - left) * scale))) as [number, number];
+        g.fillStyle = '#c4ecffa0';
+        g.fillRect(0, 0, from, H);
+        g.fillRect(to, 0, W - to, H);
+      }
+      for (const h of hidden) if (visited(h.at)) dot(h.at, h.color, 3);
       for (const p of always) dot(p, '#ffd98a', 3.5);
       dot(you, '#ffffff', 3.5);
     },

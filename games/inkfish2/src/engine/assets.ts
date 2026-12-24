@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { recolor } from './dye';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { picturesOf, type BiomeName } from './biomes';
 import { shared } from './sea';
@@ -20,6 +21,8 @@ function need<T>(from: Map<string, T>, name: string): T {
   return v;
 }
 export const tex = (name: string): THREE.Texture => need(textures, name);
+/** Where a picture lies, for pages that show it outside the sea. */
+export const pictureUrl = (name: string): string => TEX[name] ?? '';
 export const shape = (name: string): THREE.BufferGeometry => need(shapes, name);
 
 async function loadTexture(name: string, url: string): Promise<void> {
@@ -45,6 +48,48 @@ const LATER: Readonly<Partial<Record<BiomeName, readonly string[]>>> = { forest:
 const loads = new Map<BiomeName, Promise<void>>();
 const ready = new Set<BiomeName>(['reef']);
 export const hasBiome = (name: BiomeName): boolean => ready.has(name);
+
+/** The picture in another colour, with its pattern kept. */
+function dye(image: HTMLImageElement | ImageBitmap, color: string, width = image.width): HTMLCanvasElement {
+  const canvas = document.createElement('canvas');
+  [canvas.width, canvas.height] = [width, Math.round((image.height * width) / image.width)];
+  const { width: w, height: h } = canvas;
+  const g = canvas.getContext('2d', { willReadFrequently: true })!;
+  g.drawImage(image, 0, 0, w, h);
+  const picture = g.getImageData(0, 0, w, h);
+  recolor(picture.data, color);
+  g.putImageData(picture, 0, 0);
+  return canvas;
+}
+
+const SMALL = 320;
+const portraits = new Map<string, string>();
+/** Shows a fish in this colour on a page. The fish need not be loaded for the sea. */
+export function showDyed(img: HTMLImageElement, name: string, color: string): void {
+  const id = `${name} ${color}`;
+  const known = portraits.get(id);
+  img.src = known ?? pictureUrl(name);
+  if (known) return;
+  const from = new Image();
+  from.src = pictureUrl(name);
+  from.decode().then(() => {
+    const url = dye(from, color, SMALL).toDataURL();
+    portraits.set(id, url);
+    img.src = url;
+  }).catch((err: unknown) => console.warn('[inkfish2] could not colour a picture', err));
+}
+
+/** A skin in another colour for the sea. Returns its name for `tex`. Made once. */
+export function dyed(name: string, color: string): string {
+  const id = `${name} ${color}`;
+  if (textures.has(id)) return id;
+  const from = tex(name);
+  const t = new THREE.CanvasTexture(dye(from.image as HTMLImageElement | ImageBitmap, color));
+  t.colorSpace = from.colorSpace;
+  t.anisotropy = from.anisotropy;
+  textures.set(id, t);
+  return id;
+}
 
 /** Fetches a later chapter's pictures once. After a failure it can be asked again. */
 export function loadBiome(name: BiomeName): Promise<void> {

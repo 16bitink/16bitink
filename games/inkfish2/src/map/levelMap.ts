@@ -16,7 +16,7 @@ export interface LevelMap {
   frame(real: number, t: number): void;
   dispose(): void;
 }
-export interface MapEvents { play(level: LevelDef): void; openAll(): void; go(chapter: Chapter): void }
+export interface MapEvents { play(level: LevelDef): void; openAll(): void; go(chapter: Chapter): void; friends(): void }
 interface Node { readonly level: LevelDef; readonly at: Point; readonly tag: HTMLButtonElement; readonly lamp: Lamp; readonly state: 'done' | 'next' | 'open' | 'shut' }
 
 const COLORS = { done: '#46d9ff', next: '#ffd98a', open: '#46d9ff', shut: '#6a6fb8' } as const;
@@ -66,7 +66,7 @@ export function createLevelMap(stage: Stage, host: HTMLElement, chapter: Chapter
   const head = el('div', 'maphead');
   head.append(el('h1', '', 'InkFish 2'), el('p', '', `Chapter ${chapter.number}: ${chapter.name}`), el('p', 'count', `Pearls ${found} of ${total}`));
   const panel = el('div', 'mapcard');
-  ui.append(head, panel, soundButton('corner'));
+  ui.append(head, panel, soundButton('corner'), button('withfriends', 'Play with friends', on.friends));
   if (!allOpen) ui.append(button('test', 'Open all levels (for testing)', on.openAll));
 
   const nodes: Node[] = levels.map((level, i) => {

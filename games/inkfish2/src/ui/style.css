@@ -116,7 +116,7 @@ button.main:disabled { background: #6a74b8; }
 .mapcard h2 { font-size: 24px; }
 .mapcard .pearlrow { margin-top: 4px; }
 .mapcard .main { min-width: 104px; font-size: 18px; }
-.test { position: fixed; right: 16px; top: 74px; font-size: 14px; padding: 0 16px; border-color: #ffffff40; }
+.test { position: fixed; right: 16px; top: 132px; font-size: 14px; padding: 0 16px; border-color: #ffffff40; }
 
 .sound.corner { position: fixed; right: 16px; top: 16px; }
 .sound[aria-pressed=false] { color: #c4ccff; border-color: #ffffff40; }

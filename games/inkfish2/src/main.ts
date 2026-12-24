@@ -3,12 +3,16 @@ import { hasBiome, loadAssets, loadBiome } from './engine/assets';
 import { createStage } from './engine/stage';
 import { chapterOf, CHAPTERS, LEVELS, type Chapter } from './levels/chapters';
 import type { LevelDef } from './levels/types';
-import { browserStore, finish, loadSave, nextLevel, pearlsOf, storeSave } from './logic/save';
+import { browserStore, finish, isDone, loadSave, nextLevel, pearlsOf, storeSave } from './logic/save';
 import { createLevelMap, type LevelMap } from './map/levelMap';
+import type { Match } from './party/match';
+import { createParty, invitedTo } from './party/party';
+import { openFishes } from './party/rules';
 import { createSession, type Session } from './play/session';
 import { el } from './ui/dom';
 import { showIntro, showWin } from './ui/panels';
 import './ui/style.css';
+import './party/style.css';
 
 const MAX_FRAME = 0.05;
 
@@ -20,9 +24,9 @@ async function start(): Promise<void> {
   const store = browserStore();
   let save = loadSave(store);
   let allOpen = false;
-  let screen: LevelMap | Session | undefined;
+  let screen: LevelMap | Session | Match | undefined;
 
-  const swap = (make: () => LevelMap | Session): void => {
+  const swap = (make: () => LevelMap | Session | Match): void => {
     screen?.dispose();
     host.classList.remove('in');
     screen = make();
@@ -67,6 +71,7 @@ async function start(): Promise<void> {
     swap(() => createLevelMap(stage, host, chapter, save, allOpen, {
       play,
       go: toMap,
+      friends: () => party.open(),
       openAll() {
         allOpen = true;
         toMap(chapter);
@@ -97,9 +102,31 @@ async function start(): Promise<void> {
     });
   }
 
+  const homeMap = (): void => toMap(chapterOf(nextLevel(save, LEVELS.map((l) => l.id))));
+  const party = createParty({
+    stage, host, home: homeMap,
+    openFishes: () => openFishes((n) => allOpen || isDone(save, LEVELS[n - 1]!.id)),
+    show(make) {
+      stopWaiting?.();
+      swap(make);
+    },
+  });
+
+  const invited = invitedTo(location.hash);
+  if (invited) {
+    homeMap();
+    party.open(invited);
+  }
   // A new player goes straight into level 1: there is nothing to choose on the map yet.
-  if (Object.keys(save.levels).length === 0) play(LEVELS[0]!);
-  else toMap(chapterOf(nextLevel(save, LEVELS.map((l) => l.id))));
+  else if (Object.keys(save.levels).length === 0) play(LEVELS[0]!);
+  else homeMap();
+  // The same page may be asked to open another invitation.
+  window.addEventListener('hashchange', () => {
+    const code = invitedTo(location.hash);
+    if (!code || party.link) return;
+    homeMap();
+    party.open(code);
+  });
 
   let last = 0;
   const frame = (ms: number): void => {
@@ -111,7 +138,7 @@ async function start(): Promise<void> {
   };
   stage.renderer.setAnimationLoop(frame);
   // For the bots in dev/play.mjs.
-  Object.assign(window, { inkfish2: { stage, levels: LEVELS, screen: () => screen, play: (n: number) => play(LEVELS[n - 1]!), toMap: (n = 1) => toMap(CHAPTERS[n - 1]!), ready: () => Promise.all(CHAPTERS.map((c) => loadBiome(c.biome))), frame, sound, save: () => save } });
+  Object.assign(window, { inkfish2: { stage, levels: LEVELS, screen: () => screen, play: (n: number) => play(LEVELS[n - 1]!), toMap: (n = 1) => toMap(CHAPTERS[n - 1]!), ready: () => Promise.all(CHAPTERS.map((c) => loadBiome(c.biome))), frame, sound, save: () => save, party } });
   document.getElementById('loading')?.remove();
   // The later chapters' pictures come in the background, one after the other, so their doors open at once. Should one fail, its door tries again.
   for (const c of CHAPTERS) await loadBiome(c.biome).catch((err: unknown) => console.warn(`[inkfish2] chapter ${c.number} not loaded yet`, err));

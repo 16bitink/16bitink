@@ -2,10 +2,11 @@ import * as THREE from 'three';
 import { sound } from '../audio/sound';
 import { makeFish, mouthAt, pose, type Fish } from '../engine/fish';
 import type { Place } from '../engine/place';
+import { follow, laneThrough } from '../levels/lane';
 import type { LevelDef } from '../levels/types';
 import { breakIce, refreeze } from './ice';
 import { smash } from './you';
-import { bitten, isFull, type World } from './world';
+import { bitten, isFull, keepOut, sees, type World } from './world';
 
 /** The giant only ever swims past in the distance, unless the level is about it. */
 export function makePasserBy(place: Place): (dt: number, t: number, cameraY: number) => void {
@@ -62,19 +63,30 @@ const GROWL_EVERY = 7;
 const UNDER_SKIN = 1.2;
 /** It bores through roots, but that takes it a while: your head start for the next leap. */
 const BORING = 0.62;
+const RUBBLE = '#c98f5a';
+const RUBBLE_EVERY = 0.16;
+/** The water the chaser needs on each side, and how near you must be before it leaves its way to snap at you. */
+export const GIRTH = 1.55;
+const SNAP = 8;
 /** How far to each side of it the ice breaks. */
 const RAMS = 2.5;
 /** Follows you down the canyon, never faster than you can swim, never far behind. */
 export function makeChaser(place: Place, level: LevelDef): Giant {
   const f = makeBeast(place, 2.7, level.start[0] - CHASE_LEAD, level.start[1]);
   const last = (level.crystals.find((c) => c.exit)?.x ?? Infinity) - place.biome.giant.stops;
+  const { bores, rams } = place.biome.giant;
+  // One that cannot bore keeps to the open water of the canyon.
+  const exit = level.crystals.find((c) => c.exit);
+  const lane = bores || !exit ? [] : laneThrough(place.field.solid, { ...level.world, top: Math.min(level.world.top, level.surface - UNDER_SKIN) }, level.start, [exit.x - place.biome.giant.stops, exit.y], GIRTH);
+  const way = lane.length ? follow(lane) : undefined;
   let wait = 5;
   let growl = 0;
+  let rubble = 0;
   return {
     fish: f,
     hits: 0,
     reset(w) {
-      if (place.biome.giant.rams) refreeze(w);
+      if (rams) refreeze(w);
       f.root.position.set(level.start[0] - CHASE_LEAD, level.start[1], 0);
       wait = 3;
     },
@@ -85,18 +97,32 @@ export function makeChaser(place: Place, level: LevelDef): Giant {
       const dx = p.x - q.x;
       const far = Math.abs(dx);
       const boring = w.place.field.solid(q.x, q.y) < 0;
-      const pace = (wait > 0 || f.shut > 0 || f.stun > 0 ? 0.3 : far > 19 ? 6.2 : 3.7) * (boring && w.place.biome.giant.bores ? BORING : 1);
+      const pace = (wait > 0 || f.shut > 0 || f.stun > 0 ? 0.3 : far > 19 ? 6.2 : 3.7) * (boring && bores ? BORING : 1);
+      // You are over or under its body, where it cannot bite: it moves off, so you are never held against the rock.
+      const beside = !bores && far < f.size * 1.5 && Math.abs(p.y - q.y) < f.size * 1.2;
       if (far > 2) f.dir = Math.sign(dx);
-      f.v.set(f.dir * pace, THREE.MathUtils.clamp((p.y - q.y) * 0.7, -2.2, 2.2) * (pace > 1 ? 1 : 0.1));
+      if (way && !(far < SNAP && sees(w, q, p))) {
+        const [x, y] = way.next(q, p);
+        const d = Math.hypot(x - q.x, y - q.y);
+        if (Math.abs(x - q.x) > 0.5) f.dir = Math.sign(x - q.x);
+        f.v.set((x - q.x) / (d || 1), (y - q.y) / (d || 1)).multiplyScalar(Math.min(pace, d * 4));
+      } else f.v.set(f.dir * pace, THREE.MathUtils.clamp((p.y - q.y) * 0.7, -2.2, 2.2) * (pace > 1 ? 1 : 0.1));
+      if (beside) f.v.y = -Math.sign(p.y - q.y) * 1.6;
       q.x = Math.min(last, q.x + f.v.x * dt);
       q.y = Math.min(w.level.surface - UNDER_SKIN, q.y + f.v.y * dt);
+      if (!bores) keepOut(w, f, true);
+      else if (boring && pace > 0.5 && far < 26 && (rubble -= dt) <= 0) {
+        rubble = RUBBLE_EVERY;
+        const m = mouthAt(f, new THREE.Vector3(), 0.9);
+        place.burst(m.x, m.y, RUBBLE, 16, 6, 1.2);
+      }
       // The ice comes down behind you, never on the way ahead.
-      if (place.biome.giant.rams) breakIce(w, Math.min(q.x + 1, p.x - 5), RAMS);
+      if (rams) breakIce(w, Math.min(q.x + 1, p.x - 5), RAMS);
       if ((growl -= dt) <= 0 && far < 16) {
         growl = GROWL_EVERY;
         sound.play('growl');
       }
-      f.want = pace > 1 ? 1 - THREE.MathUtils.smoothstep(far, 7, 15) + Math.sin(t * 3) * 0.05 : 0;
+      f.want = boring && bores ? 0.5 + Math.sin(t * 16) * 0.5 : pace > 1 ? 1 - THREE.MathUtils.smoothstep(far, 7, 15) + Math.sin(t * 3) * 0.05 : 0;
       if (pace > 1 && bites(w, f, 1.1)) {
         bitten(w, f, home);
         w.you.v.x = 15;
@@ -110,6 +136,8 @@ export function makeChaser(place: Place, level: LevelDef): Giant {
 type Mood = 'away' | 'circle' | 'aim' | 'charge' | 'dazed' | 'gone';
 const TIMES: Readonly<Record<Mood, number>> = { away: 0, circle: 2.6, aim: 1.15, charge: 1.5, dazed: 3, gone: 6 };
 const CHARGE_SPEED = 18;
+/** With rock between it and its place, it charges from where it is after this many seconds. */
+export const PATIENCE = 2.5;
 /** It never leaves the water: the air is yours. */
 const UNDER = 2;
 
@@ -137,7 +165,8 @@ export function makeBoss(place: Place): Giant {
     f.dir = Math.sign(p.x - q.x) || f.dir;
     q.x += f.v.x * dt;
     q.y += f.v.y * dt;
-    if (left <= 0 && Math.abs(tx - q.x) < 3) go('aim');
+    keepOut(w, f, true);
+    if (left <= 0 && (Math.abs(tx - q.x) < 3 || left < -PATIENCE)) go('aim');
   };
   const aim = (w: World): void => {
     const p = w.you.root.position;
@@ -168,7 +197,7 @@ export function makeBoss(place: Place): Giant {
     } else if (bites(w, f, 0.9)) {
       bitten(w, f, home);
       go('circle');
-    } else if (w.place.field.solid(m.x, m.y) < -0.4) {
+    } else if (w.place.field.solid(m.x, m.y) < 0.1) {
       w.kick = 0.25;
       f.stun = 1;
       go('dazed', 1);
@@ -201,6 +230,7 @@ export function makeBoss(place: Place): Giant {
       else if (mood === 'dazed') {
         f.v.set(0, -0.4);
         f.root.position.y -= 0.3 * dt;
+        keepOut(w, f, true);
         if (left <= 0) go('circle');
       } else if (mood === 'gone') {
         f.dir = Math.sign(f.root.position.x) || 1;

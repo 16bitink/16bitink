@@ -3,6 +3,7 @@ import { sound } from '../audio/sound';
 import { mouthAt, type Fish } from '../engine/fish';
 import type { Lamp } from '../engine/glow';
 import type { Place } from '../engine/place';
+import { pushFishOut, pushOut } from '../levels/push';
 import type { LevelDef } from '../levels/types';
 import type { IcePiece } from './ice';
 import { POOLS, type AbilityId, type Owned } from '../logic/evolve';
@@ -82,24 +83,21 @@ export const freeWater = (w: World, x: number, y: number, r: number): boolean =>
   x > w.level.world.left + 2 && x < w.level.world.right - 2 && y < w.level.surface - 0.6 && w.place.field.solid(x, y) > r;
 
 /** Pushes a circle out of the rock, along the shortest way. */
-export function unstick(w: World, p: THREE.Vector3, ox: number, oy: number, r: number): void {
-  const { solid } = w.place.field;
-  for (let i = 0; i < 3; i++) {
-    const x = p.x + ox;
-    const y = p.y + oy;
-    const d = solid(x, y);
-    if (d >= r) return;
-    const gx = solid(x + 0.08, y) - solid(x - 0.08, y);
-    const gy = solid(x, y + 0.08) - solid(x, y - 0.08);
-    const l = Math.hypot(gx, gy) || 1;
-    p.x += (gx / l) * (r - d);
-    p.y += (gy / l) * (r - d);
-  }
-}
+export const unstick = (w: World, p: THREE.Vector3, ox: number, oy: number, r: number): void => pushOut(w.place.field.solid, p, ox, oy, r);
 
-/** True when no rock is in the way. */
+/** Keeps a whole hunter or giant, nose to tail, out of rock and crystals. With `mayEnter`, one that still comes in from beyond the edge of the map is left alone. */
+export function keepOut(w: World, f: Fish, mayEnter = false): void {
+  const q = f.root.position;
+  if (!mayEnter || w.place.field.solid(q.x, q.y) > 0) pushFishOut(w.place.field.solid, q, f.dir, f.inner.rotation.z, f.size, w.doors);
+}
+export const crystalAt = (w: World, x: number, y: number, r = 0): boolean => w.doors.some((c) => !c.broken && Math.hypot(x - c.x, y - c.y) < c.r + r);
+
+/** True when no rock and no crystal is in the way. */
 export function sees(w: World, a: THREE.Vector3, b: THREE.Vector3): boolean {
-  for (let i = 1; i < 6; i++) if (w.place.field.solid(a.x + ((b.x - a.x) * i) / 6, a.y + ((b.y - a.y) * i) / 6) < 0.1) return false;
+  for (let i = 1; i < 6; i++) {
+    const [x, y] = [a.x + ((b.x - a.x) * i) / 6, a.y + ((b.y - a.y) * i) / 6];
+    if (w.place.field.solid(x, y) < 0.1 || crystalAt(w, x, y)) return false;
+  }
   return true;
 }
 

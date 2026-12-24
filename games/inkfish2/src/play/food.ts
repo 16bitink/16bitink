@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import { sound } from '../audio/sound';
 import { mouthAt, type Fish } from '../engine/fish';
+import { pushOffCrystals } from '../levels/push';
 import { biteFor, bitePitch } from '../logic/soundbook';
 import { canEat, pointsFor, sizeOf } from '../logic/growth';
 import { ceilingAt } from './ice';
-import { freeWater, maxHearts, setLamp, unstick, type Predator, type Prey, type World } from './world';
+import { crystalAt, freeWater, maxHearts, setLamp, unstick, type Predator, type Prey, type World } from './world';
 
 /** Farther from you than this, small fish move to somewhere closer. */
 const FAR = 25;
@@ -48,9 +49,11 @@ export function drift(w: World, f: Prey, dt: number, t: number): void {
     f.v.y += ((p.y - q.y) / d) * 1.1;
     if (Math.abs(p.x - q.x) > 1) f.dir = Math.sign(p.x - q.x);
   }
-  if (w.place.field.solid(q.x + f.dir * (0.9 + f.size), q.y) < 0.25) f.dir *= -1;
+  const nose = q.x + f.dir * (0.9 + f.size);
+  if (w.place.field.solid(nose, q.y) < 0.25 || crystalAt(w, nose, q.y)) f.dir *= -1;
   q.x += f.v.x * dt;
   q.y = Math.min(ceilingAt(w, q.x, 0.2 + f.size * 0.7, 0.6), q.y + f.v.y * dt);
+  pushOffCrystals(w.doors, q, 0, 0, 0.2 + f.size * 0.7);
   unstick(w, q, 0, 0, 0.2 + f.size * 0.7);
 }
 
@@ -76,32 +79,43 @@ export function seek(w: World, f: Fish): void {
   }
 }
 
-/** Pulls a caught fish into your mouth, then shuts it. */
-export function drawIn(w: World, f: Prey | Predator, dt: number): void {
-  const { you } = w;
+/** Moves a caught fish towards a mouth. True once it is in. */
+export function pullIn(by: Fish, f: Fish, dt: number): boolean {
   f.caught = (f.caught ?? 0) + dt / 0.15;
-  you.want = 1;
+  by.want = 1;
   const e = Math.min(1, f.caught) ** 2;
-  const m = mouthAt(you, new THREE.Vector3(), 0.86);
+  const m = mouthAt(by, new THREE.Vector3(), 0.86);
   f.root.position.set(f.from.x + (m.x - f.from.x) * e, f.from.y + (m.y - f.from.y) * e, 0);
   f.shown = f.size * (1 - e * 0.72);
-  if (f.caught >= 1) swallow(w, f);
+  return f.caught >= 1;
+}
+/** Pulls a caught fish into your mouth, then shuts it. */
+export function drawIn(w: World, f: Prey | Predator, dt: number): void {
+  if (pullIn(w.you, f, dt)) swallow(w, f);
+}
+
+/** How a bite looks, whoever takes it. */
+export function crunch(w: Pick<World, 'place'>, by: Fish, color: string, big: boolean): void {
+  const m = mouthAt(by, new THREE.Vector3(), 0.95);
+  w.place.burst(m.x, m.y, color, big ? 70 : 34, big ? 7 : 4.8);
+  by.gape.value *= 0.3;
+  by.shut = 0.13;
+  by.chomp = by.flash = 1;
+}
+/** How your own bite feels on top of that. */
+export function relish(w: World, color: string, big: boolean): void {
+  crunch(w, w.you, color, big);
+  w.yourLamp.color.set(color);
+  w.hold = big ? 0.09 : 0.045;
+  w.kick = big ? 0.2 : 0.08;
+  if (big) sound.play('chomp');
+  else sound.play(biteFor(Math.random()), { pitch: bitePitch(w.you.size) });
 }
 
 function swallow(w: World, f: Prey | Predator): void {
   const { you } = w;
-  const big = isPredator(f) || f.size > you.size * 0.9;
-  const m = mouthAt(you, new THREE.Vector3(), 0.95);
-  w.place.burst(m.x, m.y, colorOf(f), big ? 70 : 34, big ? 7 : 4.8);
-  w.yourLamp.color.set(colorOf(f));
-  you.gape.value *= 0.3;
-  you.shut = 0.13;
-  you.chomp = you.flash = 1;
-  w.hold = big ? 0.09 : 0.045;
-  w.kick = big ? 0.2 : 0.08;
+  relish(w, colorOf(f), isPredator(f) || f.size > you.size * 0.9);
   w.eaten++;
-  if (big) sound.play('chomp');
-  else sound.play(biteFor(Math.random()), { pitch: bitePitch(you.size) });
   if (w.own.heal && w.eaten % HEAL_EVERY === 0 && w.hearts < maxHearts(w)) {
     w.hearts++;
     w.say('A life back!');

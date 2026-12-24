@@ -1,0 +1,77 @@
+import type { Chart } from '../ui/chart';
+import type { Vec } from '../logic/joystick';
+import { button, el, pressButton } from '../ui/dom';
+import { FULL, GROW_AT, stepFor } from './rules';
+
+export interface Rank { readonly id: number; readonly name: string; readonly color: string; readonly points: number; readonly you: boolean; /** Lives left, in a mode where you can be out. */ readonly lives?: number }
+export interface PartyHud {
+  show(ranks: readonly Rank[], left: number): void;
+  say(text: string, seconds?: number): void;
+  /** You are out and only watch: the big button goes to the next fish. */
+  watching(): void;
+  tick(dt: number, dashReady: boolean): void;
+  stick(knob: Vec | undefined): void;
+}
+const TOP = GROW_AT[FULL - 1]!;
+export const clockText = (s: number): string => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+export function makePartyHud(host: HTMLElement, chart: Chart, on: { dash(): void; menu(): void }): PartyHud {
+  const info = el('div', 'info');
+  const time = el('div', 'clock');
+  const bar = el('div', 'bar');
+  const fill = el('div', 'fill');
+  bar.append(fill, ...GROW_AT.slice(1, -1).map((p) => Object.assign(el('i'), { style: `left:${(p / TOP) * 100}%` })));
+  const size = el('div', 'size');
+  const list = el('ol', 'ranks');
+  info.append(time, bar, size, list);
+  const side = el('div', 'side');
+  const menu = button('round pause', '', on.menu);
+  menu.setAttribute('aria-label', 'Menu');
+  side.append(chart.canvas, menu);
+  const msg = el('div', 'msg');
+  msg.setAttribute('role', 'status');
+  const stick = el('div', 'stick');
+  const knob = el('i');
+  stick.append(knob);
+  const dash = pressButton('round dash', 'Dash', on.dash);
+  host.append(info, side, msg, stick, dash);
+  let quiet = 0;
+  let shown = '';
+  return {
+    show(ranks, left) {
+      const now = JSON.stringify([ranks, left]);
+      if (now === shown) return;
+      shown = now;
+      time.textContent = clockText(left);
+      time.classList.toggle('last', left <= 20);
+      const points = ranks.find((r) => r.you)?.points ?? 0;
+      fill.style.width = `${Math.min(100, (points / TOP) * 100)}%`;
+      size.textContent = stepFor(points) < FULL ? `Size ${stepFor(points)} of ${FULL}` : 'Full size';
+      list.replaceChildren(...ranks.map((r) => {
+        const li = el('li', `${r.you ? 'you' : ''}${r.lives === 0 ? ' out' : ''}`);
+        const dot = el('i');
+        dot.style.background = r.color;
+        li.append(dot, el('span', '', r.name), el('b', '', r.lives === undefined ? String(r.points) : r.lives ? '♥'.repeat(r.lives) : 'Out'));
+        return li;
+      }));
+    },
+    say(text, seconds = 2.6) {
+      msg.textContent = text;
+      msg.classList.add('on');
+      quiet = seconds;
+    },
+    watching() {
+      dash.textContent = 'Next';
+      info.classList.add('watching');
+    },
+    tick(dt, ready) {
+      quiet -= dt;
+      if (quiet <= 0) msg.classList.remove('on');
+      dash.disabled = !ready;
+    },
+    stick(at) {
+      stick.classList.toggle('held', at !== undefined);
+      knob.style.transform = at ? `translate(${at.x}px, ${at.y}px)` : '';
+    },
+  };
+}

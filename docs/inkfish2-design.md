@@ -216,6 +216,12 @@ The game is now a package, `games/inkfish2` (`@16bitink/inkfish2`, port 5204). T
 - The sea is drawn as if through the glass of a tank: sky above the waterline, water below, from any camera (`src/engine/sky.ts`).
 - The owner played level 1 and liked it (2026-12-24). Both ideas from then, a "High leap" card and lagoons behind a rock, are in chapter 2.
 
+### Fish and rock are solid (owner's bug report, 2026-12-24)
+
+- No fish swims through another: `src/logic/bodies.ts` treats each as a line from tail to nose with a thickness, and `src/play/apart.ts` moves those that touch apart; the smaller gives way more. Giants and eels do not give way. The little ones that follow you are left out.
+- Hunters keep nose and tail out of rock and stop at whole crystals. The chapter 1 giant follows the open water of the canyon (`src/levels/lane.ts`). The bosses stay out of rock while they circle. Only the Old Eel and the Hailback of the chases go through rock, on purpose: rubble flies where they bore.
+- `test/bodies.test.ts`; `dev/bots/play.mjs` reports `solid`: how deep hunters and giants got into rock, and how often fish were inside each other.
+
 ### Rules for a level
 
 - A level is plain data in `src/levels/chapter1.ts` and `chapter2.ts`; `chapters.ts` joins them.
@@ -290,8 +296,44 @@ A bright sea under ice, with an aurora over it. Ice is the new thing to play wit
 - **Wide walls:** `wide` on a wall is half the length of the shelf on top of it. `walls.mjs` leaps at these too.
 - Clear ice around a frozen hunter uses no picture, because every chapter makes it and chapter 3's pictures load later.
 
+## Play with friends (first version, 2026-12-24)
+
+Up to 6 players in one sea, each on their own device. "Play with friends" is on the level map. One player opens a room and sends the link or the 5-character code.
+
+- **Modes:** the host picks one in the room (`src/party/modes.ts`).
+- **Feast:** 4 minutes on Coral Bowl. Eat smaller fish, grow through 5 sizes, most points win. A friend one size bigger can bite you: you come back a size smaller and safe for 4 seconds. Two hunters bite sizes 1 to 3; full size eats them. A golden pearl worth 5 points appears about every 20 seconds. The crack in the middle only lets sizes 1 to 3 through.
+- **Hunger Games (owner's idea):** the last fish swimming wins. Three lives each. A bigger fish eats a smaller one from any side; of two the same size, the one that bites from behind wins (both look the same way, the biter is the one at the back). Friends and the cold cost a life, hunters only a size. From 1:15 freezing water closes in from both sides until 3:05; 5 seconds in it cost a life. Out means watching: the big button goes from fish to fish. If time runs out, lives count first, then points. Who comes in after 25 seconds watches until the next round; who walks away for 15 seconds is out.
+- **Signs:** ▲ after a friend's name means bigger than you, ▼ means a meal, nothing means the same size.
+- **Fishes:** Ribbonfin for everybody, Skipper after level 10, Icebreaker after level 20. All swim the same, so a fish from a paid chapter gives no advantage. Each player gets a random colour out of seven that nobody else in the room has, and can pick another free one in the room (owner's wish); a colour you picked is remembered. Blue was dropped: under water it looks like violet. A colour turns every hue of the fish together and pulls the near ones closer to it, so stripes, fins and eyes keep their contrast (`src/engine/dye.ts`); a flat tint made the fish one single colour, which the owner disliked. No ability cards.
+- **Never paused:** the menu only covers your screen. The host may look at another tab. If the host leaves, the room closes.
+
+### Network
+
+- Browsers connect directly (WebRTC), all to the host. The host's browser runs the sea (`src/party/sea.ts`) and decides every bite; your own fish moves on your device at once. Why not a game server: nothing to run or pay for per round, and the same connections can carry voice and video later. Why not Trystero or PeerJS: by default they introduce players through servers of other people.
+- `server/rooms.ts` only introduces two browsers. `pnpm dev` and `vite preview` include it. Rooms live in memory, so it needs one server instance.
+- Everything that arrives is checked in `src/party/messages.ts`. Raise `VERSION` in `rules.ts` when messages change.
+- Some networks block direct connections (sources say 15 to 20% of cases). A Cloudflare TURN key in `TURN_KEY_ID` and `TURN_KEY_API_TOKEN` adds a relay for them.
+
+### More modes to consider
+
+1. **Big One:** one player is a giant, the others hide in the crack and the coral; whoever is caught becomes a giant too. Uses the map's hiding places.
+2. **Pearl Run:** two teams bring golden pearls to their own coral; a bite makes you drop yours.
+3. **Together against the giant:** all six against the boss of chapter 1, luring it into crystals.
+
+### Before it goes on the site
+
+1. An API route for `/api/rooms` that calls `makeRooms`, with the visitor's real address as `from` (behind the proxy all players would otherwise share one limit), and a limit on body size.
+2. The Cloudflare TURN key, and an alert on its use: anyone who opens a room gets relay passwords for 3 hours.
+3. The ownership check for paid maps (`mapsFor` in `src/party/maps.ts`; maps have `paid`).
+4. A way for the host to remove a player. Players in a room can see each other's network address; that is how direct connections work.
+
+### Checks
+
+`test/party.test.ts`, `test/hunger.test.ts`, `test/rooms.test.ts`, and `dev/bots/party.mjs` (MODE=hunger for the Hunger Games, PLAYERS=6, LAG=150 for a bad connection, OWNED=1 for the other fishes, SIZE and TOUCH for phones).
+
 ## Known gaps
 
+- Playing with friends was only tried between browsers on one computer, not yet between two homes.
 - Never tried on a real phone.
 - Prey don't flee and have no opening mouth.
 - The giant of chapter 1 is the hunter fish scaled up.

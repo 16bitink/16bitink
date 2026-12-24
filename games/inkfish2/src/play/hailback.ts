@@ -6,10 +6,10 @@ import type { Place } from '../engine/place';
 import type { LevelDef } from '../levels/types';
 import { bodyRadius } from '../logic/growth';
 import { arenaOf, cracks, DEEPEST, SHALLOWEST } from '../logic/hailback';
-import { bites, makeBeast, type Giant } from './giant';
+import { bites, makeBeast, PATIENCE, type Giant } from './giant';
 import { breakIce } from './ice';
 import type { Icicles } from './icicles';
-import { bitten, isFull, type World } from './world';
+import { bitten, isFull, keepOut, type World } from './world';
 
 /** The Hailback charges at you in a straight line. Icicles freeze it as it passes below them; then a dash knocks the ice off its back. */
 type Mood = 'away' | 'circle' | 'aim' | 'charge' | 'dazed' | 'frozen' | 'free';
@@ -56,7 +56,8 @@ export function makeHailback(place: Place, level: LevelDef, icicles: Icicles | u
     f.dir = Math.sign(p.x - q.x) || f.dir;
     q.x += f.v.x * dt;
     q.y += f.v.y * dt;
-    if (left <= 0 && Math.abs(tx - q.x) < 3) go('aim');
+    keepOut(w, f, true);
+    if (left <= 0 && (Math.abs(tx - q.x) < 3 || left < -PATIENCE)) go('aim');
   };
   const aim = (w: World): void => {
     const p = w.you.root.position;

@@ -1,0 +1,187 @@
+/** Runs a room on the host's device: who is in it, when a round starts and ends, and the shared sea. Knows nothing about WebRTC. */
+import { readToHost, writeToPlayer, type Phase, type PlayerCard, type ToHost, type ToPlayer } from './messages';
+import { mapOf, MAPS } from './maps';
+import { modeOf, type ModeId } from './modes';
+import { cleanName, freePaint, MAX_PLAYERS, VERSION } from './rules';
+import { makeSea, type Sea } from './sea';
+
+/** The way to one player. */
+export interface Wire {
+  /** `sure` messages always arrive, in order. The others are quick and may get lost. */
+  send(text: string, sure: boolean): void;
+  close(): void;
+}
+export interface Keeper {
+  /** Someone connected. Give it what they send, and tell it when they are gone. */
+  greet(wire: Wire): { hear(raw: unknown): void; gone(): void; /** It has said who it is. */ readonly known: boolean };
+  readonly full: boolean;
+  readonly phase: Phase;
+  readonly count: number;
+  start(): void;
+  /** Picks what to play. Not during a round. */
+  choose(mode: ModeId): void;
+  /** Back to the room after a round. */
+  lobby(): void;
+  /** Call many times a second, with the time in milliseconds. */
+  tick(now: number): void;
+  /** Ends the round this many seconds from now. For the bots in dev/. */
+  hurry(seconds: number): void;
+  skip(seconds: number): void;
+  close(): void;
+}
+
+/** News of the sea goes out this often, in milliseconds. */
+const EVERY = 66;
+/** More lives than anyone can use up in one round. */
+const LIVES = 1000;
+const MAX_STEP = 0.05;
+/** After a longer pause than this, the time is skipped and not caught up. */
+const MAX_PAUSE = 2;
+/** Messages a second from one player before the rest is ignored. */
+const MAX_TALK = 90;
+interface Seat { readonly wire: Wire; card?: PlayerCard; talk: number; since: number }
+
+export function makeKeeper(mapId = MAPS[0]!.id, random: () => number = Math.random): Keeper {
+  const map = mapOf(mapId)!;
+  const seats = new Set<Seat>();
+  let phase: Phase = 'lobby';
+  let mode: ModeId = 'feast';
+  let sea: Sea | undefined;
+  let round = 0;
+  let nextId = 0;
+  let result: Extract<ToPlayer, { k: 'room' }>['result'] = [];
+  let last: number | undefined;
+  let clock = 0;
+  let sent = 0;
+
+  const seated = (): Seat[] => [...seats].filter((s) => s.card);
+  const cards = (): PlayerCard[] => seated().map((s) => s.card!);
+  function tellAll(m: ToPlayer, sure: boolean): void {
+    const text = writeToPlayer(m);
+    for (const s of seated()) s.wire.send(text, sure);
+  }
+  function tellRoom(): void {
+    for (const s of seated()) s.wire.send(writeToPlayer({ k: 'room', you: s.card!.id, phase, map: map.id, mode, players: cards(), round, result }), true);
+  }
+  function turnAway(s: Seat, why: 'full' | 'version'): void {
+    s.wire.send(writeToPlayer({ k: 'bye', why }), true);
+    seats.delete(s);
+    // A moment for the message to get there.
+    setTimeout(() => s.wire.close(), 500);
+  }
+  function drop(s: Seat): void {
+    if (!seats.delete(s) || !s.card) return;
+    sea?.leave(s.card.id);
+    tellRoom();
+  }
+  /** Two friends may type the same name. */
+  function ownName(name: string): string {
+    const taken = new Set(cards().map((c) => c.name));
+    if (!taken.has(name)) return name;
+    const short = [...name].slice(0, 11).join('');
+    for (let n = 2; ; n++) {
+      const other = cleanName(`${short} ${n}`);
+      if (!taken.has(other)) return other;
+    }
+  }
+  function hear(s: Seat, m: ToHost): void {
+    if (m.k === 'hello') {
+      if (s.card) return;
+      if (m.v !== VERSION) return turnAway(s, 'version');
+      if (seated().length >= MAX_PLAYERS) return turnAway(s, 'full');
+      s.card = { id: nextId++, name: ownName(m.name), fish: m.fish, color: freePaint(m.color, cards().map((c) => c.color), random) };
+      if (phase === 'play') sea?.join(s.card.id);
+      return tellRoom();
+    }
+    if (!s.card) return;
+    const { id } = s.card;
+    if (m.k === 'bye') {
+      drop(s);
+      s.wire.close();
+    } else if (m.k === 'fish') {
+      if (phase === 'play' || s.card.fish === m.fish) return;
+      s.card = { ...s.card, fish: m.fish };
+      tellRoom();
+    } else if (m.k === 'color') {
+      if (phase === 'play' || cards().some((c) => c.color === m.color)) return;
+      s.card = { ...s.card, color: m.color };
+      tellRoom();
+    } else if (phase !== 'play') return;
+    else if (m.k === 'me') sea?.moved(id, m);
+    else sea?.claim(id, m.what, m.i, m.turn);
+  }
+  function finish(): void {
+    const names = new Map(cards().map((c) => [c.id, c.name]));
+    result = sea!.scores().flatMap(({ id, points, place }) => (names.has(id) ? [{ id, points, place, name: names.get(id)! }] : []));
+    phase = 'end';
+    sea = undefined;
+    tellRoom();
+  }
+
+  return {
+    greet(wire) {
+      const s: Seat = { wire, talk: 0, since: 0 };
+      seats.add(s);
+      return {
+        hear(raw) {
+          if (!seats.has(s)) return;
+          if (clock - s.since > 1000) [s.since, s.talk] = [clock, 0];
+          if (++s.talk > MAX_TALK) return;
+          const m = readToHost(raw);
+          if (m) hear(s, m);
+        },
+        gone: () => drop(s),
+        get known() {
+          return s.card !== undefined;
+        },
+      };
+    },
+    get full() {
+      return seated().length >= MAX_PLAYERS;
+    },
+    get phase() {
+      return phase;
+    },
+    get count() {
+      return seated().length;
+    },
+    start() {
+      if (phase === 'play') return;
+      round++;
+      sea = makeSea(map, random, round * LIVES, modeOf(mode));
+      for (const c of cards()) sea.join(c.id);
+      result = [];
+      phase = 'play';
+      tellRoom();
+    },
+    choose(next) {
+      if (phase === 'play' || next === mode) return;
+      mode = next;
+      tellRoom();
+    },
+    lobby() {
+      if (phase !== 'end') return;
+      phase = 'lobby';
+      tellRoom();
+    },
+    hurry: (seconds) => sea?.hurry(seconds),
+    skip: (seconds) => sea?.skip(seconds),
+    tick(now) {
+      const passed = last === undefined ? 0 : (now - last) / 1000;
+      last = now;
+      clock = now;
+      if (phase !== 'play' || !sea || passed > MAX_PAUSE) return;
+      for (let rest = passed; rest > 0; rest -= MAX_STEP) sea.step(Math.min(rest, MAX_STEP));
+      for (const m of sea.news()) tellAll(m, true);
+      if (sea.left <= 0) return finish();
+      if (now - sent < EVERY - 5) return;
+      sent = now;
+      tellAll(sea.view(now), false);
+    },
+    close() {
+      tellAll({ k: 'bye', why: 'left' }, true);
+      for (const s of [...seats]) setTimeout(() => s.wire.close(), 300);
+      seats.clear();
+    },
+  };
+}

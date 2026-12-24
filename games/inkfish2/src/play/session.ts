@@ -15,6 +15,7 @@ import { button, el, isTouch } from '../ui/dom';
 import { makeGuide } from '../ui/guide';
 import { makeHud } from '../ui/hud';
 import { showPause } from '../ui/panels';
+import { keepApart } from './apart';
 import { drawIn, drift, gain, placePrey, seek } from './food';
 import { makeCold } from './cold';
 import { makeControls } from './controls';
@@ -332,6 +333,7 @@ export function createSession(stage: Stage, host: HTMLElement, def: LevelDef, ha
     flyers?.(dt, t);
     hintLeap(dt);
     goal.step(world, dt, t, home);
+    keepApart(world, goal.giant);
     passBy?.(dt, t, stage.camera.position.y);
     you.root.visible = world.safe <= 0 || world.safe > 9 || Math.sin(t * 28) > -0.5;
     shine(dt);
