@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ABILITIES, CHOICES, deal, fresh, POOLS, take, type AbilityId, type Owned } from '../src/logic/evolve';
 import { breaks, canEat, pushOn, swimSpeed } from '../src/logic/growth';
 import { heightOf, leapSpeed, RUN_UP } from '../src/logic/leap';
+import { makeLightning, REST } from '../src/logic/lightning';
 import { EMPTY, finish, isDone, isOpen, loadSave, nextLevel, parseSave, pearlsOf, storeSave } from '../src/logic/save';
 
 describe('cards', () => {
@@ -83,5 +84,30 @@ describe('progress', () => {
     const store = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) };
     storeSave(store, finish(EMPTY, 'a', [1]));
     expect(pearlsOf(loadSave(store), 'a')).toEqual([1]);
+  });
+});
+
+describe('lightning', () => {
+  const strikes = (every: number | undefined, pester: boolean): number[] => {
+    const l = makeLightning(every);
+    const at: number[] = [];
+    let last = 0;
+    for (let i = 0; i < 60 * 120; i++) {
+      if (pester) l.strike();
+      const now = l.step(1 / 60);
+      if (now > last) at.push(i / 60);
+      last = now;
+    }
+    return at;
+  };
+  it('strikes by itself, and never flickers however often you leap', () => {
+    for (const pester of [false, true]) {
+      const at = strikes(8, pester);
+      expect(at.length).toBeGreaterThan(8);
+      for (let i = 1; i < at.length; i++) expect(at[i]! - at[i - 1]!).toBeGreaterThan(REST - 0.05);
+    }
+  });
+  it('never strikes in a calm sky, or for players who asked for less motion', () => {
+    expect(strikes(undefined, true)).toEqual([]);
   });
 });

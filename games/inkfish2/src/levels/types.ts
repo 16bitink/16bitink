@@ -1,4 +1,6 @@
 /** A level as plain numbers: no graphics, so it can be checked without a browser. Units are the game's own; the smallest fish is about 1.6 long. */
+import type { SkyName } from '../engine/skies';
+
 export type Point = readonly [x: number, y: number];
 
 /** Water cut out of the rock along a line, `r` to each side. */
@@ -61,6 +63,8 @@ export interface Terrain {
   readonly vents?: readonly Point[];
   /** How high the rock goes above the water. Set it and the level has a sky, and you can jump out of the water. */
   readonly sky?: number;
+  /** Which sky. Sunset when not set. */
+  readonly weather?: SkyName;
   /** Daylight, 0 to 1. */
   readonly day?: number;
 }

@@ -12,6 +12,8 @@ export const shared = {
   uTime: { value: 0 }, uDay: { value: 1 }, uLight: { value: null as THREE.Texture | null }, uBox: { value: new THREE.Vector4() }, uCaustic: { value: null as THREE.Texture | null },
   /** Height of the water, for things that must stop there, and the last splash: x, seconds ago, strength. */
   uSurf: { value: 999 }, uRing: { value: new THREE.Vector3(0, 9, 0) },
+  /** What the sky does to things above the water: light on rock, far water, glints, and a flash of lightning from 0 to 1. */
+  uDry: { value: new THREE.Vector3() }, uFar: { value: new THREE.Vector3() }, uGlint: { value: new THREE.Vector3() }, uFlash: { value: 0 },
   uFog: { value: new THREE.Color('#1c3fc0') },
   // The nearest lamps: xyz is the place, w the strength.
   uLamps: { value: Array.from({ length: LAMPS }, () => new THREE.Vector4()) }, uLampCol: { value: Array.from({ length: LAMPS }, () => new THREE.Color()) }, uSun: { value: new THREE.Vector3(-0.45, 0.8, 0.5).normalize() },
@@ -43,7 +45,7 @@ export function seaMaterial({ map, normals = null, kind = 'solid', wet = 0, swim
       transformed.x += uSway*max(position.y,0.)*sin(uTime*.9+wm[3].x*.7+position.y*1.5)*.05;
       vW = (wm*vec4(transformed,1.)).xyz; vNW = normalize(mat3(wm)*normal); vM = mat3(wm);`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      uniform float uSurf, uTime, uDay, uWet, uScale, uThin, uGlow, uNear; uniform sampler2D uLight, uTop; uniform vec4 uBox; uniform vec3 uMark; uniform sampler2D uCaustic, uN; uniform vec3 uFog, uSun; uniform vec4 uLamps[8]; uniform vec3 uLampCol[8];
+      uniform float uSurf, uTime, uDay, uWet, uScale, uThin, uGlow, uNear; uniform sampler2D uLight, uTop; uniform vec4 uBox; uniform vec3 uMark; uniform sampler2D uCaustic, uN; uniform vec3 uFog, uSun, uDry; uniform float uFlash; uniform vec4 uLamps[8]; uniform vec3 uLampCol[8];
       varying vec3 vO, vW, vNW; varying mat3 vM; vec3 gN;`)
       .replace('#include <map_fragment>', solid ? `
         vec3 nw = normalize(vNW); float topness = smoothstep(.5,.8,nw.y), sideness = smoothstep(.55,.8,abs(nw.x))*(1.-topness);
@@ -61,8 +63,8 @@ export function seaMaterial({ map, normals = null, kind = 'solid', wet = 0, swim
         float day = texture2D(uLight, (vW.xy-uBox.xy)/uBox.zw).r*uDay;
         vec3 sunCol = vec3(.62,.95,1.2), sky = mix(vec3(.20,.10,.42), vec3(.22,.42,.95), gN.y*.5+.5);
         vec3 light = (sunCol*sun*(.45+ca*3.6) + sky*.62)*day;                // cool moonlit key, violet water fill
-        float dry = smoothstep(uSurf-.2, uSurf+.4, vW.y);                                   // out of the water: low, warm evening sun
-        light += dry*vec3(1.15,.55,.5)*(.4+.9*max(dot(gN,normalize(vec3(-.5,.45,.75))),0.));
+        float dry = smoothstep(uSurf-.2, uSurf+.4, vW.y);                                   // out of the water: lit by the sky
+        light += dry*(uDry+uFlash*vec3(.7,.8,1.))*(.4+.9*max(dot(gN,normalize(vec3(-.5,.45,.75))),0.));
         light += sunCol*uThin*max(0.,.55-.45*dot(gN,uSun))*.4*day;
         vec3 shine = vec3(0.);
         for (int i=0;i<8;i++) {                                                          // glowing plants, jellies, vents and fish

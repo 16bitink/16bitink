@@ -9,6 +9,8 @@ const DASH_WAIT = 2.4;
 /** Crystals this hard are not for you at any size. */
 const NEVER = 9;
 const AIR_STEERING = 1.2;
+/** A leap at least this fast calls the lightning in a storm. */
+const STRIKE_FROM = 10;
 const HOP = 4;
 const HOP_ALONG = 6;
 /** A wall only turns you away; you fall down along it. */
@@ -154,6 +156,7 @@ function surface(w: World): void {
   }
   you.v.y = up;
   w.air = 0.001;
+  if (up > STRIKE_FROM) w.place.strike();
   w.place.splash(p.x, Math.min(1.2, 0.25 + up * 0.04 + you.size * 0.25));
 }
 

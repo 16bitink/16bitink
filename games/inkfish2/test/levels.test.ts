@@ -28,6 +28,12 @@ it('lets you jump wherever there is open water, with one pearl in the air to jum
   }
 });
 
+it('changes the sky from one open level to the next', () => {
+  const skies = CHAPTER_1.filter((l) => l.sky !== undefined).map((l) => l.weather ?? 'sunset');
+  for (let i = 1; i < skies.length; i++) expect(skies[i]).not.toBe(skies[i - 1]);
+  expect(new Set(skies).size).toBe(4);
+});
+
 describe.each(CHAPTER_1.map((l) => [l.number, l.name, l] as const))('level %i %s', (_n, _name, level) => {
   const reach = makeReach(level);
   const field = makeField(level);

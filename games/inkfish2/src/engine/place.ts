@@ -23,6 +23,8 @@ export interface Place {
   burst(x: number, y: number, color: string, count: number, speed: number, size?: number): void;
   /** Something breaks the surface: drops fly up and rings run along the water. `power` is about 1 for a full-size leap. */
   splash(x: number, power: number): void;
+  /** Lightning, where the sky is stormy. */
+  strike(): void;
   update(dt: number, t: number, x: number, y: number): void;
   dispose(): void;
 }
@@ -192,7 +194,7 @@ export function createPlace(stage: Stage, terrain: Terrain, seed: number): Place
       sparks.add(x + side * 0.7 * power, terrain.surface, 0.4, side * 5 * power, up, DROPS[i % 3]!, 0.09 + Math.random() * 0.17, 0.7 + Math.random() * 0.6, -13);
     }
   };
-  const place: Place = { group, field, terrain, rnd, day, lamp, spark: sparks.add, burst, splash, update: () => undefined, dispose: () => undefined };
+  const place: Place = { group, field, terrain, rnd, day, lamp, spark: sparks.add, burst, splash, strike: () => sky?.strike(), update: () => undefined, dispose: () => undefined };
   makeRock(group, terrain, field);
   if (terrain.surface < terrain.world.top) {
     makeSurface(group, terrain);
