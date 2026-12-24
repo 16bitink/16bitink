@@ -175,6 +175,7 @@ The game is now a package, `games/inkfish2` (`@16bitink/inkfish2`, port 5204). T
 - Three music loops: `open` (day levels and the map), `deep` (caves and night), `chase` (level 9, and level 10 once the giant comes). Under water the music and thunder are muffled; a leap opens the sound up and swaps the water bed for wind.
 - One switch, "Sound on/off", in the pause menu and on the map. Saved apart from progress, in `inkfish2:sound`.
 - Everything is generated with ElevenLabs (flow "InkFish 2 sound"). `dev/audio/prep.py` trims, levels and loops the raw takes. The music is fetched only when needed, about 1 MB a track.
+- **The music calms** (owner's rule, 2026-12-24): high notes made the owner nervous, so all three tracks were made again from low pads, soft bass and low piano, slower and without bells, glass, harp or arpeggios. Almost nothing sounds above 1,000 Hz. Even the chase flows instead of pressing.
 - The mix was set by measuring (`dev/bots/mix.mjs`), not by ear.
 
 ### Room and rock

@@ -14,8 +14,8 @@ RAW = Path(sys.argv[1])
 OUT = Path(__file__).resolve().parents[2] / 'src/audio'
 SFX = {'bite1': 'bite1', 'bite2': 'bite2', 'bite3': 'bite3', 'chomp': 'chomp2', 'dash': 'dash', 'hurt': 'hurt', 'leap': 'leap', 'dive': 'dive', 'pearl': 'pearl',
        'grow': 'grow', 'shatter': 'shatter', 'knock': 'knock', 'thunder': 'thunder1', 'fry': 'fry', 'lantern': 'lantern', 'growl': 'growl', 'charge': 'charge', 'win': 'win', 'tap': 'tap2'}
-# name: (raw file, start, length, overlap), seconds. Music lengths are whole bars at 80, 70 and 120 beats a minute.
-LOOPS = {'open': ('m-open', 2, 84, 3), 'deep': ('m-deep', 2, 22 * 240 / 70, 240 / 70), 'chase': ('m-chase', 2, 80, 2)}
+# name: (raw file, start, length, overlap), seconds. Music lengths are whole bars at 60, 60 and 90 beats a minute.
+LOOPS = {'open': ('calm-open', 4, 76, 4), 'deep': ('calm-deep', 5, 80, 4), 'chase': ('calm-chase', 2, 80, 8 / 3)}
 BEDS = {'water': 'bed-water', 'air': 'bed-air'}
 
 
@@ -51,12 +51,24 @@ def pad(a: np.ndarray) -> np.ndarray:
     return np.concatenate([a[-n:], a, a[:n]])
 
 
+def soften(a: np.ndarray) -> np.ndarray:
+    """Single notes that hit hard are turned down before they land, so they swell instead of thump."""
+    step = SR // 100
+    env = np.sqrt(np.convolve((a[: len(a) // step * step] ** 2).mean(1).reshape(-1, step).mean(1), np.ones(8) / 8, 'same')) + 1e-4
+    near = np.lib.stride_tricks.sliding_window_view(np.pad(env, 20, mode='edge'), 41).max(1)
+    k = np.hanning(41)
+    gain = np.minimum(1, (np.median(near) / near) ** 0.85)
+    gain = np.convolve(np.pad(gain, 20, mode='edge'), k / k.sum(), 'valid')
+    return a * np.interp(np.arange(len(a)), np.arange(len(gain)) * step, gain)[:, None]
+
+
 def music(name: str, raw: str, start: float, length: float, over: float) -> None:
     a = read(raw, 2)
     # Louder stretches come most of the way down to the quiet ones, slowly, so a calm track stays calm.
     env = np.sqrt(np.convolve((a[::441] ** 2).mean(1), np.ones(400) / 400, 'same')) + 1e-4
     level = np.interp(np.arange(len(a)), np.arange(len(env)) * 441, (np.median(env) / env) ** 0.75)
     a = a * np.clip(level, 0.2, 2)[:, None]
+    a = soften(a)
     s, n, x = (int(v * SR) for v in (start, length, over))
     out = a[s + x: s + n + x].copy()
     k = np.linspace(0, np.pi / 2, x)[:, None]
