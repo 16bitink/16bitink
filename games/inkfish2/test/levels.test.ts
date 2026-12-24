@@ -38,6 +38,21 @@ describe.each(CHAPTER_1.map((l) => [l.number, l.name, l] as const))('level %i %s
   const reach = makeReach(level);
   const field = makeField(level);
 
+  it('has no invisible walls: the room it reports is the real distance to rock', () => {
+    // From open water, a circle of the reported size touches no rock, and one a little bigger does.
+    const { left, right, bottom } = level.world;
+    const ring = (x: number, y: number, r: number): boolean => Array.from({ length: 96 }, (_, i) => (i / 96) * Math.PI * 2).some((a) => field.solid(x + Math.cos(a) * r, y + Math.sin(a) * r) < 0);
+    const wrong: string[] = [];
+    for (let x = left + 3; x < right - 3; x += 0.7) {
+      for (let y = bottom + 2; y < Math.min(level.surface, level.world.top); y += 0.7) {
+        const room = field.solid(x, y);
+        if (room < 0.15 || room > 2.5) continue;
+        if (ring(x, y, room - 0.12) || !ring(x, y, room + 0.2)) wrong.push(`${x.toFixed(1)},${y.toFixed(1)}: ${room.toFixed(2)}`);
+      }
+    }
+    expect(wrong.length, wrong.slice(0, 5).join(' | ')).toBeLessThan(4);
+  });
+
   it('starts in open water, with every target in water', () => {
     expect(field.solid(...level.start)).toBeGreaterThan(1);
     for (const p of targets(level)) expect(field.solid(...p), `target at ${p}`).toBeGreaterThan(0.3);

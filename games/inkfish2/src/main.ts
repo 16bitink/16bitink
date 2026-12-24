@@ -37,6 +37,7 @@ async function start(): Promise<void> {
     swap(() => {
       const session = createSession(stage, host, level, pearlsOf(save, level.id), {
         map: toMap,
+        again: () => play(level),
         won(pearls) {
           save = finish(save, level.id, pearls);
           storeSave(store, save);

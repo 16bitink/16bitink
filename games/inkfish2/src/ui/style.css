@@ -47,13 +47,14 @@ button.main:disabled { background: #6a74b8; }
 .play:has(.panel) .msg { opacity: 0; }
 .round { position: fixed; bottom: 20px; padding: 0; border-radius: 50%; }
 .dash { right: 20px; width: 76px; height: 76px; border: 2px solid var(--aqua); }
-.back { left: 16px; width: 56px; height: 56px; }
+.pause { left: 16px; width: 56px; height: 56px; }
+.pause::before { content: ''; display: block; width: 16px; height: 20px; margin: auto; border: solid #fff; border-width: 0 5px; }
 
 .finish { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); font-size: 18px; box-shadow: 0 0 34px #5fe3ff80; animation: glow 1.6s ease-in-out infinite alternate; }
 @keyframes glow { to { box-shadow: 0 0 14px #5fe3ff50; } }
 
 /* Panels */
-.panel { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 16px; background: #05042e8c; animation: rise .25s ease-out; text-align: center; overflow: auto; }
+.panel { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 6px; padding: 16px; background: #05042e8c; animation: rise .25s ease-out; text-align: center; overflow: auto; }
 .panel h2 { font-size: 34px; }
 .panel .sub { font-size: 18px; }
 .box { width: min(430px, 100%); padding: 26px 26px 24px; border-radius: 26px; background: linear-gradient(#18207af2, #0a0d42f2); border: 1.5px solid #5fe3ff73; box-shadow: 0 0 60px #2f7bff40, inset 0 1px 0 #ffffff33; display: flex; flex-direction: column; align-items: center; gap: 10px; }
@@ -61,6 +62,11 @@ button.main:disabled { background: #6a74b8; }
 .box .tip { color: #c4ccff; font-size: 16px; }
 .box .main { min-width: 170px; margin-top: 8px; font-size: 18px; }
 .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; align-items: end; }
+.paused .goal { font-weight: 700; }
+.paused .main { flex: 0 0 auto; margin: 6px 60px 0; }
+.mine { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; margin: 2px 0 0; padding: 0; list-style: none; font-weight: 700; }
+.mine li { display: flex; align-items: center; gap: 6px; }
+.mine img { width: 34px; height: 34px; }
 .pearlrow { display: flex; gap: 8px; }
 .pearlrow i { width: 20px; height: 20px; border-radius: 50%; border: 2px solid #ffffff66; }
 .pearlrow i.found { border-color: transparent; background: radial-gradient(circle at 34% 30%, #fff, #ffe9c9 40%, #d9a9ff 80%, #7fd8ff); box-shadow: 0 0 10px #ffe9c9b0; }
@@ -120,6 +126,9 @@ button.main:disabled { background: #6a74b8; }
   .card b { font-size: 19px; }
   .words { gap: 4px; padding: 0 12px; }
   .box { padding: 14px 20px; gap: 6px; }
+  .paused .box { width: min(600px, 100%); }
+  .paused .main { margin: 0; }
+  .paused .goal { display: none; }
   .mapcard { bottom: 10px; padding: 10px 16px; }
   .mapcard .brief { display: none; }
   .maphead h1 { font-size: 26px; }

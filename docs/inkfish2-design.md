@@ -163,6 +163,17 @@ The game is now a package, `games/inkfish2` (`@16bitink/inkfish2`, port 5204). T
 - Growth pace: the owner played it and it is fine. Don't change it without a reason.
 - Cards: one aqua design for all, a painted icon for each ability, dots for how often it can still be taken.
 
+### Room and rock
+
+- Rock is drawn and felt from the same outline. `src/levels/distance.ts` traces it once per level and measures true distances; the shaping formulas in `field.ts` only decide where rock is. Never use those formulas as a distance: where a cave meets open water they fall to almost nothing, and big fish hit an invisible wall (owner found one in level 6, 2026-12-24).
+- `levels.test.ts` checks this for every level.
+
+### Pause menu (2026-12-24)
+
+- The round button at the lower left, Esc or P. It also opens by itself when you leave the window or tab, so nobody is eaten while away.
+- Resume, Start again, Level map; also the job, the pearls and the abilities by name. Leaving a level loses that visit, and the menu says so.
+- After Resume nothing can bite for 1 second. It never opens over the start, the ability cards or the win.
+
 ### Jumping out of the water (all eight open levels, 2026-12-24)
 
 - No new button. Swim up fast to hop out; dash on the way up to leap high. Slow swimming never leaves the water. Rules in `src/logic/leap.ts`.
@@ -185,7 +196,7 @@ The game is now a package, `games/inkfish2` (`@16bitink/inkfish2`, port 5204). T
 ### Checks
 
 - `npx vitest run`: reach at every size and set of abilities, no traps, sealed crystals, no narrow necks.
-- After `npx vite build`: `dev/bots/play.mjs 1 2 …` plays levels to the win, `snag.mjs` pushes a big fish into tunnel mouths, `leap.mjs` checks the jump rules in level 1, `leaps.mjs 1 2 …` checks jumping and landing everywhere in the levels named, `skies.mjs` pictures a leap under every sky, `clicks.mjs` clicks through the game, `perf.mjs` times a frame, `shots.mjs` and `scenes.mjs` take pictures.
+- After `npx vite build`: `dev/bots/play.mjs 1 2 …` plays levels to the win, `snag.mjs` pushes a big fish into tunnel mouths, `leap.mjs` checks the jump rules in level 1, `leaps.mjs 1 2 …` checks jumping and landing everywhere in the levels named, `skies.mjs` pictures a leap under every sky, `pause.mjs` the pause menu, `clicks.mjs` clicks through the game, `perf.mjs` times a frame, `shots.mjs` and `scenes.mjs` take pictures.
 
 ## Known gaps
 

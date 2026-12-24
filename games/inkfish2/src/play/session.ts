@@ -10,6 +10,7 @@ import { showCards } from '../ui/cards';
 import { makeChart } from '../ui/chart';
 import { button, el, isTouch } from '../ui/dom';
 import { makeHud } from '../ui/hud';
+import { showPause } from '../ui/panels';
 import { drawIn, drift, gain, placePrey, seek } from './food';
 import { makeFlyers } from './flyers';
 import { makePasserBy } from './giant';
@@ -30,9 +31,11 @@ export interface Session {
 export interface SessionEvents {
   won(pearls: readonly number[]): void;
   map(): void;
+  again(): void;
 }
 
 const SHOAL = 18;
+const RESUME_SAFE = 1;
 const CALM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const CRYSTAL_COLORS = ['#46e6ff', '#ff5fc8', '#a58bff', '#6dffc0'] as const;
 
@@ -85,7 +88,7 @@ export function createSession(stage: Stage, host: HTMLElement, level: LevelDef, 
   const ui = el('div', level.sky === undefined ? 'play' : 'play open');
   host.append(ui);
   const chart = makeChart(level, place.field);
-  const hud = makeHud(ui, level.name, chart, { dash: () => !session.paused && dash(world), map: on.map });
+  const hud = makeHud(ui, chart, { dash: () => !session.paused && dash(world), pause: () => pause() });
   const world: World = {
     level, place, you, yourLamp: place.lamp(0, 0, 0, '#5fd8ff', 2, 2, { always: true, shine: 0.45, behind: 2.3 }),
     shoal: makeShoal(place), predators: makePredators(place, level), doors: makeDoors(place, level), pearls: makePearls(place, level, had),
@@ -110,6 +113,24 @@ export function createSession(stage: Stage, host: HTMLElement, level: LevelDef, 
       hearts: world.hearts, maxHearts: maxHearts(world), step: world.step, full: level.full, growth: world.points / top, marks,
       goal: label, goalDone: label !== '' && goal.done(world), pearls: world.pearls.filter((p) => p.taken).length, maxPearls: level.pearls.length, own: world.own,
     });
+  }
+
+  /** Closes the pause menu. Set only while it is open. */
+  let closeMenu: (() => void) | undefined;
+  /** Stops the game and opens the menu. Does nothing while something else already holds the game. */
+  function pause(): void {
+    if (session.paused || won) return;
+    session.paused = true;
+    const found = level.pearls.flatMap((_, i) => (had.includes(i) || world.pearls[i]!.taken ? [i] : []));
+    closeMenu = showPause(ui, level, { goal: goal.label(world), found, own: world.own }, { resume, again: on.again, map: on.map });
+  }
+  function resume(): void {
+    if (!closeMenu) return;
+    closeMenu();
+    closeMenu = undefined;
+    session.paused = false;
+    // A moment to find the fish again before anything can bite.
+    world.safe = Math.max(world.safe, RESUME_SAFE);
   }
 
   function home(): void {
@@ -309,14 +330,20 @@ export function createSession(stage: Stage, host: HTMLElement, level: LevelDef, 
     if (e.pointerType === 'mouse' && !session.paused) dash(world);
   };
   const key = (e: KeyboardEvent): void => {
+    if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) return closeMenu ? resume() : pause();
     if (e.code !== 'Space' || session.paused) return;
     e.preventDefault();
     dash(world);
+  };
+  const away = (): void => {
+    if (document.hidden) pause();
   };
   const canvas = stage.renderer.domElement;
   canvas.addEventListener('pointermove', point);
   canvas.addEventListener('pointerdown', press);
   window.addEventListener('keydown', key);
+  window.addEventListener('blur', pause);
+  document.addEventListener('visibilitychange', away);
 
   const session: Session = {
     world, frame, pick, paused: true,
@@ -329,6 +356,8 @@ export function createSession(stage: Stage, host: HTMLElement, level: LevelDef, 
       canvas.removeEventListener('pointermove', point);
       canvas.removeEventListener('pointerdown', press);
       window.removeEventListener('keydown', key);
+      window.removeEventListener('blur', pause);
+      document.removeEventListener('visibilitychange', away);
       ui.remove();
       place.dispose();
     },

@@ -23,7 +23,7 @@ export interface Hud {
   tick(dt: number, dashReady: boolean): void;
 }
 
-export function makeHud(host: HTMLElement, title: string, chart: Chart, on: { dash(): void; map(): void }): Hud {
+export function makeHud(host: HTMLElement, chart: Chart, on: { dash(): void; pause(): void }): Hud {
   const info = el('div', 'info');
   const lives = el('div', 'lives');
   const bar = el('div', 'bar');
@@ -39,9 +39,9 @@ export function makeHud(host: HTMLElement, title: string, chart: Chart, on: { da
   const msg = el('div', 'msg');
   msg.setAttribute('role', 'status');
   const dash = button('round dash', 'Dash', on.dash);
-  const map = button('round back', 'Map', on.map);
-  map.setAttribute('aria-label', `Leave ${title} and go to the map`);
-  host.append(info, side, msg, dash, map);
+  const pause = button('round pause', '', on.pause);
+  pause.setAttribute('aria-label', 'Pause');
+  host.append(info, side, msg, dash, pause);
   let quiet = 0;
   return {
     show(s) {

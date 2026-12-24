@@ -1,3 +1,4 @@
+import { trueDistance } from './distance';
 import type { Current, Point, Terrain, Tunnel } from './types';
 
 const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v));
@@ -46,7 +47,7 @@ export interface Field {
 }
 
 export function makeField(t: Terrain): Field {
-  const { left, right, bottom } = t.world;
+  const { left, right, bottom, top } = t.world;
   const edge = (line: readonly Point[], x: number, y: number): number =>
     (y - lineAt(line, x)) / Math.hypot(1, lineAt(line, x + 0.5) - lineAt(line, x - 0.5));
   const uncut = (x: number, y: number): number => {
@@ -57,13 +58,14 @@ export function makeField(t: Terrain): Field {
   };
   const cut = (d: number, tunnel: Tunnel, x: number, y: number, noise: number, soft: number): number =>
     blend(d, tunnel.r - toPath(tunnel.path, x, y) + noise, soft);
-  const solid = (x: number, y: number): number => {
+  const outline = (x: number, y: number): number => {
     let d = uncut(x, y);
     const noise = rough(x * 1.3, y * 1.3) * 0.45;
     for (const c of t.caves) d = cut(d, c, x, y, noise, JOIN);
     for (const c of t.cracks ?? []) d = cut(d, c, x, y, 0, 0);
     return Math.min(d, y - bottom - 1);
   };
+  const solid = trueDistance(outline, { left: left - 1, right: right + 1, bottom: bottom - 1, top: Math.max(top, t.sky ?? top) + 1 });
   const daylight = (x: number, y: number): number =>
     clamp(1.05 - (t.surface - y) / 46, 0.1, 1) * Math.exp(Math.min(0, uncut(x, y) + 0.4) / 2.6);
   return { solid, uncut, daylight };
