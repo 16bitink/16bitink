@@ -1,7 +1,7 @@
 /** Evolution: at every growth stage the player picks one of three random cards. Each fish has its own pool. */
-export type AbilityId = 'speed' | 'life' | 'appetite' | 'jaws' | 'fins' | 'glow' | 'shock' | 'heal';
+export type AbilityId = 'speed' | 'life' | 'appetite' | 'jaws' | 'fins' | 'glow' | 'shock' | 'heal' | 'bubble' | 'ray' | 'leap' | 'skip' | 'dive' | 'cloak';
 export type Owned = Readonly<Record<AbilityId, number>>;
-export type FishId = 'ribbonfin';
+export type FishId = 'ribbonfin' | 'skipper';
 
 export interface Ability {
   readonly name: string;
@@ -21,16 +21,23 @@ export const ABILITIES: Readonly<Record<AbilityId, Ability>> = {
   glow: { name: 'Lantern skin', text: 'Light up dark caves. Small fish come closer to look.', kind: 'special', max: 2 },
   shock: { name: 'Shock skin', text: 'When something bites you, it is stunned for 4 seconds.', kind: 'special', max: 1 },
   heal: { name: 'Quick healer', text: 'Every 8 fish you eat give a life back.', kind: 'special', max: 1 },
+  bubble: { name: 'Bubble tail', text: 'Your dash comes back much sooner.', kind: 'plain', max: 2 },
+  ray: { name: 'Sky hunter', text: 'Sky rays grow you more, and you catch them from further away.', kind: 'plain', max: 2 },
+  leap: { name: 'High leap', text: 'Jump much higher out of the water.', kind: 'special', max: 2 },
+  skip: { name: 'Skipping stone', text: 'Dash in the air to jump once more.', kind: 'special', max: 1 },
+  dive: { name: 'Splash dive', text: 'Land hard after a leap to stun the hunters nearby.', kind: 'special', max: 1 },
+  cloak: { name: 'Leaf cloak', text: 'Hunters only notice you from close by.', kind: 'special', max: 2 },
 };
 
 export const POOLS: Readonly<Record<FishId, readonly AbilityId[]>> = {
   ribbonfin: ['speed', 'life', 'appetite', 'jaws', 'fins', 'glow', 'shock', 'heal'],
+  skipper: ['life', 'bubble', 'ray', 'leap', 'skip', 'dive', 'cloak'],
 };
 
 /** Every growth stage offers exactly this many cards, never fewer. */
 export const CHOICES = 3;
 
-export const fresh = (): Owned => ({ speed: 0, life: 0, appetite: 0, jaws: 0, fins: 0, glow: 0, shock: 0, heal: 0 });
+export const fresh = (): Owned => Object.fromEntries(Object.keys(ABILITIES).map((k) => [k, 0])) as Record<AbilityId, number>;
 export const take = (own: Owned, id: AbilityId): Owned => ({ ...own, [id]: own[id] + 1 });
 
 function shuffle<T>(list: readonly T[], random: () => number): T[] {

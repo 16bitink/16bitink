@@ -1,15 +1,18 @@
 import * as THREE from 'three';
 import { sound } from '../audio/sound';
-import { makeFish, mouthAt, pose, PREY_COLORS, PREY_SKINS } from '../engine/fish';
+import { makeFish, mouthAt, pose, PREY_COLORS } from '../engine/fish';
 import { createPlace, type Place } from '../engine/place';
 import type { Stage } from '../engine/stage';
-import { makeCrystal, makeCrystalStar, makePearl } from '../engine/things';
+import { makeCrystal, makeCrystalStar, makePearl, makeSpring } from '../engine/things';
+import { floorBelow } from '../levels/field';
 import type { LevelDef, Point } from '../levels/types';
 import { ABILITIES, deal, fresh, take, type AbilityId } from '../logic/evolve';
 import { pointsFor, sizeOf, swimSpeed } from '../logic/growth';
+import { missionOf } from '../logic/mission';
 import { showCards } from '../ui/cards';
 import { makeChart } from '../ui/chart';
 import { button, el, isTouch } from '../ui/dom';
+import { makeGuide } from '../ui/guide';
 import { makeHud } from '../ui/hud';
 import { showPause } from '../ui/panels';
 import { drawIn, drift, gain, placePrey, seek } from './food';
@@ -17,9 +20,10 @@ import { makeControls } from './controls';
 import { makeFlyers } from './flyers';
 import { makePasserBy } from './giant';
 import { isWon, makeGoal } from './goals';
+import { makeHelper } from './helper';
 import { haloOf, hunt } from './predators';
 import { ABILITY_TINT, HEARTS, isFull, maxHearts, setLamp, type Door, type PearlThing, type Predator, type Prey, type World } from './world';
-import { dash, swimYou } from './you';
+import { canSkip, dash, swimYou } from './you';
 
 export interface Session {
   readonly world: World;
@@ -67,7 +71,7 @@ function makePearls(place: Place, level: LevelDef, had: readonly number[]): Pear
 function makePredators(place: Place, level: LevelDef): Predator[] {
   return level.predators.map((d, i) => {
     const color = d.marked ? '#ff2fc0' : '#ff5a1c';
-    const f = makeFish(place.group, 'hunter', 'hunter', d.size, color);
+    const f = makeFish(place.group, place.biome.hunter, place.biome.hunter, d.size, color);
     f.root.position.set(d.x, d.y, 0);
     f.dir = i % 2 ? 1 : -1;
     f.speed = 1.1;
@@ -79,26 +83,39 @@ function makePredators(place: Place, level: LevelDef): Predator[] {
 }
 function makeShoal(place: Place): Prey[] {
   return Array.from({ length: SHOAL }, (_, i) => {
-    const skin = PREY_SKINS[i % 3]!;
-    const f = makeFish(place.group, 'prey', skin, 0.2, PREY_COLORS[skin]);
+    const { shape, skins } = place.biome.prey;
+    const skin = skins[i % 3]!;
+    const f = makeFish(place.group, shape, skin, 0.2, PREY_COLORS[skin]);
     f.lamp = place.lamp(0, 0, 0, PREY_COLORS[skin], 0.8, 1, { shine: 0.7, behind: 1.7 });
     return Object.assign(f, { skin });
   });
 }
 
+/** The bubble springs, each with a light at its foot. */
+function makeSprings(place: Place, level: LevelDef): void {
+  for (const s of level.springs ?? []) {
+    const foot = floorBelow(place.field, s.x, s.y + 4);
+    makeSpring(place.group, s.x, foot, s.half, level.surface);
+    place.lamp(s.x, foot + 0.8, 0.6, '#8dffe6', 3, 3.6, { shine: 0.6 });
+    place.lamp(s.x, level.surface - 1, 0.4, '#c8fff2', 1.4, 2.6, { shine: 0.35 });
+  }
+}
+
 /** One visit to a level, from the first stroke to the win. */
 export function createSession(stage: Stage, host: HTMLElement, level: LevelDef, had: readonly number[], on: SessionEvents): Session {
   const place = createPlace(stage, level, level.number);
-  const you = makeFish(place.group, 'player', 'player', sizeOf(1));
+  const you = makeFish(place.group, place.biome.player, place.biome.player, sizeOf(1));
+  const glow = you.base;
   you.root.position.set(level.start[0], level.start[1], 0);
+  makeSprings(place, level);
   const ui = el('div', `play${level.sky === undefined ? '' : ' open'}${isTouch() ? ' touch' : ''}`);
   host.append(ui);
-  const chart = makeChart(level, place.field);
+  const chart = makeChart(level, place.field, place.biome.chart);
   const hud = makeHud(ui, chart, { dash: () => !session.paused && dash(world), pause: () => pause() });
   const world: World = {
-    level, place, you, yourLamp: place.lamp(0, 0, 0, '#5fd8ff', 2, 2, { always: true, shine: 0.45, behind: 2.3 }),
+    level, place, you, yourLamp: place.lamp(0, 0, 0, place.biome.aura, 2, 2, { always: true, shine: 0.45, behind: 2.3 }),
     shoal: makeShoal(place), predators: makePredators(place, level), doors: makeDoors(place, level), pearls: makePearls(place, level, had),
-    lips: new THREE.Vector3(), wish: new THREE.Vector2(), pinned: 0, progress: 0, steering: false, air: 0, flop: 0, step: 1, points: 0, hearts: HEARTS, own: fresh(), eaten: 0,
+    lips: new THREE.Vector3(), wish: new THREE.Vector2(), pinned: 0, progress: 0, steering: false, air: 0, flop: 0, skipped: false, rays: 0, step: 1, points: 0, hearts: HEARTS, own: fresh(), eaten: 0,
     safe: 0, dash: 0, pending: 0, hold: 0, kick: 0, say: hud.say, changed: () => refresh(),
   };
   for (const f of world.shoal) {
@@ -107,6 +124,7 @@ export function createSession(stage: Stage, host: HTMLElement, level: LevelDef, 
     f.root.scale.setScalar(f.size);
   }
   const goal = makeGoal(place, level);
+  const helper = makeHelper(world, goal, makeGuide(ui));
   if (level.fromCave) place.lamp(level.start[0], level.start[1], 0.3, EXIT_COLOR, 2.6, 3.4, { shine: 0.4, behind: 1.5 });
   const passBy = goal.giant || level.surface > level.world.top ? undefined : makePasserBy(place);
   const flyers = level.sky === undefined ? undefined : makeFlyers(world);
@@ -130,7 +148,7 @@ export function createSession(stage: Stage, host: HTMLElement, level: LevelDef, 
     if (session.paused) return;
     session.paused = true;
     const found = level.pearls.flatMap((_, i) => (had.includes(i) || world.pearls[i]!.taken ? [i] : []));
-    closeMenu = showPause(ui, level, { goal: goal.label(world), found, own: world.own, finished: won }, { resume, again: on.again, map: on.map });
+    closeMenu = showPause(ui, level, { goal: goal.label(world), mission: missionOf(level, isFull(world)), found, own: world.own, finished: won }, { resume, again: on.again, map: on.map });
   }
   function resume(): void {
     if (!closeMenu) return;
@@ -157,7 +175,7 @@ export function createSession(stage: Stage, host: HTMLElement, level: LevelDef, 
     session.paused = true;
     sound.play('grow');
     world.pending--;
-    showCards(ui, deal('ribbonfin', world.own), world.own, world.step - world.pending, (id) => session.pick(id));
+    showCards(ui, deal(place.biome.fish, world.own), world.own, world.step - world.pending, (id) => session.pick(id));
   }
 
   function pick(id: AbilityId): void {
@@ -166,7 +184,7 @@ export function createSession(stage: Stage, host: HTMLElement, level: LevelDef, 
     session.paused = false;
     if (id === 'life') world.hearts = maxHearts(world);
     you.fin.value = world.own.fins * 0.3;
-    you.base = 0.8 + world.own.glow * 0.7;
+    you.base = glow + world.own.glow * 0.7;
     you.flash = 1;
     world.safe = 1.5;
     you.mark.value.set('#fff');
@@ -204,12 +222,13 @@ export function createSession(stage: Stage, host: HTMLElement, level: LevelDef, 
   });
 
   let wake = 0;
-  const cyan = new THREE.Color('#5fd8ff');
+  const aura = new THREE.Color(place.biome.aura);
+  const [wakeA, wakeB] = place.biome.wake;
   function shine(dt: number): void {
     const p = you.root.position;
     const spread = (a: number): number => (Math.random() - 0.5) * 2 * a;
     for (wake += world.air > 0 ? 0 : dt * you.v.length() * 6; wake > 1; wake--) {
-      place.spark(p.x - you.dir * you.shown * 1.7 + spread(0.2), p.y + spread(0.4) * you.shown, spread(0.25), -you.v.x * 0.1, spread(0.3), Math.random() < 0.5 ? '#ff3fd0' : '#35e8ff', 0.07 + Math.random() * 0.1, 0.6 + Math.random() * 0.8);
+      place.spark(p.x - you.dir * you.shown * 1.7 + spread(0.2), p.y + spread(0.4) * you.shown, spread(0.25), -you.v.x * 0.1, spread(0.3), Math.random() < 0.5 ? wakeA : wakeB, 0.07 + Math.random() * 0.1, 0.6 + Math.random() * 0.8);
     }
     if (world.air > 0 && Math.random() < dt * 50) place.spark(p.x + spread(0.8) * you.shown, p.y + spread(0.3) * you.shown, 0.4, you.v.x * 0.5, you.v.y * 0.3, '#bff4ff', 0.08 + Math.random() * 0.08, 0.7, -13);
     for (const c of level.currents) {
@@ -218,7 +237,7 @@ export function createSession(stage: Stage, host: HTMLElement, level: LevelDef, 
       place.spark(from, c.y + spread(c.half * 0.8), spread(0.8), Math.sign(c.push) * 16, 0, '#9fe8ff', 0.08 + Math.random() * 0.08, 0.6 + Math.random() * 0.5);
     }
     const { yourLamp: l, own } = world;
-    l.color.lerp(cyan, Math.min(1, dt * 0.5));
+    l.color.lerp(aura, Math.min(1, dt * 0.5));
     l.p.set(p.x + you.dir * 0.4, p.y + 0.2, 1.5);
     setLamp(l, 1.7 + you.size + own.glow * 3.4 + you.flash * 1.6, 1.2 + you.size * 1.5 + own.glow * 1.1 + you.flash * 0.5);
     for (const q of world.pearls) if (!q.taken) q.mesh.position.y = q.y + Math.sin(l.p.x * 0.2 + performance.now() / 600) * 0.12;
@@ -231,7 +250,7 @@ export function createSession(stage: Stage, host: HTMLElement, level: LevelDef, 
     const k = Math.min(1, dt * 3.2);
     const tall = window.innerHeight > window.innerWidth ? 7 : 0;
     const wide = goal.giant ? 5 : 0;
-    const high = level.surface >= roof ? roof - 4 : level.sky === undefined ? 2.2 : level.surface + (world.air > 0 ? 2.5 : -2.7);
+    const high = level.surface >= roof ? roof - 4 : level.sky === undefined ? 2.2 : level.surface + (world.air > 0 ? Math.max(2.5, p.y - level.surface - 2.5) : -2.7);
     const clamp = THREE.MathUtils.clamp;
     eye.x += (clamp(p.x + you.v.x * 0.25, left + 9, right - 9) - eye.x) * k;
     eye.y += (clamp(p.y + you.v.y * 0.2 + 0.7, bottom + 6, high) - eye.y) * k;
@@ -313,10 +332,12 @@ export function createSession(stage: Stage, host: HTMLElement, level: LevelDef, 
     world.safe = Math.max(0, world.safe - dt);
     world.dash = Math.max(0, world.dash - dt);
     if (dt) live(dt, t);
+    if (dt) helper.step(dt, !won);
     look(real, t);
+    helper.draw(stage.camera, real);
     listen();
     place.update(dt, t, you.root.position.x, you.root.position.y);
-    hud.tick(real, world.dash <= 0 && !session.paused);
+    hud.tick(real, (world.dash <= 0 || canSkip(world)) && !session.paused);
     hud.stick(controls.knob());
     if ((chartIn -= real) <= 0) {
       chartIn = 0.15;

@@ -13,6 +13,8 @@ const WORTH = 3;
 const SPAN = 2.3;
 const LOW = 1.5;
 const HIGH = 3.6;
+/** Where bubble springs throw you higher, the rays fly higher too. */
+const HIGH_OVER_SPRINGS = 6.6;
 const AWAY = 9;
 const GOLD = '#ffd05a';
 
@@ -49,9 +51,10 @@ export function makeFlyers(w: World): (dt: number, t: number) => void {
   const { level, place } = w;
   const { left, right } = level.world;
   const clear = (x: number, y: number): boolean => place.field.solid(x, y) > 1.2;
+  const high = level.springs ? HIGH_OVER_SPRINGS : HIGH;
   const count = Math.max(FEWEST, Math.round((right - left) / APART));
   const flyers = Array.from({ length: count }, (_, i): Flyer => {
-    const above = LOW + ((HIGH - LOW) * i) / (count - 1);
+    const above = LOW + ((high - LOW) * i) / (count - 1);
     const y = level.surface + above;
     let x = left + 5 + ((right - left - 10) * (i + 0.5)) / count;
     while (!clear(x, y) && x > left + 4) x -= 1;
@@ -70,7 +73,8 @@ export function makeFlyers(w: World): (dt: number, t: number) => void {
     w.hold = 0.07;
     w.kick = Math.max(w.kick, 0.1);
     w.say('You caught a sky ray!');
-    gain(w, WORTH);
+    w.rays++;
+    gain(w, WORTH * (1 + w.own.ray * 0.6));
   }
 
   return (dt, t) => {
@@ -92,7 +96,7 @@ export function makeFlyers(w: World): (dt: number, t: number) => void {
       if (w.air <= 0) continue;
       const gap = Math.min(Math.hypot(f.x - lips.x, f.y - lips.y), Math.hypot(f.x - you.root.position.x, f.y - you.root.position.y));
       you.want = Math.max(you.want, 1 - THREE.MathUtils.smoothstep(gap, 1, 3.5));
-      if (gap < 0.65 + you.size * 0.8) caught(f);
+      if (gap < 0.65 + you.size * 0.8 + w.own.ray * 0.5) caught(f);
     }
   };
 }

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { picturesOf, type BiomeName } from './biomes';
 import { shared } from './sea';
 
 const urls = (files: Record<string, unknown>): Record<string, string> =>
@@ -7,7 +8,7 @@ const urls = (files: Record<string, unknown>): Record<string, string> =>
 const TEX = urls(import.meta.glob('../art/tex/*.webp', { eager: true, query: '?url', import: 'default' }));
 const GLB = urls(import.meta.glob('../art/models/*.glb', { eager: true, query: '?url&inline', import: 'default' }));
 /** Pictures that tile, and pictures that hold numbers instead of colours. */
-const TILES = new Set(['sand', 'rock', 'caustic']);
+const TILES = new Set(['sand', 'rock', 'caustic', 'bark', 'moss']);
 const isData = (name: string): boolean => name.endsWith('_n') || name === 'caustic';
 
 const textures = new Map<string, THREE.Texture>();
@@ -39,7 +40,25 @@ async function loadShape(name: string, url: string): Promise<void> {
   });
 }
 
+/** Pictures that wait until the game runs, with the skies that belong to them. */
+const LATER: Readonly<Partial<Record<BiomeName, readonly string[]>>> = { forest: [...picturesOf('forest'), 'sky_canopy', 'sky_fireflies'] };
+const loads = new Map<BiomeName, Promise<void>>();
+const ready = new Set<BiomeName>(['reef']);
+export const hasBiome = (name: BiomeName): boolean => ready.has(name);
+
+/** Fetches a later chapter's pictures once. After a failure it can be asked again. */
+export function loadBiome(name: BiomeName): Promise<void> {
+  const names = (LATER[name] ?? []).filter((n) => !textures.has(n));
+  const load = loads.get(name) ?? Promise.all(names.map((n) => loadTexture(n, TEX[n]!))).then(() => void ready.add(name), (err: unknown) => {
+    loads.delete(name);
+    throw err;
+  });
+  if (!ready.has(name)) loads.set(name, load);
+  return load;
+}
+
 export async function loadAssets(): Promise<void> {
-  await Promise.all([...Object.entries(TEX).map(([n, u]) => loadTexture(n, u)), ...Object.entries(GLB).map(([n, u]) => loadShape(n, u))]);
+  const later = new Set(Object.values(LATER).flat());
+  await Promise.all([...Object.entries(TEX).filter(([n]) => !later.has(n)).map(([n, u]) => loadTexture(n, u)), ...Object.entries(GLB).map(([n, u]) => loadShape(n, u))]);
   shared.uCaustic.value = tex('caustic');
 }

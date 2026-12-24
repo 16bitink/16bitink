@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mouthAt } from '../engine/fish';
+import { noticed } from '../logic/growth';
 import { edible } from './food';
 import { bitten, sees, setLamp, unstick, type Predator, type World } from './world';
 
@@ -33,8 +34,9 @@ export function hunt(w: World, f: Predator, dt: number, t: number, home: () => v
   const m = mouthAt(f, new THREE.Vector3(), 0.95);
   const gap = Math.hypot(p.x - m.x, (p.y - m.y) * 1.5);
   const ahead = (p.x - m.x) * f.dir > -you.size;
-  const bold = w.steering && f.stun <= 0 && f.shut <= 0 && w.safe <= 0 && w.air <= 0 && !edible(w, f) && gap < SIGHT && sees(w, q, p);
-  if (bold && !ahead && gap < 6) f.dir = Math.sign(p.x - q.x) || f.dir;
+  const sight = SIGHT * noticed(w.own);
+  const bold = w.steering && f.stun <= 0 && f.shut <= 0 && w.safe <= 0 && w.air <= 0 && !edible(w, f) && gap < sight && sees(w, q, p);
+  if (bold && !ahead && gap < sight * 0.75) f.dir = Math.sign(p.x - q.x) || f.dir;
   if (bold && ahead) {
     f.want = 1 - THREE.MathUtils.smoothstep(gap, 1.7 + you.size, 5 + you.size);
     f.v.x += f.dir * f.want * 2.9;

@@ -22,6 +22,8 @@ const LOOKS = {
   morning: { picture: 'sky_morning', horizon: 0.055, light: [1.15, 1, 0.75], far: [0.95, 0.62, 0.3], glint: [0.75, 0.55, 0.3] },
   night: { picture: 'sky_night', horizon: 0.142, scale: 0.62, light: [0.3, 0.6, 0.95], far: [0.05, 0.3, 0.45], glint: [0.08, 0.32, 0.36] },
   storm: { picture: 'sky_storm', horizon: 0.095, light: [0.55, 0.45, 0.85], far: [0.04, 0.2, 0.32], glint: [0.08, 0.24, 0.3], bolts: { picture: 'sky_bolts', every: 8 } },
+  canopy: { picture: 'sky_canopy', horizon: 0.13, scale: 0.8, light: [1.25, 0.85, 0.42], far: [0.62, 0.34, 0.1], glint: [0.42, 0.28, 0.1] },
+  fireflies: { picture: 'sky_fireflies', horizon: 0.172, scale: 0.8, light: [0.55, 0.8, 0.6], far: [0.3, 0.2, 0.17], glint: [0.18, 0.26, 0.2] },
 } as const satisfies Record<string, SkyLook>;
 
 export type SkyName = keyof typeof LOOKS;

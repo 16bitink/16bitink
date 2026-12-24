@@ -1,5 +1,5 @@
 import { trueDistance } from './distance';
-import type { Current, Point, Terrain, Tunnel } from './types';
+import type { Current, Point, Root, Spring, Terrain, Tunnel } from './types';
 
 const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v));
 
@@ -22,6 +22,20 @@ function toPath(path: readonly Point[], x: number, y: number): number {
     const l = dx * dx + dy * dy;
     const k = l ? clamp(((x - ax) * dx + (y - ay) * dy) / l, 0, 1) : 0;
     best = Math.min(best, Math.hypot(x - ax - dx * k, y - ay - dy * k));
+  }
+  return best;
+}
+
+/** Distance to a root, which gets thinner along its way. */
+function toRoot({ path, r, tip = r }: Root, x: number, y: number): number {
+  const parts = path.length - 1;
+  let best = Infinity;
+  for (let i = 0; i < parts; i++) {
+    const [ax, ay] = path[i]!;
+    const dx = path[i + 1]![0] - ax;
+    const dy = path[i + 1]![1] - ay;
+    const k = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy), 0, 1);
+    best = Math.min(best, Math.hypot(x - ax - dx * k, y - ay - dy * k) - (r + ((tip - r) * (i + k)) / parts));
   }
   return best;
 }
@@ -54,6 +68,7 @@ export function makeField(t: Terrain): Field {
     let d = edge(t.ground, x, y);
     if (t.roof) d = Math.min(d, -edge(t.roof, x, y));
     for (const [mx, my, w, h] of t.masses) d = Math.min(d, (Math.hypot((x - mx) / w, (y - my) / h) - 1) * Math.min(w, h));
+    for (const root of t.roots ?? []) d = Math.min(d, toRoot(root, x, y));
     return Math.min(d, x - left - 2, right - 2 - x) + rough(x, y);
   };
   const cut = (d: number, tunnel: Tunnel, x: number, y: number, noise: number, soft: number): number =>
@@ -80,3 +95,5 @@ export function floorBelow(field: Field, x: number, y: number): number {
 
 export const currentAt = (currents: readonly Current[], x: number, y: number): Current | undefined =>
   currents.find((c) => x > c.x0 && x < c.x1 && Math.abs(y - c.y) < c.half);
+export const springAt = (springs: readonly Spring[] | undefined, x: number, y: number): Spring | undefined =>
+  springs?.find((s) => Math.abs(x - s.x) < s.half && y > s.y);

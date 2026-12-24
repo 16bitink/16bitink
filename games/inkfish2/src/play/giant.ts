@@ -9,7 +9,7 @@ import { bitten, isFull, type World } from './world';
 /** The giant only ever swims past in the distance, unless the level is about it. */
 export function makePasserBy(place: Place): (dt: number, t: number, cameraY: number) => void {
   const { left, right } = place.terrain.world;
-  const f = makeFish(place.group, 'hunter', 'hunter', 6.5);
+  const f = makeFish(place.group, place.biome.hunter, place.biome.hunter, 6.5);
   f.base = 3.4;
   f.dir = -1;
   f.inner.children.forEach((m) => (m.castShadow = m.receiveShadow = false));
@@ -35,7 +35,7 @@ export interface Giant {
 }
 
 function makeBeast(place: Place, size: number, x: number, y: number): Fish {
-  const f = makeFish(place.group, 'hunter', 'hunter', size);
+  const f = makeFish(place.group, place.biome.hunter, place.biome.hunter, size);
   f.base = 3.2;
   f.root.position.set(x, y, 0);
   f.lamp = place.lamp(x, y, 1, '#ff5a1c', 3, 4.6, { shine: 0.35, behind: 3 });

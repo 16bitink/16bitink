@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { floorBelow, makeField, type Field } from '../levels/field';
 import type { Terrain } from '../levels/types';
 import { shape, tex } from './assets';
+import { biomeOf, type Biome, type Plant } from './biomes';
 import { makeHalos, makeJellies, makePlankton, makeShafts, makeSparks, useLamps, type Jelly, type Lamp } from './glow';
 import { seaMaterial, shared } from './sea';
 import { makeSky } from './sky';
@@ -15,6 +16,7 @@ export interface Place {
   readonly group: THREE.Group;
   readonly field: Field;
   readonly terrain: Terrain;
+  readonly biome: Biome;
   readonly rnd: () => number;
   /** 0 to 1, how bright the daylight is. */
   day: number;
@@ -30,18 +32,18 @@ export interface Place {
 }
 
 const MAX_LAMPS = 420;
-const PLANTS = ['finger', 'fan', 'trumpet', 'dome'] as const;
-type Plant = (typeof PLANTS)[number];
-interface PlantLook { readonly shape: readonly [aspect: number, depth: number]; readonly glow: number; readonly light: readonly [string, number] }
+interface PlantLook { readonly shape: readonly [aspect: number, depth: number]; readonly glow: number; readonly light: readonly [string, number]; readonly sway?: number }
 export const PLANT_LOOK: Readonly<Record<Plant, PlantLook>> = {
   finger: { shape: [1.31, 0.4], glow: 1.5, light: ['#25e6ff', 0.75] },
-  fan: { shape: [1.62, 0.1], glow: 1.1, light: ['#ff2fc0', 0.5] },
+  fan: { shape: [1.62, 0.1], glow: 1.1, light: ['#ff2fc0', 0.5], sway: 1.4 },
   trumpet: { shape: [1.15, 0.35], glow: 1.2, light: ['#ff4f9e', 0.95] },
   dome: { shape: [1.5, 0.45], glow: 1.7, light: ['#4a62ff', 0.6] },
+  fern: { shape: [1.07, 0.35], glow: 1.3, light: ['#ffe04a', 0.8] },
+  kelp: { shape: [1.63, 0.14], glow: 0.45, light: ['#6dff5a', 0.5], sway: 1.8 },
+  pitcher: { shape: [0.96, 0.35], glow: 0.9, light: ['#ffb84a', 0.9] },
+  lily: { shape: [1.73, 0.45], glow: 0.45, light: ['#ff8a8a', 0.7] },
 };
-const JELLY_COLORS = ['#ff5fd2', '#46d9ff', '#b07bff', '#46ffd0'] as const;
 const DROPS = ['#ffffff', '#8fe9ff', '#ff9fe0'] as const;
-const SHAFT_COLORS = ['#58c8ff', '#a06bff', '#4fe3ff', '#d25cff'] as const;
 
 export function seeded(seed: number): () => number {
   let s = seed;
@@ -81,7 +83,7 @@ function plantLedges(p: Place): void {
   const { field, terrain, rnd } = p;
   const { left, right, bottom } = terrain.world;
   const top = Math.min(terrain.surface - 2, terrain.world.top);
-  const spots: Record<Plant, Spot[]> = { finger: [], fan: [], trumpet: [], dome: [] };
+  const beds = p.biome.plants.map((kind) => ({ kind, spots: [] as Spot[] }));
   let n = 0;
   for (let x = left + 3; x < right - 3; x += 0.75) {
     for (let y = bottom + 1; y < top; y += 0.2) {
@@ -89,22 +91,22 @@ function plantLedges(p: Place): void {
       const room = field.solid(x, y + 1.1);
       const steep = Math.abs(field.solid(x + 0.4, y + 0.1) - field.solid(x - 0.4, y + 0.1)) >= 0.62;
       if (room <= 0.6 || steep || rnd() > (field.daylight(x, y + 0.5) < 0.25 ? 0.4 : 0.66)) continue;
-      const kind = PLANTS[Math.floor((Math.sin(x * 0.21) * 0.5 + 0.5 + rnd() * 0.9) * 2.1) % 4]!;
+      const { kind, spots } = beds[Math.floor((Math.sin(x * 0.21) * 0.5 + 0.5 + rnd() * 0.9) * 2.1) % 4]!;
       const size = Math.min(1 + rnd() * 1.5, room * 1.1 + 0.4);
       const z = -4 + rnd() * 3;
       const px = x + (rnd() - 0.5) * 0.5;
-      spots[kind].push([px, y + 0.05 - 0.12 * size, z, size, (rnd() - 0.5) * 0.7]);
+      spots.push([px, y + 0.05 - 0.12 * size, z, size, (rnd() - 0.5) * 0.7]);
       if (n++ % 4 === 0) {
         const [color, up] = PLANT_LOOK[kind].light;
         p.lamp(px, y + up * size, z + 0.9, color, 1.7 + size * 0.4, 1.3 + size * 0.5);
       }
     }
   }
-  for (const k of PLANTS) scatter(p.group, relief(...PLANT_LOOK[k].shape), plantMaterial(k, { value: PLANT_LOOK[k].glow }), spots[k]);
+  for (const { kind, spots } of beds) scatter(p.group, relief(...PLANT_LOOK[kind].shape), plantMaterial(kind, { value: PLANT_LOOK[kind].glow }), spots);
 }
 
 export const plantMaterial = (k: Plant, glow: { value: number }): THREE.Material =>
-  seaMaterial({ map: tex(k), normals: tex(`${k}_n`), kind: 'relief', cut: true, sway: k === 'fan' ? 1.4 : 0, wet: 0.25, thin: k === 'fan' ? 1 : 0.35, glow });
+  seaMaterial({ map: tex(k), normals: tex(`${k}_n`), kind: 'relief', cut: true, sway: PLANT_LOOK[k].sway ?? 0, wet: 0.25, thin: PLANT_LOOK[k].sway ? 1 : 0.35, glow });
 
 /** Jellyfish in the open water, spread out. */
 function placeJellies(p: Place): Jelly[] {
@@ -117,7 +119,7 @@ function placeJellies(p: Place): Jelly[] {
     if (p.field.solid(x, y) < 2.2 || out.some((j) => Math.hypot(j.x - x, j.y - y) < 8)) continue;
     const z = -3 - p.rnd() * 1.2;
     const s = 0.6 + p.rnd() * 0.7;
-    out.push({ x, y, z, s, lamp: p.lamp(x, y, z, JELLY_COLORS[out.length % 4]!, 1.6, s * 2.6, { shine: 0.55 }) });
+    out.push({ x, y, z, s, lamp: p.lamp(x, y, z, p.biome.light.jellies[out.length % 4]!, 1.6, s * 2.6, { shine: 0.55 }) });
   }
   return out;
 }
@@ -126,7 +128,7 @@ function shaftsFor(p: Place): readonly (readonly [number, number, number, string
   const out: [number, number, number, string][] = [];
   const { left, right } = p.terrain.world;
   for (let x = left + 6; x < right - 5; x += 10 + p.rnd() * 5) {
-    if (p.field.uncut(x, p.terrain.surface - 1.5) > 1) out.push([x, -8 + p.rnd() * 2, 4 + p.rnd() * 5, SHAFT_COLORS[out.length % 4]!]);
+    if (p.field.uncut(x, p.terrain.surface - 1.5) > 1) out.push([x, -8 + p.rnd() * 2, 4 + p.rnd() * 5, p.biome.light.shafts[out.length % 4]!]);
   }
   return out;
 }
@@ -139,7 +141,7 @@ function placeVents(p: Place): Vent[] {
     if (at === y) at = floorBelow(p.field, x, y);
     return { x, y: at, lamp: p.lamp(x, at + 0.9, 0.2, '#ff7a1f', 2.2, 2.2) };
   });
-  const rocks = seaMaterial({ map: tex('rock'), scale: 0.3, tint: '#7f78c8' });
+  const rocks = seaMaterial({ map: tex(p.biome.rock.side), scale: 0.3, tint: p.biome.rock.tint });
   scatter(p.group, shape('rocks').clone(), rocks, vents.map((v) => [v.x, v.y - 0.1, -0.7, 0.45, 1] as const));
   return vents;
 }
@@ -154,14 +156,30 @@ function disposeGroup(group: THREE.Group): void {
   });
 }
 
+/** Hands the biome's colours and far picture to every shader. */
+function paint({ light, backdrop }: Biome): void {
+  shared.uFog.value.set(light.fog);
+  shared.uSunC.value.set(...light.sun);
+  shared.uLow.value.set(...light.low);
+  shared.uHigh.value.set(...light.high);
+  shared.uFade.value.set(...light.fade);
+  shared.uUnderA.value.set(...light.under[0]);
+  shared.uUnderB.value.set(...light.under[1]);
+  shared.uUnderC.value.set(...light.under[2]);
+  shared.uOver.value.set(...light.over);
+  shared.uBack.value = tex(backdrop);
+}
+
 export function createPlace(stage: Stage, terrain: Terrain, seed: number): Place {
   const group = new THREE.Group();
   const field = makeField(terrain);
+  const biome = biomeOf(terrain.biome);
+  paint(biome);
   const rnd = seeded(seed * 7919 + 11);
   const lamps: Lamp[] = [];
   const light = makeLight(terrain, field);
   const day = terrain.day ?? 1;
-  const plankton = makePlankton(group, 620, rnd);
+  const plankton = makePlankton(group, 620, rnd, biome.light.plankton);
   const sparks = makeSparks(group, 520, plankton);
   const unfit = stage.onFit((px) => (plankton.uPx.value = px));
   const lamp: Place['lamp'] = (x, y, z, color, power, halo, look = {}) => {
@@ -187,8 +205,8 @@ export function createPlace(stage: Stage, terrain: Terrain, seed: number): Place
       sparks.add(x + side * 0.7 * power, terrain.surface, 0.4, side * 5 * power, up, DROPS[i % 3]!, 0.09 + Math.random() * 0.17, 0.7 + Math.random() * 0.6, -13);
     }
   };
-  const place: Place = { group, field, terrain, rnd, day, lamp, spark: sparks.add, burst, splash, strike: () => sky?.strike(), update: () => undefined, dispose: () => undefined };
-  makeRock(group, terrain, field);
+  const place: Place = { group, field, terrain, biome, rnd, day, lamp, spark: sparks.add, burst, splash, strike: () => sky?.strike(), update: () => undefined, dispose: () => undefined };
+  makeRock(group, terrain, field, biome.rock);
   if (terrain.surface < terrain.world.top) {
     makeSurface(group, terrain);
     makeShafts(group, shaftsFor(place));

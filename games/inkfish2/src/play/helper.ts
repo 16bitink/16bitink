@@ -1,0 +1,93 @@
+import * as THREE from 'three';
+import { makeRoutes, type Routes, type Way } from '../levels/route';
+import type { Point } from '../levels/types';
+import { breaks } from '../logic/growth';
+import { STUCK_AFTER } from '../logic/mission';
+import type { Guide } from '../ui/guide';
+import type { Find, Goal } from './goals';
+import type { World } from './world';
+
+/** So close you can see it: the arrow has done its job. */
+const ARRIVED = 3;
+const LOOK_EVERY = 0.15;
+const BESIDE = 58;
+
+export interface Helper {
+  /** `needed` is false once the job is done. */
+  step(dt: number, needed: boolean): void;
+  /** Places the arrow on the screen. Call it after the camera has moved. */
+  draw(camera: THREE.Camera, dt: number): void;
+}
+
+/** Watches for a player who gets nowhere, then points the way to the nearest thing the level asks for. */
+export function makeHelper(w: World, goal: Goal, guide: Guide): Helper {
+  let routes: Routes | undefined;
+  let way: ((from: Point) => Way | undefined) | undefined;
+  let finds: readonly Find[] = [];
+  let known = '';
+  let lastJob = '';
+  let lastExtra = '';
+  let said = false;
+  let idle = 0;
+  let lookIn = 0;
+  let shown: { find: Find; angle: number } | undefined;
+  let angle: number | undefined;
+
+  function look(): void {
+    finds = goal.finds(w);
+    const shut = w.doors.filter((d) => !d.broken && !breaks(d, w.step, w.own));
+    // Working out the ways costs a moment, so only when something changed. A swimming target counts as moved after 2 units.
+    const key = JSON.stringify([w.step, w.own, shut.length, finds.map((f) => f.at.map((v) => Math.round(v / 2)))]);
+    if (key !== known) {
+      known = key;
+      routes ??= makeRoutes(w.level, w.place.field);
+      way = finds.length ? routes.to(finds.map((f) => f.at), w.step, w.own, shut) : undefined;
+    }
+    const p = w.you.root.position;
+    const now = way?.([p.x, p.y]);
+    const find = now && finds[now.target];
+    if (!find || now.left < ARRIVED) {
+      shown = undefined;
+      return;
+    }
+    if (!said) w.say('Stuck? Follow the arrow.', 4);
+    said = true;
+    shown = { find, angle: Math.atan2(now.ahead[1] - p.y, now.ahead[0] - p.x) };
+  }
+
+  return {
+    step(dt, needed) {
+      if (!needed) {
+        shown = undefined;
+        return;
+      }
+      const job = goal.label(w);
+      const extra = `${w.step}|${w.doors.filter((d) => d.broken).length}`;
+      // Growing or breaking a crystal is getting somewhere too. But help that has come stays until the job itself moves on.
+      if (job !== lastJob || (extra !== lastExtra && idle < STUCK_AFTER)) {
+        idle = 0;
+        shown = undefined;
+      }
+      lastJob = job;
+      lastExtra = extra;
+      idle += dt;
+      if (idle < STUCK_AFTER || (lookIn -= dt) > 0 || w.air > 0) return;
+      lookIn = LOOK_EVERY;
+      look();
+    },
+    draw(camera, dt) {
+      if (!shown) {
+        angle = undefined;
+        return guide.hide();
+      }
+      const turn = shown.angle - (angle ?? shown.angle);
+      angle = (angle ?? shown.angle) + Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 7);
+      const p = w.you.root.position;
+      const spot = (x: number): THREE.Vector3 => new THREE.Vector3(x, p.y, 0).project(camera);
+      const here = spot(p.x);
+      const half = window.innerWidth / 2;
+      const long = (spot(p.x + w.you.shown * 2).x - here.x) * half;
+      guide.show(shown.find.pic, (here.x + 1) * half, ((1 - here.y) * window.innerHeight) / 2, long + BESIDE, angle);
+    },
+  };
+}

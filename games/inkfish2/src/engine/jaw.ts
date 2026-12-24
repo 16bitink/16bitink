@@ -2,29 +2,32 @@
 // Skin far from the lips turns less, so the cheek and throat stretch and no gap appears anywhere but the mouth.
 import * as THREE from 'three';
 
-export type MouthId = 'player' | 'hunter';
+export type MouthId = 'player' | 'hunter' | 'skipper' | 'barkjaw';
 type Corner = number[];
 type Tri = [Corner, Corner, Corner];
-const DROP = -0.85, LIFT = 0.36; // how far each jaw turns when the mouth is fully open, in radians
+/** How far the lower and the upper jaw turn when the mouth is fully open, in radians. Long jaws need less. */
+const TURN: Record<MouthId, readonly [number, number]> = { player: [-0.85, 0.36], hunter: [-0.85, 0.36], skipper: [-0.62, 0.34], barkjaw: [-0.36, 0.2] };
 /** Lip lines from hinge to nose, in the pixels of a 640 x 360 view of the photo. */
 const LIPS: Record<MouthId, [number, number][]> = {
   player: [[564, 243], [584, 233], [600, 223.5], [612, 211], [620, 207], [634, 204.5]],
   hunter: [[564, 206], [583, 200.5], [600, 199], [615, 197], [634, 196]],
+  skipper: [[582, 217], [597, 210.5], [610, 205], [621, 199.5], [634, 195]],
+  barkjaw: [[527, 194.5], [545, 192.6], [575, 192], [600, 192.6], [620, 193.6], [636, 194]],
 };
-const COLORS: Record<MouthId, [string, string, string]> = { player: ['#ff2f9e', '#5a1660', '#ff9ad8'], hunter: ['#ff5a10', '#3a0b12', '#c4553a'] }; // throat light, deep flesh, lip flesh
+const COLORS: Record<MouthId, [string, string, string]> = { player: ['#ff2f9e', '#5a1660', '#ff9ad8'], hunter: ['#ff5a10', '#3a0b12', '#c4553a'], skipper: ['#ffb02f', '#5a2316', '#ffb79a'], barkjaw: ['#ff5a10', '#2a1108', '#8a4a2a'] }; // throat light, deep flesh, lip flesh
 const smooth = THREE.MathUtils.smoothstep;
 
 function lipLine(name: MouthId) {
   const p = LIPS[name].map(([x, y]) => new THREE.Vector2((x - 320) / 160, (180 - y) / 160)), n = p.length;
   const at = (x: number): number => { let i = 1; while (i < n - 1 && x > p[i]!.x) i++; const a = p[i - 1]!, b = p[i]!; return a.y + (b.y - a.y) * (x - a.x) / (b.x - a.x); };
-  return { hinge: p[0]!, tip: p[n - 1]!, at, dir: p[n - 1]!.clone().sub(p[0]!).normalize() };
+  return { hinge: p[0]!, tip: p[n - 1]!, at, dir: p[n - 1]!.clone().sub(p[0]!).normalize(), drop: TURN[name][0], lift: TURN[name][1] };
 }
 type Line = ReturnType<typeof lipLine>;
 export interface Cut { readonly geometry: THREE.BufferGeometry; readonly widths: [number, number][]; readonly line: Line }
 /** Turn at full gape for a point on one side of the lips. */
 function turn(line: Line, x: number, y: number, upper: boolean): number {
   const dx = x - line.hinge.x, dy = y - line.hinge.y, a = Math.abs(Math.atan2(line.dir.x * dy - line.dir.y * dx, line.dir.x * dx + line.dir.y * dy));
-  return upper ? LIFT * (1 - smooth(a, 0.35, 1.5)) : DROP * (1 - smooth(a, 0.5, 2.1));
+  return upper ? line.lift * (1 - smooth(a, 0.35, 1.5)) : line.drop * (1 - smooth(a, 0.5, 2.1));
 }
 
 /** Returns the geometry cut along the lips, with a `aJaw` turn on each corner. Also reports the head's half width along the lips. */
@@ -52,7 +55,7 @@ export function cutMouth(source: THREE.BufferGeometry, name: MouthId, detail = 2
 
 /** The inside of the mouth: a palate, a floor, and a dark throat that unfolds between them. */
 export function makeInside(name: MouthId, { widths, line }: Cut, gape: { value: number }): THREE.Mesh {
-  const pos: number[] = [], jaw: number[] = [], depth: number[] = [], idx: number[] = [], { hinge } = line, len = Math.max(...widths.map((w) => w[0])) - hinge.x;
+  const DROP = line.drop, LIFT = line.lift, pos: number[] = [], jaw: number[] = [], depth: number[] = [], idx: number[] = [], { hinge } = line, len = Math.max(...widths.map((w) => w[0])) - hinge.x;
   const wide = (x: number): number => { let best = 0; for (const [wx, w] of widths) if (Math.abs(wx - x) < len * 0.09) best = Math.max(best, w); return best; };
   type Spot = [place: number[], turn: number, depth: number[]];
   const sheet = (rows: number, cols: number, point: (a: number, b: number) => Spot): void => { const o = pos.length / 3; for (let i = 0; i <= rows; i++) for (let j = 0; j <= cols; j++) { const [p, a, d] = point(i / rows, j / cols); pos.push(...p); jaw.push(a); depth.push(...d); }

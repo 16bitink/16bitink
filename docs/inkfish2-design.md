@@ -180,7 +180,7 @@ The game is now a package, `games/inkfish2` (`@16bitink/inkfish2`, port 5204). T
 ### Room and rock
 
 - Rock is drawn and felt from the same outline. `src/levels/distance.ts` traces it once per level and measures true distances; the shaping formulas in `field.ts` only decide where rock is. Never use those formulas as a distance: where a cave meets open water they fall to almost nothing, and big fish hit an invisible wall (owner found one in level 6, 2026-12-24).
-- `levels.test.ts` checks this for every level.
+- `test/levelRules.ts` checks this for every level.
 
 ### Fingers (2026-12-24)
 
@@ -196,6 +196,14 @@ The game is now a package, `games/inkfish2` (`@16bitink/inkfish2`, port 5204). T
 - Resume, Start again, Level map; also the job, the pearls and the abilities by name. Leaving a level loses that visit, and the menu says so.
 - After Resume nothing can bite for 1 second. It never opens over the start, the ability cards or the win.
 
+### Mission pictures and the arrow (owner's idea, 2026-12-24)
+
+- The pause menu shows the job as round pictures with a few words: what to find, where to take it, and what to eat while you still grow. `src/logic/mission.ts` holds the words.
+- The pictures are close-ups of the game itself. `dev/bots/finds.mjs` takes them and `dev/art/finds.py` puts them in `src/art/finds`. A new biome or goal needs its own; a test fails while one is missing.
+- After 60 seconds without getting anywhere (`STUCK_AFTER`), a bubble with the same picture points the way. It stays until the job moves on.
+- The arrow follows the way you must swim, through caves and over roots (`src/levels/route.ts`), to the nearest thing. It never leads to something you are still too small for. It says nothing about pearls: those stay a secret.
+- `dev/bots/stuck.mjs 2 3 …` waits for the arrow, then swims only where it points and must get there.
+
 ### Jumping out of the water (all eight open levels, 2026-12-24)
 
 - No new button. Swim up fast to hop out; dash on the way up to leap high. Slow swimming never leaves the water. Rules in `src/logic/leap.ts`.
@@ -205,11 +213,11 @@ The game is now a package, `games/inkfish2` (`@16bitink/inkfish2`, port 5204). T
 - Four skies, two levels each, never the same twice in a row: sunset (1, 5), morning with two suns (2, 6), night with the ringed planet (3, 8), storm (4, 10). A level names its `weather`; `src/engine/skies.ts` holds the picture and the colours it throws on rock and water. The feature of a sky must sit low on the horizon: only the lower half of the picture is seen.
 - Storm lightning is a second picture with the bolts, faded in for a moment. A high leap calls it, never more often than every 3 seconds, and it is off for players who ask for less motion.
 - The sea is drawn as if through the glass of a tank: sky above the waterline, water below, from any camera (`src/engine/sky.ts`).
-- The owner played level 1 and liked it (2026-12-24). Next ideas: a "High leap" card, and lagoons you can only reach over a rock.
+- The owner played level 1 and liked it (2026-12-24). Both ideas from then, a "High leap" card and lagoons behind a rock, are in chapter 2.
 
 ### Rules for a level
 
-- A level is plain data in `src/levels/chapter1.ts`.
+- A level is plain data in `src/levels/chapter1.ts` and `chapter2.ts`; `chapters.ts` joins them.
 - Every closed place opens by growing or by an ability, so random cards never trap anyone.
 - Tunnels are at least 1.5 times as wide as a full-grown fish. Crystals must seal their tunnel.
 - Caves blend where they meet (`JOIN` in `field.ts`). A hard join feels like a wall in open water.
@@ -218,12 +226,40 @@ The game is now a package, `games/inkfish2` (`@16bitink/inkfish2`, port 5204). T
 ### Checks
 
 - `npx vitest run`: reach at every size and set of abilities, no traps, sealed crystals, no narrow necks.
-- After `npx vite build`: `dev/bots/play.mjs 1 2 …` plays levels to the win, `snag.mjs` pushes a big fish into tunnel mouths, `leap.mjs` checks the jump rules in level 1, `leaps.mjs 1 2 …` checks jumping and landing everywhere in the levels named, `skies.mjs` pictures a leap under every sky, `pause.mjs` the pause menu, `mix.mjs` measures the loudness of every sound, `clicks.mjs` clicks through the game, `perf.mjs` times a frame, `shots.mjs` and `scenes.mjs` take pictures.
+- After `npx vite build`: `dev/bots/play.mjs 1 2 …` plays levels to the win, `snag.mjs` pushes a big fish into tunnel mouths, `leap.mjs` checks the jump rules in level 1, `leaps.mjs 1 2 …` checks jumping and landing everywhere in the levels named, `skies.mjs` pictures a leap under every sky, `pause.mjs` the pause menu, `mix.mjs` measures the loudness of every sound, `clicks.mjs` clicks through the game, `offline.mjs` lets chapter 2 fail to load or come late, `perf.mjs` times a frame, `shots.mjs` and `scenes.mjs` take pictures.
+
+## Chapter 2: The Drowned Forest (levels 11 to 13 built, 2026-12-24)
+
+**Owner's rule: every chapter has its own biome, its own skills and its own fishes** (the one you play, the prey and the hunters). Never reuse another chapter's fish or an unchanged set of cards.
+
+A flooded forest of giant trees: green water, bark and moss for rock, roots that shut pools in. You travel by leaping.
+
+| Level | Goal | Full size | New here |
+| --- | --- | --- | --- |
+| 11 Green Door | Grow to size 3 | 3 | Leap over a root into a closed pool |
+| 12 Over the Root | Wake a flower in each of 3 closed pools | 4 | Three pools, a taller root |
+| 13 Bubble Springs | Catch 5 sky rays | 4 | Springs that throw you over the tallest root |
+| 14 Eel Alley | Bring 4 little ones past the eel holes | 4 | Root eel: hides in holes, its eyes glow first |
+| 15 The Hollow Tree | To be decided | | |
+| 16 Firefly Night | Only what you wake gives light | 4 | |
+| 17 Root Maze | Break 5 crystals, some only from above | | |
+| 18 The Flood | The water rises and opens new places | | |
+| 19 The Chase | Escape through treetop pools into a cave | | |
+| 20 The Old Eel | Trick the boss into biting its own roots 3 times | | |
+
+Levels 14 to 20 are only a plan. The owner plays 11 to 13 first.
+
+- **Fishes:** the Skipper (you), the barkjaw (hunter), and leaflets in three colours (prey). Models in `src/art/models`, sources in `dev/art/forest`.
+- **Cards:** High leap, Skipping stone (jump again in the air), Splash dive (a hard landing stuns hunters), Bubble tail (dash sooner), Leaf cloak (hunters notice you later), Sky hunter (sky rays grow you more, caught from further), and Thick scales, the only one shared with chapter 1.
+- **Skies:** `canopy` (11, 13) and `fireflies` (12).
+- **A biome is data.** `src/engine/biomes.ts` holds its pictures, colours, plants, fishes and card pool. A level names it with `biome`. Its pictures load in the background, so chapter 1 starts no slower.
+- **New level parts:** `roots` (tapered rock), `walls` (a root you leap over; `need` is the size that clears it), `springs`.
+- **How high a root may be:** `dev/bots/walls.mjs` leaps at every wall from many places and slants. At least a quarter of the tries must clear it, from both sides; under that it feels impossible. Two roots were lowered for this.
+- The map has a page for each chapter, joined by a door that opens when level 10 is done.
 
 ## Known gaps
 
 - Never tried on a real phone.
-- No sound.
 - Prey don't flee and have no opening mouth.
 - The giant is the hunter fish scaled up.
 - Three of the small fish are recoloured copies of the player's photo.
@@ -231,10 +267,10 @@ The game is now a package, `games/inkfish2` (`@16bitink/inkfish2`, port 5204). T
 
 ## Next
 
-1. Owner plays the ten levels: which are dull, which are too hard?
+1. Owner plays levels 11 to 13: are the leaps fun, and is any root too hard to clear?
 2. Try it on a mid-range Android phone and an iPhone.
-3. Sound and music, the giant's own model, prey that flee.
-4. Chapters 2 to 5, and more fish to play.
+3. Levels 14 to 20 with the root eel, then chapters 3 to 5, each with its own biome, skills and fishes.
+4. The giant's own model, prey that flee.
 
 ## Open decisions
 

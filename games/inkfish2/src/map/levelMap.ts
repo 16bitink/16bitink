@@ -1,31 +1,32 @@
 import * as THREE from 'three';
-import { makeFish, pose, PREY_COLORS, PREY_SKINS, type Fish } from '../engine/fish';
+import { makeFish, pose, PREY_COLORS, type Fish } from '../engine/fish';
 import type { Lamp } from '../engine/glow';
-import { createPlace } from '../engine/place';
+import { createPlace, type Place } from '../engine/place';
 import type { Stage } from '../engine/stage';
 import { makeGate, makePearl } from '../engine/things';
+import { CHAPTERS, LEVELS, type Chapter } from '../levels/chapters';
 import type { LevelDef, Point } from '../levels/types';
 import { isDone, isOpen, nextLevel, pearlsOf, type SaveData } from '../logic/save';
 import { makePasserBy } from '../play/giant';
 import { button, el, soundButton } from '../ui/dom';
 import { pearlRow } from '../ui/panels';
-import { ATLAS, DOOR, NODES } from './atlas';
+import { atlasOf } from './atlas';
 
 export interface LevelMap {
   frame(real: number, t: number): void;
   dispose(): void;
 }
-export interface MapEvents { play(level: LevelDef): void; openAll(): void }
+export interface MapEvents { play(level: LevelDef): void; openAll(): void; go(chapter: Chapter): void }
 interface Node { readonly level: LevelDef; readonly at: Point; readonly tag: HTMLButtonElement; readonly lamp: Lamp; readonly state: 'done' | 'next' | 'open' | 'shut' }
 
 const COLORS = { done: '#46d9ff', next: '#ffd98a', open: '#46d9ff', shut: '#6a6fb8' } as const;
 /** Steps between one level's pearl and the next. */
 const BEADS = 5;
 
-function trail(parent: THREE.Object3D, lit: number): void {
+function trail(parent: THREE.Object3D, nodes: readonly Point[], lit: number): void {
   const geo = new THREE.SphereGeometry(0.09, 10, 8);
-  NODES.slice(1).forEach((b, i) => {
-    const a = NODES[i]!;
+  nodes.slice(1).forEach((b, i) => {
+    const a = nodes[i]!;
     const on = i < lit;
     const beads = new THREE.InstancedMesh(geo.clone(), new THREE.MeshBasicMaterial({ color: on ? '#9ff2ff' : '#7d84e0' }), BEADS);
     const m = new THREE.Matrix4();
@@ -38,11 +39,12 @@ function trail(parent: THREE.Object3D, lit: number): void {
 }
 
 /** Small fish that only pass by. */
-function makeExtras(parent: THREE.Object3D): Fish[] {
+function makeExtras(place: Place, nodes: readonly Point[]): Fish[] {
+  const { shape, skins } = place.biome.prey;
   return Array.from({ length: 14 }, (_, i) => {
-    const skin = PREY_SKINS[i % 3]!;
-    const f = makeFish(parent, 'prey', skin, 0.2 + (i % 4) * 0.07, PREY_COLORS[skin]);
-    const near = NODES[i % NODES.length]!;
+    const skin = skins[i % 3]!;
+    const f = makeFish(place.group, shape, skin, 0.2 + (i % 4) * 0.07, PREY_COLORS[skin]);
+    const near = nodes[i % nodes.length]!;
     f.root.position.set(near[0] + (i % 5) * 2 - 4, near[1] - 2.2 + (i % 3) * 1.6, -1.5 - (i % 3));
     f.speed = 0.7 + (i % 4) * 0.25;
     f.dir = i % 2 ? 1 : -1;
@@ -51,16 +53,18 @@ function makeExtras(parent: THREE.Object3D): Fish[] {
 }
 
 /** The way through the chapter: swim along the slope and tap a pearl to see its level. */
-export function createLevelMap(stage: Stage, host: HTMLElement, levels: readonly LevelDef[], save: SaveData, allOpen: boolean, on: MapEvents): LevelMap {
-  const place = createPlace(stage, ATLAS, 3);
-  const ids = levels.map((l) => l.id);
+export function createLevelMap(stage: Stage, host: HTMLElement, chapter: Chapter, save: SaveData, allOpen: boolean, on: MapEvents): LevelMap {
+  const { levels } = chapter;
+  const { terrain, nodes: NODES, door: DOOR, back: BACK } = atlasOf(chapter.number, levels.length);
+  const place = createPlace(stage, terrain, 2 + chapter.number);
+  const ids = LEVELS.map((l) => l.id);
   const next = nextLevel(save, ids);
   const ui = el('div', 'map');
   host.append(ui);
   const found = levels.reduce((n, l) => n + pearlsOf(save, l.id).length, 0);
   const total = levels.reduce((n, l) => n + l.pearls.length, 0);
   const head = el('div', 'maphead');
-  head.append(el('h1', '', 'InkFish 2'), el('p', '', 'Chapter 1'), el('p', 'count', `Pearls ${found} of ${total}`));
+  head.append(el('h1', '', 'InkFish 2'), el('p', '', `Chapter ${chapter.number}: ${chapter.name}`), el('p', 'count', `Pearls ${found} of ${total}`));
   const panel = el('div', 'mapcard');
   ui.append(head, panel, soundButton('corner'));
   if (!allOpen) ui.append(button('test', 'Open all levels (for testing)', on.openAll));
@@ -76,19 +80,32 @@ export function createLevelMap(stage: Stage, host: HTMLElement, levels: readonly
     ui.append(tag);
     return { level, at, tag, lamp, state };
   });
-  trail(place.group, nodes.findIndex((n) => n.level.id === next));
-  makeGate(place.group, DOOR[0], DOOR[1], 2.6, '#a58bff').open.value = 0.25;
-  place.lamp(DOOR[0], DOOR[1], 0.5, '#a58bff', 1.6, 4, { shine: 0.35 });
-  const door = el('div', 'door', 'Chapter 2, coming later');
-  ui.append(door);
+  const here = nodes.findIndex((n) => n.level.id === next);
+  const allDone = nodes.every((n) => n.state === 'done');
+  trail(place.group, NODES, here < 0 && allDone ? nodes.length : here);
 
-  let chosen = nodes.findIndex((n) => n.level.id === next);
-  const you = makeFish(place.group, 'player', 'player', 0.62);
+  /** A gate of light with a label. It leads to another chapter once that one is open. */
+  function gate([x, y]: Point, to: Chapter | undefined, open: boolean, text: string): (() => void) {
+    const color = open ? '#ffd98a' : '#a58bff';
+    makeGate(place.group, x, y, 2.6, color).open.value = open ? 0.5 : 0.25;
+    place.lamp(x, y, 0.5, color, open ? 3 : 1.6, 4, { shine: 0.35 });
+    const tag = to && open ? button('door go', text, () => on.go(to)) : el('div', 'door', text);
+    ui.append(tag);
+    return () => pin(tag, [x, y + (open ? 0 : 3.6)]);
+  }
+  const before = CHAPTERS[chapter.number - 2];
+  const after = CHAPTERS[chapter.number];
+  const afterOpen = after !== undefined && (allOpen || isOpen(save, ids, after.levels[0]!.id) || isDone(save, after.levels[0]!.id));
+  const pinDoor = gate(DOOR, after, afterOpen, !after ? chapter.soon : afterOpen ? `Chapter ${after.number}: ${after.name}` : `Finish level ${levels[levels.length - 1]!.number} to open chapter ${after.number}`);
+  const pinBack = BACK && before ? gate(BACK, before, true, `Back to chapter ${before.number}`) : undefined;
+
+  let chosen = here >= 0 ? here : allDone ? nodes.length - 1 : 0;
+  const you = makeFish(place.group, place.biome.player, place.biome.player, 0.62);
   const besides = ([x, y]: Point): THREE.Vector2 => new THREE.Vector2(x - 0.3, y + 1.75);
   const spot = besides(nodes[chosen]!.at);
   you.root.position.set(spot.x, spot.y, 0.4);
-  const yours = place.lamp(spot.x, spot.y, 1.5, '#5fd8ff', 2.4, 2.2, { always: true, shine: 0.4, behind: 2.3 });
-  const extras = makeExtras(place.group);
+  const yours = place.lamp(spot.x, spot.y, 1.5, place.biome.aura, 2.4, 2.2, { always: true, shine: 0.4, behind: 2.3 });
+  const extras = makeExtras(place, NODES);
   const passBy = makePasserBy(place);
 
   let pan = nodes[chosen]!.at[0];
@@ -111,7 +128,7 @@ export function createLevelMap(stage: Stage, host: HTMLElement, levels: readonly
 
   // Drag, wheel or arrow keys move along the slope.
   const canvas = stage.renderer.domElement;
-  const inside = (x: number): number => THREE.MathUtils.clamp(x, -3, DOOR[0] + 2);
+  const inside = (x: number): number => THREE.MathUtils.clamp(x, BACK ? BACK[0] : -3, DOOR[0] + 2);
   let held: number | null = null;
   const unitsPerPixel = (): number => (2 * stage.camera.position.z * Math.tan(Math.PI / 12)) / window.innerHeight;
   const down = (e: PointerEvent): void => void (held = e.clientX);
@@ -134,7 +151,7 @@ export function createLevelMap(stage: Stage, host: HTMLElement, levels: readonly
 
   /** Height of the slope at a place along it. */
   const heightAt = (x: number): number => {
-    const all = [...NODES, DOOR];
+    const all = [...(BACK ? [BACK] : []), ...NODES, DOOR];
     const i = Math.max(1, all.findIndex(([nx]) => nx >= x));
     const [a, b] = [all[i - 1]!, all[i]!];
     return a[1] + (b[1] - a[1]) * THREE.MathUtils.clamp((x - a[0]) / (b[0] - a[0]), 0, 1);
@@ -183,7 +200,8 @@ export function createLevelMap(stage: Stage, host: HTMLElement, levels: readonly
         if (n.state === 'next') n.lamp.halo = 3.4 + Math.sin(t * 2.6) * 0.7;
         pin(n.tag, n.at);
       }
-      pin(door, [DOOR[0], DOOR[1] + 3.6]);
+      pinDoor();
+      pinBack?.();
       place.update(real, t, you.root.position.x, you.root.position.y);
     },
     dispose() {

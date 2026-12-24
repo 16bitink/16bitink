@@ -1,3 +1,4 @@
+import type { Biome } from '../engine/biomes';
 import type { Field } from '../levels/field';
 import type { LevelDef, Point } from '../levels/types';
 
@@ -7,8 +8,6 @@ const SEE_X = 11;
 const SEE_Y = 8;
 type Rgba = readonly [number, number, number, number];
 const UNKNOWN: Rgba = [10, 10, 50, 150];
-const ROCK: Rgba = [92, 82, 170, 255];
-const WATER: Rgba = [38, 120, 235, 255];
 
 export interface Chart {
   readonly canvas: HTMLCanvasElement;
@@ -17,7 +16,9 @@ export interface Chart {
 }
 
 /** The small map. It draws itself as you explore. */
-export function makeChart(level: LevelDef, field: Field): Chart {
+export function makeChart(level: LevelDef, field: Field, colors: Biome['chart']): Chart {
+  const ROCK: Rgba = [...colors.rock, 255];
+  const WATER: Rgba = [...colors.water, 255];
   const { left, right, bottom, top } = level.world;
   const roof = Math.min(top, level.surface + 1);
   const scale = Math.min(LONG / (right - left), TALL / (roof - bottom));

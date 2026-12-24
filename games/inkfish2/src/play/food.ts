@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { sound } from '../audio/sound';
-import { mouthAt, PREY_COLORS, type Fish, type PreySkin } from '../engine/fish';
+import { mouthAt, type Fish } from '../engine/fish';
 import { biteFor, bitePitch } from '../logic/soundbook';
 import { canEat, pointsFor, sizeOf } from '../logic/growth';
 import { freeWater, maxHearts, setLamp, unstick, type Predator, type Prey, type World } from './world';
@@ -128,4 +128,3 @@ export function gain(w: World, points: number): void {
   }
   w.changed();
 }
-export const preyColor = (skin: PreySkin): string => PREY_COLORS[skin];

@@ -13,4 +13,8 @@ export const breaks = (door: Crystal, step: number, own: Owned): boolean => step
 /** What is left of a current's push for this fish. */
 export const pushOn = (c: Current, step: number, own: Owned): number => c.push * (step >= c.need ? 0.4 : 1) * Math.max(0.12, 1 - own.fins * 0.5);
 export const swimSpeed = (own: Owned): number => 6.6 * (1 + own.speed * 0.12);
+/** Seconds between two dashes. */
+export const dashWait = (own: Owned): number => 2.4 / (1 + own.fins * 0.5 + own.bubble * 0.6);
+/** How far away hunters notice you, as a share of the usual distance. */
+export const noticed = (own: Owned): number => 1 - own.cloak * 0.25;
 export const canEat = (prey: number, you: number, own: Owned): boolean => prey < you * (0.9 + own.jaws * 0.12);

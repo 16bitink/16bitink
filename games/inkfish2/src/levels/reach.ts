@@ -1,9 +1,13 @@
 import { bodyRadius, breaks, pushOn, sizeOf, swimSpeed } from '../logic/growth';
 import type { Owned } from '../logic/evolve';
 import { currentAt, makeField } from './field';
-import type { LevelDef, Point } from './types';
+import type { LevelDef, Point, Wall } from './types';
 
 const CELL = 0.125;
+/** Water this deep is a run-up. */
+const RUN = 4.5;
+/** A spring throws you this far to the side, with room to spare. */
+const SPRING_REACH = 10;
 
 export interface Reach {
   /** Everywhere a fish of this size and these abilities can swim to from `from`. `girth` over 1 asks for elbow room. */
@@ -21,6 +25,21 @@ export function makeReach(level: LevelDef): Reach {
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) room[j * W + i] = field.solid(left + i * CELL, bottom + j * CELL);
   const cell = ([x, y]: Point): number => Math.round((y - bottom) / CELL) * W + Math.round((x - left) / CELL);
   const at = (k: number): Point => [left + (k % W) * CELL, bottom + Math.floor(k / W) * CELL];
+
+  /** Where you leap from on one side of a wall: at its spring, or the nearest place with a run-up. */
+  const shore = (wall: Wall, side: number, r: number): Point | undefined => {
+    if (wall.spring) {
+      const s = level.springs?.find((q) => (q.x - wall.x) * side > 0 && Math.abs(q.x - wall.x) < SPRING_REACH);
+      return s && [s.x, level.surface - 1.5];
+    }
+    for (let d = 0.5; d < 12; d += 0.5) {
+      const x = wall.x + side * d;
+      let clear = true;
+      for (let y = 0.6; y <= RUN; y += 0.5) clear &&= field.solid(x, level.surface - y) > r;
+      if (clear) return [x, level.surface - 1.5];
+    }
+    return undefined;
+  };
 
   const flood = (from: Point, step: number, own: Owned, girth = 1): ((p: Point) => boolean) => {
     const r = bodyRadius(sizeOf(step)) * girth;
@@ -40,7 +59,15 @@ export function makeReach(level: LevelDef): Reach {
     const start = nearest(cell(from), open);
     const queue = start === undefined ? [] : [start];
     for (const k of queue) seen[k] = 1;
-    while (queue.length) {
+    const leaps = (level.walls ?? []).filter((w) => step >= w.need).map((w) => [shore(w, -1, r), shore(w, 1, r)].map((p) => (p ? nearest(cell(p), open) : undefined)));
+    /** A pool on one side of a wall opens the pool on the other. */
+    const over = (): boolean => leaps.some(([a, b]) => {
+      const to = a === undefined || b === undefined || seen[a] === seen[b] ? undefined : seen[a] ? b : a;
+      if (to === undefined) return false;
+      seen[to] = 1;
+      return queue.push(to) > 0;
+    });
+    while (queue.length || over()) {
       const k = queue.pop()!;
       for (const [n, dir] of [[k - 1, -1], [k + 1, 1], [k - W, 0], [k + W, 0]] as const) {
         // Stepping off one side must not come back on the other.

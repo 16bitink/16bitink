@@ -1,7 +1,9 @@
 import type { LevelDef } from '../levels/types';
 import { ABILITIES, type AbilityId, type Owned } from '../logic/evolve';
 import { iconOf } from './cards';
+import type { MissionPart } from '../logic/mission';
 import { button, el, soundButton } from './dom';
+import { picOf } from './finds';
 
 export function pearlRow(found: readonly number[], total: number): HTMLElement {
   const row = el('div', 'pearlrow');
@@ -27,12 +29,29 @@ export function showIntro(host: HTMLElement, level: LevelDef, onStart: () => voi
 export interface PauseState {
   /** What is left to do. Empty when growing is all there is. */
   readonly goal: string;
+  /** The job in pictures. Empty once there is nothing left to do. */
+  readonly mission: readonly MissionPart[];
   /** Pearls that are yours already or were found on this visit. */
   readonly found: readonly number[];
   readonly own: Owned;
   /** The goal is met and the level is saved already. */
   readonly finished: boolean;
 }
+/** What to look for, each with its picture. */
+function missionRow(parts: readonly MissionPart[]): HTMLElement {
+  const row = el('ul', 'mission');
+  row.setAttribute('aria-label', 'Your mission');
+  row.append(...parts.map(({ pic, text }) => {
+    const item = el('li');
+    const img = el('img');
+    img.src = picOf(pic);
+    img.alt = '';
+    item.append(img, el('span', '', text));
+    return item;
+  }));
+  return row;
+}
+
 /** The game stands still behind this. Returns what closes it. */
 export function showPause(host: HTMLElement, level: LevelDef, state: PauseState, on: { resume(): void; again(): void; map(): void }): () => void {
   const panel = el('div', 'panel paused');
@@ -42,7 +61,8 @@ export function showPause(host: HTMLElement, level: LevelDef, state: PauseState,
   const resume = button('main', 'Resume', on.resume);
   const choices = el('div', 'actions');
   choices.append(resume, button('', 'Start again', on.again), button('', 'Level map', on.map), soundButton());
-  box.append(el('p', 'sub', 'Paused'), el('h2', '', level.name), el('p', '', level.brief));
+  box.append(el('p', 'sub', 'Paused'), el('h2', '', level.name));
+  if (state.mission.length && !state.finished) box.append(missionRow(state.mission));
   if (state.goal) box.append(el('p', 'goal', state.goal));
   box.append(pearlRow(state.found, level.pearls.length));
   const mine = (Object.keys(state.own) as AbilityId[]).filter((k) => state.own[k]);

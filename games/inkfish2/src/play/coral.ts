@@ -4,11 +4,10 @@ import { PLANT_LOOK, plantMaterial, relief, type Place } from '../engine/place';
 import { floorBelow } from '../levels/field';
 import type { Point } from '../levels/types';
 
-type Plant = keyof typeof PLANT_LOOK;
-/** Tall coral behind, low coral in front, and a hollow between them to hide in: kind, x, z, size. */
-const GROVE: readonly (readonly [Plant, number, number, number])[] = [
-  ['fan', -2.3, -1.7, 3.5], ['finger', 0, -2, 3.9], ['trumpet', 2.2, -1.6, 3.1],
-  ['dome', -1.7, 0.75, 1.35], ['trumpet', 1.9, 0.7, 1.45],
+/** Tall plants behind, low ones in front, and a hollow between them to hide in: which of the biome's plants, x, z, size. */
+const GROVE: readonly (readonly [0 | 1 | 2 | 3, number, number, number])[] = [
+  [1, -2.3, -1.7, 3.5], [0, 0, -2, 3.9], [2, 2.2, -1.6, 3.1],
+  [3, -1.7, 0.75, 1.35], [2, 1.9, 0.7, 1.45],
 ];
 const MINT = '#7dffd9';
 const DIM = 0.75;
@@ -24,7 +23,8 @@ export interface CoralHome {
 /** A coral grove where the little ones can hide. */
 export function makeCoralHome(place: Place, [x, from]: Point): CoralHome {
   const at: Point = [x, floorBelow(place.field, x, from) + 1.35];
-  const plants = GROVE.map(([kind, dx, z, size]) => {
+  const plants = GROVE.map(([which, dx, z, size]) => {
+    const kind = place.biome.plants[which];
     const glow = { value: 1 };
     const mesh = new THREE.Mesh(relief(...PLANT_LOOK[kind].shape), plantMaterial(kind, glow));
     mesh.scale.setScalar(size);

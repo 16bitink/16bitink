@@ -4,7 +4,7 @@ import { mouthAt, type Fish } from '../engine/fish';
 import type { Lamp } from '../engine/glow';
 import type { Place } from '../engine/place';
 import type { LevelDef } from '../levels/types';
-import type { AbilityId, Owned } from '../logic/evolve';
+import { POOLS, type AbilityId, type Owned } from '../logic/evolve';
 
 export const HEARTS = 3;
 
@@ -36,6 +36,10 @@ export interface World {
   air: number;
   /** Hopping over rock back to the water: -1 left, 1 right, 0 not on rock. */
   flop: number;
+  /** The Skipping stone jump of this flight is used up. */
+  skipped: boolean;
+  /** Sky rays caught in this visit. */
+  rays: number;
   step: number;
   points: number;
   hearts: number;
@@ -108,4 +112,6 @@ export function bitten(w: World, by: Fish, home: () => void): void {
   w.changed();
 }
 
-export const ABILITY_TINT: Readonly<Partial<Record<AbilityId, string>>> = { jaws: '#ff8a2a', fins: '#ff4be0', glow: '#5ff3ff', shock: '#ffe14b', heal: '#7dffb0' };
+export const ABILITY_TINT: Readonly<Partial<Record<AbilityId, string>>> = { jaws: '#ff8a2a', fins: '#ff4be0', glow: '#5ff3ff', shock: '#ffe14b', heal: '#7dffb0', leap: '#ffd05a', skip: '#ff8ad0', dive: '#8fd8ff', cloak: '#7dff9a' };
+/** Whether this chapter's fish can ever have an ability, so no hint names one it cannot find. */
+export const canFind = (w: World, id: AbilityId): boolean => POOLS[w.place.biome.fish].includes(id);

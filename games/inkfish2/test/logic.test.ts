@@ -1,20 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { ABILITIES, CHOICES, deal, fresh, POOLS, take, type AbilityId, type Owned } from '../src/logic/evolve';
-import { breaks, canEat, pushOn, swimSpeed } from '../src/logic/growth';
-import { heightOf, leapSpeed, RUN_UP } from '../src/logic/leap';
+import { ABILITIES, CHOICES, deal, fresh, POOLS, take, type AbilityId, type FishId, type Owned } from '../src/logic/evolve';
+import { breaks, canEat, dashWait, noticed, pushOn, swimSpeed } from '../src/logic/growth';
+import { heightOf, leapSpeed, RUN_UP, SPRING_LEAP } from '../src/logic/leap';
 import { makeLightning, REST } from '../src/logic/lightning';
 import { EMPTY, finish, isDone, isOpen, loadSave, nextLevel, parseSave, pearlsOf, storeSave } from '../src/logic/save';
 import { biteFor, bitePitch, RECIPES, soundIsOn } from '../src/logic/soundbook';
 
 describe('cards', () => {
-  it('always deals three different ones, with a boost and a special, in every order of picks', () => {
+  it.each(Object.keys(POOLS) as FishId[])('always deals %s three different ones, with a boost and a special, in every order of picks', (fish) => {
     const walk = (own: Owned, stage: number): void => {
       if (stage === 4) return;
-      const hand = deal('ribbonfin', own);
+      const hand = deal(fish, own);
       expect(new Set(hand).size).toBe(CHOICES);
       expect(CHOICES).toBe(3);
       expect(new Set(hand.map((k) => ABILITIES[k].kind)).size).toBe(2);
-      for (const k of POOLS.ribbonfin) if (own[k] < ABILITIES[k].max) walk(take(own, k), stage + 1);
+      for (const k of POOLS[fish]) if (own[k] < ABILITIES[k].max) walk(take(own, k), stage + 1);
     };
     walk(fresh(), 0);
   });
@@ -33,6 +33,10 @@ describe('abilities do what their cards say', () => {
     expect([canEat(1, 1, fresh()), canEat(1, 1, jaws)]).toEqual([false, true]);
     const door = { x: 0, y: 0, r: 1, need: 3 };
     expect([breaks(door, 2, fresh()), breaks(door, 2, jaws), breaks(door, 3, fresh())]).toEqual([false, true, true]);
+  });
+  it('Bubble tail brings the dash back sooner, and Leaf cloak halves how far you are noticed', () => {
+    expect(dashWait(take(fresh(), 'bubble'))).toBeCloseTo(1.5);
+    expect([0, 1, 2].map((cloak) => noticed({ ...fresh(), cloak }))).toEqual([1, 0.75, 0.5]);
   });
   it('Long fins beat a current at any size, Quick tail never does', () => {
     const c = { x0: 0, x1: 1, y: 0, half: 1, push: -10.5, need: 4 };
@@ -53,6 +57,12 @@ describe('leaping out of the water', () => {
     expect(swim).toBeGreaterThan(1.5);
     expect(dash).toBeGreaterThan(swim * 2);
     expect(heightOf(leapSpeed(14, 5))).toBeGreaterThan(dash);
+  });
+  it('goes about a quarter higher with each High leap, and highest from a spring', () => {
+    const height = (high: number): number => heightOf(leapSpeed(14, 3, high));
+    expect(height(1) / height(0)).toBeCloseTo(1.25, 1);
+    expect(height(2)).toBeGreaterThan(height(1));
+    expect(heightOf(SPRING_LEAP)).toBeGreaterThan(heightOf(leapSpeed(99, 5)));
   });
   it('has a ceiling', () => expect(heightOf(leapSpeed(99, 5))).toBeLessThan(8));
 });

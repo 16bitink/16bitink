@@ -1,11 +1,12 @@
 import { sound } from './audio/sound';
-import { loadAssets } from './engine/assets';
+import { hasBiome, loadAssets, loadBiome } from './engine/assets';
 import { createStage } from './engine/stage';
-import { CHAPTER_1 } from './levels/chapter1';
+import { chapterOf, CHAPTERS, LEVELS, type Chapter } from './levels/chapters';
 import type { LevelDef } from './levels/types';
-import { browserStore, finish, loadSave, pearlsOf, storeSave } from './logic/save';
+import { browserStore, finish, loadSave, nextLevel, pearlsOf, storeSave } from './logic/save';
 import { createLevelMap, type LevelMap } from './map/levelMap';
 import { createSession, type Session } from './play/session';
+import { el } from './ui/dom';
 import { showIntro, showWin } from './ui/panels';
 import './ui/style.css';
 
@@ -27,22 +28,59 @@ async function start(): Promise<void> {
     screen = make();
     requestAnimationFrame(() => host.classList.add('in'));
   };
-  const toMap = (): void => {
+  /** The chapter you are waiting for. Calling it stops the wait. */
+  let stopWaiting: (() => void) | undefined;
+  /** Goes there now, or as soon as that chapter's pictures are here. The screen you are on stays until then. */
+  const enter = (chapter: Chapter, then: () => void): void => {
+    if (hasBiome(chapter.biome)) return then();
+    if (stopWaiting) return;
+    const from = screen;
+    const note = el('div', 'loading-note', `Loading ${chapter.name}…`);
+    host.append(note);
+    let wanted = true;
+    const stop = (): void => {
+      wanted = false;
+      stopWaiting = undefined;
+      note.remove();
+    };
+    stopWaiting = stop;
+    loadBiome(chapter.biome).then(() => {
+      if (!wanted) return;
+      stop();
+      // You may have gone somewhere else while it loaded.
+      if (screen === from) then();
+    }).catch((err: unknown) => {
+      console.error('[inkfish2] could not load a chapter', err);
+      if (!wanted) return;
+      stop();
+      // Right after the game opens there is no screen to stay on: chapter 1 is always here.
+      if (!screen) toMap(CHAPTERS[0]!);
+      note.textContent = 'This chapter could not load. Check your connection and try again.';
+      host.append(note);
+      setTimeout(() => note.remove(), 5000);
+    });
+  };
+  const toMap = (chapter: Chapter): void => enter(chapter, () => {
     sound.track('open');
     sound.surface(false);
     sound.hush(false);
-    swap(() => createLevelMap(stage, host, CHAPTER_1, save, allOpen, {
+    swap(() => createLevelMap(stage, host, chapter, save, allOpen, {
       play,
+      go: toMap,
       openAll() {
         allOpen = true;
-        toMap();
+        toMap(chapter);
       },
     }));
-  };
+  });
   function play(level: LevelDef): void {
+    enter(chapterOf(level.id), () => begin(level));
+  }
+  function begin(level: LevelDef): void {
+    const back = (): void => toMap(chapterOf(level.id));
     swap(() => {
       const session = createSession(stage, host, level, pearlsOf(save, level.id), {
-        map: toMap,
+        map: back,
         again: () => play(level),
         finished(pearls) {
           save = finish(save, level.id, pearls);
@@ -50,8 +88,8 @@ async function start(): Promise<void> {
         },
         ask(stay) {
           sound.play('win');
-          const next = CHAPTER_1[level.number];
-          showWin(host.querySelector('.play')!, level, pearlsOf(save, level.id), { ...(next ? { next: () => play(next) } : {}), map: toMap, stay });
+          const next = LEVELS[level.number];
+          showWin(host.querySelector('.play')!, level, pearlsOf(save, level.id), { ...(next ? { next: () => play(next) } : {}), map: back, stay: () => (stopWaiting?.(), stay()) });
         },
       });
       showIntro(host.querySelector('.play')!, level, () => (session.paused = false));
@@ -60,8 +98,8 @@ async function start(): Promise<void> {
   }
 
   // A new player goes straight into level 1: there is nothing to choose on the map yet.
-  if (Object.keys(save.levels).length === 0) play(CHAPTER_1[0]!);
-  else toMap();
+  if (Object.keys(save.levels).length === 0) play(LEVELS[0]!);
+  else toMap(chapterOf(nextLevel(save, LEVELS.map((l) => l.id))));
 
   let last = 0;
   const frame = (ms: number): void => {
@@ -73,8 +111,10 @@ async function start(): Promise<void> {
   };
   stage.renderer.setAnimationLoop(frame);
   // For the bots in dev/play.mjs.
-  Object.assign(window, { inkfish2: { stage, levels: CHAPTER_1, screen: () => screen, play: (n: number) => play(CHAPTER_1[n - 1]!), toMap, frame, sound, save: () => save } });
+  Object.assign(window, { inkfish2: { stage, levels: LEVELS, screen: () => screen, play: (n: number) => play(LEVELS[n - 1]!), toMap: (n = 1) => toMap(CHAPTERS[n - 1]!), ready: () => loadBiome('forest'), frame, sound, save: () => save } });
   document.getElementById('loading')?.remove();
+  // The next chapter's pictures come in the background, so its door opens at once. Should it fail, the door tries again.
+  loadBiome('forest').catch((err: unknown) => console.warn('[inkfish2] chapter 2 not loaded yet', err));
 }
 
 start().catch((err: unknown) => {

@@ -5,9 +5,15 @@ import type { Lamp } from '../engine/glow';
 import { PLANT_LOOK, plantMaterial, relief, type Place } from '../engine/place';
 import { floorBelow } from '../levels/field';
 import type { LevelDef, Point } from '../levels/types';
+import { breaks } from '../logic/growth';
+import type { FindKind, FindPic } from '../logic/mission';
 import { makeCoralHome } from './coral';
+import { edible } from './food';
 import { makeBoss, makeChaser, type Giant } from './giant';
 import { isFull, type Door, type World } from './world';
+
+/** Something to go to now, with the picture that shows it. */
+export interface Find { readonly at: Point; readonly pic: FindPic }
 
 /** The job of a level, on top of growing. */
 export interface Goal {
@@ -17,12 +23,16 @@ export interface Goal {
   step(w: World, dt: number, t: number, home: () => void): void;
   /** Places to show on the small map. */
   marks(w: World): readonly Point[];
+  /** What you could go for at your size, for the arrow. Empty when there is nothing but growing. */
+  finds(w: World): readonly Find[];
   readonly giant?: Giant;
   /** The player went back to the start. */
   reset?(w: World): void;
 }
 
 const GOLD = '#ffd98a';
+const find = (level: LevelDef, kind: FindKind, at: Point): Find => ({ at, pic: `${kind}-${level.biome ?? 'reef'}` });
+const crystals = (w: World): Find[] => w.doors.filter((d) => !d.broken && !d.exit && breaks(d, w.step, w.own)).map((d) => find(w.level, 'crystal', [d.x, d.y]));
 const near = (w: World, x: number, y: number, r: number): boolean => Math.hypot(w.you.root.position.x - x, w.you.root.position.y - y) < r + w.you.size;
 
 /** Little ones hide until you find them, then follow the path you swam. */
@@ -31,7 +41,7 @@ function fryGoal(place: Place, level: LevelDef, at: readonly Point[]): Goal {
   const coral = makeCoralHome(place, level.start);
   const [hx, hy] = coral.at;
   const fry: { fish: Fish; x: number; y: number; state: State }[] = at.map(([x, y]) => {
-    const fish = makeFish(place.group, 'player', 'player', 0.24);
+    const fish = makeFish(place.group, place.biome.player, place.biome.player, 0.24);
     fish.root.position.set(x, y, 0);
     fish.base = 1.4;
     fish.lamp = place.lamp(x, y, 1, '#9ffcff', 1.3, 1.5, { shine: 0.8, behind: 1.6 });
@@ -51,6 +61,7 @@ function fryGoal(place: Place, level: LevelDef, at: readonly Point[]): Goal {
     label: () => `Little ones in the coral: ${count('home')} of ${fry.length}`,
     done: () => count('home') === fry.length,
     marks: () => (count('following') ? [coral.at] : []),
+    finds: () => [...fry.filter((f) => f.state === 'lost').map((f) => find(level, 'fry', [f.x, f.y])), ...(count('following') ? [find(level, 'coral', coral.at)] : [])],
     reset(w) {
       trail.length = 0;
       for (const f of fry) if (f.state === 'following') f.fish.root.position.copy(w.you.root.position);
@@ -102,11 +113,13 @@ function fryGoal(place: Place, level: LevelDef, at: readonly Point[]): Goal {
 /** Sleeping flowers. Each one you wake brings back some light. */
 function lanternGoal(place: Place, level: LevelDef, at: readonly Point[]): Goal {
   const dark = place.day;
-  const geo = relief(...PLANT_LOOK.dome.shape);
+  const bright = Math.max(dark, 0.85);
+  const { plant, count, one, all, shine } = place.biome.flower;
+  const geo = relief(...PLANT_LOOK[plant].shape);
   const flowers = at.map(([x, y]) => {
     const floor = floorBelow(place.field, x, y);
     const glow = { value: 0.12 };
-    const mesh = new THREE.Mesh(geo.clone(), plantMaterial('dome', glow));
+    const mesh = new THREE.Mesh(geo.clone(), plantMaterial(plant, glow));
     mesh.scale.setScalar(2.9);
     mesh.position.set(x, floor - 0.3, -0.7);
     place.group.add(mesh);
@@ -115,23 +128,24 @@ function lanternGoal(place: Place, level: LevelDef, at: readonly Point[]): Goal 
   });
   const left = (): number => flowers.filter((f) => !f.woken).length;
   return {
-    label: () => `Lanterns lit: ${flowers.length - left()} of ${flowers.length}`,
+    label: () => `${count}: ${flowers.length - left()} of ${flowers.length}`,
     done: () => left() === 0,
     marks: () => flowers.filter((f) => !f.woken).map((f): Point => [f.x, f.y]),
+    finds: () => flowers.filter((f) => !f.woken).map((f) => find(level, 'flower', [f.x, f.y])),
     step(w, dt) {
       for (const f of flowers) {
         if (!f.woken && near(w, f.x, f.y, 1.7)) {
           f.woken = true;
-          place.day = dark + (0.85 - dark) * (1 - left() / flowers.length);
+          place.day = dark + (bright - dark) * (1 - left() / flowers.length);
           place.burst(f.x, f.y, GOLD, 90, 7, 1.4);
           w.kick = 0.1;
           sound.play('lantern');
-          w.say(left() ? 'A lantern wakes!' : 'Every lantern is lit!');
+          w.say(left() ? one : all);
           w.changed();
         }
         f.warm += ((f.woken ? 1 : 0) - f.warm) * Math.min(1, dt * 2.2);
-        f.glow.value = 0.12 + f.warm * 2.4;
-        f.lamp.power = 0.25 + f.warm * 5;
+        f.glow.value = 0.12 + f.warm * (shine - 0.12);
+        f.lamp.power = 0.25 + f.warm * 2 * shine;
         f.lamp.halo = 0.9 + f.warm * 4;
       }
     },
@@ -148,6 +162,11 @@ function caveGoal(place: Place, [x, y]: Point, giant?: Giant): Goal {
     label: (w) => (!exit(w) ? 'Swim into the cave' : isFull(w) ? 'Break the golden crystal' : `Grow to size ${exit(w)!.need} to break the golden crystal`),
     done: () => through,
     marks: (w) => [exit(w) ? [exit(w)!.x, exit(w)!.y] : [x, y]],
+    finds: (w) => {
+      const door = exit(w);
+      if (!door) return [find(w.level, 'golden', [x, y])];
+      return breaks(door, w.step, w.own) ? [find(w.level, 'golden', [door.x, door.y])] : [];
+    },
     reset: () => giant?.reset(),
     step(w, dt, t, home) {
       const open = exit(w) ? 0 : 1;
@@ -164,12 +183,13 @@ export function makeGoal(place: Place, level: LevelDef): Goal {
   const g = level.goal;
   switch (g.kind) {
     case 'grow':
-      return { label: () => '', done: () => true, marks: () => [], step: nothing };
+      return { label: () => '', done: () => true, marks: () => [], finds: () => [], step: nothing };
     case 'crystals':
       return {
         label: (w) => `Crystals broken: ${w.doors.filter((d) => d.broken).length} of ${w.doors.length}`,
         done: (w) => w.doors.every((d) => d.broken),
         marks: (w) => w.doors.filter((d) => !d.broken).map((d): Point => [d.x, d.y]),
+        finds: (w) => crystals(w),
         step: nothing,
       };
     case 'hunt': {
@@ -178,11 +198,15 @@ export function makeGoal(place: Place, level: LevelDef): Goal {
         label: (w) => `Marked fish eaten: ${marked(w).filter((p) => p.eaten).length} of ${marked(w).length}`,
         done: (w) => marked(w).every((p) => p.eaten),
         marks: (w) => marked(w).filter((p) => !p.eaten).map((p): Point => [p.root.position.x, p.root.position.y]),
+        // Never towards one that would still eat you.
+        finds: (w) => marked(w).filter((p) => !p.eaten && edible(w, p)).map((p) => find(level, 'marked', [p.root.position.x, p.root.position.y])),
         step: nothing,
       };
     }
     case 'fry': return fryGoal(place, level, g.at);
     case 'lanterns': return lanternGoal(place, level, g.at);
+    case 'rays':
+      return { label: (w) => `Sky rays caught: ${Math.min(w.rays, g.count)} of ${g.count}`, done: (w) => w.rays >= g.count, marks: () => [], finds: () => (level.springs ?? []).map((s) => find(level, 'spring', [s.x, level.surface - 2])), step: nothing };
     case 'cave': return caveGoal(place, g.at);
     case 'escape': return caveGoal(place, g.at, makeChaser(place, level));
     case 'giant': {
@@ -192,6 +216,7 @@ export function makeGoal(place: Place, level: LevelDef): Goal {
         label: (w) => (isFull(w) ? `Giant hits: ${giant.hits} of ${g.hits}` : 'The giant comes when you are full size'),
         done: () => giant.hits >= g.hits,
         marks: () => [],
+        finds: (w) => (isFull(w) ? crystals(w) : []),
         reset: () => giant.reset(),
         step: (w, dt, t, home) => giant.step(w, dt, t, home),
       };

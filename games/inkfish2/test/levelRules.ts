@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { CHAPTER_1 } from '../src/levels/chapter1';
-import { floorBelow, makeField } from '../src/levels/field';
+import { biomeOf } from '../src/engine/biomes';
+import { LEVELS } from '../src/levels/chapters';
+import { floorBelow, makeField, springAt } from '../src/levels/field';
 import { makeReach } from '../src/levels/reach';
 import type { LevelDef, Point } from '../src/levels/types';
-import { fresh, take, type Owned } from '../src/logic/evolve';
+import { fresh, POOLS, take, type Owned } from '../src/logic/evolve';
 import { bodyRadius, sizeOf } from '../src/logic/growth';
-import { heightOf, leapSpeed } from '../src/logic/leap';
+import { heightOf, leapSpeed, SPRING_LEAP } from '../src/logic/leap';
+import { clears } from './wallJump';
 
 /** Everything the player must or may touch. */
 function targets(l: LevelDef): Point[] {
@@ -13,30 +15,15 @@ function targets(l: LevelDef): Point[] {
   const goal = g.kind === 'fry' || g.kind === 'lanterns' ? g.at : g.kind === 'cave' || g.kind === 'escape' ? [g.at] : [];
   return [...goal, ...l.pearls.filter(([, y]) => y < l.surface), ...l.predators.map((p): Point => [p.x, p.y])];
 }
-const BUILDS: readonly Owned[] = [fresh(), take(fresh(), 'jaws'), take(fresh(), 'fins'), take(take(take(fresh(), 'speed'), 'speed'), 'speed')];
+const builds = (l: LevelDef): readonly Owned[] =>
+  [fresh(), ...(['jaws', 'fins', 'speed'] as const).filter((k) => POOLS[biomeOf(l.biome).fish].includes(k)).map((k) => (k === 'speed' ? { ...fresh(), speed: 3 } : take(fresh(), k)))];
 
-it('has ten levels, numbered in order, with their own ids and goals', () => {
-  expect(CHAPTER_1.map((l) => l.number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-  expect(new Set(CHAPTER_1.map((l) => l.id)).size).toBe(10);
-  for (let i = 1; i < 10; i++) expect(CHAPTER_1[i]!.goal.kind, `level ${i + 1} repeats the goal before it`).not.toBe(CHAPTER_1[i - 1]!.goal.kind);
-});
-
-it('lets you jump wherever there is open water, with one pearl in the air to jump for', () => {
-  for (const l of CHAPTER_1) {
-    const inAir = l.pearls.filter(([, y]) => y >= l.surface).length;
-    expect([l.sky !== undefined, inAir], l.name).toEqual(l.roof ? [false, 0] : [true, 1]);
-  }
-});
-
-it('changes the sky from one open level to the next', () => {
-  const skies = CHAPTER_1.filter((l) => l.sky !== undefined).map((l) => l.weather ?? 'sunset');
-  for (let i = 1; i < skies.length; i++) expect(skies[i]).not.toBe(skies[i - 1]);
-  expect(new Set(skies).size).toBe(4);
-});
-
-describe.each(CHAPTER_1.map((l) => [l.number, l.name, l] as const))('level %i %s', (_n, _name, level) => {
+/** What every level must keep to. Each chapter has its own test file, so they run side by side. */
+export function checkLevels(levels: readonly LevelDef[]): void {
+describe.each(levels.map((l) => [l.number, l.name, l] as const))('level %i %s', (_n, _name, level) => {
   const reach = makeReach(level);
   const field = makeField(level);
+  const BUILDS = builds(level);
 
   it('has no invisible walls: the room it reports is the real distance to rock', () => {
     // From open water, a circle of the reported size touches no rock, and one a little bigger does.
@@ -75,8 +62,9 @@ describe.each(CHAPTER_1.map((l) => [l.number, l.name, l] as const))('level %i %s
 
   it('has no pearl in the air that a leap from open water cannot reach', () => {
     for (const [x, y] of level.pearls.filter(([, up]) => up >= level.surface)) {
-      expect(level.sky, 'an air pearl needs a sky').toBeDefined();
-      const reachUp = level.surface - 0.5 + heightOf(leapSpeed(12, level.full)) + sizeOf(level.full);
+      expect(level.sky, 'an air pearl needs a sky').toBeGreaterThan(y);
+      const spring = springAt(level.springs, x, 0);
+      const reachUp = level.surface - 0.5 + heightOf(spring ? SPRING_LEAP : leapSpeed(12, level.full)) + sizeOf(level.full);
       expect(y).toBeLessThan(reachUp);
       for (let d = 0; d < 5; d++) expect(field.solid(x, level.surface - d), `run-up under ${x}`).toBeGreaterThan(bodyRadius(sizeOf(level.full)));
       expect(field.solid(x, y)).toBeGreaterThan(1);
@@ -91,7 +79,7 @@ describe.each(CHAPTER_1.map((l) => [l.number, l.name, l] as const))('level %i %s
     const leaves = level.goal.kind === 'cave' || level.goal.kind === 'escape';
     const exits = level.crystals.filter((c) => c.exit);
     expect(exits.length).toBe(leaves ? 1 : 0);
-    const next = CHAPTER_1[level.number];
+    const next = LEVELS[level.number];
     if (next) expect(next.fromCave ?? false, `${next.name} begins in a cave`).toBe(leaves);
     if (level.fromCave) expect(field.uncut(...level.start), 'the start is under rock').toBeLessThan(-1);
     if (!leaves || !('at' in level.goal)) return;
@@ -117,7 +105,7 @@ describe.each(CHAPTER_1.map((l) => [l.number, l.name, l] as const))('level %i %s
       const sideways = field.solid(c.x - off, c.y) > 0.4 && field.solid(c.x + off, c.y) > 0.4;
       const [a, b]: [Point, Point] = sideways ? [[c.x - off, c.y], [c.x + off, c.y]] : [[c.x, c.y - off], [c.x, c.y + off]];
       const near = { left: c.x - 7, right: c.x + 7, bottom: c.y - 7, top: Math.min(level.world.top, c.y + 7) };
-      const closeBy = makeReach({ ...level, world: near, surface: Math.min(level.surface, c.y + 7) });
+      const closeBy = makeReach({ ...level, walls: [], world: near, surface: Math.min(level.surface, c.y + 7) });
       expect(closeBy.flood(a, 1, fresh())(b), `crystal at ${c.x},${c.y} leaks`).toBe(false);
       expect(closeBy.flood(a, c.need, fresh())(b), `crystal at ${c.x},${c.y} never opens`).toBe(true);
     }
@@ -137,4 +125,22 @@ describe.each(CHAPTER_1.map((l) => [l.number, l.name, l] as const))('level %i %s
       }
     }
   });
+
+  it('has walls that a leap clears from both sides, and no other fish does', () => {
+    for (const w of level.walls ?? []) {
+      const plain = makeReach({ ...level, walls: [] }).flood([w.x - 4, level.surface - 2], level.full, fresh());
+      expect(plain([w.x + 4, level.surface - 2]), `wall at ${w.x} has a way under it`).toBe(false);
+      for (const side of [-1, 1]) {
+        const good = clears(level, field, w, side, w.need);
+        expect(good, `wall at ${w.x} from side ${side} at size ${w.need}`).toBeGreaterThan(0.12);
+        if (w.spring) expect(clears(level, field, { ...w, spring: undefined }, side, level.full), `wall at ${w.x} needs no spring`).toBe(0);
+        else if (w.need > 1) expect(clears(level, field, w, side, w.need - 1)).toBeLessThan(good);
+      }
+    }
+  });
+
+  it('has springs in open water, with nothing in the way up', () => {
+    for (const q of level.springs ?? []) for (let y = floorBelow(field, q.x, 0) + 1.5; y < (level.sky ?? 0); y += 0.5) expect(field.solid(q.x, y), `spring at ${q.x}, height ${y}`).toBeGreaterThan(bodyRadius(sizeOf(level.full)));
+  });
 });
+}

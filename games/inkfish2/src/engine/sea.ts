@@ -15,6 +15,9 @@ export const shared = {
   /** What the sky does to things above the water: light on rock, far water, glints, and a flash of lightning from 0 to 1. */
   uDry: { value: new THREE.Vector3() }, uFar: { value: new THREE.Vector3() }, uGlint: { value: new THREE.Vector3() }, uFlash: { value: 0 },
   uFog: { value: new THREE.Color('#1c3fc0') },
+  // Set by the biome: sun, fill light from below and above, what distance takes away, the surface from below and above, and the far picture.
+  uSunC: { value: new THREE.Vector3() }, uLow: { value: new THREE.Vector3() }, uHigh: { value: new THREE.Vector3() }, uFade: { value: new THREE.Vector3() },
+  uUnderA: { value: new THREE.Vector3() }, uUnderB: { value: new THREE.Vector3() }, uUnderC: { value: new THREE.Vector3() }, uOver: { value: new THREE.Vector3() }, uBack: { value: null as THREE.Texture | null },
   // The nearest lamps: xyz is the place, w the strength.
   uLamps: { value: Array.from({ length: LAMPS }, () => new THREE.Vector4()) }, uLampCol: { value: Array.from({ length: LAMPS }, () => new THREE.Color()) }, uSun: { value: new THREE.Vector3(-0.45, 0.8, 0.5).normalize() },
 };
@@ -45,7 +48,7 @@ export function seaMaterial({ map, normals = null, kind = 'solid', wet = 0, swim
       transformed.x += uSway*max(position.y,0.)*sin(uTime*.9+wm[3].x*.7+position.y*1.5)*.05;
       vW = (wm*vec4(transformed,1.)).xyz; vNW = normalize(mat3(wm)*normal); vM = mat3(wm);`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      uniform float uSurf, uTime, uDay, uWet, uScale, uThin, uGlow, uNear; uniform sampler2D uLight, uTop; uniform vec4 uBox; uniform vec3 uMark; uniform sampler2D uCaustic, uN; uniform vec3 uFog, uSun, uDry; uniform float uFlash; uniform vec4 uLamps[8]; uniform vec3 uLampCol[8];
+      uniform float uSurf, uTime, uDay, uWet, uScale, uThin, uGlow, uNear; uniform sampler2D uLight, uTop; uniform vec4 uBox; uniform vec3 uMark; uniform sampler2D uCaustic, uN; uniform vec3 uFog, uSun, uDry, uSunC, uLow, uHigh, uFade; uniform float uFlash; uniform vec4 uLamps[8]; uniform vec3 uLampCol[8];
       varying vec3 vO, vW, vNW; varying mat3 vM; vec3 gN;`)
       .replace('#include <map_fragment>', solid ? `
         vec3 nw = normalize(vNW); float topness = smoothstep(.5,.8,nw.y), sideness = smoothstep(.55,.8,abs(nw.x))*(1.-topness);
@@ -61,8 +64,8 @@ export function seaMaterial({ map, normals = null, kind = 'solid', wet = 0, swim
         vec2 cp = (vW.xz + vW.y*vec2(.55,-.6))*.13; float t = uTime*.022;
         float ca = min(texture2D(uCaustic, cp+vec2(t,t*.6)).r, texture2D(uCaustic, cp*1.27+vec2(-t*.8,t*.9)+.37).r);
         float day = texture2D(uLight, (vW.xy-uBox.xy)/uBox.zw).r*uDay;
-        vec3 sunCol = vec3(.62,.95,1.2), sky = mix(vec3(.20,.10,.42), vec3(.22,.42,.95), gN.y*.5+.5);
-        vec3 light = (sunCol*sun*(.45+ca*3.6) + sky*.62)*day;                // cool moonlit key, violet water fill
+        vec3 sunCol = uSunC, sky = mix(uLow, uHigh, gN.y*.5+.5);
+        vec3 light = (sunCol*sun*(.45+ca*3.6) + sky*.62)*day;                // key light and water fill
         float dry = smoothstep(uSurf-.2, uSurf+.4, vW.y);                                   // out of the water: lit by the sky
         light += dry*(uDry+uFlash*vec3(.7,.8,1.))*(.4+.9*max(dot(gN,normalize(vec3(-.5,.45,.75))),0.));
         light += sunCol*uThin*max(0.,.55-.45*dot(gN,uSun))*.4*day;
@@ -78,8 +81,8 @@ export function seaMaterial({ map, normals = null, kind = 'solid', wet = 0, swim
         col += alb*mark*uMark*uGlow*(1.+.25*sin(uTime*2.2+vO.x*3.+vW.x));
         float f = pow(1.-max(dot(gN,V),0.),3.);
         col += uWet*(sunCol*pow(max(dot(gN,normalize(uSun+V)),0.),42.)*.5*min(sun*1.3,1.)*day + shine*.6);
-        col += uWet*f*vec3(.25,.45,1.)*.3*(gN.y*.5+.5)*mix(.25,1.,day);
-        float far = max(-.6-vW.z,0.)*1.25; vec3 fade = exp(-far*vec3(.055,.046,.026));       // water takes the red first
+        col += uWet*f*uHigh*.32*(gN.y*.5+.5)*mix(.25,1.,day);
+        float far = max(-.6-vW.z,0.)*1.25; vec3 fade = exp(-far*uFade);       // water takes the red first
         col = mix(uFog*(.08+.92*day), col, fade);
         outgoingLight = col;
         #include <opaque_fragment>`);

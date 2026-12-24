@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { tex } from './assets';
 import { shared } from './sea';
 
 /** Renderer, camera, sun and the far backdrop: one of each, shared by the levels and the map. */
@@ -36,10 +35,10 @@ function makeBackdrop(scene: THREE.Scene): (x: number, y: number, day: number) =
     new THREE.PlaneGeometry(96, 54),
     new THREE.ShaderMaterial({
       depthWrite: false,
-      uniforms: { ...shared, uDeep: deep, map: { value: tex('reef') } },
+      uniforms: { ...shared, uDeep: deep },
       vertexShader: 'varying vec2 vU; void main(){ vU=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-      fragmentShader: `uniform sampler2D map; uniform float uDeep,uTime; varying vec2 vU; void main(){
-        vec3 c=texture2D(map,vU+vec2(sin(vU.y*14.+uTime*.5),cos(vU.x*11.+uTime*.4))*.0009).rgb*1.25; float lit=smoothstep(.25,.7,max(c.r,c.b));
+      fragmentShader: `uniform sampler2D uBack; uniform float uDeep,uTime; varying vec2 vU; void main(){
+        vec3 c=texture2D(uBack,vU+vec2(sin(vU.y*14.+uTime*.5),cos(vU.x*11.+uTime*.4))*.0009).rgb*1.25; float lit=smoothstep(.25,.7,max(c.r,max(c.b,c.g*.8)));
         gl_FragColor=vec4(mix(c*(.10+lit*.5),c,uDeep)*smoothstep(-.12,.5,uDeep),1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -68,7 +67,6 @@ export function createStage(host: HTMLElement): Stage {
   const camera = new THREE.PerspectiveCamera(30, 1, 1, 130);
   const sun = makeSun(scene);
   const moveBack = makeBackdrop(scene);
-  shared.uFog.value.set('#1a36b4');
 
   // Sharpness follows the frame rate: if a device falls behind, draw fewer pixels rather than fewer frames.
   const listeners = new Set<(px: number) => void>();

@@ -4,6 +4,21 @@ const { page, shot, close } = await open();
 const go = (n, x, y, size = 1) => page.evaluate(([n, x, y, size]) => { inkfish2.play(n); document.querySelector('.intro .main').click(); const w = inkfish2.screen().world; w.safe = 1e9; w.step = size; w.you.size = [0.42, 0.56, 0.76, 1, 1.28][size - 1]; w.points = [0, 15, 45, 90, 150][size - 1]; w.you.root.position.set(x, y, 0); w.changed(); }, [n, x, y, size]);
 const run = (sec, x, y) => page.evaluate(([sec, x, y]) => { const s = inkfish2.screen(); let t = performance.now() / 1000 + 3; for (let i = 0; i < sec * 60; i++) { if (x !== undefined) s.steerTo(x, y); s.frame(1 / 60, (t += 1 / 60)); } }, [sec, x, y]);
 const S = {
+  async f11() { await go(11, -26, -2, 1); await run(1.6, -12, -3); },
+  async trunk() { await go(11, -10, -4, 3); await run(1.2, 0, -4); },
+  async rootleap() { await go(11, 24, 1, 2); await run(0.5, 26, 6); await page.evaluate(() => window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space' }))); await run(0.55, 36, 14); },
+  async lily() { await go(12, 36, -1, 3); await run(1.6, 38, -4); },
+  async f12() { await go(12, -12, 2, 2); await run(1.5, -6, 1); },
+  async spring() { await go(13, -34, -2, 2); await run(1, -34, -3); },
+  async fly() { await go(13, -30, 2, 3); await run(1.35, -30, 14); },
+  async over() { await go(13, 1.6, 2, 3); await run(1.4, 9, 9); },
+  async jaw2() { await go(12, 4, -1, 1); await page.evaluate(() => { const w = inkfish2.screen().world; w.safe = 0; }); await run(0.7, 9, -1.6); },
+  // Close-ups with the mouth wide open: you, and a hunter.
+  async mouths2() { await go(12, 0, 2, 3); await page.evaluate(() => { const { stage } = inkfish2; const s = inkfish2.screen(), w = s.world; stage.renderer.setAnimationLoop(null); const h = w.predators[0]; h.root.position.set(5.6, 2, 0); h.dir = -1; h.yaw = Math.PI + 0.22; for (let i = 0; i < 20; i++) { w.you.v.set(0, 0); s.steerTo(0.2, 2); s.frame(1 / 60, 50 + i / 60); w.you.root.position.set(0, 2, 0); h.root.position.set(5.4, 2, 0); } w.you.gape.value = h.gape.value = 1; stage.look(2.6, 2.6, 9, 1); stage.renderer.render(stage.scene, stage.camera); }); },
+  async dusk() { await go(12, -20, 2, 3); await run(0.4, -20, 9); await page.evaluate(() => window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space' }))); await run(0.6, -16, 14); },
+  async cards2() { await go(11, -20, -2, 1); await page.evaluate(() => { const w = inkfish2.screen().world; w.step = 2; w.pending = 1; w.changed(); }); await run(0.3); await page.waitForTimeout(600); },
+  async map2() { await page.evaluate(() => { inkfish2.toMap(1); document.querySelector('.test')?.click(); inkfish2.toMap(2); }); await page.waitForTimeout(1200); },
+  async door() { await page.evaluate(() => { inkfish2.toMap(1); document.querySelector('.test')?.click(); }); await page.evaluate(() => { for (let i = 0; i < 9; i++) window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' })); }); await page.waitForTimeout(3500); },
   async lantern() { await go(7, 11, -9.5, 3); await run(3, 14, -10.6); await run(1.5, 10, -9); },
   async escape() { await go(9, 20, -7, 2); await run(8.5, 60, -9); },
   async giant() { await go(10, 0, -6, 4); await run(7.5, 4, -8); },

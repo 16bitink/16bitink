@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Field } from '../levels/field';
 import type { Terrain } from '../levels/types';
+import type { Biome } from './biomes';
 import { tex } from './assets';
 import { seaMaterial, shared } from './sea';
 
@@ -128,10 +129,10 @@ function rockLayer(parent: THREE.Object3D, world: Terrain['world'], material: TH
   }
 }
 
-export function makeRock(parent: THREE.Object3D, t: Terrain, field: Field): void {
-  const look = { map: tex('rock'), top: tex('sand'), kind: 'rock' as const, scale: 0.21, tint: '#8a83d2' };
+export function makeRock(parent: THREE.Object3D, t: Terrain, field: Field, rock: Biome['rock']): void {
+  const look = { map: tex(rock.side), top: tex(rock.top), kind: 'rock' as const, scale: 0.21, tint: rock.tint };
   const front = seaMaterial(look);
-  const back = seaMaterial({ ...look, tint: '#5d58a6' });
+  const back = seaMaterial({ ...look, tint: rock.behind });
   front.side = back.side = THREE.DoubleSide;
   const box = { ...t.world, top: t.sky ?? t.world.top };
   rockLayer(parent, box, front, { f: field.solid, front: FRONT, back: BACK, deepest: 0.12 });
@@ -163,13 +164,13 @@ export function makeSurface(parent: THREE.Object3D, t: Terrain): void {
     new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: shared,
       vertexShader: 'varying vec3 vP; void main(){ vP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-      fragmentShader: `uniform sampler2D uCaustic; uniform float uTime,uSurf; uniform vec3 uRing,uFar,uGlint; uniform float uFlash; varying vec3 vP; void main(){
+      fragmentShader: `uniform sampler2D uCaustic; uniform float uTime,uSurf; uniform vec3 uRing,uFar,uGlint,uUnderA,uUnderB,uUnderC,uOver; uniform float uFlash; varying vec3 vP; void main(){
         float d=length(vP.xz-vec2(uRing.x,0.))-uRing.y*6.;
         vec2 p=vP.xz*vec2(.06,.09); float a=texture2D(uCaustic,p+uTime*.012).r, b=texture2D(uCaustic,p*1.7-uTime*.017+.3).r;
         float s=min(a,b)*2.4+max(a,b)*.35+uRing.z*2.*exp(-d*d*1.5); float far=smoothstep(-52.,-4.,vP.z);
-        if(cameraPosition.y>uSurf){ float back=smoothstep(0.,-50.,vP.z); vec3 top=mix(vec3(.05,.16,.55),uFar,back*.75+s*.22)+uGlint*s*s*(.25+back*.5)+uFlash*vec3(.2,.26,.34)*(.4+s);
+        if(cameraPosition.y>uSurf){ float back=smoothstep(0.,-50.,vP.z); vec3 top=mix(uOver,uFar,back*.75+s*.22)+uGlint*s*s*(.25+back*.5)+uFlash*vec3(.2,.26,.34)*(.4+s);
           gl_FragColor=vec4(top,mix(.5+s*.3,.96,smoothstep(-3.,-14.,vP.z))-.5*smoothstep(-46.,-60.,vP.z)); } else
-        gl_FragColor=vec4(mix(vec3(.07,.2,.75),vec3(.25,.75,1.),s)+vec3(.8,.5,1.)*s*s*.6,(.45+s*.5)*far);
+        gl_FragColor=vec4(mix(uUnderA,uUnderB,s)+uUnderC*s*s*.6,(.45+s*.5)*far);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,

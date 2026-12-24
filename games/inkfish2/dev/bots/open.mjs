@@ -10,7 +10,8 @@ const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', webp:
 export const SHOTS = process.env.SHOTS ?? path.resolve(DIST, '../dev/shots');
 fs.mkdirSync(SHOTS, { recursive: true });
 
-export async function open() {
+// `setup(page)` runs before the game loads; the bot then waits for nothing but the game itself.
+export async function open(setup) {
   const [width, height] = (process.env.SIZE ?? '1280x720').split('x').map(Number);
   const server = http.createServer((q, r) => {
     const file = path.join(DIST, path.normalize(q.url.split('?')[0] === '/' ? 'index.html' : decodeURIComponent(q.url.split('?')[0])));
@@ -23,8 +24,10 @@ export async function open() {
   const page = await browser.newPage({ viewport: { width, height }, ...(process.env.TOUCH ? { hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : {}) });
   page.on('pageerror', (e) => console.log('PAGE ERROR', e.message));
   page.on('console', (m) => m.type() === 'error' && !m.text().includes('404') && console.log('CONSOLE', m.text().slice(0, 700)));
-  await page.goto(`http://localhost:${server.address().port}/`);
+  await setup?.(page);
+  await page.goto(`http://localhost:${server.address().port}/`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.inkfish2, null, { timeout: 20000 });
+  if (!setup) await page.evaluate(() => inkfish2.ready()); // chapter 2's pictures, so every level opens at once
   clearTimeout(stuck);
   const close = async () => { await browser.close(); server.close(); };
   const shot = (name) => page.screenshot({ path: path.join(SHOTS, `${name}.png`) });

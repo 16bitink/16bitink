@@ -1,19 +1,56 @@
 import type { Point, Terrain } from '../levels/types';
 
-/** The sea the level map is drawn in: one long slope from the sunny shallows down to the next chapter's door. */
-const GAP = 6.6;
-const COUNT = 10;
-/** Where each level's pearl hangs, first to last. */
-export const NODES: readonly Point[] = Array.from({ length: COUNT }, (_, i) => [i * GAP, 1.2 - i * 1.35 + Math.sin(i * 1.9) * 1.5]);
-/** The door to chapter 2, at the end of the slope. */
-export const DOOR: Point = [COUNT * GAP + 3, 1.2 - COUNT * 1.35 - 0.5];
-const END = DOOR[0] + 20;
+/** The sea a chapter's level map is drawn in, with a place for every level along one slope. */
+export interface Atlas {
+  readonly terrain: Terrain;
+  /** Where each level's pearl hangs, first to last. */
+  readonly nodes: readonly Point[];
+  /** The way on to the next chapter, at the end of the slope. */
+  readonly door: Point;
+  /** The way back to the chapter before. */
+  readonly back?: Point;
+}
 
-export const ATLAS: Terrain = {
-  world: { left: -22, right: END, bottom: -27, top: 9 },
-  surface: 6.5,
-  ground: [[-22, -2], [-8, -4.6], ...NODES.map(([x, y]): Point => [x, y - 5.4]), [DOOR[0], DOOR[1] - 5], [END, DOOR[1] - 3]],
-  masses: [[13, 8, 5.4, 4.2], [33, 5.6, 4.4, 2], [46, 8, 6, 4.8], [62, 2.6, 4.6, 2.1], [DOOR[0] + 13, DOOR[1] + 6, 8, 12]],
-  caves: [{ path: [[DOOR[0] - 4, DOOR[1]], [DOOR[0] + 14, DOOR[1] - 1]], r: 3.4 }],
-  vents: [[17, -8], [43, -14], [DOOR[0] - 8, DOOR[1] - 5]],
-};
+const GAP = 6.6;
+
+/** Chapter 1: from the sunny shallows down to the next chapter's door. */
+function reef(count: number): Atlas {
+  const nodes = Array.from({ length: count }, (_, i): Point => [i * GAP, 1.2 - i * 1.35 + Math.sin(i * 1.9) * 1.5]);
+  const door: Point = [count * GAP + 3, 1.2 - count * 1.35 - 0.5];
+  const end = door[0] + 20;
+  return {
+    nodes, door,
+    terrain: {
+      world: { left: -22, right: end, bottom: -27, top: 9 },
+      surface: 6.5,
+      ground: [[-22, -2], [-8, -4.6], ...nodes.map(([x, y]): Point => [x, y - 5.4]), [door[0], door[1] - 5], [end, door[1] - 3]],
+      masses: [[13, 8, 5.4, 4.2], [33, 5.6, 4.4, 2], [46, 8, 6, 4.8], [62, 2.6, 4.6, 2.1], [door[0] + 13, door[1] + 6, 8, 12]],
+      caves: [{ path: [[door[0] - 4, door[1]], [door[0] + 14, door[1] - 1]], r: 3.4 }],
+      vents: [[17, -8], [43, -14], [door[0] - 8, door[1] - 5]],
+    },
+  };
+}
+
+/** Chapter 2: out of the dark at the foot of the trees, up between the roots towards the light. */
+function forest(count: number): Atlas {
+  const back: Point = [-9, -10.6];
+  const nodes = Array.from({ length: count }, (_, i): Point => [i * GAP, -9.4 + i * 1.15 + Math.sin(i * 1.9) * 1.3]);
+  const door: Point = [count * GAP + 3, -9.4 + count * 1.15 + 0.4];
+  const end = door[0] + 20;
+  const trunks = Array.from({ length: Math.ceil((end + 10) / 17) }, (_, i) => -4 + i * 17);
+  return {
+    nodes, door, back,
+    terrain: {
+      biome: 'forest',
+      world: { left: -30, right: end, bottom: -28, top: 9 },
+      surface: 6.5,
+      ground: [[-30, -13], [back[0], back[1] - 5], ...nodes.map(([x, y]): Point => [x, y - 5.6]), [door[0], door[1] - 5], [end, door[1] - 3]],
+      masses: [[-24, -6, 7, 16], [door[0] + 13, door[1] + 4, 8, 14]],
+      // Roots hang from trees above the picture and never touch the way itself.
+      roots: trunks.map((x, i) => ({ path: [[x + 2, 13], [x, 4], [x + (i % 2 ? 4 : -3), 0.5 + (i % 3)]], r: 2.1, tip: 0.6 })),
+      caves: [{ path: [[back[0] - 10, back[1]], [back[0] + 3, back[1]]], r: 3.2 }, { path: [[door[0] - 4, door[1]], [door[0] + 14, door[1] + 1]], r: 3.4 }],
+    },
+  };
+}
+
+export const atlasOf = (chapter: number, count: number): Atlas => (chapter === 2 ? forest(count) : reef(count));

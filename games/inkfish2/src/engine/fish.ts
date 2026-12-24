@@ -1,14 +1,20 @@
 import * as THREE from 'three';
 import { shape, tex } from './assets';
 import type { Lamp } from './glow';
-import { cutMouth, makeInside, type Cut } from './jaw';
+import { cutMouth, makeInside, type Cut, type MouthId } from './jaw';
 import { seaMaterial, type Val } from './sea';
 
-export type Shape = 'player' | 'hunter' | 'prey';
-export type PreySkin = 'prey' | 'ember' | 'rose';
-export const PREY_COLORS: Readonly<Record<PreySkin, string>> = { prey: '#a8ff3c', ember: '#ff8a2a', rose: '#ff4be0' };
-export const PREY_SKINS = Object.keys(PREY_COLORS) as readonly PreySkin[];
-const GLOW: Readonly<Record<Shape, number>> = { player: 0.8, hunter: 2.4, prey: 0.5 };
+/** Each one has a model, a picture and a normal map under its own name. */
+export type Shape = MouthId | 'prey' | 'leaflet';
+export type PreySkin = 'prey' | 'ember' | 'rose' | 'leaflet' | 'iris' | 'aqua';
+export const PREY_COLORS: Readonly<Record<PreySkin, string>> = { prey: '#a8ff3c', ember: '#ff8a2a', rose: '#ff4be0', leaflet: '#ff5a9e', iris: '#b07bff', aqua: '#5ff0ff' };
+/** How bright the markings are, how strongly nearby lamps light the skin, and whether the mouth opens. */
+interface Species { readonly glow: number; readonly near: number; readonly bites: boolean }
+const SPECIES: Readonly<Record<Shape, Species>> = {
+  player: { glow: 0.8, near: 0.28, bites: true }, hunter: { glow: 2.4, near: 0.6, bites: true }, prey: { glow: 0.5, near: 0.28, bites: false },
+  skipper: { glow: 0.3, near: 0.18, bites: true }, barkjaw: { glow: 2.6, near: 0.7, bites: true }, leaflet: { glow: 0.35, near: 0.28, bites: false },
+};
+const canBite = (kind: Shape): kind is MouthId => SPECIES[kind].bites;
 
 export interface Fish {
   readonly root: THREE.Group;
@@ -62,7 +68,7 @@ function skinned(name: Shape): THREE.BufferGeometry {
 }
 
 function kitFor(name: Shape, fins: THREE.PlaneGeometry): Kit | undefined {
-  if (name === 'prey') return undefined;
+  if (!canBite(name)) return undefined;
   const known = kits.get(name);
   if (known) return known;
   const kit = { body: cutMouth(skinned(name), name), fins: cutMouth(fins, name, 3).geometry };
@@ -77,10 +83,10 @@ export function makeFish(parent: THREE.Object3D, kind: Shape, skin: string, size
   const gape = { value: 0 };
   const mark = { value: new THREE.Color('#fff') };
   const fin = { value: 0 };
-  const glow = { value: GLOW[kind] };
+  const glow = { value: SPECIES[kind].glow };
   const look = {
     kind: 'fish' as const, gape, mark, glow, map: tex(skin), normals: tex(`${kind}_n`), swim, wet: 1,
-    near: kind === 'hunter' ? 0.6 : 0.28, ...(kit ? { hinge: kit.body.line.hinge } : {}),
+    near: SPECIES[kind].near, ...(kit ? { hinge: kit.body.line.hinge } : {}),
   };
   const body = new THREE.Mesh(kit ? kit.body.geometry : skinned(kind), seaMaterial(look));
   const fins = new THREE.Mesh(kit ? kit.fins : sheet, seaMaterial({ ...look, fin, cut: true, thin: 1, wet: 0.6 }));
@@ -88,13 +94,13 @@ export function makeFish(parent: THREE.Object3D, kind: Shape, skin: string, size
   fins.castShadow = true;
   const inner = new THREE.Group();
   inner.add(body, fins);
-  if (kit && kind !== 'prey') inner.add(makeInside(kind, kit.body, gape));
+  if (kit && canBite(kind)) inner.add(makeInside(kind, kit.body, gape));
   const root = new THREE.Group();
   root.add(inner);
   root.scale.setScalar(size);
   parent.add(root);
   return {
-    root, inner, swim, gape, mark, fin, glow, color, base: GLOW[kind], size, shown: size, v: new THREE.Vector2(), from: new THREE.Vector3(),
+    root, inner, swim, gape, mark, fin, glow, color, base: SPECIES[kind].glow, size, shown: size, v: new THREE.Vector2(), from: new THREE.Vector3(),
     yaw: 0, dir: 1, want: 0, shut: 0, chomp: 0, flash: 0, stun: 0, caught: null, speed: 1, bob: Math.random() * 6,
   };
 }

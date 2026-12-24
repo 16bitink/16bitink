@@ -1,12 +1,11 @@
 import { sound } from '../audio/sound';
 import { pose, type Fish } from '../engine/fish';
-import { GRAVITY, leapSpeed } from '../logic/leap';
-import { currentAt } from '../levels/field';
-import { bodyRadius, breaks, pushOn } from '../logic/growth';
-import { setLamp, unstick, type World } from './world';
+import { GRAVITY, leapSpeed, SPRING_LEAP } from '../logic/leap';
+import { currentAt, springAt } from '../levels/field';
+import { bodyRadius, breaks, dashWait, pushOn } from '../logic/growth';
+import { canFind, setLamp, unstick, type World } from './world';
 
 const DASH_SPEED = 11;
-const DASH_WAIT = 2.4;
 /** Crystals this hard are not for you at any size. */
 const NEVER = 9;
 const AIR_STEERING = 1.2;
@@ -18,14 +17,37 @@ const HOP_ALONG = 6;
 const OFF_WALL = 1.5;
 /** Slower than this against rock, you are caught in a notch. */
 const WEDGED = 0.8;
+/** The Skipping stone jump: speed up, and along the way you steer. */
+const SKIP_UP = 10;
+const SKIP_ALONG = 4;
+/** Splash dive: how hard a landing it takes, how far it reaches and for how long, in seconds. */
+const HARD = 9;
+const DIVE_REACH = 9;
+const DIVE_STUN = 3;
+/** How fast a bubble spring carries you, and how quickly it takes hold. */
+const SPRING_LIFT = 13;
+const SPRING_GRIP = 5;
 /** Water to land in must be this much wider than the fish. */
 const ROOM = 0.3;
 
+export const canSkip = (w: World): boolean => w.air > 0 && w.own.skip > 0 && !w.skipped && !w.flop;
+
+/** A second jump in the middle of a flight. */
+function skip(w: World): void {
+  const { you } = w;
+  w.skipped = true;
+  you.v.set(you.v.x + (Math.abs(w.wish.x) > 1 ? Math.sign(w.wish.x) : you.dir) * SKIP_ALONG, SKIP_UP);
+  you.flash = 1;
+  w.place.burst(you.root.position.x, you.root.position.y, '#ff9ad8', 34, 5);
+  sound.play('leap', { pitch: 1.35 });
+}
+
 export function dash(w: World): void {
+  if (canSkip(w)) return skip(w);
   if (w.dash > 0 || !w.steering || w.air > 0) return;
   const { you } = w;
   const l = w.wish.length();
-  w.dash = DASH_WAIT / (1 + w.own.fins * 0.5);
+  w.dash = dashWait(w.own);
   you.v.x += (l > 0.01 ? w.wish.x / l : you.dir) * DASH_SPEED;
   you.v.y += (l > 0.01 ? w.wish.y / l : 0) * DASH_SPEED;
   you.flash = Math.max(you.flash, 0.5);
@@ -38,7 +60,7 @@ function current(w: World, you: Fish): number {
   const c = currentAt(w.level.currents, you.root.position.x, you.root.position.y);
   if (!c) return 0;
   const against = Math.sign(you.v.x) === -Math.sign(c.push) && Math.abs(you.v.x) > 2;
-  if (against && w.step < c.need && !w.own.fins) w.say(`The current is too strong. Grow to size ${c.need}, or find Long fins.`);
+  if (against && w.step < c.need && !w.own.fins) w.say(`The current is too strong. Grow to size ${c.need}${canFind(w, 'fins') ? ', or find Long fins' : ''}.`);
   return pushOn(c, w.step, w.own);
 }
 
@@ -64,7 +86,8 @@ function doors(w: World, you: Fish, r: number): void {
     c.hit.value = 0.6;
     sound.play('knock');
     w.place.burst(w.lips.x, w.lips.y, c.color, 10, 3);
-    w.say(c.need > NEVER ? 'Far too hard for you. Something bigger could break it.' : c.exit ? `The way out is behind this crystal. Grow to size ${c.need}, or find Strong jaws.` : `Too hard. Grow to size ${c.need}, or find Strong jaws.`);
+    const how = `Grow to size ${c.need}${canFind(w, 'jaws') ? ', or find Strong jaws' : ''}.`;
+    w.say(c.need > NEVER ? 'Far too hard for you. Something bigger could break it.' : c.exit ? `The way out is behind this crystal. ${how}` : `Too hard. ${how}`);
   }
 }
 
@@ -113,6 +136,15 @@ function toWater(w: World, x: number, r: number): number {
   return 1;
 }
 
+/** A hard landing leaves the hunters around it dazed. */
+function shockwave(w: World, x: number): void {
+  const y = w.level.surface;
+  const near = w.predators.filter((f) => f.away <= 0 && Math.hypot(f.root.position.x - x, f.root.position.y - y) < DIVE_REACH);
+  for (const f of near) f.stun = Math.max(f.stun, DIVE_STUN);
+  w.place.burst(x, y - 0.8, '#8fe9ff', 70, 10, 1.3);
+  if (near.length) w.say(near.length > 1 ? 'Splash! The hunters are stunned.' : 'Splash! The hunter is stunned.');
+}
+
 /** Out of the water: you fly in an arc, and can only lean a little to the side. */
 function fly(w: World, dt: number): void {
   const { you, level } = w;
@@ -142,6 +174,7 @@ function fly(w: World, dt: number): void {
   }
   if (p.y > level.surface - 0.5 || you.v.y > 0) return;
   w.air = w.flop = 0;
+  if (w.own.dive && you.v.y < -HARD) shockwave(w, p.x);
   w.place.splash(p.x, Math.min(1.3, 0.35 + Math.abs(you.v.y) * 0.05 + you.size * 0.3));
   sound.play('dive', { gain: 0.5 + Math.min(0.5, Math.abs(you.v.y) * 0.05), pitch: 1.2 - you.size * 0.25 });
   w.kick = Math.max(w.kick, 0.07);
@@ -153,7 +186,8 @@ function surface(w: World): void {
   const { you, level } = w;
   const p = you.root.position;
   if (p.y <= level.surface - 0.5) return;
-  const up = level.sky === undefined ? 0 : leapSpeed(you.v.y, w.step);
+  const spring = springAt(level.springs, p.x, p.y);
+  const up = level.sky === undefined ? 0 : spring ? SPRING_LEAP : leapSpeed(you.v.y, w.step, w.own.leap);
   p.y = level.surface - 0.5;
   if (!up) {
     if (level.sky !== undefined) you.v.y = Math.min(0, you.v.y);
@@ -161,6 +195,7 @@ function surface(w: World): void {
   }
   you.v.y = up;
   w.air = 0.001;
+  w.skipped = false;
   sound.play('leap', { pitch: 1.2 - you.size * 0.25 });
   if (up > STRIKE_FROM) w.place.strike();
   w.place.splash(p.x, Math.min(1.2, 0.25 + up * 0.04 + you.size * 0.25));
@@ -180,6 +215,7 @@ export function swimYou(w: World, dt: number): void {
   const fromX = p.x;
   const fromY = p.y;
   you.v.lerp(w.wish, Math.min(1, dt * 4));
+  if (springAt(w.level.springs, p.x, p.y)) you.v.y += (SPRING_LIFT - you.v.y) * Math.min(1, dt * SPRING_GRIP);
   p.x += (you.v.x + current(w, you)) * dt;
   p.y += you.v.y * dt;
   surface(w);

@@ -94,3 +94,29 @@ export function makeGate(parent: THREE.Object3D, x: number, y: number, r: number
   parent.add(m);
   return { open, mesh: m };
 }
+
+/** A column of rising bubbles, wider and brighter towards its foot. Stops at the water's surface. */
+export function makeSpring(parent: THREE.Object3D, x: number, y: number, half: number, surface: number): THREE.Mesh {
+  const tall = surface - y;
+  const m = new THREE.Mesh(
+    new THREE.PlaneGeometry(half * 3, tall),
+    new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { ...shared, uTall: { value: tall }, uWide: { value: half * 3 } },
+      vertexShader: 'varying vec2 vU; varying vec3 vW; void main(){ vU=uv; vW=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); }',
+      fragmentShader: `uniform float uTime,uTall,uWide,uSurf; varying vec2 vU; varying vec3 vW;
+        float hash(vec2 p){ return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5); }
+        // One layer of bubbles: each square of the grid holds at most one, rising and swaying on its own.
+        float bubbles(vec2 p,float size,float speed){ p.y-=uTime*speed; vec2 c=floor(p/size), f=fract(p/size)-.5; float h=hash(c); if(h<.42) return 0.;
+          f.x+=.22*sin(uTime*2.+h*40.); float r=.12+.24*hash(c+7.), d=length(f); return smoothstep(r,r-.05,d)*(.22+.9*smoothstep(r*.55,r,d))+.9*smoothstep(.07,.0,length(f-vec2(-r,r)*.4)); }
+        void main(){ if(cameraPosition.y+(vW.y-cameraPosition.y)*cameraPosition.z/(cameraPosition.z-vW.z)>uSurf) discard;
+          vec2 p=vec2((vU.x-.5)*uWide,vU.y*uTall); float e=abs(vU.x-.5)*2.+.07*sin(p.y*1.7-uTime*4.); float in1=smoothstep(.8,.3,e);
+          float stream=.5+.5*sin(p.x*5.+sin(p.y*.9-uTime*3.)*1.6)*sin(p.y*.7-uTime*5.);
+          float b=bubbles(p,.62,3.6)+bubbles(p+3.7,.38,4.8)*.8+bubbles(p+9.1,1.05,2.9)*.7;
+          vec3 c=vec3(.35,.95,.85)*in1*(.12+.16*stream)+vec3(.8,1.,.95)*b*in1*.75; gl_FragColor=vec4(c*smoothstep(0.,.06,vU.y),1.);${OUT}}`,
+    }),
+  );
+  m.position.set(x, y + tall / 2, 0.5);
+  m.renderOrder = 3;
+  parent.add(m);
+  return m;
+}

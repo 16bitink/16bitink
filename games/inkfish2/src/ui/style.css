@@ -53,6 +53,15 @@ button.main:disabled { background: #6a74b8; }
 .finish { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); font-size: 18px; box-shadow: 0 0 34px #5fe3ff80; animation: glow 1.6s ease-in-out infinite alternate; }
 @keyframes glow { to { box-shadow: 0 0 14px #5fe3ff50; } }
 
+/* Points the way after a long time without getting anywhere */
+.guide { position: fixed; left: -32px; top: -32px; width: 64px; height: 64px; pointer-events: none; opacity: 0; transition: opacity .4s; }
+.guide.on { opacity: 1; }
+.guide img { position: relative; display: block; width: 64px; height: 64px; border-radius: 50%; border: 3px solid var(--gold); box-shadow: 0 0 20px #ffd98a90; }
+.guide i { position: absolute; inset: 0; }
+.guide i::before { content: ''; position: absolute; left: 60px; top: 14px; width: 24px; height: 36px; background: var(--gold); clip-path: polygon(0 0, 100% 50%, 0 100%); animation: nudge .7s ease-in-out infinite alternate; }
+@keyframes nudge { to { translate: 7px 0; } }
+.play:has(.panel) .guide { opacity: 0; }
+
 /* Panels */
 .panel { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 6px; padding: 16px; background: #05042e8c; animation: rise .25s ease-out; text-align: center; overflow: auto; }
 .panel h2 { font-size: 34px; }
@@ -64,6 +73,9 @@ button.main:disabled { background: #6a74b8; }
 .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; align-items: end; }
 .paused .goal { font-weight: 700; }
 .paused .main, .win .main { flex: 0 0 auto; margin: 6px 60px 0; }
+.mission { display: flex; justify-content: center; gap: 14px; width: 100%; margin: 4px 0 2px; padding: 0; list-style: none; }
+.mission li { flex: 1 1 0; max-width: 150px; display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 16px; font-weight: 700; line-height: 1.25; text-wrap: balance; }
+.mission img { width: 96px; height: 96px; border-radius: 50%; border: 2px solid var(--gold); box-shadow: 0 0 22px #ffd98a50; }
 .mine { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; margin: 2px 0 0; padding: 0; list-style: none; font-weight: 700; }
 .mine li { display: flex; align-items: center; gap: 6px; }
 .mine img { width: 34px; height: 34px; }
@@ -96,6 +108,9 @@ button.main:disabled { background: #6a74b8; }
 .node.shut { color: #c9cdf5a6; }
 .node.chosen { box-shadow: 0 0 0 3px #fff; }
 .door { position: fixed; left: 0; top: 0; width: max-content; padding: 6px 14px; border-radius: 16px; background: #05042eb0; color: #d6cbff; font-weight: 700; pointer-events: none; }
+.door.go { min-height: 48px; padding: 10px 20px; border: 1.5px solid #ffd98a; color: #ffe7b0; font-size: 17px; pointer-events: auto; }
+.door.go:hover { background: #2a2360e0; }
+.loading-note { position: fixed; left: 50%; top: 50%; z-index: 9; transform: translate(-50%, -50%); padding: 14px 24px; border-radius: 18px; background: #05042ee0; color: #fff; font-size: 18px; font-weight: 700; text-align: center; }
 .mapcard { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); width: min(600px, calc(100vw - 32px)); display: flex; align-items: center; gap: 20px; padding: 16px 20px; border-radius: 24px; background: linear-gradient(#18207aeb, #0a0d42f2); border: 1.5px solid #5fe3ff73; box-shadow: 0 0 60px #2f7bff33, inset 0 1px 0 #ffffff33; }
 .mapcard .words { align-items: flex-start; text-align: left; padding: 0; gap: 4px; }
 .mapcard h2 { font-size: 24px; }
@@ -131,7 +146,11 @@ button.main:disabled { background: #6a74b8; }
   .box { padding: 14px 20px; gap: 6px; }
   .paused .box, .win .box { width: min(600px, 100%); }
   .paused .main, .win .main { margin: 0; }
-  .paused .goal { display: none; }
+  .paused .main { min-width: 120px; }
+  .paused .actions button { padding: 0 18px; }
+  .mission { gap: 12px; margin: 0; }
+  .mission li { max-width: none; flex-direction: row; text-align: left; font-size: 15px; }
+  .mission img { width: 60px; height: 60px; flex: none; }
   .mapcard { bottom: 10px; padding: 10px 16px; }
   .mapcard .brief { display: none; }
   .maphead h1 { font-size: 26px; }

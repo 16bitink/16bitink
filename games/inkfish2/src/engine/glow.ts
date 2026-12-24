@@ -33,8 +33,8 @@ export function makeHalos(scene: THREE.Object3D, max: number): (lamps: readonly 
 
 const pointFrag = `varying vec3 vC; varying float vA; void main(){ float r=length(gl_PointCoord-.5)*2.; if(r>1.) discard; float s=1.-r; gl_FragColor=vec4(vC*(s*s*.7+smoothstep(.62,.9,s)*1.6)*vA,1.);${OUT}}`;
 /** Living plankton. It moves entirely on the graphics chip and wraps around the camera, so the sea is full everywhere. */
-export function makePlankton(scene: THREE.Object3D, count: number, rnd: Rnd) {
-  const g = new THREE.BufferGeometry(), COLORS = ['#35f2ff', '#ff4fd8', '#8d6bff', '#7dffb0', '#ffd56b'].map((c) => new THREE.Color(c)), p: number[] = [], c: number[] = [], s: number[] = [];
+export function makePlankton(scene: THREE.Object3D, count: number, rnd: Rnd, colors: readonly string[]) {
+  const g = new THREE.BufferGeometry(), COLORS = colors.map((c) => new THREE.Color(c)), p: number[] = [], c: number[] = [], s: number[] = [];
   for (let i = 0; i < count; i++) { p.push(rnd() * 38, rnd() * 20, rnd() * 13); COLORS[Math.floor(rnd() ** 1.5 * 5)]!.toArray(c, i * 3); s.push(rnd() < 0.08 ? 0.24 : 0.06 + rnd() * 0.08, rnd() * 6.28); }
   g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('aC', new THREE.Float32BufferAttribute(c, 3)); g.setAttribute('aS', new THREE.Float32BufferAttribute(s, 2));
   const u = { ...shared, uPush: { value: new THREE.Vector3() }, uPx: { value: 1 } };

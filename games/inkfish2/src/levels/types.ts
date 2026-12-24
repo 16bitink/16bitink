@@ -1,4 +1,5 @@
 /** A level as plain numbers: no graphics, so it can be checked without a browser. Units are the game's own; the smallest fish is about 1.6 long. */
+import type { BiomeName } from '../engine/biomes';
 import type { SkyName } from '../engine/skies';
 
 export type Point = readonly [x: number, y: number];
@@ -7,6 +8,27 @@ export type Point = readonly [x: number, y: number];
 export interface Tunnel {
   readonly path: readonly Point[];
   readonly r: number;
+}
+
+/** A thick root: rock drawn along a line, `r` to each side at its foot and `tip` at its end. */
+export interface Root extends Tunnel {
+  readonly tip?: number;
+}
+
+/** Rock that stands out of the water between two pools. You get over it by leaping. */
+export interface Wall {
+  readonly x: number;
+  /** The growth size that clears it with a dash. */
+  readonly need: number;
+  /** Too high for a plain leap: it takes the bubble spring on either side. */
+  readonly spring?: true;
+}
+
+/** A column of bubbles that carries you up and throws you out of the water. */
+export interface Spring {
+  readonly x: number;
+  readonly y: number;
+  readonly half: number;
 }
 
 /** A crystal that blocks the way until a fish of growth size `need` rams it, or one size sooner per Strong jaws. */
@@ -45,12 +67,15 @@ export type Goal =
   | { readonly kind: 'hunt' }
   | { readonly kind: 'fry'; readonly at: readonly Point[] }
   | { readonly kind: 'lanterns'; readonly at: readonly Point[] }
+  | { readonly kind: 'rays'; readonly count: number }
   | { readonly kind: 'cave'; readonly at: Point }
   | { readonly kind: 'escape'; readonly at: Point }
   | { readonly kind: 'giant'; readonly hits: number };
 
 /** The shape of the sea. The level map uses it too. */
 export interface Terrain {
+  /** Look, plants and animals. The reef when not set. */
+  readonly biome?: BiomeName;
   readonly world: { readonly left: number; readonly right: number; readonly bottom: number; readonly top: number };
   readonly surface: number;
   /** Seabed line, left to right. */
@@ -59,6 +84,7 @@ export interface Terrain {
   readonly roof?: readonly Point[];
   /** Rock masses: x, y, half width, half height. */
   readonly masses: readonly (readonly [number, number, number, number])[];
+  readonly roots?: readonly Root[];
   readonly caves: readonly Tunnel[];
   /** Narrow ways only a small fish fits. */
   readonly cracks?: readonly Tunnel[];
@@ -88,6 +114,8 @@ export interface LevelDef extends Terrain {
   readonly fromCave?: true;
   readonly crystals: readonly Crystal[];
   readonly currents: readonly Current[];
+  readonly walls?: readonly Wall[];
+  readonly springs?: readonly Spring[];
   /** Hidden extras. Found ones stay found. */
   readonly pearls: readonly Point[];
   readonly predators: readonly Predator[];
