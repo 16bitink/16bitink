@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mouthAt } from '../engine/fish';
 import { noticed } from '../logic/growth';
 import { edible } from './food';
+import { ceilingAt } from './ice';
 import { bitten, sees, setLamp, unstick, type Predator, type World } from './world';
 
 const RANGE = 7;
@@ -28,7 +29,7 @@ export function hunt(w: World, f: Predator, dt: number, t: number, home: () => v
   const q = f.root.position;
   const p = you.root.position;
   f.v.set(f.dir * f.speed, Math.sin(t * 0.6 + f.bob) * 0.35 + (f.home.y - q.y) * 0.25);
-  if (f.stun > 0) f.v.multiplyScalar(0.1);
+  if (f.stun > 0) f.v.multiplyScalar(f.frozen > 0 ? 0 : 0.1);
   if (Math.abs(q.x - f.home.x) > RANGE && Math.sign(q.x - f.home.x) === f.dir) f.dir *= -1;
   if (w.place.field.solid(q.x + f.dir * f.size * 2.1, q.y) < 0.4) f.dir = Math.sign(f.home.x - q.x) || -f.dir;
   const m = mouthAt(f, new THREE.Vector3(), 0.95);
@@ -43,7 +44,7 @@ export function hunt(w: World, f: Predator, dt: number, t: number, home: () => v
     f.v.y += Math.sign(p.y - m.y) * f.want * 1.5;
   }
   q.x += f.v.x * dt;
-  q.y = Math.min(w.level.surface - 0.3 - f.size * 0.6, q.y + f.v.y * dt);
+  q.y = Math.min(ceilingAt(w, q.x, f.size * 0.6, 0.3 + f.size * 0.6), q.y + f.v.y * dt);
   unstick(w, q, 0, 0, f.size * 0.6);
   if (bold && gap < you.size * 1.5 + f.size * 0.25) bitten(w, f, home);
 }

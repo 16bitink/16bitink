@@ -16,9 +16,9 @@ for (const n of args.filter((a) => a !== 'pearls').map(Number)) {
     const cell = (x, y) => Math.max(0, Math.min(H - 1, Math.round((y - bottom) / C))) * W + Math.max(0, Math.min(W - 1, Math.round((x - left) / C)));
     // Distance to a target from everywhere, for this size; walked again when the target or the size changes.
     const flow = (tx, ty) => {
-      const r = w.you.size * 0.7 * 0.8, d = new Int32Array(W * H).fill(-1), shut = w.doors.filter((c) => !c.broken && w.step + w.own.jaws < c.need), q = [cell(tx, ty)];
+      const r = w.you.size * 0.7 * 0.8, d = new Int32Array(W * H).fill(-1), shut = w.doors.filter((c) => !c.broken && w.step + w.own.jaws + w.own.horn < c.need), q = [cell(tx, ty)];
       d[q[0]] = 0;
-      for (let h = 0; h < q.length; h++) { const k = q[h]; for (const m of [k - 1, k + 1, k - W, k + W]) { if (m < 0 || m >= d.length || d[m] >= 0 || room[m] < r) continue; const x = left + (m % W) * C, y = bottom + ((m / W) | 0) * C; if (y > L.surface - 0.5 || shut.some((c) => Math.hypot(x - c.x, y - c.y) < c.r + r && Math.hypot(c.x - tx, c.y - ty) > 0.1)) continue;
+      for (let h = 0; h < q.length; h++) { const k = q[h]; for (const m of [k - 1, k + 1, k - W, k + W]) { if (m < 0 || m >= d.length || d[m] >= 0 || room[m] < r) continue; const x = left + (m % W) * C, y = bottom + ((m / W) | 0) * C; if (y > L.surface - 0.5 || (y > L.surface - 2.2 && iced(x)) || shut.some((c) => Math.hypot(x - c.x, y - c.y) < c.r + r && Math.hypot(c.x - tx, c.y - ty) > 0.1)) continue;
         const c = L.currents.find((c) => x > c.x0 && x < c.x1 && Math.abs(y - c.y) < c.half); if (c && Math.sign(c.push) === (m === k - 1 ? -1 : m === k + 1 ? 1 : 0) && w.step < c.need && !w.own.fins) continue; d[m] = d[k] + 1; q.push(m); } }
       return d;
     };
@@ -37,24 +37,25 @@ for (const n of args.filter((a) => a !== 'pearls').map(Number)) {
     const eat = () => { let best, bd = 1e9; for (const q of w.shoal) { if (q.size >= w.you.size * 0.88 || q.caught !== null) continue; const a = q.root.position, d = Math.hypot(a.x - p.x, a.y - p.y) + Math.max(0, 1 - f.solid((a.x + p.x) / 2, (a.y + p.y) / 2)) * 9; if (d < bd) { bd = d; best = a; } } if (!best) return; if (bd < 6) s.steerTo(best.x, best.y); else goTo(best.x, best.y); };
     const travel = (x, y) => { if (w.air > 0) return true; if (goTo(x, y)) { across = 0; run = 0; return true; } 
       // Over the wall whose far shore leads there and whose near shore you can swim to: a hollow trunk can lie to the other side of where you are heading.
-      const there = flow(x, y), here = flow(p.x, p.y), shore = (from, q, side) => { for (let d = 3; d < 9; d++) if (from[cell(q.x + side * d, L.surface - 4)] >= 0) return true; return false; };
+      const there = flow(x, y), here = flow(p.x, p.y), shore = (from, q, side) => { for (let d = 3 + (q.wide ?? 0); d < 9 + (q.wide ?? 0); d++) if (from[cell(q.x + side * d, L.surface - 4)] >= 0) return true; return false; };
       const over = (L.walls ?? []).filter((q) => q.need <= w.step).flatMap((q) => [-1, 1].map((side) => [q, side])).find(([q, side]) => shore(here, q, side) && shore(there, q, -side));
       if (over) { across = -over[1]; return hop(x, over[0], over[1]); }
       across = Math.sign(x - p.x); return hop(x); };
     const full = () => w.step >= L.full;
     // Over a wall between two pools: line up beside it, swim up at a slant, dash, and steer across. At a spring the bubbles do the work.
     const space = () => window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space' }));
+    const iced = (x) => w.ice.some((c) => c.need > w.step + w.own.horn && Math.abs(c.x - x) < c.half + 0.6);
     let run = 0, leaps = 0; const bitBy = {};
     const hop = (x, known, from) => {
       const wall = known ?? (L.walls ?? []).filter((q) => (q.x - p.x) * (x - p.x) > 0 && Math.abs(q.x - p.x) < Math.abs(x - p.x) && q.need <= w.step).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0];
       if (!wall) return false; const side = from ?? (Math.sign(p.x - wall.x) || 1);
       if (wall.spring) { const q = L.springs.filter((q) => (q.x - wall.x) * side > 0).sort((a, b) => Math.abs(a.x - wall.x) - Math.abs(b.x - wall.x))[0]; return Math.abs(p.x - q.x) < 1 && p.y > L.surface - 9 ? s.steerTo(q.x + (q.x - p.x), p.y + 4) : goTo(q.x, L.surface - 5); }
-      let at = wall.x + side * 3; while (f.solid(at, L.surface - 4) < w.you.size + 0.4 || f.solid(at, L.surface - 1) < w.you.size + 0.6) at += side * 0.5; at += side;
+      let at = wall.x + side * 3; while (iced(at) || f.solid(at, L.surface - 4) < w.you.size + 0.4 || f.solid(at, L.surface - 1) < w.you.size + 0.6) at += side * 0.5; at += side;
       if (run > 0) { run--; s.steerTo(p.x - side * 1.6, p.y + 5); if (p.y > L.surface - 2.6) space(); return true; }
       if (Math.hypot(p.x - at, p.y - L.surface + 4.5) < 1 && w.dash <= 0) { run = 12; leaps++; return true; }
       return Math.hypot(p.x - at, p.y - L.surface + 4.5) < 1 ? s.steerTo(at, L.surface - 4.5) : goTo(at, L.surface - 4.5);
     };
-    let across = 0;
+    let across = 0, lure;
     const rays = () => { const out = []; w.place.group.traverse((o) => { if (o.material?.uniforms?.uFlap && o.parent.parent.visible) out.push(o.parent.parent.position); }); return out; };
     const catchRay = () => {
       const open = (q) => !(L.walls ?? []).some((c) => (c.x - p.x) * (c.x - q.x) < 0), near = rays().filter(open).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x)), low = near.find((q) => q.y < L.surface + 4.3);
@@ -70,10 +71,10 @@ for (const n of args.filter((a) => a !== 'pearls').map(Number)) {
       if (g.kind === 'escape') { let q, qd = 7; if (!full()) for (const o of w.shoal) { const a = o.root.position, d = Math.hypot(a.x - p.x, a.y - p.y); if (o.size < w.you.size * 0.88 && o.caught === null && a.x > p.x - 1 && d < qd) { qd = d; q = a; } } return q ? s.steerTo(q.x, q.y) : travel(...g.at) || eat(); }
       if (g.kind === 'fry' && fry < g.at.length) { const label = document.querySelector('.goal').textContent, home = Number(label.match(/(\d+) of/)[1]); if (home > fry) { fry = home; carry = false; } if (fry >= g.at.length) return; const [x, y] = carry ? coralAt : g.at[fry]; if (!carry && Math.hypot(p.x - x, p.y - y) < 1.3) carry = true; if (travel(x, y)) return; }
       if (!full()) return eat();
-      if (wantPearls) { const q = w.pearls.find((q) => !q.taken && q.y < L.surface); if (q) return travel(q.x, q.y) || (cant = 'pearl'); }
+      if (wantPearls) { const q = w.pearls.find((q) => !q.taken && q.y < L.surface); if (q) return travel(q.x, q.y) || (cant = `pearl ${q.x},${q.y} from ${p.x.toFixed(1)},${p.y.toFixed(1)}`); }
       if (g.kind === 'rays') { across = 0; return catchRay(); }
       if (g.kind === 'crystals' && w.doors.some((c) => !c.broken)) { const c = w.doors.find((c) => !c.broken && flow(c.x, c.y)[cell(p.x, p.y)] >= 0) ?? w.doors.find((c) => !c.broken); return c && (travel(c.x, c.y) || (cant = 'crystal')); }
-      if (g.kind === 'hunt') { const q = w.predators.find((q) => q.marked && !q.eaten); if (!q) return; const a = q.root.position; return Math.hypot(a.x - p.x, a.y - p.y) < 5 ? s.steerTo(a.x, a.y) : goTo(a.x, a.y); }
+      if (g.kind === 'hunt') { const q = w.predators.find((q) => q.marked && !q.eaten); if (!q) return; const a = q.root.position; if (L.icicles && q.frozen <= 0 && q.size >= w.you.size * 0.9) { const near = L.icicles.filter(([x, y]) => Math.hypot(x - q.home.x, y - q.home.y) < 10).map(([x]) => x), ends = [Math.min(...near) - 1, Math.max(...near) + 1]; lure ??= 0; if (Math.abs(p.x - ends[lure % 2]) < 1.5 && Math.abs(p.y - q.home.y) < 3) lure++; return goTo(ends[lure % 2], q.home.y); } return Math.hypot(a.x - p.x, a.y - p.y) < 5 ? s.steerTo(a.x, a.y) : goTo(a.x, a.y); }
       if (g.kind === 'lanterns') { const marks = g.at.filter((_, i) => !lit.has(i)); if (!marks.length) return; const [x, y] = marks[0]; let fy = y; while (f.solid(x, fy) > 0) fy -= 0.1; travel(x, fy + 1.6); if (Math.hypot(p.x - x, p.y - fy - 1.2) < 2.4) lit.add(g.at.indexOf(marks[0])); return; }
       if (g.kind === 'cave') return travel(...g.at);
       if (g.kind === 'giant') { const b = boss(); if (!b) return eat(); let best, bd = 1e9; for (const c of w.doors) { if (c.broken) continue; const dx = c.x - b.x, dy = c.y - b.y, l = Math.hypot(dx, dy) || 1, x = c.x + dx / l * 5, y = c.y + dy / l * 5, d = Math.hypot(x - p.x, y - p.y) + (f.solid(x, y) < 1.2 ? 50 : 0); if (d < bd) { bd = d; best = [x, y]; } } if (best) goTo(...best); }

@@ -9,7 +9,7 @@ export const pointsFor = (step: number): number => POINTS[step - 1]!;
 
 /** How much room a fish needs on each side. */
 export const bodyRadius = (size: number): number => size * 0.7;
-export const breaks = (door: Crystal, step: number, own: Owned): boolean => step + own.jaws >= door.need;
+export const breaks = (door: Pick<Crystal, 'need'>, step: number, own: Owned): boolean => step + own.jaws + own.horn >= door.need;
 /** What is left of a current's push for this fish. */
 export const pushOn = (c: Current, step: number, own: Owned): number => c.push * (step >= c.need ? 0.4 : 1) * Math.max(0.12, 1 - own.fins * 0.5);
 export const swimSpeed = (own: Owned): number => 6.6 * (1 + own.speed * 0.12);

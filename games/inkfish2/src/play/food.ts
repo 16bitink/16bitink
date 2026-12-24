@@ -3,6 +3,7 @@ import { sound } from '../audio/sound';
 import { mouthAt, type Fish } from '../engine/fish';
 import { biteFor, bitePitch } from '../logic/soundbook';
 import { canEat, pointsFor, sizeOf } from '../logic/growth';
+import { ceilingAt } from './ice';
 import { freeWater, maxHearts, setLamp, unstick, type Predator, type Prey, type World } from './world';
 
 /** Farther from you than this, small fish move to somewhere closer. */
@@ -13,7 +14,7 @@ const isPredator = (f: Fish): f is Predator => 'home' in f;
 const between = (a: number, b: number): number => a + Math.random() * (b - a);
 
 export const edible = (w: World, f: Fish): boolean =>
-  canEat(f.size, w.you.size, w.own) || (f.stun > 0 && f.size < w.you.size * 1.1);
+  canEat(f.size, w.you.size, w.own) || (isPredator(f) && f.frozen > 0) || (f.stun > 0 && f.size < w.you.size * 1.1);
 
 /** Prey appear just out of sight, never inside rock. About one in five is your own size, a meal for strong jaws. */
 export function placePrey(w: World, f: Prey, near = 9, far = 19): void {
@@ -49,7 +50,7 @@ export function drift(w: World, f: Prey, dt: number, t: number): void {
   }
   if (w.place.field.solid(q.x + f.dir * (0.9 + f.size), q.y) < 0.25) f.dir *= -1;
   q.x += f.v.x * dt;
-  q.y = Math.min(w.level.surface - 0.6, q.y + f.v.y * dt);
+  q.y = Math.min(ceilingAt(w, q.x, 0.2 + f.size * 0.7, 0.6), q.y + f.v.y * dt);
   unstick(w, q, 0, 0, 0.2 + f.size * 0.7);
 }
 
@@ -58,7 +59,8 @@ export function seek(w: World, f: Fish): void {
   const { you, lips } = w;
   const q = f.root.position;
   const p = you.root.position;
-  if (!w.steering || (q.x - p.x) * you.dir <= -0.3 * you.size || !edible(w, f)) return;
+  // Lying on ice, you cannot reach what swims under it.
+  if (!w.steering || w.iced || (q.x - p.x) * you.dir <= -0.3 * you.size || !edible(w, f)) return;
   const gap = Math.hypot(q.x - lips.x, q.y - lips.y);
   const reach = you.size * (1 + w.own.jaws * 0.35);
   you.want = Math.max(you.want, 1 - THREE.MathUtils.smoothstep(gap, 1.1 * reach + f.size, 3.6 * reach + f.size));
@@ -111,6 +113,7 @@ function swallow(w: World, f: Prey | Predator): void {
   }
   f.caught = null;
   f.away = 25;
+  f.frozen = 0;
   f.eaten = true;
   f.root.position.set(f.home.x, f.home.y, 0);
   f.root.visible = false;

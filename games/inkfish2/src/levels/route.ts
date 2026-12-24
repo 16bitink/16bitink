@@ -1,5 +1,6 @@
 import type { Owned } from '../logic/evolve';
-import { bodyRadius, pushOn, sizeOf, swimSpeed } from '../logic/growth';
+import { chunksOf, lidOver, SOLID } from '../logic/ice';
+import { bodyRadius, breaks, pushOn, sizeOf, swimSpeed } from '../logic/growth';
 import { currentAt, type Field } from './field';
 import type { LevelDef, Point, Wall } from './types';
 
@@ -45,10 +46,13 @@ export function makeRoutes(level: LevelDef, field: Field): Routes {
   const room = Float32Array.from({ length: W * H }, (_, k) => field.solid(...at(k)));
   const wet = (y: number): boolean => y <= water;
   const wallAt = (x: number, y: number, step: number): Wall | undefined =>
-    walls.find((w) => step >= w.need && Math.abs(x - w.x) < LEAP_WIDE && y < level.surface + (w.spring ? SPRING_HIGH : LEAP_HIGH));
+    walls.find((w) => step >= w.need && Math.abs(x - w.x) < LEAP_WIDE + (w.wide ?? 0) && y < level.surface + (w.spring ? SPRING_HIGH : LEAP_HIGH));
   const onSpring = (x: number): boolean => (level.springs ?? []).some((s) => Math.abs(x - s.x) <= s.half);
 
+  const ice = chunksOf(level.ice);
+
   const to: Routes['to'] = (targets, step, own, shut) => {
+    const whole = ice.filter((c) => c.need >= SOLID || !breaks(c, step, own));
     const r = bodyRadius(sizeOf(step)) * SQUEEZE;
     const open = (k: number): boolean => {
       if (room[k]! < r) return false;
@@ -61,6 +65,8 @@ export function makeRoutes(level: LevelDef, field: Field): Routes {
       const [nx, ny] = at(into);
       // Only a spring throws you high enough for the tallest roots.
       if (wet(y) && !wet(ny) && wallAt(nx, ny, step)?.spring && !onSpring(x)) return false;
+      // Out through a hole or thin ice only.
+      if (whole.length && wet(y) !== wet(ny) && lidOver(whole, x, r)) return false;
       const c = currentAt(level.currents, x, y);
       return !c || nx === x || Math.sign(c.push) === Math.sign(nx - x) || swimSpeed(own) >= Math.abs(pushOn(c, step, own)) + 0.5;
     };

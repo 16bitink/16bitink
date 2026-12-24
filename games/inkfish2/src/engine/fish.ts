@@ -5,14 +5,15 @@ import { cutMouth, makeInside, type Cut, type MouthId } from './jaw';
 import { seaMaterial, type Val } from './sea';
 
 /** Each one has a model, a picture and a normal map under its own name. */
-export type Shape = MouthId | 'prey' | 'leaflet';
-export type PreySkin = 'prey' | 'ember' | 'rose' | 'leaflet' | 'iris' | 'aqua';
-export const PREY_COLORS: Readonly<Record<PreySkin, string>> = { prey: '#a8ff3c', ember: '#ff8a2a', rose: '#ff4be0', leaflet: '#ff5a9e', iris: '#b07bff', aqua: '#5ff0ff' };
+export type Shape = MouthId | 'prey' | 'leaflet' | 'flurry';
+export type PreySkin = 'prey' | 'ember' | 'rose' | 'leaflet' | 'iris' | 'aqua' | 'flurry' | 'mint' | 'lilac';
+export const PREY_COLORS: Readonly<Record<PreySkin, string>> = { prey: '#a8ff3c', ember: '#ff8a2a', rose: '#ff4be0', leaflet: '#ff5a9e', iris: '#b07bff', aqua: '#5ff0ff', flurry: '#ffe04a', mint: '#5fffa8', lilac: '#b46aff' };
 /** How bright the markings are, how strongly nearby lamps light the skin, and whether the mouth opens. */
 interface Species { readonly glow: number; readonly near: number; readonly bites: boolean; /** How much a long body snakes. */ readonly wave?: number }
 const SPECIES: Readonly<Record<Shape, Species>> = {
   player: { glow: 0.8, near: 0.28, bites: true }, hunter: { glow: 2.4, near: 0.6, bites: true }, prey: { glow: 0.5, near: 0.28, bites: false },
   skipper: { glow: 0.3, near: 0.18, bites: true }, barkjaw: { glow: 2.6, near: 0.7, bites: true }, eel: { glow: 1.5, near: 0.55, bites: true, wave: 0.13 }, leaflet: { glow: 0.35, near: 0.28, bites: false },
+  icebreaker: { glow: 0.35, near: 0.2, bites: true }, frostjaw: { glow: 2.6, near: 0.7, bites: true }, flurry: { glow: 0.3, near: 0.28, bites: false },
 };
 const canBite = (kind: Shape): kind is MouthId => SPECIES[kind].bites;
 

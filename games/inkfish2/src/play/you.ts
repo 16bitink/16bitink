@@ -3,9 +3,16 @@ import { pose, type Fish } from '../engine/fish';
 import { dashLeaps, GRAVITY, HOLD_UP, LATE_DASH, leapSpeed, SPRING_LEAP, wantsUp } from '../logic/leap';
 import { currentAt, springAt } from '../levels/field';
 import { bodyRadius, breaks, dashWait, pushOn, swimSpeed } from '../logic/growth';
-import { canFind, setLamp, unstick, type World } from './world';
+import { hopOffIce, LOST_ON_ICE, onIce, underIce } from './ice';
+import { freeze } from './icicles';
+import { BURST_FROZEN } from '../logic/icicle';
+import { canFind, howToBreak, sees, setLamp, unstick, type World } from './world';
 
 const DASH_SPEED = 11;
+/** What each Long dash adds. */
+const DRIVE = 0.25;
+/** How near a hunter must be for the Cold burst. */
+const BURST_REACH = 4.5;
 /** Crystals this hard are not for you at any size. */
 const NEVER = 9;
 const AIR_STEERING = 1.2;
@@ -30,7 +37,7 @@ const SPRING_GRIP = 5;
 /** Water to land in must be this much wider than the fish. */
 const ROOM = 0.3;
 
-export const canSkip = (w: World): boolean => w.air > 0 && w.own.skip > 0 && !w.skipped && !w.flop;
+const canSkip = (w: World): boolean => w.air > 0 && w.own.skip > 0 && !w.skipped && !w.flop;
 
 /** A second jump in the middle of a flight. */
 function skip(w: World): void {
@@ -56,21 +63,40 @@ function boost(w: World): boolean {
   return true;
 }
 
+const dashSpeed = (w: World): number => DASH_SPEED * (1 + w.own.drive * DRIVE);
+
+/** The Cold burst: every hunter close by turns to ice. */
+function coldBurst(w: World): void {
+  const p = w.you.root.position;
+  w.place.burst(p.x, p.y, '#bff0ff', 50, 9, 1.1);
+  const near = w.predators.filter((f) => f.away <= 0 && f.caught === null && Math.hypot(f.root.position.x - p.x, f.root.position.y - p.y) < BURST_REACH + f.size && sees(w, f.root.position, p));
+  for (const f of near) freeze(w, f, BURST_FROZEN);
+  if (near.length) w.say('Frozen! Eat it before it thaws.');
+}
+
+const atSurface = (w: World): boolean =>
+  w.air <= 0 && w.level.sky !== undefined && dashLeaps(w.level.surface - 0.5 - w.you.root.position.y, w.wish.x, w.wish.y);
+/** Whether pressing Dash does something now. At the surface it always gives at least a hop. */
+export const canDash = (w: World): boolean => w.dash <= 0 || canSkip(w) || atSurface(w);
+
 export function dash(w: World): void {
+  if (w.iced) return hopOffIce(w);
   if (boost(w)) return;
   if (canSkip(w)) return skip(w);
   if (!w.steering || w.air > 0) return;
-  const { you, level } = w;
+  const { you } = w;
   const l = w.wish.length();
-  const leaps = level.sky !== undefined && dashLeaps(level.surface - 0.5 - you.root.position.y, w.wish.x, w.wish.y);
+  const leaps = atSurface(w);
   if (w.dash > 0) {
     // Still catching its breath: at the surface it can always hop.
     if (leaps) you.v.y = Math.max(you.v.y, swimSpeed(w.own));
     return;
   }
   w.dash = dashWait(w.own);
-  you.v.x += (l > 0.01 ? w.wish.x / l : you.dir) * DASH_SPEED;
-  you.v.y = leaps ? Math.max(you.v.y, 0) + DASH_SPEED : you.v.y + (l > 0.01 ? w.wish.y / l : 0) * DASH_SPEED;
+  const speed = dashSpeed(w);
+  you.v.x += (l > 0.01 ? w.wish.x / l : you.dir) * speed;
+  you.v.y = leaps ? Math.max(you.v.y, 0) + speed : you.v.y + (l > 0.01 ? w.wish.y / l : 0) * speed;
+  if (w.own.freeze) coldBurst(w);
   you.flash = Math.max(you.flash, 0.5);
   w.place.burst(you.root.position.x, you.root.position.y, '#46d9ff', 14, 3);
   sound.play('dash');
@@ -107,7 +133,7 @@ function doors(w: World, you: Fish, r: number): void {
     c.hit.value = 0.6;
     sound.play('knock');
     w.place.burst(w.lips.x, w.lips.y, c.color, 10, 3);
-    const how = `Grow to size ${c.need}${canFind(w, 'jaws') ? ', or find Strong jaws' : ''}.`;
+    const how = howToBreak(w, c.need);
     w.say(c.need > NEVER ? 'Far too hard for you. Something bigger could break it.' : c.exit ? `The way out is behind this crystal. ${how}` : `Too hard. ${how}`);
   }
 }
@@ -176,27 +202,30 @@ function fly(w: World, dt: number): void {
   w.air += dt;
   you.v.y -= GRAVITY * dt;
   w.hopping = w.flop ? w.hopping + dt : 0;
-  if (w.hopping > STRANDED) {
+  if (w.hopping > STRANDED || w.sliding > LOST_ON_ICE) {
     // A bubble brings you back to where you leapt from.
     p.set(w.leaptFrom.x, w.leaptFrom.y, 0);
     you.v.set(0, 0);
-    w.air = w.flop = w.hopping = 0;
+    w.air = w.flop = w.hopping = w.sliding = 0;
+    w.iced = false;
     w.place.burst(p.x, p.y, '#8fe9ff', 60, 5, 1.2);
     return;
   }
-  if (!w.flop) you.v.x += (w.wish.x - you.v.x) * Math.min(1, dt * AIR_STEERING);
+  if (!w.flop && !w.iced) you.v.x += (w.wish.x - you.v.x) * Math.min(1, dt * AIR_STEERING);
   const fromX = p.x;
   const fromY = p.y;
   p.x += you.v.x * dt;
   p.y += you.v.y * dt;
   const r = bodyRadius(you.size);
   const { solid } = w.place.field;
+  const iced = onIce(w, fromY, dt);
+  if (iced) w.flop = w.hopping = 0;
   if (solid(p.x, p.y) < r) {
     const nx = solid(p.x + 0.2, p.y) - solid(p.x - 0.2, p.y);
     const ny = solid(p.x, p.y + 0.2) - solid(p.x, p.y - 0.2);
     unstick(w, p, 0, 0, r);
     const wedged = Math.hypot(p.x - fromX, p.y - fromY) < WEDGED * dt;
-    if (wedged || ny > Math.abs(nx) * 0.5) {
+    if (!iced && (wedged || ny > Math.abs(nx) * 0.5)) {
       // On top of rock: hop to the nearest water, and keep to that way until you are in, so nobody gets stranded.
       w.flop ||= toWater(w, p.x, r);
       you.v.set(w.flop * HOP_ALONG, Math.max(you.v.y, HOP));
@@ -206,7 +235,7 @@ function fly(w: World, dt: number): void {
     }
   }
   if (p.y > level.surface - 0.5 || you.v.y > 0) return;
-  w.air = w.flop = 0;
+  w.air = w.flop = w.sliding = 0;
   if (w.own.dive && you.v.y < -HARD) shockwave(w, p.x);
   w.place.splash(p.x, Math.min(1.3, 0.35 + Math.abs(you.v.y) * 0.05 + you.size * 0.3));
   sound.play('dive', { gain: 0.5 + Math.min(0.5, Math.abs(you.v.y) * 0.05), pitch: 1.2 - you.size * 0.25 });
@@ -216,13 +245,14 @@ function fly(w: World, dt: number): void {
 
 /** At the surface a fast fish leaves the water, and so does one that keeps pushing up. */
 function surface(w: World, dt: number): void {
+  if (w.ice.length && underIce(w, dt)) return;
   const { you, level } = w;
   const p = you.root.position;
   if (p.y <= level.surface - 0.5) {
     if (p.y < level.surface - 1) w.pushing = 0;
     return;
   }
-  w.pushing = wantsUp(w.wish.x, w.wish.y) ? w.pushing + dt : 0;
+  w.pushing = wantsUp(w.wish.x, w.wish.y) ? Math.max(0, w.pushing) + dt : 0;
   const speed = w.pushing > HOLD_UP ? Math.max(you.v.y, w.wish.y) : you.v.y;
   const spring = springAt(level.springs, p.x, p.y);
   const up = level.sky === undefined ? 0 : spring ? SPRING_LEAP : leapSpeed(speed, w.step, w.own.leap);

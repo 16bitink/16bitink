@@ -8,7 +8,7 @@ const urls = (files: Record<string, unknown>): Record<string, string> =>
 const TEX = urls(import.meta.glob('../art/tex/*.webp', { eager: true, query: '?url', import: 'default' }));
 const GLB = urls(import.meta.glob('../art/models/*.glb', { eager: true, query: '?url&inline', import: 'default' }));
 /** Pictures that tile, and pictures that hold numbers instead of colours. */
-const TILES = new Set(['sand', 'rock', 'caustic', 'bark', 'moss']);
+const TILES = new Set(['sand', 'rock', 'caustic', 'bark', 'moss', 'ice', 'frost']);
 const isData = (name: string): boolean => name.endsWith('_n') || name === 'caustic';
 
 const textures = new Map<string, THREE.Texture>();
@@ -41,7 +41,7 @@ async function loadShape(name: string, url: string): Promise<void> {
 }
 
 /** Pictures that wait until the game runs, with the skies that belong to them. */
-const LATER: Readonly<Partial<Record<BiomeName, readonly string[]>>> = { forest: [...picturesOf('forest'), 'sky_canopy', 'sky_fireflies', 'sky_rain', 'sky_moon'] };
+const LATER: Readonly<Partial<Record<BiomeName, readonly string[]>>> = { forest: [...picturesOf('forest'), 'sky_canopy', 'sky_fireflies', 'sky_rain', 'sky_moon'], ice: [...picturesOf('ice'), 'sky_aurora', 'sky_halo'] };
 const loads = new Map<BiomeName, Promise<void>>();
 const ready = new Set<BiomeName>(['reef']);
 export const hasBiome = (name: BiomeName): boolean => ready.has(name);

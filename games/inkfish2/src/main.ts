@@ -111,10 +111,10 @@ async function start(): Promise<void> {
   };
   stage.renderer.setAnimationLoop(frame);
   // For the bots in dev/play.mjs.
-  Object.assign(window, { inkfish2: { stage, levels: LEVELS, screen: () => screen, play: (n: number) => play(LEVELS[n - 1]!), toMap: (n = 1) => toMap(CHAPTERS[n - 1]!), ready: () => loadBiome('forest'), frame, sound, save: () => save } });
+  Object.assign(window, { inkfish2: { stage, levels: LEVELS, screen: () => screen, play: (n: number) => play(LEVELS[n - 1]!), toMap: (n = 1) => toMap(CHAPTERS[n - 1]!), ready: () => Promise.all(CHAPTERS.map((c) => loadBiome(c.biome))), frame, sound, save: () => save } });
   document.getElementById('loading')?.remove();
-  // The next chapter's pictures come in the background, so its door opens at once. Should it fail, the door tries again.
-  loadBiome('forest').catch((err: unknown) => console.warn('[inkfish2] chapter 2 not loaded yet', err));
+  // The later chapters' pictures come in the background, one after the other, so their doors open at once. Should one fail, its door tries again.
+  for (const c of CHAPTERS) await loadBiome(c.biome).catch((err: unknown) => console.warn(`[inkfish2] chapter ${c.number} not loaded yet`, err));
 }
 
 start().catch((err: unknown) => {

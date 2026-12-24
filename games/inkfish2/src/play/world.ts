@@ -4,12 +4,15 @@ import { mouthAt, type Fish } from '../engine/fish';
 import type { Lamp } from '../engine/glow';
 import type { Place } from '../engine/place';
 import type { LevelDef } from '../levels/types';
+import type { IcePiece } from './ice';
 import { POOLS, type AbilityId, type Owned } from '../logic/evolve';
 
 export const HEARTS = 3;
+/** What each Winter coat adds to the time nothing can bite you after a bite, in seconds. */
+const COAT = 1.5;
 
 export interface Prey extends Fish { readonly skin: string }
-export interface Predator extends Fish { readonly home: { readonly x: number; readonly y: number }; readonly marked: boolean; away: number; eaten: boolean }
+export interface Predator extends Fish { readonly home: { readonly x: number; readonly y: number }; readonly marked: boolean; away: number; eaten: boolean; /** Seconds left in a block of ice. */ frozen: number }
 export interface Door { readonly x: number; readonly y: number; readonly r: number; readonly need: number; readonly exit?: true; readonly look: 'crystal' | 'knot'; readonly color: string; readonly mesh: THREE.Mesh; readonly hit: { value: number }; readonly lamp: Lamp; broken: boolean }
 export interface PearlThing { readonly x: number; readonly y: number; readonly mesh: THREE.Mesh; readonly lamp: Lamp; taken: boolean }
 
@@ -36,6 +39,11 @@ export interface World {
   steering: boolean;
   /** Seconds in the air, 0 in the water. */
   air: number;
+  /** Ice on the water that nobody has broken yet. */
+  ice: readonly IcePiece[];
+  /** Lying on the ice right now, and for how many seconds on this trip out of the water. */
+  iced: boolean;
+  sliding: number;
   /** Hopping over rock back to the water: -1 left, 1 right, 0 not on rock. */
   flop: number;
   /** Seconds of pushing up against the surface. */
@@ -98,6 +106,18 @@ export function setLamp(l: Lamp, power: number, halo: number): void {
   l.halo = halo;
 }
 
+/** You lose a life and are thrown aside. */
+export function hurt(w: World, away: number, home: () => void): void {
+  w.you.v.set(away * 13, 3);
+  w.safe = 1.8 + w.own.coat * COAT;
+  w.hearts--;
+  sound.play('hurt');
+  w.hold = 0.07;
+  w.kick = 0.22;
+  if (w.hearts <= 0) home();
+  w.changed();
+}
+
 /** Something with teeth got you. */
 export function bitten(w: World, by: Fish, home: () => void): void {
   const p = w.you.root.position;
@@ -106,21 +126,18 @@ export function bitten(w: World, by: Fish, home: () => void): void {
   by.shut = 0.9;
   by.gape.value *= 0.3;
   w.place.burst(m.x, m.y, '#ff5a1c', 40, 6);
-  w.you.v.set((Math.sign(p.x - by.root.position.x) || 1) * 13, 3);
-  w.safe = 1.8;
-  w.hearts--;
-  sound.play('hurt');
-  w.hold = 0.07;
-  w.kick = 0.22;
+  const away = Math.sign(p.x - by.root.position.x) || 1;
   if (w.own.shock) {
     by.stun = 4;
     w.place.burst(p.x, p.y, '#ffe14b', 90, 11, 1.4);
     w.say('Shocked it!');
   }
-  if (w.hearts <= 0) home();
-  w.changed();
+  hurt(w, away, home);
 }
 
-export const ABILITY_TINT: Readonly<Partial<Record<AbilityId, string>>> = { jaws: '#ff8a2a', fins: '#ff4be0', glow: '#5ff3ff', shock: '#ffe14b', heal: '#7dffb0', leap: '#ffd05a', skip: '#ff8ad0', dive: '#8fd8ff', cloak: '#7dff9a' };
+export const ABILITY_TINT: Readonly<Partial<Record<AbilityId, string>>> = { jaws: '#ff8a2a', fins: '#ff4be0', glow: '#5ff3ff', shock: '#ffe14b', heal: '#7dffb0', leap: '#ffd05a', skip: '#ff8ad0', dive: '#8fd8ff', cloak: '#7dff9a', horn: '#ffe6b8', slide: '#b8f4ff', freeze: '#8fdcff', regrow: '#ff9ab0' };
+/** What to do about ice or crystal that is still too hard, counting the cards you have. */
+export const howToBreak = (w: World, need: number): string =>
+  `Grow to size ${need - w.own.jaws - w.own.horn}${canFind(w, 'jaws') ? ', or find Strong jaws' : canFind(w, 'horn') ? ', or find Ice horn' : ''}.`;
 /** Whether this chapter's fish can ever have an ability, so no hint names one it cannot find. */
 export const canFind = (w: World, id: AbilityId): boolean => POOLS[w.place.biome.fish].includes(id);

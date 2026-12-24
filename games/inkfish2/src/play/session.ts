@@ -8,6 +8,7 @@ import { floorBelow } from '../levels/field';
 import type { LevelDef, Point } from '../levels/types';
 import { ABILITIES, deal, fresh, take, type AbilityId } from '../logic/evolve';
 import { pointsFor, sizeOf, swimSpeed } from '../logic/growth';
+import { chunksOf } from '../logic/ice';
 import { missionOf } from '../logic/mission';
 import { showCards } from '../ui/cards';
 import { makeChart } from '../ui/chart';
@@ -22,9 +23,10 @@ import { makeFlyers } from './flyers';
 import { makePasserBy } from './giant';
 import { isWon, makeGoal } from './goals';
 import { makeHelper } from './helper';
+import { makeFrost, makeIcicles } from './icicles';
 import { haloOf, hunt } from './predators';
 import { ABILITY_TINT, HEARTS, isFull, maxHearts, setLamp, type Door, type PearlThing, type Predator, type Prey, type World } from './world';
-import { canSkip, dash, swimYou } from './you';
+import { canDash, dash, swimYou } from './you';
 
 export interface Session {
   readonly world: World;
@@ -48,6 +50,8 @@ const SHOAL = 18;
 /** How fast the water rises, units a second. */
 const FLOOD_SPEED = 1.7;
 const RESUME_SAFE = 1;
+/** Seconds until the Warm heart brings a life back. */
+const MEND = 25;
 const CALM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const EXIT_COLOR = '#ffab14';
 const KNOT_COLOR = '#ff9a2a';
@@ -84,7 +88,7 @@ function makePredators(place: Place, level: LevelDef): Predator[] {
     f.bob = i * 2;
     f.lamp = place.lamp(d.x, d.y, 0.9, color, 1.9, haloOf(d.size) * (d.marked ? 1.4 : 1), { shine: d.marked ? 0.8 : 0.35, behind: 2.4 });
     if (d.marked) f.mark.value.set('#ff5fd8');
-    return Object.assign(f, { home: { x: d.x, y: d.y }, marked: d.marked ?? false, away: 0, eaten: false });
+    return Object.assign(f, { home: { x: d.x, y: d.y }, marked: d.marked ?? false, away: 0, eaten: false, frozen: 0 });
   });
 }
 function makeShoal(place: Place): Prey[] {
@@ -124,7 +128,7 @@ export function createSession(stage: Stage, host: HTMLElement, def: LevelDef, ha
   const world: World = {
     level, eels: eels.map((e) => e.fish), rising: 0, place, you, yourLamp: place.lamp(0, 0, 0, place.biome.aura, 2, 2, { always: true, shine: 0.45, behind: 2.3 }),
     shoal: makeShoal(place), predators: makePredators(place, level), doors: makeDoors(place, level), pearls: makePearls(place, level, had),
-    lips: new THREE.Vector3(), wish: new THREE.Vector2(), pinned: 0, progress: 0, steering: false, air: 0, flop: 0, pushing: 0, hopping: 0, leaptFrom: new THREE.Vector2(...level.start), skipped: false, rays: 0, step: 1, points: 0, hearts: HEARTS, own: fresh(), eaten: 0,
+    lips: new THREE.Vector3(), wish: new THREE.Vector2(), pinned: 0, progress: 0, steering: false, air: 0, ice: chunksOf(level.ice).map((c, i) => ({ ...c, i })), iced: false, sliding: 0, flop: 0, pushing: 0, hopping: 0, leaptFrom: new THREE.Vector2(...level.start), skipped: false, rays: 0, step: 1, points: 0, hearts: HEARTS, own: fresh(), eaten: 0,
     safe: 0, dash: 0, pending: 0, hold: 0, kick: 0, say: hud.say, changed: () => refresh(),
   };
   for (const f of world.shoal) {
@@ -132,7 +136,9 @@ export function createSession(stage: Stage, host: HTMLElement, def: LevelDef, ha
     f.shown = f.size;
     f.root.scale.setScalar(f.size);
   }
-  const goal = makeGoal(place, level);
+  const icicles = level.icicles ? makeIcicles(world) : undefined;
+  const frost = makeFrost(world);
+  const goal = makeGoal(place, level, () => icicles?.ready() ?? []);
   const helper = makeHelper(world, goal, makeGuide(ui));
   if (level.fromCave) place.lamp(level.start[0], level.start[1], 0.3, EXIT_COLOR, 2.6, 3.4, { shine: 0.4, behind: 1.5 });
   const passBy = goal.giant || level.surface > level.world.top ? undefined : makePasserBy(place);
@@ -171,7 +177,8 @@ export function createSession(stage: Stage, host: HTMLElement, def: LevelDef, ha
   function home(): void {
     you.root.position.set(level.start[0], level.start[1], 0);
     you.v.set(0, 0);
-    world.air = world.flop = world.hopping = 0;
+    world.air = world.flop = world.hopping = world.sliding = 0;
+    world.iced = false;
     world.points = pointsFor(world.step);
     world.hearts = maxHearts(world);
     world.safe = 3;
@@ -229,6 +236,18 @@ export function createSession(stage: Stage, host: HTMLElement, def: LevelDef, ha
     },
     click: () => !session.paused && dash(world),
   });
+
+  /** The Warm heart: a lost life grows back by itself. */
+  let mend = 0;
+  function heal(dt: number): void {
+    if (!world.own.regrow || world.hearts >= maxHearts(world)) return void (mend = 0);
+    if ((mend += dt) < MEND) return;
+    mend = 0;
+    world.hearts++;
+    you.flash = 1;
+    hud.say('A life back!');
+    refresh();
+  }
 
   let wake = 0;
   const aura = new THREE.Color(place.biome.aura);
@@ -303,6 +322,9 @@ export function createSession(stage: Stage, host: HTMLElement, def: LevelDef, ha
       pose(f, dt);
     }
     for (const e of eels) e.step(world, dt, home);
+    icicles?.step(dt, t, home);
+    frost(dt, t);
+    heal(dt);
     flood(dt);
     flyers?.(dt, t);
     hintLeap(dt);
@@ -354,7 +376,7 @@ export function createSession(stage: Stage, host: HTMLElement, def: LevelDef, ha
     helper.draw(stage.camera, real);
     listen();
     place.update(dt, t, you.root.position.x, you.root.position.y);
-    hud.tick(real, (world.dash <= 0 || canSkip(world)) && !session.paused);
+    hud.tick(real, canDash(world) && !session.paused);
     hud.stick(controls.knob());
     if ((chartIn -= real) <= 0) {
       chartIn = 0.15;

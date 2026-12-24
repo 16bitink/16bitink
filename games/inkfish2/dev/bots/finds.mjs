@@ -9,6 +9,7 @@ const PICS = {
   'flower-reef': [7, 'flower', 4.4], 'golden-reef': [4, 'exit', 6], 'giant-reef': [10, 'giant', 10.5],
   'prey-forest': [11, 'prey', 1.9], 'flower-forest': [12, 'flower', 4.4], 'spring-forest': [13, 'spring', 7], 'ray-forest': [13, 'ray', 3.7],
   'fry-forest': [14, 'at0', 1.7], 'coral-forest': [14, 'coral', 5.5], 'golden-forest': [15, 'exit', 6], 'crystal-forest': [17, 'door0', 5], 'giant-forest': [20, 'eel', 8], 'knot-forest': [20, 'knot', 6],
+  'prey-ice': [21, 'prey', 1.9], 'flower-ice': [22, 'flower', 4.4], 'marked-ice': [23, 'marked', 5.4], 'icicle-ice': [23, 'icicle', 4.2],
 };
 const only = process.argv.slice(2);
 for (const [name, [n, what, wide]] of Object.entries(PICS)) {
@@ -31,6 +32,7 @@ for (const [name, [n, what, wide]] of Object.entries(PICS)) {
     if (what === 'spring') { const q = L.springs[0]; look = () => [q.x, L.surface - 4]; stay(q.x + 6, L.surface - 4); run(40); }
     if (what === 'prey') { run(200); const q = w.shoal[0]; q.size = 0.3; q.shown = 0.3; q.root.position.set(L.start[0] + 3, L.start[1] + 1, 0); q.dir = 1; run(40); look = () => [q.root.position.x, q.root.position.y]; for (const o of w.shoal) if (o !== q) o.root.visible = false; }
     if (what === 'ray') { run(60); const out = []; w.place.group.traverse((o) => { if (o.material?.uniforms?.uFlap) out.push(o.parent.parent); }); const q = out.sort((a, b) => Math.abs(a.position.x) - Math.abs(b.position.x))[0]; stay(q.position.x, L.surface - 2); run(30); q.traverse((o) => { if (o.material?.uniforms?.uFlap) o.material.uniforms.uFlap.value = 0.6; }); look = () => [q.position.x + 0.45 * Math.sign(q.scale.x), q.position.y]; }
+    if (what === 'icicle') { const [x, y] = L.icicles[1]; let top = y; while (f.solid(x, top) > 0) top += 0.1; look = () => [x, top - 1.2]; stay(x + 6, y - 3); run(40); }
     if (what === 'giant') { w.step = 4; w.you.size = 1; w.points = 90; run(60 * 5); let b; w.place.group.traverse((o) => { if (o.isGroup && o.visible && o.scale.x > 2.3 && o.scale.x < 3.4 && Math.abs(o.position.z) < 0.1) b = o.position; }); look = () => [b.x, b.y]; }
     if (what === 'knot') { const d = w.doors[1]; look = () => [d.x, d.y]; stay(d.x + 5, d.y + 3); run(40); }
     if (what === 'eel') { w.step = 4; w.you.size = 1; w.points = 1e4; w.pending = false; let b; for (let i = 0; i < 1500 && !b; i++) { stay(-6, -7); run(1); w.place.group.traverse((o) => { if (o.isGroup && o.visible && o.scale.y > 3 && o.scale.y < 3.4 && Math.abs(o.position.z) < 0.5) b = o; }); } for (let i = 0; i < 100; i++) { stay(-6, -7); run(1); } const h = w.place.field.holes.filter((h) => h.eel.old).sort((p, q) => Math.hypot(p.x - b.position.x, p.y - b.position.y) - Math.hypot(q.x - b.position.x, q.y - b.position.y))[0]; const l = Math.hypot(-6 - h.x, -7 - h.y); look = () => [h.x + (-6 - h.x) / l * 1.8, h.y + (-7 - h.y) / l * 1.8]; }

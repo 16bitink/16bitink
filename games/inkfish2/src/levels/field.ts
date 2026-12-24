@@ -122,6 +122,13 @@ export function floorBelow(field: Field, x: number, y: number): number {
   return at;
 }
 
+/** The first rock above a point. */
+export function roofAbove(field: Field, x: number, y: number): number {
+  let at = y;
+  while (field.solid(x, at) > 0 && at < y + 30) at += 0.1;
+  return at;
+}
+
 export const currentAt = (currents: readonly Current[], x: number, y: number): Current | undefined =>
   currents.find((c) => x > c.x0 && x < c.x1 && Math.abs(y - c.y) < c.half);
 export const springAt = (springs: readonly Spring[] | undefined, x: number, y: number): Spring | undefined =>

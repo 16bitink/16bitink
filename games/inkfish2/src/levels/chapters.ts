@@ -1,6 +1,7 @@
 import type { BiomeName } from '../engine/biomes';
 import { CHAPTER_1 } from './chapter1';
 import { CHAPTER_2 } from './chapter2';
+import { CHAPTER_3 } from './chapter3';
 import type { LevelDef } from './types';
 
 /** Every chapter is its own world: its own biome, fish and abilities. */
@@ -16,6 +17,7 @@ export interface Chapter {
 export const CHAPTERS: readonly Chapter[] = [
   { number: 1, name: 'The Glowing Reef', biome: 'reef', levels: CHAPTER_1, soon: 'Chapter 2, coming later' },
   { number: 2, name: 'The Drowned Forest', biome: 'forest', levels: CHAPTER_2, soon: 'Chapter 3, coming later' },
+  { number: 3, name: 'The Frozen Sea', biome: 'ice', levels: CHAPTER_3, soon: 'More levels, coming later' },
 ];
 /** All levels in the order they open. Level n is at n - 1. */
 export const LEVELS: readonly LevelDef[] = CHAPTERS.flatMap((c) => c.levels);

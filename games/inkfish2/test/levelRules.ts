@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { biomeOf } from '../src/engine/biomes';
 import { LEVELS } from '../src/levels/chapters';
-import { floorBelow, makeField, springAt } from '../src/levels/field';
+import { floorBelow, makeField, roofAbove, springAt } from '../src/levels/field';
 import { flooded, highestWater } from '../src/levels/flood';
 import { makeReach } from '../src/levels/reach';
 import type { LevelDef, Point } from '../src/levels/types';
 import { fresh, POOLS, take, type Owned } from '../src/logic/evolve';
 import { bodyRadius, sizeOf } from '../src/logic/growth';
 import { heightOf, leapSpeed, SPRING_LEAP } from '../src/logic/leap';
+import { ICICLE_LONG } from '../src/logic/icicle';
 import { clears } from './wallJump';
 
 /** Everything the player must or may touch. */
@@ -17,7 +18,7 @@ function targets(l: LevelDef): Point[] {
   return [...goal, ...l.pearls.filter(([, y]) => y < l.surface), ...l.predators.map((p): Point => [p.x, p.y])];
 }
 const builds = (l: LevelDef): readonly Owned[] =>
-  [fresh(), ...(['jaws', 'fins', 'speed'] as const).filter((k) => POOLS[biomeOf(l.biome).fish].includes(k)).map((k) => (k === 'speed' ? { ...fresh(), speed: 3 } : take(fresh(), k)))];
+  [fresh(), ...(['jaws', 'fins', 'horn', 'speed'] as const).filter((k) => POOLS[biomeOf(l.biome).fish].includes(k)).map((k) => (k === 'speed' ? { ...fresh(), speed: 3 } : take(fresh(), k)))];
 
 /** What every level must keep to. Each chapter has its own test file, so they run side by side. */
 export function checkLevels(levels: readonly LevelDef[]): void {
@@ -132,8 +133,9 @@ describe.each(levels.map((l) => [l.number, l.name, l] as const))('level %i %s', 
 
   it('has walls that a leap clears from both sides, and no other fish does', () => {
     for (const w of level.walls ?? []) {
-      const plain = makeReach({ ...level, walls: [] }).flood([w.x - 4, level.surface - 2], level.full, fresh());
-      expect(plain([w.x + 4, level.surface - 2]), `wall at ${w.x} has a way under it`).toBe(false);
+      const off = 4 + (w.wide ?? 0);
+      const plain = makeReach({ ...level, walls: [] }).flood([w.x - off, level.surface - 2], level.full, fresh());
+      expect(plain([w.x + off, level.surface - 2]), `wall at ${w.x} has a way under it`).toBe(false);
       for (const side of [-1, 1]) {
         const good = clears(level, field, w, side, w.need);
         expect(good, `wall at ${w.x} from side ${side} at size ${w.need}`).toBeGreaterThan(0.12);
@@ -164,6 +166,29 @@ describe.each(levels.map((l) => [l.number, l.name, l] as const))('level %i %s', 
       // By swimming alone, whatever leaping may open sooner.
       const can = makeReach(flooded(atFirst, woken)).flood(level.start, 1, fresh());
       expect(flowers.map((p) => can(p)), `with ${woken} awake`).toEqual(flowers.map((_, i) => i <= woken));
+    }
+  });
+
+  it('keeps its ice on the water, with open water or breakable ice at both ends of every hard sheet', () => {
+    const sheets = level.ice ?? [];
+    for (const [i, s] of sheets.entries()) {
+      expect(s.to - s.from).toBeGreaterThan(4);
+      if (i) expect(s.from, 'sheets in order, not touching').toBeGreaterThan(sheets[i - 1]!.to);
+      if (s.need > level.full) for (const x of [s.from - 1.5, s.to + 1.5]) expect(field.solid(x, level.surface - 1), `water beside the ice at ${x}`).toBeGreaterThan(bodyRadius(sizeOf(level.full)));
+    }
+  });
+
+  it('hangs every icicle over open water, and enough of them where each marked giant swims', () => {
+    for (const [x, y] of level.icicles ?? []) {
+      expect(field.solid(x, y), `icicle at ${x},${y}`).toBeGreaterThan(1);
+      const fall = roofAbove(field, x, y) - ICICLE_LONG - floorBelow(field, x, y);
+      expect(fall, `room below the icicle at ${x},${y}`).toBeGreaterThan(3);
+      expect(roofAbove(field, x, y), 'hangs from rock or ice').toBeLessThan(level.surface);
+      expect(Math.hypot(x - level.start[0], y - level.start[1]), 'an icicle right at the start').toBeGreaterThan(8);
+    }
+    for (const m of level.predators.filter((q) => q.marked && q.size >= sizeOf(level.full) * 0.9)) {
+      const near = (level.icicles ?? []).filter(([x, y]) => Math.abs(x - m.x) < 8.5 && roofAbove(field, x, y) > m.y && floorBelow(field, x, y) < m.y);
+      expect(near.length, `icicles over the marked fish at ${m.x},${m.y}`).toBeGreaterThanOrEqual(3);
     }
   });
 

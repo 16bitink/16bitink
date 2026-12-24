@@ -13,12 +13,15 @@ it('numbers all levels in order across the chapters', () => {
 
 it('gives every chapter its own biome, fish, plants and abilities', () => {
   for (const c of CHAPTERS) for (const l of c.levels) expect(l.biome ?? 'reef', l.name).toBe(c.biome);
-  const [a, b] = [BIOMES.reef, BIOMES.forest];
-  for (const k of ['backdrop', 'fish', 'player', 'hunter'] as const) expect(a[k]).not.toBe(b[k]);
-  expect(a.prey.shape).not.toBe(b.prey.shape);
-  expect(a.plants.filter((p) => b.plants.includes(p))).toEqual([]);
+  const all = CHAPTERS.map((c) => BIOMES[c.biome]);
+  const own = <T,>(list: readonly T[]): void => expect(new Set(list).size).toBe(list.length);
+  for (const k of ['backdrop', 'fish', 'player', 'hunter'] as const) own(all.map((b) => b[k]));
+  own(all.map((b) => b.prey.shape));
+  own(all.map((b) => b.rock.side));
+  own(all.flatMap((b) => [...b.plants]));
+  own(CHAPTERS.flatMap((c) => [...new Set(c.levels.map((l) => l.weather))]));
   // One more life is the only card two fish share.
-  expect(POOLS[a.fish].filter((k) => POOLS[b.fish].includes(k))).toEqual(['life']);
+  own(all.flatMap((b) => POOLS[b.fish].filter((k) => k !== 'life')));
 });
 
 it('changes the goal and the sky from level to level, with a pearl in every sky', () => {

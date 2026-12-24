@@ -1,7 +1,7 @@
 /** Evolution: at every growth stage the player picks one of three random cards. Each fish has its own pool. */
-export type AbilityId = 'speed' | 'life' | 'appetite' | 'jaws' | 'fins' | 'glow' | 'shock' | 'heal' | 'bubble' | 'ray' | 'leap' | 'skip' | 'dive' | 'cloak';
+export type AbilityId = 'speed' | 'life' | 'appetite' | 'jaws' | 'fins' | 'glow' | 'shock' | 'heal' | 'bubble' | 'ray' | 'leap' | 'skip' | 'dive' | 'cloak' | 'horn' | 'slide' | 'freeze' | 'regrow' | 'coat' | 'drive';
 export type Owned = Readonly<Record<AbilityId, number>>;
-export type FishId = 'ribbonfin' | 'skipper';
+export type FishId = 'ribbonfin' | 'skipper' | 'icebreaker';
 
 export interface Ability {
   readonly name: string;
@@ -27,11 +27,18 @@ export const ABILITIES: Readonly<Record<AbilityId, Ability>> = {
   skip: { name: 'Skipping stone', text: 'Dash in the air to jump once more.', kind: 'special', max: 1 },
   dive: { name: 'Splash dive', text: 'Land hard after a leap to stun the hunters nearby.', kind: 'special', max: 1 },
   cloak: { name: 'Leaf cloak', text: 'Hunters only notice you from close by.', kind: 'special', max: 2 },
+  horn: { name: 'Ice horn', text: 'Break ice and crystal one size sooner.', kind: 'special', max: 2 },
+  slide: { name: 'Slick belly', text: 'Slide faster on ice and hop higher off it.', kind: 'special', max: 2 },
+  freeze: { name: 'Cold burst', text: 'Your dash freezes hunters close to you. You can eat frozen hunters.', kind: 'special', max: 1 },
+  regrow: { name: 'Warm heart', text: 'A lost life grows back every 25 seconds.', kind: 'special', max: 1 },
+  coat: { name: 'Winter coat', text: 'After a bite, nothing can hurt you for 1.5 seconds longer.', kind: 'plain', max: 2 },
+  drive: { name: 'Long dash', text: 'Your dash carries you 25% further.', kind: 'plain', max: 2 },
 };
 
 export const POOLS: Readonly<Record<FishId, readonly AbilityId[]>> = {
   ribbonfin: ['speed', 'life', 'appetite', 'jaws', 'fins', 'glow', 'shock', 'heal'],
   skipper: ['life', 'bubble', 'ray', 'leap', 'skip', 'dive', 'cloak'],
+  icebreaker: ['life', 'coat', 'drive', 'horn', 'slide', 'freeze', 'regrow'],
 };
 
 /** Every growth stage offers exactly this many cards, never fewer. */

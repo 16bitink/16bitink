@@ -32,6 +32,8 @@ export interface Goal {
 }
 
 const GOLD = '#ffd98a';
+/** Icicles this near a marked fish's home can hit it. */
+const LURE = 12;
 const find = (level: LevelDef, kind: FindKind, at: Point): Find => ({ at, pic: `${kind}-${level.biome ?? 'reef'}` });
 const knots = (w: World): Find[] => w.doors.filter((d) => !d.broken).map((d) => find(w.level, d.look, [d.x, d.y]));
 const crystals = (w: World): Find[] => w.doors.filter((d) => !d.broken && !d.exit && breaks(d, w.step, w.own)).map((d) => find(w.level, 'crystal', [d.x, d.y]));
@@ -162,7 +164,7 @@ function caveGoal(place: Place, [x, y]: Point, giant?: Giant): Goal {
   let through = false;
   return {
     ...(giant ? { giant } : {}),
-    label: (w) => (!exit(w) ? 'Swim into the cave' : isFull(w) ? 'Break the golden crystal' : `Grow to size ${exit(w)!.need} to break the golden crystal`),
+    label: (w) => (!exit(w) ? 'Swim into the cave' : isFull(w) ? 'Break the golden crystal' : `Grow to size ${exit(w)!.need - w.own.jaws - w.own.horn} to break the golden crystal`),
     done: () => through,
     marks: (w) => [exit(w) ? [exit(w)!.x, exit(w)!.y] : [x, y]],
     finds: (w) => {
@@ -182,7 +184,8 @@ function caveGoal(place: Place, [x, y]: Point, giant?: Giant): Goal {
 
 const nothing = (): void => undefined;
 
-export function makeGoal(place: Place, level: LevelDef): Goal {
+/** `icicles` tells which ones hang ready. */
+export function makeGoal(place: Place, level: LevelDef, icicles: () => readonly Point[] = () => []): Goal {
   const g = level.goal;
   switch (g.kind) {
     case 'grow':
@@ -201,8 +204,12 @@ export function makeGoal(place: Place, level: LevelDef): Goal {
         label: (w) => `Marked fish eaten: ${marked(w).filter((p) => p.eaten).length} of ${marked(w).length}`,
         done: (w) => marked(w).every((p) => p.eaten),
         marks: (w) => marked(w).filter((p) => !p.eaten).map((p): Point => [p.root.position.x, p.root.position.y]),
-        // Never towards one that would still eat you.
-        finds: (w) => marked(w).filter((p) => !p.eaten && edible(w, p)).map((p) => find(level, 'marked', [p.root.position.x, p.root.position.y])),
+        // Never towards one that would still eat you: then to the icicles near it, if there are any.
+        finds: (w) => {
+          const left = marked(w).filter((p) => !p.eaten);
+          const now = left.filter((p) => edible(w, p)).map((p) => find(level, 'marked', [p.root.position.x, p.root.position.y]));
+          return now.length ? now : icicles().filter(([x, y]) => left.some((p) => Math.hypot(p.home.x - x, p.home.y - y) < LURE)).map((at) => find(level, 'icicle', at));
+        },
         step: nothing,
       };
     }

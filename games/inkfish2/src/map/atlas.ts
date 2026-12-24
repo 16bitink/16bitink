@@ -53,4 +53,27 @@ function forest(count: number): Atlas {
   };
 }
 
-export const atlasOf = (chapter: number, count: number): Atlas => (chapter === 2 ? forest(count) : reef(count));
+/** Chapter 3: along under the ice, from hole to hole. */
+function ice(count: number): Atlas {
+  const back: Point = [-9, -3.4];
+  const nodes = Array.from({ length: count }, (_, i): Point => [i * GAP, -1.6 - i * 0.75 + Math.sin(i * 1.9) * 1.6]);
+  const door: Point = [count * GAP + 3, -1.6 - count * 0.75 - 0.6];
+  const end = door[0] + 20;
+  // Sheets with open water between them, where the light comes in.
+  const sheets = Array.from({ length: Math.ceil((end + 24) / 19) }, (_, i) => ({ from: -24 + i * 19, to: Math.min(end - 2, -24 + i * 19 + 12), need: 1 + (i % 3) }));
+  return {
+    nodes, door, back,
+    terrain: {
+      biome: 'ice',
+      world: { left: -30, right: end, bottom: -28, top: 9 },
+      surface: 6.5,
+      ground: [[-30, -5], [back[0], back[1] - 5], ...nodes.map(([x, y]): Point => [x, y - 5.6]), [door[0], door[1] - 5], [end, door[1] - 3]],
+      masses: [[-24, 0, 7, 14], [door[0] + 13, door[1] + 5, 8, 13]],
+      ice: sheets.filter((s) => s.to - s.from > 4),
+      caves: [{ path: [[back[0] - 10, back[1]], [back[0] + 3, back[1]]], r: 3.2 }, { path: [[door[0] - 4, door[1]], [door[0] + 14, door[1] - 1]], r: 3.4 }],
+    },
+  };
+}
+
+const ATLASES = [reef, forest, ice] as const;
+export const atlasOf = (chapter: number, count: number): Atlas => (ATLASES[chapter - 1] ?? reef)(count);

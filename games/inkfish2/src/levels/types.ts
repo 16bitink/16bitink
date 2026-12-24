@@ -1,6 +1,7 @@
 /** A level as plain numbers: no graphics, so it can be checked without a browser. Units are the game's own; the smallest fish is about 1.6 long. */
 import type { BiomeName } from '../engine/biomes';
 import type { SkyName } from '../engine/skies';
+import type { IceSheet } from '../logic/ice';
 
 export type Point = readonly [x: number, y: number];
 
@@ -20,6 +21,8 @@ export interface Wall {
   readonly x: number;
   /** The growth size that clears it with a dash. */
   readonly need: number;
+  /** Half the width of a frozen shelf: you leap onto its ice and slide across. */
+  readonly wide?: number;
   /** Too high for a plain leap: it takes the bubble spring on either side. */
   readonly spring?: true;
 }
@@ -104,6 +107,8 @@ export interface Terrain {
   readonly cracks?: readonly Tunnel[];
   readonly eels?: readonly EelHole[];
   readonly vents?: readonly Point[];
+  /** Ice lying on the water. */
+  readonly ice?: readonly IceSheet[];
   /** How high the rock goes above the water. Set it and the level has a sky, and you can jump out of the water. */
   readonly sky?: number;
   /** Which sky. Sunset when not set. */
@@ -131,6 +136,8 @@ export interface LevelDef extends Terrain {
   readonly currents: readonly Current[];
   readonly walls?: readonly Wall[];
   readonly springs?: readonly Spring[];
+  /** Icicles. Give a spot in the water: each hangs from the first rock above it. */
+  readonly icicles?: readonly Point[];
   /** Hidden extras. Found ones stay found. */
   readonly pearls: readonly Point[];
   readonly predators: readonly Predator[];
