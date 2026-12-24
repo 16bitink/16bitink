@@ -10,6 +10,7 @@ const PICS = {
   'prey-forest': [11, 'prey', 1.9], 'flower-forest': [12, 'flower', 4.4], 'spring-forest': [13, 'spring', 7], 'ray-forest': [13, 'ray', 3.7],
   'fry-forest': [14, 'at0', 1.7], 'coral-forest': [14, 'coral', 5.5], 'golden-forest': [15, 'exit', 6], 'crystal-forest': [17, 'door0', 5], 'giant-forest': [20, 'eel', 8], 'knot-forest': [20, 'knot', 6],
   'prey-ice': [21, 'prey', 1.9], 'flower-ice': [22, 'flower', 4.4], 'marked-ice': [23, 'marked', 5.4], 'icicle-ice': [23, 'icicle', 4.2],
+  'fry-ice': [24, 'block', 2.9], 'coral-ice': [24, 'coral', 5.5], 'golden-ice': [25, 'exit', 6], 'spring-ice': [26, 'spring', 7], 'ray-ice': [26, 'ray', 3.7], 'crystal-ice': [27, 'door0', 5], 'giant-ice': [30, 'giant', 15],
 };
 const only = process.argv.slice(2);
 for (const [name, [n, what, wide]] of Object.entries(PICS)) {
@@ -24,6 +25,7 @@ for (const [name, [n, what, wide]] of Object.entries(PICS)) {
     // Out in the open, but not touching: a crystal flashes white when you bump into it.
     const beside = (d) => (f.solid(d.x - 5, d.y) > 0.5 ? stay(d.x - 5, d.y) : stay(d.x, d.y + 5));
     if (what === 'at0') { const [x, y] = L.goal.at[1]; look = () => [x, y]; stay(x - 5, y); run(50); let fry; w.place.group.traverse((o) => { if (o.isGroup && Math.abs(o.scale.y - 0.24) < 0.01 && Math.hypot(o.position.x - x, o.position.y - y) < 2) fry = o.position; }); look = () => [fry.x, fry.y]; }
+    if (what === 'block') { const [x, y] = L.goal.at[0]; look = () => [x, y]; stay(x + 5, y); run(50); }
     if (what === 'coral') { const y = floor(...L.start) + 1.6; look = () => [L.start[0], y]; stay(L.start[0] + 6, y + 1); run(40); }
     if (what === 'door0') { const d = w.doors[0]; look = () => [d.x, d.y]; beside(d); run(40); }
     if (what === 'exit') { const d = w.doors.find((d) => d.exit); look = () => [d.x, d.y]; beside(d); run(40); }

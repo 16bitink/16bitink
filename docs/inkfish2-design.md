@@ -226,7 +226,7 @@ The game is now a package, `games/inkfish2` (`@16bitink/inkfish2`, port 5204). T
 ### Checks
 
 - `npx vitest run`: reach at every size and set of abilities, no traps, sealed crystals, no narrow necks.
-- After `npx vite build`: `dev/bots/play.mjs 1 2 …` plays levels to the win, `snag.mjs` pushes a big fish into tunnel mouths, `leap.mjs` checks the jump rules in level 1, `leaps.mjs 1 2 …` checks jumping and landing everywhere in the levels named, `skies.mjs` pictures a leap under every sky, `pause.mjs` the pause menu, `mix.mjs` measures the loudness of every sound, `clicks.mjs` clicks through the game, `ice.mjs` checks breaking, sliding, icicles and freezing, `offline.mjs` lets chapter 2 fail to load or come late, `perf.mjs` times a frame, `shots.mjs` and `scenes.mjs` take pictures.
+- After `npx vite build`: `dev/bots/play.mjs 1 2 …` plays levels to the win, `snag.mjs` pushes a big fish into tunnel mouths, `leap.mjs` checks the jump rules in level 1, `leaps.mjs 1 2 …` checks jumping and landing everywhere in the levels named, `skies.mjs` pictures a leap under every sky, `pause.mjs` the pause menu, `mix.mjs` measures the loudness of every sound, `clicks.mjs` clicks through the game, `ice.mjs` checks breaking, sliding, icicles and freezing, `frost.mjs` checks the new rules of levels 24 to 30, `offline.mjs` lets chapter 2 fail to load or come late, `perf.mjs` times a frame, `shots.mjs` and `scenes.mjs` take pictures.
 
 ## Chapter 2: The Drowned Forest (levels 11 to 20, built 2026-12-24)
 
@@ -258,22 +258,34 @@ A flooded forest of giant trees: green water, bark and moss for rock, roots that
 - **How high a root may be:** `dev/bots/walls.mjs` leaps at every wall from many places and slants. At least a quarter of the tries must clear it, from both sides; under that it feels impossible. Two roots were lowered for this.
 - The map has a page for each chapter, joined by a door that opens when level 10 is done.
 
-## Chapter 3: The Frozen Sea (levels 21 to 23, built 2026-12-24)
+## Chapter 3: The Frozen Sea (levels 21 to 30, built 2026-12-24)
 
-A bright sea under ice, with an aurora over it. Ice is the new thing to play with: you break it, slide on it and drop it on hunters. Levels 24 to 30 follow after the owner's playtest.
+A bright sea under ice, with an aurora over it. Ice is the new thing to play with: you break it, slide on it and drop it on hunters.
 
 | Level | Goal | Full size | New here |
 | --- | --- | --- | --- |
 | 21 Ice Door | Grow to size 3 | 3 | Dash up through the ice; thicker ice needs a bigger fish |
 | 22 The Long Slide | Wake 3 ice stars | 4 | Leap onto a frozen shelf, slide, dash to hop |
 | 23 Falling Ice | Eat 3 marked fish that are too big for you | 4 | Lure them under icicles; a frozen fish can be eaten at any size |
+| 24 Frozen Friends | Bring 4 little ones to the glowing coral | 4 | They are locked in ice; dash into a block to free one |
+| 25 The Cold Deep | Break the golden crystal (size 4), enter the cave | 4 | Freezing water below, warm vents |
+| 26 Geyser Field | Catch 5 sky rays | 4 | Geysers throw you up through the ice |
+| 27 Crystal Shelves | Break 5 crystals | 5 | Long slides between closed pools |
+| 28 The Great Thaw | Wake 4 ice stars | 4 | Each star melts the hard ice over the next sea |
+| 29 Breaking Ice | Escape the Hailback into the cave (size 3) | 3 | The ice breaks behind you |
+| 30 The Hailback | Knock the ice off its back 3 times | 4 | Boss: icicles freeze it, then you dash into it |
 
 - **Fishes:** the Icebreaker (you), the frostjaw (hunter), and flurries in three colours (prey). Sources in `dev/art/ice`.
 - **Cards:** Ice horn (breaks ice and crystal one size sooner), Slick belly (slide faster, hop higher), Cold burst (your dash freezes hunters close by), Warm heart (a lost life grows back every 25 seconds), Winter coat (safe for longer after a bite), Long dash, and Thick scales, shared by every chapter.
-- **Skies:** `aurora` (21, 23) and `halo` (22), a low sun with an ice ring.
+- **Skies:** `aurora` (21, 23, 27, 30), `halo` (22, 26), a low sun with an ice ring, `snowstorm` (24, 29) and `comet` (25, 28).
 - **Ice** (`ice` in a level): a stretch of water from `from` to `to`, in pieces. `need` is the size that breaks it, by a dash up or a hard landing. 9 never breaks: it is a floor to slide on. Slow swimming never breaks ice. Rules in `src/logic/ice.ts`.
 - **Sliding:** steering is weak on ice, and landing on it always recharges Dash, so there is always a hop off. After 12 seconds on the ice you are put back in the water.
 - **Icicles** (`icicles`): shake for half a second when something swims below, fall, and grow back after 8 seconds. A hunter is frozen for 6 seconds; you lose a life if you stay below. The tip glows and flares as it shakes, so you see it coming.
+- **Frozen little ones** (`frozen` on a fry goal): each sits in a block of ice that only a dash breaks.
+- **Cold water** (`cold` in a level): below that depth you freeze in 14 seconds, then lose a life and get some time back. A vent within 5 units warms you in under 2 seconds. Frost creeps in from the edge of the screen. A test checks that a vent is always in reach. Rules in `src/logic/cold.ts`.
+- **Thaw** (`thaw: 2` on a stretch of ice): it melts when the second star wakes. Such ice never breaks before that, so `need` does not matter.
+- **The Hailback** (`src/play/hailback.ts`, `src/logic/hailback.ts`): it circles, glows, then charges in a straight line. It stops aiming 0.35 seconds before it goes. An icicle it passes under freezes it for 7 seconds. Only a dash hurts it. It is never killed: without its ice it calms down and swims along with you.
+- **Blunt heads:** the photo is laid on from the side, so a flat forehead smears. `blunt` on a species folds the photo back over the front.
 - **Wide walls:** `wide` on a wall is half the length of the shelf on top of it. `walls.mjs` leaps at these too.
 - Clear ice around a frozen hunter uses no picture, because every chapter makes it and chapter 3's pictures load later.
 
@@ -287,9 +299,9 @@ A bright sea under ice, with an aurora over it. Ice is the new thing to play wit
 
 ## Next
 
-1. Owner plays levels 14 to 20 (are the eels fair, and is the Old Eel clear without help?) and 21 to 23 (is luring under an icicle clear, does sliding feel good?).
+1. Owner plays levels 14 to 20 (are the eels fair, and is the Old Eel clear without help?) and 21 to 30 (is luring under an icicle clear, does sliding feel good, is the freezing water fair, is it clear how to beat the Hailback?).
 2. Try it on a mid-range Android phone and an iPhone.
-3. Levels 24 to 30, then chapters 4 and 5, each with its own biome, skills and fishes.
+3. Chapters 4 and 5, each with its own biome, skills and fishes.
 4. The giant's own model, prey that flee.
 
 ## Open decisions

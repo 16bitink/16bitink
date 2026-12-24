@@ -32,10 +32,12 @@ function slab(deep: number): THREE.BufferGeometry {
 export interface IceView {
   /** Takes piece `i` away and throws its shards into the air. `up` is how hard it was hit. */
   smash(i: number, up: number): void;
+  /** Puts every piece back. */
+  restore(): void;
   step(dt: number): void;
 }
 
-const SHARDS = 48;
+const SHARDS = 96;
 /** Shards from one piece. */
 const EACH = 14;
 const FALL = 18;
@@ -91,11 +93,12 @@ function makeShards(parent: THREE.Object3D, material: THREE.Material, surface: n
 export function makeIce(parent: THREE.Object3D, chunks: readonly IceChunk[], surface: number, rock: Biome['rock']): IceView {
   const material = seaMaterial({ map: tex(rock.side), top: tex(rock.top), kind: 'rock', scale: 0.21, thin: 1.6, wet: 0.7, lid: true });
   const M = new THREE.Matrix4();
+  const lay = (m: THREE.InstancedMesh, front: number, back: number): void =>
+    chunks.forEach((c, i) => m.setMatrixAt(i, M.makeScale(c.half - SEAM, ICE_TOP + iceDepth(c.need), 1).setPosition(c.x, surface + ICE_TOP, (front + back) / 2)));
   const row = (front: number, back: number, shade: number): THREE.InstancedMesh => {
     const m = new THREE.InstancedMesh(slab(front - back), material, chunks.length);
+    lay(m, front, back);
     chunks.forEach((c, i) => {
-      const tall = ICE_TOP + iceDepth(c.need);
-      m.setMatrixAt(i, M.makeScale(c.half - SEAM, tall, 1).setPosition(c.x, surface + ICE_TOP, (front + back) / 2));
       // Thin ice is pale and lets light through, hard ice is deep blue.
       m.setColorAt(i, new THREE.Color('#ffffff').lerp(new THREE.Color('#7ba6ee'), Math.min(1, (c.need - 1) / 5)).multiplyScalar(shade));
     });
@@ -110,6 +113,10 @@ export function makeIce(parent: THREE.Object3D, chunks: readonly IceChunk[], sur
   const shards = makeShards(parent, material, surface);
   return {
     step: shards.step,
+    restore() {
+      lay(near, FRONT, SPLIT);
+      near.instanceMatrix.needsUpdate = true;
+    },
     smash(i, up) {
       shards.throwFrom(chunks[i]!, up);
       near.setMatrixAt(i, M.makeScale(0, 0, 0));
@@ -151,12 +158,12 @@ function frozenGlass(color: string, solid: number, lit = 0, rough?: THREE.Textur
     transparent: true, defines: rough ? { ROUGH: '' } : {}, uniforms: { ...shared, uC: { value: new THREE.Color(color) }, uSolid: { value: solid }, uLit: { value: lit }, uMap: { value: rough ?? null } },
     vertexShader: 'varying vec3 vN,vV,vP; void main(){ vec4 w=modelMatrix*vec4(position,1.); vP=position; vN=normalize(mat3(modelMatrix)*normal); vV=normalize(cameraPosition-w.xyz); gl_Position=projectionMatrix*viewMatrix*w; }',
     fragmentShader: `uniform vec3 uC; uniform sampler2D uMap; uniform float uSolid,uLit,uTime; varying vec3 vN,vV,vP; void main(){ vec3 n=normalize(vN); float r=pow(1.-abs(dot(n,vV)),2.);
-      float vein=smoothstep(.75,1.,sin(vP.y*4.+sin(vP.x*7.)*1.5+vP.z*3.));
-      vec3 c=uC*(.34+r*.9+vein*.18)+vec3(1.)*pow(max(dot(n,normalize(vec3(-.4,.7,.6))),0.),14.)*.9+uLit*uC*(.35+.9*smoothstep(-.4,-2.2,vP.y)*(.8+.2*sin(uTime*2.+vP.x)));
+      float vein=smoothstep(.05,0.,abs(sin(vP.x*2.6+vP.y*1.9+vP.z+sin(vP.y*5.+vP.x*2.)*.4)));
+      vec3 c=uC*(.4+r*1.7+vein*.45+.3*n.y)+vec3(1.)*pow(max(dot(n,normalize(vec3(-.4,.7,.6))),0.),14.)*.9+uLit*uC*(.35+.9*smoothstep(-.4,-2.2,vP.y)*(.8+.2*sin(uTime*2.+vP.x)));
       #ifdef ROUGH
       c*=mix(vec3(1.),.3+texture2D(uMap,vec2(vP.x+vP.z*.7,vP.y*.55)*.55).rgb*2.1,.9);
       #endif
-      gl_FragColor=vec4(c,mix(.3+r*.6+vein*.1,1.,uSolid));
+      gl_FragColor=vec4(c,mix(.3+r*.7+vein*.2,1.,uSolid));
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }`,
@@ -172,7 +179,7 @@ export function makeShell(parent: THREE.Object3D): THREE.Mesh {
     p.setXYZ(i, p.getX(i) * 2.15 * k, p.getY(i) * 1.15 * k, p.getZ(i) * 0.9 * k);
   }
   ball.computeVertexNormals();
-  const m = new THREE.Mesh(ball, frozenGlass('#a8ecff', 0));
+  const m = new THREE.Mesh(ball, frozenGlass('#7fdcff', 0));
   m.visible = false;
   m.renderOrder = 2;
   parent.add(m);

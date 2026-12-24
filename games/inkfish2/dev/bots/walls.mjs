@@ -1,11 +1,12 @@
-// Leaps at every wall of the levels named on the command line, the way a player would: from several places, at several slants, at the smallest size that should make it.
+// Leaps at every wall of the levels named on the command line, the way a player would: from several places, at several slants, at the smallest size that should make it. THAWED=1 melts the ice that a star melts first.
 // Prints how many of the tries land in the pool behind.
 import { open } from './open.mjs';
 const { page, close } = await open();
 let bad = 0;
-for (const n of process.argv.slice(2).map(Number)) for (const r of await page.evaluate((n) => {
+for (const n of process.argv.slice(2).map(Number)) for (const r of await page.evaluate(([n, thawed]) => {
   const { stage } = inkfish2; stage.renderer.setAnimationLoop(null); inkfish2.play(n); document.querySelector('.intro .main').click();
   const s = inkfish2.screen(), w = s.world, L = w.level, p = w.you.root.position, SIZES = [0.42, 0.56, 0.76, 1, 1.28], out = []; let t = 100;
+  if (thawed) w.ice = w.ice.filter((c) => !c.thaw);
   const step = (x, y) => { for (const q of w.shoal) q.size = 9; s.steerTo(x, y); s.frame(1 / 60, (t += 1 / 60)); document.querySelector('.win .stay')?.click(); };
   for (const wall of L.walls ?? []) for (const side of [-1, 1]) for (const size of [wall.need, L.full]) {
     let good = 0, tries = 0; const grid = [];
@@ -20,6 +21,6 @@ for (const n of process.argv.slice(2).map(Number)) for (const r of await page.ev
     out.push({ level: n, wall: wall.x, side, size, good: `${good}/${tries}`, share: good / tries, grid: grid.join(' ') });
   }
   return out;
-}, n)) { if (r.share < 0.25) bad++; console.log(r.share < 0.25 ? 'FAIL' : 'ok  ', JSON.stringify(r)); }
+}, [n, !!process.env.THAWED])) { if (r.share < 0.25) bad++; console.log(r.share < 0.25 ? 'FAIL' : 'ok  ', JSON.stringify(r)); }
 await close();
 process.exit(bad ? 1 : 0);

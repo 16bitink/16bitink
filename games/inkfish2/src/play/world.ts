@@ -46,6 +46,8 @@ export interface World {
   sliding: number;
   /** Hopping over rock back to the water: -1 left, 1 right, 0 not on rock. */
   flop: number;
+  /** 0 warm, 1 frozen through. Only moves in a level with cold water. */
+  chill: number;
   /** Seconds of pushing up against the surface. */
   pushing: number;
   /** Seconds of hopping on dry rock without a break, and where you last left the water. */

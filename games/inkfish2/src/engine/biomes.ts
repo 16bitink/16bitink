@@ -38,7 +38,7 @@ export interface Biome {
   readonly wake: readonly [string, string];
   readonly hunter: Shape;
   /** The great beast of the chapter, and what it is called. */
-  readonly giant: { readonly shape: Shape; readonly name: string; /** How far before a golden crystal it must stop. */ readonly stops: number; /** It eats its way through roots, slowly. */ readonly bores?: boolean };
+  readonly giant: { readonly shape: Shape; readonly name: string; /** How far before a golden crystal it must stop. */ readonly stops: number; /** It eats its way through roots, slowly. */ readonly bores?: boolean; /** Ice over its head breaks. */ readonly rams?: boolean };
   readonly prey: { readonly shape: Shape; readonly skins: readonly [PreySkin, PreySkin, PreySkin] };
   /** The small map. */
   readonly chart: { readonly rock: Rgb; readonly water: Rgb };
@@ -81,7 +81,7 @@ export const BIOMES: Readonly<Record<BiomeName, Biome>> = {
       under: [[0.05, 0.3, 0.62], [0.35, 0.85, 1], [0.35, 0.9, 0.75]], over: [0.04, 0.2, 0.42], fade: [0.06, 0.034, 0.024],
       shafts: ['#a8f0ff', '#7dffd8', '#d8b8ff', '#8fd0ff'], jellies: ['#7dffd8', '#ff9fd8', '#a8c8ff', '#d0a0ff'], plankton: ['#e8fbff', '#8ff0ff', '#7dffd0', '#ffb0e0', '#fff2b0'],
     },
-    fish: 'icebreaker', player: 'icebreaker', aura: '#ffc0b0', wake: ['#ff5a7a', '#dff6ff'], hunter: 'frostjaw', giant: { shape: 'frostjaw', name: 'giant', stops: 5 }, prey: { shape: 'flurry', skins: ['flurry', 'mint', 'lilac'] },
+    fish: 'icebreaker', player: 'icebreaker', aura: '#ffc0b0', wake: ['#ff5a7a', '#dff6ff'], hunter: 'frostjaw', giant: { shape: 'hailback', name: 'Hailback', stops: 17, bores: true, rams: true }, prey: { shape: 'flurry', skins: ['flurry', 'mint', 'lilac'] },
     chart: { rock: [150, 190, 230], water: [24, 96, 190] },
   },
 };

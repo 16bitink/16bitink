@@ -8,7 +8,6 @@ import { floorBelow } from '../levels/field';
 import type { LevelDef, Point } from '../levels/types';
 import { ABILITIES, deal, fresh, take, type AbilityId } from '../logic/evolve';
 import { pointsFor, sizeOf, swimSpeed } from '../logic/growth';
-import { chunksOf } from '../logic/ice';
 import { missionOf } from '../logic/mission';
 import { showCards } from '../ui/cards';
 import { makeChart } from '../ui/chart';
@@ -17,12 +16,14 @@ import { makeGuide } from '../ui/guide';
 import { makeHud } from '../ui/hud';
 import { showPause } from '../ui/panels';
 import { drawIn, drift, gain, placePrey, seek } from './food';
+import { makeCold } from './cold';
 import { makeControls } from './controls';
 import { makeEel } from './eel';
 import { makeFlyers } from './flyers';
 import { makePasserBy } from './giant';
 import { isWon, makeGoal } from './goals';
 import { makeHelper } from './helper';
+import { piecesOf } from './ice';
 import { makeFrost, makeIcicles } from './icicles';
 import { haloOf, hunt } from './predators';
 import { ABILITY_TINT, HEARTS, isFull, maxHearts, setLamp, type Door, type PearlThing, type Predator, type Prey, type World } from './world';
@@ -128,7 +129,7 @@ export function createSession(stage: Stage, host: HTMLElement, def: LevelDef, ha
   const world: World = {
     level, eels: eels.map((e) => e.fish), rising: 0, place, you, yourLamp: place.lamp(0, 0, 0, place.biome.aura, 2, 2, { always: true, shine: 0.45, behind: 2.3 }),
     shoal: makeShoal(place), predators: makePredators(place, level), doors: makeDoors(place, level), pearls: makePearls(place, level, had),
-    lips: new THREE.Vector3(), wish: new THREE.Vector2(), pinned: 0, progress: 0, steering: false, air: 0, ice: chunksOf(level.ice).map((c, i) => ({ ...c, i })), iced: false, sliding: 0, flop: 0, pushing: 0, hopping: 0, leaptFrom: new THREE.Vector2(...level.start), skipped: false, rays: 0, step: 1, points: 0, hearts: HEARTS, own: fresh(), eaten: 0,
+    lips: new THREE.Vector3(), wish: new THREE.Vector2(), pinned: 0, progress: 0, steering: false, air: 0, ice: piecesOf(level), chill: 0, iced: false, sliding: 0, flop: 0, pushing: 0, hopping: 0, leaptFrom: new THREE.Vector2(...level.start), skipped: false, rays: 0, step: 1, points: 0, hearts: HEARTS, own: fresh(), eaten: 0,
     safe: 0, dash: 0, pending: 0, hold: 0, kick: 0, say: hud.say, changed: () => refresh(),
   };
   for (const f of world.shoal) {
@@ -138,7 +139,8 @@ export function createSession(stage: Stage, host: HTMLElement, def: LevelDef, ha
   }
   const icicles = level.icicles ? makeIcicles(world) : undefined;
   const frost = makeFrost(world);
-  const goal = makeGoal(place, level, () => icicles?.ready() ?? []);
+  const goal = makeGoal(place, level, icicles);
+  const cold = level.cold === undefined ? undefined : makeCold(world, ui, level.cold);
   const helper = makeHelper(world, goal, makeGuide(ui));
   if (level.fromCave) place.lamp(level.start[0], level.start[1], 0.3, EXIT_COLOR, 2.6, 3.4, { shine: 0.4, behind: 1.5 });
   const passBy = goal.giant || level.surface > level.world.top ? undefined : makePasserBy(place);
@@ -177,7 +179,7 @@ export function createSession(stage: Stage, host: HTMLElement, def: LevelDef, ha
   function home(): void {
     you.root.position.set(level.start[0], level.start[1], 0);
     you.v.set(0, 0);
-    world.air = world.flop = world.hopping = world.sliding = 0;
+    world.air = world.flop = world.hopping = world.sliding = world.chill = 0;
     world.iced = false;
     world.points = pointsFor(world.step);
     world.hearts = maxHearts(world);
@@ -324,6 +326,7 @@ export function createSession(stage: Stage, host: HTMLElement, def: LevelDef, ha
     for (const e of eels) e.step(world, dt, home);
     icicles?.step(dt, t, home);
     frost(dt, t);
+    cold?.(dt, home);
     heal(dt);
     flood(dt);
     flyers?.(dt, t);
@@ -382,7 +385,7 @@ export function createSession(stage: Stage, host: HTMLElement, def: LevelDef, ha
       chartIn = 0.15;
       const spots = world.pearls.filter((p) => !p.taken).map((p) => ({ at: [p.x, p.y] as Point, color: '#fff0c8' }));
       const shut = world.doors.filter((d) => !d.broken).map((d) => ({ at: [d.x, d.y] as Point, color: d.color }));
-      chart.draw([you.root.position.x, you.root.position.y], goal.marks(world), [...spots, ...shut]);
+      chart.draw([you.root.position.x, you.root.position.y], goal.marks(world), [...spots, ...shut, ...(cold ? place.vents.map((at) => ({ at, color: '#ff9a3a' })) : [])]);
       const label = goal.label(world);
       if (label !== lastLabel) refresh();
       lastLabel = label;

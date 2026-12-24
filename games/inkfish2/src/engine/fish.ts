@@ -9,10 +9,11 @@ export type Shape = MouthId | 'prey' | 'leaflet' | 'flurry';
 export type PreySkin = 'prey' | 'ember' | 'rose' | 'leaflet' | 'iris' | 'aqua' | 'flurry' | 'mint' | 'lilac';
 export const PREY_COLORS: Readonly<Record<PreySkin, string>> = { prey: '#a8ff3c', ember: '#ff8a2a', rose: '#ff4be0', leaflet: '#ff5a9e', iris: '#b07bff', aqua: '#5ff0ff', flurry: '#ffe04a', mint: '#5fffa8', lilac: '#b46aff' };
 /** How bright the markings are, how strongly nearby lamps light the skin, and whether the mouth opens. */
-interface Species { readonly glow: number; readonly near: number; readonly bites: boolean; /** How much a long body snakes. */ readonly wave?: number }
+interface Species { readonly glow: number; readonly near: number; readonly bites: boolean; /** How much a long body snakes. */ readonly wave?: number; /** A flat forehead: the photo folds back over the front, or it would smear there. */ readonly blunt?: number }
 const SPECIES: Readonly<Record<Shape, Species>> = {
   player: { glow: 0.8, near: 0.28, bites: true }, hunter: { glow: 2.4, near: 0.6, bites: true }, prey: { glow: 0.5, near: 0.28, bites: false },
   skipper: { glow: 0.3, near: 0.18, bites: true }, barkjaw: { glow: 2.6, near: 0.7, bites: true }, eel: { glow: 1.5, near: 0.55, bites: true, wave: 0.13 }, leaflet: { glow: 0.35, near: 0.28, bites: false },
+  hailback: { glow: 1.6, near: 0.5, bites: true, blunt: 0.09 },
   icebreaker: { glow: 0.35, near: 0.2, bites: true }, frostjaw: { glow: 2.6, near: 0.7, bites: true }, flurry: { glow: 0.3, near: 0.28, bites: false },
 };
 const canBite = (kind: Shape): kind is MouthId => SPECIES[kind].bites;
@@ -58,9 +59,11 @@ function skinned(name: Shape): THREE.BufferGeometry {
   const g = shape(name);
   if (planar.has(name)) return g;
   const p = g.attributes.position!;
+  const n = g.attributes.normal!;
+  const fold = SPECIES[name].blunt ?? 0;
   const uv = new Float32Array(p.count * 2);
   for (let i = 0; i < p.count; i++) {
-    uv[i * 2] = p.getX(i) / 4 + 0.5;
+    uv[i * 2] = p.getX(i) / 4 + 0.5 - fold * THREE.MathUtils.smoothstep(n.getX(i), 0.25, 1);
     uv[i * 2 + 1] = p.getY(i) / 2.25 + 0.5;
   }
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));

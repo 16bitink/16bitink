@@ -55,7 +55,7 @@ for (const n of args.filter((a) => a !== 'pearls').map(Number)) {
       if (Math.hypot(p.x - at, p.y - L.surface + 4.5) < 1 && w.dash <= 0) { run = 12; leaps++; return true; }
       return Math.hypot(p.x - at, p.y - L.surface + 4.5) < 1 ? s.steerTo(at, L.surface - 4.5) : goTo(at, L.surface - 4.5);
     };
-    let across = 0, lure;
+    let across = 0, lure, warming = false;
     const rays = () => { const out = []; w.place.group.traverse((o) => { if (o.material?.uniforms?.uFlap && o.parent.parent.visible) out.push(o.parent.parent.position); }); return out; };
     const catchRay = () => {
       const open = (q) => !(L.walls ?? []).some((c) => (c.x - p.x) * (c.x - q.x) < 0), near = rays().filter(open).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x)), low = near.find((q) => q.y < L.surface + 4.3);
@@ -69,7 +69,8 @@ for (const n of args.filter((a) => a !== 'pearls').map(Number)) {
       if (still > 5) throw new Error('gave up: stuck');
       if (g.kind === 'escape' && full() && more() && !(L.walls?.length)) { const q = w.pearls.find((q) => !q.taken); return goTo(q.x, q.y); }
       if (g.kind === 'escape') { let q, qd = 7; if (!full()) for (const o of w.shoal) { const a = o.root.position, d = Math.hypot(a.x - p.x, a.y - p.y); if (o.size < w.you.size * 0.88 && o.caught === null && a.x > p.x - 1 && d < qd) { qd = d; q = a; } } return q ? s.steerTo(q.x, q.y) : travel(...g.at) || eat(); }
-      if (g.kind === 'fry' && fry < g.at.length) { const label = document.querySelector('.goal').textContent, home = Number(label.match(/(\d+) of/)[1]); if (home > fry) { fry = home; carry = false; } if (fry >= g.at.length) return; const [x, y] = carry ? coralAt : g.at[fry]; if (!carry && Math.hypot(p.x - x, p.y - y) < 1.3) carry = true; if (travel(x, y)) return; }
+      if (g.kind === 'fry' && fry < g.at.length) { const label = document.querySelector('.goal').textContent, home = Number(label.match(/(\d+) of/)[1]); if (home > fry) { fry = home; carry = false; } if (fry >= g.at.length) return; const [x, y] = carry ? coralAt : g.at[fry]; const off = Math.hypot(p.x - x, p.y - y); if (g.frozen) { if (!carry && document.querySelector('.msg')?.textContent.startsWith('Found one') && off < 3) carry = true; if (!carry && off < 2.6 && w.dash <= 0) { s.steerTo(x, y); return space(); } } else if (!carry && off < 1.3) carry = true; if (travel(x, y)) return; }
+      if (L.cold !== undefined && p.y < L.cold && (w.chill > 0.6 || warming)) { warming = w.chill > 0.1; const v = [...w.place.vents].sort((a, b) => Math.hypot(a[0] - p.x, a[1] - p.y) - Math.hypot(b[0] - p.x, b[1] - p.y))[0]; if (warming) return goTo(v[0], v[1] + 1.6); }
       if (!full()) return eat();
       if (wantPearls) { const q = w.pearls.find((q) => !q.taken && q.y < L.surface); if (q) return travel(q.x, q.y) || (cant = `pearl ${q.x},${q.y} from ${p.x.toFixed(1)},${p.y.toFixed(1)}`); }
       if (g.kind === 'rays') { across = 0; return catchRay(); }
@@ -77,6 +78,7 @@ for (const n of args.filter((a) => a !== 'pearls').map(Number)) {
       if (g.kind === 'hunt') { const q = w.predators.find((q) => q.marked && !q.eaten); if (!q) return; const a = q.root.position; if (L.icicles && q.frozen <= 0 && q.size >= w.you.size * 0.9) { const near = L.icicles.filter(([x, y]) => Math.hypot(x - q.home.x, y - q.home.y) < 10).map(([x]) => x), ends = [Math.min(...near) - 1, Math.max(...near) + 1]; lure ??= 0; if (Math.abs(p.x - ends[lure % 2]) < 1.5 && Math.abs(p.y - q.home.y) < 3) lure++; return goTo(ends[lure % 2], q.home.y); } return Math.hypot(a.x - p.x, a.y - p.y) < 5 ? s.steerTo(a.x, a.y) : goTo(a.x, a.y); }
       if (g.kind === 'lanterns') { const marks = g.at.filter((_, i) => !lit.has(i)); if (!marks.length) return; const [x, y] = marks[0]; let fy = y; while (f.solid(x, fy) > 0) fy -= 0.1; travel(x, fy + 1.6); if (Math.hypot(p.x - x, p.y - fy - 1.2) < 2.4) lit.add(g.at.indexOf(marks[0])); return; }
       if (g.kind === 'cave') return travel(...g.at);
+      if (g.kind === 'giant' && L.icicles) { const b = boss(); if (!b) return eat(); let ice = false; w.place.group.traverse((o) => { if (o.isMesh && o.visible && o.renderOrder === 2 && o.scale.x > 2) ice = true; }); if (ice) { if (Math.hypot(b.x - p.x, b.y - p.y) < 7 && w.dash <= 0) { s.steerTo(b.x, b.y); return space(); } return goTo(b.x, b.y + 3.4); } const spots = [-27, -7, 7, 27].filter((x) => L.icicles.some(([a]) => (a - x) * (a - b.x) < 0)); spots.sort((a, c) => Math.abs(a - p.x) - Math.abs(c - p.x)); return goTo(spots[0] ?? -27, -6); }
       if (g.kind === 'giant') { const b = boss(); if (!b) return eat(); let best, bd = 1e9; for (const c of w.doors) { if (c.broken) continue; const dx = c.x - b.x, dy = c.y - b.y, l = Math.hypot(dx, dy) || 1, x = c.x + dx / l * 5, y = c.y + dy / l * 5, d = Math.hypot(x - p.x, y - p.y) + (f.solid(x, y) < 1.2 ? 50 : 0); if (d < bd) { bd = d; best = [x, y]; } } if (best) goTo(...best); }
     };
     const more = () => wantPearls && !cant && w.pearls.some((q) => !q.taken && q.y < L.surface); const lit = new Set(); let cy = L.start[1]; while (f.solid(L.start[0], cy) > 0) cy -= 0.1; const coralAt = [L.start[0], cy + 1.35]; const boss = () => { let b; w.place.group.traverse((o) => { if (o.isGroup && o.visible && o.scale.x > 2.3 && o.scale.x < 3.4 && Math.abs(o.position.z) < 0.1) b = o.position; }); return b; };

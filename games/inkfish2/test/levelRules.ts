@@ -4,9 +4,11 @@ import { LEVELS } from '../src/levels/chapters';
 import { floorBelow, makeField, roofAbove, springAt } from '../src/levels/field';
 import { flooded, highestWater } from '../src/levels/flood';
 import { makeReach } from '../src/levels/reach';
+import { makeRoutes } from '../src/levels/route';
 import type { LevelDef, Point } from '../src/levels/types';
 import { fresh, POOLS, take, type Owned } from '../src/logic/evolve';
-import { bodyRadius, sizeOf } from '../src/logic/growth';
+import { FREEZE_TIME } from '../src/logic/cold';
+import { bodyRadius, sizeOf, swimSpeed } from '../src/logic/growth';
 import { heightOf, leapSpeed, SPRING_LEAP } from '../src/logic/leap';
 import { ICICLE_LONG } from '../src/logic/icicle';
 import { clears } from './wallJump';
@@ -158,12 +160,22 @@ describe.each(levels.map((l) => [l.number, l.name, l] as const))('level %i %s', 
     }
   });
 
-  it('opens new places every time the water rises', () => {
-    if (!atFirst.rise || atFirst.goal.kind !== 'lanterns') return;
+  it('keeps a vent within reach everywhere the water freezes', () => {
+    const { cold, vents = [] } = level;
+    if (cold === undefined) return;
+    const heat = vents.map(([x, y]): Point => [x, floorBelow(field, x, y)]);
+    const way = makeRoutes(level, field).to(heat.map(([x, y]): Point => [x, y + 1.2]), level.full, fresh(), []);
+    // There and back again, with as much time again to look around.
+    const far = (FREEZE_TIME * swimSpeed(fresh())) / 4;
+    for (const p of targets(level).filter(([, y]) => y < cold)) expect(way(p)?.left, `vent for ${p}`).toBeLessThan(far);
+  });
+
+  it('opens new places every time a flower wakes', () => {
+    if (!(atFirst.rise || atFirst.ice?.some((s) => s.thaw)) || atFirst.goal.kind !== 'lanterns') return;
     const flowers = atFirst.goal.at;
     expect(highestWater(atFirst)).toBeLessThan(level.world.top);
     for (let woken = 0; woken < flowers.length; woken++) {
-      // By swimming alone, whatever leaping may open sooner.
+      // Rising water: by swimming alone, whatever leaping may open sooner. Melting ice: leaps and all.
       const can = makeReach(flooded(atFirst, woken)).flood(level.start, 1, fresh());
       expect(flowers.map((p) => can(p)), `with ${woken} awake`).toEqual(flowers.map((_, i) => i <= woken));
     }

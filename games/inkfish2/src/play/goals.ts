@@ -2,14 +2,19 @@ import * as THREE from 'three';
 import { sound } from '../audio/sound';
 import { makeFish, pose, type Fish } from '../engine/fish';
 import type { Lamp } from '../engine/glow';
+import { makeShell } from '../engine/ice';
 import { PLANT_LOOK, plantMaterial, relief, type Place } from '../engine/place';
 import { floorBelow } from '../levels/field';
 import type { LevelDef, Point } from '../levels/types';
 import { breaks } from '../logic/growth';
+import { SMASH_UP } from '../logic/ice';
 import type { FindKind, FindPic } from '../logic/mission';
 import { makeCoralHome } from './coral';
 import { edible } from './food';
 import { makeBoss, makeChaser, type Giant } from './giant';
+import { shatter } from './ice';
+import type { Icicles } from './icicles';
+import { makeHailback } from './hailback';
 import { makeOldEel } from './oldEel';
 import { isFull, type Door, type World } from './world';
 
@@ -39,9 +44,20 @@ const knots = (w: World): Find[] => w.doors.filter((d) => !d.broken).map((d) => 
 const crystals = (w: World): Find[] => w.doors.filter((d) => !d.broken && !d.exit && breaks(d, w.step, w.own)).map((d) => find(w.level, 'crystal', [d.x, d.y]));
 const near = (w: World, x: number, y: number, r: number): boolean => Math.hypot(w.you.root.position.x - x, w.you.root.position.y - y) < r + w.you.size;
 
+/** Half the width of the ice around a little one. */
+const BLOCK = 1.15;
+function makeBlock(place: Place, x: number, y: number, i: number): THREE.Mesh {
+  const m = makeShell(place.group);
+  m.visible = true;
+  m.position.set(x, y, 0);
+  m.rotation.set(0.3, i * 1.3, i % 2 ? 0.5 : -0.4);
+  m.scale.set(BLOCK * 0.5, BLOCK * 0.85, BLOCK * 0.8);
+  return m;
+}
+
 /** Little ones hide until you find them, then follow the path you swam. */
-function fryGoal(place: Place, level: LevelDef, at: readonly Point[]): Goal {
-  type State = 'lost' | 'following' | 'home';
+function fryGoal(place: Place, level: LevelDef, at: readonly Point[], frozen = false): Goal {
+  type State = 'ice' | 'lost' | 'following' | 'home';
   const coral = makeCoralHome(place, level.start);
   const [hx, hy] = coral.at;
   const fry: { fish: Fish; x: number; y: number; state: State }[] = at.map(([x, y]) => {
@@ -49,8 +65,9 @@ function fryGoal(place: Place, level: LevelDef, at: readonly Point[]): Goal {
     fish.root.position.set(x, y, 0);
     fish.base = 1.4;
     fish.lamp = place.lamp(x, y, 1, '#9ffcff', 1.3, 1.5, { shine: 0.8, behind: 1.6 });
-    return { fish, x, y, state: 'lost' };
+    return { fish, x, y, state: frozen ? 'ice' : 'lost' };
   });
+  const blocks = frozen ? fry.map((f, i) => makeBlock(place, f.x, f.y, i)) : [];
   const trail: THREE.Vector3[] = [];
   const count = (s: State): number => fry.filter((f) => f.state === s).length;
   const target = (w: World, f: (typeof fry)[number], line: number, t: number): THREE.Vector2 => {
@@ -65,7 +82,7 @@ function fryGoal(place: Place, level: LevelDef, at: readonly Point[]): Goal {
     label: () => `Little ones in the coral: ${count('home')} of ${fry.length}`,
     done: () => count('home') === fry.length,
     marks: () => (count('following') ? [coral.at] : []),
-    finds: () => [...fry.filter((f) => f.state === 'lost').map((f) => find(level, 'fry', [f.x, f.y])), ...(count('following') ? [find(level, 'coral', coral.at)] : [])],
+    finds: () => [...fry.filter((f) => f.state === 'lost' || f.state === 'ice').map((f) => find(level, 'fry', [f.x, f.y])), ...(count('following') ? [find(level, 'coral', coral.at)] : [])],
     reset(w) {
       trail.length = 0;
       for (const f of fry) if (f.state === 'following') f.fish.root.position.copy(w.you.root.position);
@@ -78,8 +95,25 @@ function fryGoal(place: Place, level: LevelDef, at: readonly Point[]): Goal {
         trail.length = Math.min(trail.length, 60);
       }
       let line = 0;
-      for (const f of fry) {
+      for (const [i, f] of fry.entries()) {
         const q = f.fish.root.position;
+        if (f.state === 'ice') {
+          if (near(w, f.x, f.y, BLOCK * 0.75)) {
+            if (w.you.v.length() > SMASH_UP) {
+              f.state = 'lost';
+              blocks[i]!.visible = false;
+              place.burst(f.x, f.y, '#c8f4ff', 80, 8, 1.5);
+              sound.play('shatter', { pitch: 1.35 });
+              w.hold = 0.07;
+              w.kick = 0.22;
+            } else w.say('Dash into the ice to free it!');
+          }
+          f.fish.stun = 1;
+          pose(f.fish, dt);
+          f.fish.glow.value = f.fish.base;
+          q.set(f.x, f.y, 0);
+          continue;
+        }
         if (f.state === 'lost' && near(w, q.x, q.y, 1.1)) {
           f.state = 'following';
           sound.play('fry');
@@ -114,6 +148,9 @@ function fryGoal(place: Place, level: LevelDef, at: readonly Point[]): Goal {
   };
 }
 
+/** The thaw runs along the ice from the star you woke, units a second, until every piece is reached. */
+const THAW_SPEED = 22;
+const THAW_TIME = 6;
 /** Sleeping flowers. Each one you wake brings back some light. */
 function lanternGoal(place: Place, level: LevelDef, at: readonly Point[]): Goal {
   const dark = place.day;
@@ -131,12 +168,20 @@ function lanternGoal(place: Place, level: LevelDef, at: readonly Point[]): Goal 
     return { x, y: floor + 1.2, glow, lamp, woken: false, warm: 0 };
   });
   const left = (): number => flowers.filter((f) => !f.woken).length;
+  const thaws = level.ice?.some((s) => s.thaw) ?? false;
+  /** Where the thaw began and how long it has been running over the ice. */
+  let melt = { x: 0, t: Infinity };
   return {
     label: () => `${count}: ${flowers.length - left()} of ${flowers.length}`,
     done: () => left() === 0,
     marks: () => flowers.filter((f) => !f.woken).map((f): Point => [f.x, f.y]),
     finds: () => flowers.filter((f) => !f.woken).map((f) => find(level, 'flower', [f.x, f.y])),
     step(w, dt) {
+      if (thaws && melt.t < THAW_TIME) {
+        melt = { ...melt, t: melt.t + dt };
+        const awake = flowers.length - left();
+        shatter(w, w.ice.filter((c) => c.thaw && c.thaw <= awake && Math.abs(c.x - melt.x) < melt.t * THAW_SPEED));
+      }
       for (const f of flowers) {
         if (!f.woken && near(w, f.x, f.y, 1.7)) {
           f.woken = true;
@@ -145,7 +190,8 @@ function lanternGoal(place: Place, level: LevelDef, at: readonly Point[]): Goal 
           w.kick = 0.1;
           sound.play('lantern');
           w.rising += level.rise ?? 0;
-          w.say(level.rise ? 'A flower wakes, and the water rises!' : left() ? one : all);
+          melt = { x: f.x, t: 0 };
+          w.say(thaws && left() ? 'An ice star wakes, and the ice melts!' : level.rise ? 'A flower wakes, and the water rises!' : left() ? one : all);
           w.changed();
         }
         f.warm += ((f.woken ? 1 : 0) - f.warm) * Math.min(1, dt * 2.2);
@@ -172,7 +218,7 @@ function caveGoal(place: Place, [x, y]: Point, giant?: Giant): Goal {
       if (!door) return [find(w.level, 'golden', [x, y])];
       return breaks(door, w.step, w.own) ? [find(w.level, 'golden', [door.x, door.y])] : [];
     },
-    reset: () => giant?.reset(),
+    reset: (w) => giant?.reset(w),
     step(w, dt, t, home) {
       const open = exit(w) ? 0 : 1;
       lamp.power += (2.4 + open * 3 - lamp.power) * Math.min(1, dt * 3);
@@ -182,10 +228,32 @@ function caveGoal(place: Place, [x, y]: Point, giant?: Giant): Goal {
   };
 }
 
+/** Freeze it, then crack the ice off its back. */
+function hailbackGoal(giant: Giant, icicles: Icicles | undefined, hits: number, level: LevelDef): Goal {
+  let watched = false;
+  return {
+    giant,
+    label: (w) => (isFull(w) ? `Ice knocked off: ${giant.hits} of ${hits}` : 'The Hailback comes when you are full size'),
+    done: () => giant.hits >= hits,
+    marks: () => [],
+    finds: (w) => {
+      if (!isFull(w)) return [];
+      const { x, y } = giant.fish.root.position;
+      return giant.frozen ? [find(level, 'giant', [x, y])] : (icicles?.ready() ?? []).map((at) => find(level, 'icicle', at));
+    },
+    reset: (w) => giant.reset(w),
+    step(w, dt, t, home) {
+      if (!watched) icicles?.watch((x, y) => giant.strike?.(w, x, y) ?? false);
+      watched = true;
+      giant.step(w, dt, t, home);
+    },
+  };
+}
+
 const nothing = (): void => undefined;
 
-/** `icicles` tells which ones hang ready. */
-export function makeGoal(place: Place, level: LevelDef, icicles: () => readonly Point[] = () => []): Goal {
+/** `icicles` are the ones of this level, if it has any. */
+export function makeGoal(place: Place, level: LevelDef, icicles?: Icicles): Goal {
   const g = level.goal;
   switch (g.kind) {
     case 'grow':
@@ -208,20 +276,21 @@ export function makeGoal(place: Place, level: LevelDef, icicles: () => readonly 
         finds: (w) => {
           const left = marked(w).filter((p) => !p.eaten);
           const now = left.filter((p) => edible(w, p)).map((p) => find(level, 'marked', [p.root.position.x, p.root.position.y]));
-          return now.length ? now : icicles().filter(([x, y]) => left.some((p) => Math.hypot(p.home.x - x, p.home.y - y) < LURE)).map((at) => find(level, 'icicle', at));
+          return now.length ? now : (icicles?.ready() ?? []).filter(([x, y]) => left.some((p) => Math.hypot(p.home.x - x, p.home.y - y) < LURE)).map((at) => find(level, 'icicle', at));
         },
         step: nothing,
       };
     }
-    case 'fry': return fryGoal(place, level, g.at);
+    case 'fry': return fryGoal(place, level, g.at, g.frozen);
     case 'lanterns': return lanternGoal(place, level, g.at);
     case 'rays':
-      return { label: (w) => `Sky rays caught: ${Math.min(w.rays, g.count)} of ${g.count}`, done: (w) => w.rays >= g.count, marks: () => [], finds: () => (level.springs ?? []).map((s) => find(level, 'spring', [s.x, level.surface - 2])), step: nothing };
+      return { label: (w) => `Sky rays caught: ${Math.min(w.rays, g.count)} of ${g.count}`, done: (w) => w.rays >= g.count, marks: () => [], finds: () => (level.springs ?? []).map((s) => find(level, 'spring', [s.x, level.surface - 3])), step: nothing };
     case 'cave': return caveGoal(place, g.at);
     case 'escape': return caveGoal(place, g.at, makeChaser(place, level));
     case 'giant': {
       const { name } = place.biome.giant;
       const old = place.field.holes.some((h) => h.eel.old);
+      if (place.biome.giant.rams) return hailbackGoal(makeHailback(place, level, icicles), icicles, g.hits, level);
       const giant = old ? makeOldEel(place) : makeBoss(place);
       return {
         giant,
@@ -229,7 +298,7 @@ export function makeGoal(place: Place, level: LevelDef, icicles: () => readonly 
         done: () => giant.hits >= g.hits,
         marks: () => [],
         finds: (w) => (isFull(w) ? knots(w) : []),
-        reset: () => giant.reset(),
+        reset: (w) => giant.reset(w),
         step: (w, dt, t, home) => giant.step(w, dt, t, home),
       };
     }

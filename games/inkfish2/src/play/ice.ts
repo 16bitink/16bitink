@@ -1,5 +1,5 @@
 import { sound } from '../audio/sound';
-import { iceDepth, iceHop, lidOver, restOn, slide, smashDown, SMASH_UP, SOLID, touches, type IceChunk } from '../logic/ice';
+import { chunksOf, iceDepth, iceHop, lidOver, restOn, slide, smashDown, SMASH_UP, SOLID, touches, type IceChunk } from '../logic/ice';
 import { bodyRadius, breaks, dashWait } from '../logic/growth';
 import { howToBreak, type World } from './world';
 
@@ -16,6 +16,12 @@ export const LOST_ON_ICE = 12;
 /** Falling past the edge of the ice, this deep below its top, is falling into the water. */
 const MISSED = 0.5;
 const HOP_ALONG = 3;
+/** Room beside you on the ice that a giant leaves whole. */
+const SPARED = 3;
+/** Breaking ice is heard from this far. */
+const HEARD = 26;
+/** Lying on ice that is waiting to melt, there is nowhere to go: you are put back sooner. */
+const NO_WAY_ON = 5;
 /** How fast shards fly when you break out, and when you crash in. */
 const SHARDS_UP = 15;
 const SHARDS_DOWN = 7;
@@ -40,10 +46,37 @@ function smash(w: World, pieces: readonly IcePiece[]): void {
   w.kick = 0.24;
 }
 
+/** Ice that breaks without your help: every piece this near, but never the ones you lie on. */
+export function breakIce(w: World, x: number, reach: number): void {
+  const p = w.you.root.position;
+  const hit = w.ice.filter((c) => Math.abs(c.x - x) < reach + c.half && !(w.air > 0 && Math.abs(c.x - p.x) < c.half + SPARED));
+  shatter(w, hit);
+}
+/** Breaks these pieces and throws them high. */
+export function shatter(w: World, pieces: readonly IcePiece[]): void {
+  if (!pieces.length) return;
+  w.ice = w.ice.filter((c) => !pieces.includes(c));
+  for (const c of pieces) {
+    w.place.ice?.smash(c.i, SHARDS_UP);
+    w.place.burst(c.x, w.level.surface, '#bfefff', 14, 7, 1.2);
+  }
+  if (Math.abs(pieces[0]!.x - w.you.root.position.x) > HEARD) return;
+  sound.play('shatter', { pitch: 1.05, gain: 0.8 });
+  w.kick = Math.max(w.kick, 0.16);
+}
+/** The whole ice again, as it was. */
+export function refreeze(w: World): void {
+  w.ice = piecesOf(w.level);
+  w.place.ice?.restore();
+}
+export const piecesOf = (level: World['level']): IcePiece[] => chunksOf(level.ice).map((c, i) => ({ ...c, i }));
+
 function advise(w: World, hardest: number): void {
   if (w.pushing < ASK_AFTER) return;
   w.pushing = -QUIET;
-  if (hardest >= SOLID) w.say('This ice is as hard as rock. Look for open water or thinner ice.');
+  const thaws = w.ice.some((c) => c.thaw && Math.abs(c.x - w.you.root.position.x) < c.half + 1);
+  if (thaws) w.say('Hard as rock! Wake the ice star to melt it.');
+  else if (hardest >= SOLID) w.say('This ice is as hard as rock. Look for open water or thinner ice.');
   else if (breaks({ need: hardest }, w.step, w.own)) w.say('Press Dash to smash the ice.');
   else w.say(`This ice is too thick. ${howToBreak(w, hardest)}`);
 }
@@ -95,6 +128,10 @@ export function onIce(w: World, fromY: number, dt: number): boolean {
     smash(w, below);
     you.v.y *= 0.7;
     return false;
+  }
+  if (w.sliding > NO_WAY_ON && below.some((c) => c.thaw)) {
+    w.say('Hard as rock! Wake the ice star to melt it.');
+    w.sliding = LOST_ON_ICE + 1;
   }
   if (!was) {
     // Your breath is back at once, so you can hop.

@@ -1,5 +1,5 @@
 """Chapter 3 photos in, game textures out: python3 -I prep.py <packages folder> <photos folder> <out folder> <models folder> <job>...
-Same method as dev/art/forest/prep.py. Jobs: icebreaker frostjaw flurry plants tiles views icons."""
+Same method as dev/art/forest/prep.py. Jobs: icebreaker frostjaw hailback flurry plants tiles views icons."""
 import sys, os, subprocess
 sys.path.append(sys.argv[1]); P, OUT, MOD = sys.argv[2:5]; JOBS = sys.argv[5:]
 import numpy as np
@@ -9,12 +9,13 @@ W, H = 1024, 576; K = W/640
 FISH = {
  'icebreaker': ([(135,163,203),(170,160,206),(200,159,208),(235,149,222),(270,135,241),(300,120,254),(340,107,268),(380,100,276),(420,99,279),(460,102,274),(500,110,265),(540,126,251),(570,138,238),(595,149,227),(612,161,217),(624,176,211),(632,187,206)], .5),
  'frostjaw': ([(112,168,199),(140,165,202),(170,158,212),(200,150,222),(240,138,238),(280,128,253),(320,118,264),(360,110,271),(400,104,276),(440,98,275),(480,96,270),(520,104,262),(560,116,252),(590,132,238),(612,154,222),(624,172,212),(631,186,203)], .66),
+ 'hailback': ([(70,165,193),(110,164,203),(150,160,219),(200,152,243),(250,141,266),(300,129,277),(350,116,281),(400,104,283),(450,96,276),(500,91,262),(540,89,246),(575,92,230),(600,101,218),(616,116,209),(625,134,201),(631,154,195)], .62),
  'flurry': ([(135,147,192),(160,143,194),(185,138,198),(205,122,225),(235,100,262),(265,80,285),(300,57,301),(340,42,314),(380,37,318),(420,41,313),(460,55,300),(500,77,277),(540,102,246),(570,124,226),(590,143,208),(603,158,197),(610,170,192)], .5),
 }
 # The snowflake fish in two more colours: how far to turn its hue, of 256.
 FORMS = (('mint', 74), ('lilac', 164))
 def save(img, name, q=86):
-    t = f'{OUT}/{name}.png'; img.save(t); subprocess.run(['cwebp','-quiet','-q',str(q),'-alpha_q','90',t,'-o',f'{OUT}/{name}.webp'], check=True); os.remove(t)
+    t = f'{OUT}/{name}.png'; img.save(t); subprocess.run(['cwebp','-quiet','-exact','-q',str(q),'-alpha_q','90',t,'-o',f'{OUT}/{name}.webp'], check=True); os.remove(t)
 def gauss(a, r):
     n = int(r*3); k = np.exp(-(np.arange(-n, n+1)**2)/(2*r*r)); k /= k.sum()
     f = lambda v: np.convolve(np.pad(v, n, mode='edge'), k, 'valid')
@@ -77,7 +78,7 @@ def tiles():
             a = np.moveaxis(a, ax, 0); t = np.linspace(0,1,m)[:,None,None]; a = np.moveaxis(np.concatenate([a[:m]*t + a[-m:]*(1-t), a[m:-m]]), 0, ax)
         save(Image.fromarray(a.astype(np.uint8)).resize((512,512), Image.LANCZOS), n, 84)
 def views():
-    for n in ('frozen','sky_aurora','sky_halo'): save(Image.open(f'{P}/{n}.png').convert('RGB'), n, 88)
+    for n in ('frozen','sky_aurora','sky_halo','sky_comet','sky_snowstorm'): save(Image.open(f'{P}/{n}.png').convert('RGB'), n, 88)
 def icons():
     im = Image.open(f'{P}/icons3.png').convert('RGB'); w, h = im.width/3, im.height/2
     for i, n in enumerate(('horn','slide','freeze','regrow','coat','drive')):

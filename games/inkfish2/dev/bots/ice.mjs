@@ -1,22 +1,12 @@
 // Smashes ice, slides over a shelf and freezes a hunter, with a picture of each. SIZE=390x844 for a phone.
+import { addGo } from './go.mjs';
 import { open } from './open.mjs';
 const { page, shot: snap, close } = await open();
 // The screen fades in after a level opens.
 const shot = async (name) => { await page.waitForTimeout(700); await snap(name); };
 const ok = (what, yes, more = '') => { console.log(yes ? 'ok  ' : 'FAIL', what, more); if (!yes) process.exitCode = 1; };
 const tag = process.env.SIZE ? `-${process.env.SIZE}` : '';
-await page.evaluate(() => {
-  window.go = (n, step = 1, own = {}) => {
-    const { stage } = inkfish2; stage.renderer.setAnimationLoop(null); inkfish2.play(n); document.querySelector('.intro .main').click();
-    const s = inkfish2.screen(), w = s.world, p = w.you.root.position; window.now = 1000;
-    w.step = step; w.you.size = w.you.shown = [0.42, 0.56, 0.76, 1][step - 1]; w.points = [0, 15, 45, 90][step - 1]; w.own = { ...w.own, ...own }; for (const q of w.shoal) { q.size = 9; q.root.visible = false; }
-    const run = (sec, dx, dy, until) => { for (let i = 0; i < sec * 60; i++) { for (const q of w.shoal) q.size = 9; s.steerTo(p.x + dx, p.y + dy); s.frame(1 / 60, (window.now += 1 / 60)); if (until?.()) return true; } return !until; };
-    const dash = () => window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space' }));
-    const draw = () => stage.renderer.render(stage.scene, stage.camera);
-    const put = (x, y) => { p.set(x, y, 0); w.you.v.set(0, 0); w.air = 0; w.dash = 0; };
-    return { s, w, p, run, dash, draw, put, said: () => document.querySelector('.say, .toast, .hint')?.textContent ?? '' };
-  };
-});
+await addGo(page);
 let r = await page.evaluate(() => {
   const g = go(21); g.put(-30, 3); g.run(1.2, 0, 6); const held = g.p.y; g.draw();
   return { held, whole: g.w.ice.length };

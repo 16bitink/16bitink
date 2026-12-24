@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { floorBelow, makeField, type Field } from '../levels/field';
 import { highestWater } from '../levels/flood';
 import { chunksOf } from '../logic/ice';
-import type { Terrain } from '../levels/types';
+import type { Point, Terrain } from '../levels/types';
 import { shape, tex } from './assets';
 import { biomeOf, type Biome, type Plant } from './biomes';
 import { makeIce, type IceView } from './ice';
@@ -21,6 +21,8 @@ export interface Place {
   readonly terrain: Terrain;
   readonly biome: Biome;
   readonly rnd: () => number;
+  /** Hot vents on the seabed. */
+  readonly vents: readonly Point[];
   /** Ice on the water, where there is any. */
   readonly ice?: IceView;
   /** 0 to 1, how bright the daylight is. */
@@ -93,13 +95,15 @@ function plantLedges(p: Place): void {
   const { left, right, bottom } = terrain.world;
   const top = Math.min(highestWater(terrain) - 2, terrain.world.top);
   const beds = p.biome.plants.map((kind) => ({ kind, spots: [] as Spot[] }));
+  // Where vents keep you alive, nothing may hide them.
+  const byVent = (x: number, y: number): boolean => terrain.cold !== undefined && (terrain.vents ?? []).some(([vx, vy]) => Math.abs(vx - x) < 2.2 && Math.abs(vy - y) < 6);
   let n = 0;
   for (let x = left + 3; x < right - 3; x += 0.75) {
     for (let y = bottom + 1; y < top; y += 0.2) {
       if (field.solid(x, y) >= 0 || field.solid(x, y + 0.2) < 0) continue;
       const room = field.solid(x, y + 1.1);
       const steep = Math.abs(field.solid(x + 0.4, y + 0.1) - field.solid(x - 0.4, y + 0.1)) >= 0.62;
-      if (room <= 0.6 || steep || rnd() > (field.daylight(x, y + 0.5) < 0.25 ? 0.4 : 0.66)) continue;
+      if (room <= 0.6 || steep || byVent(x, y) || rnd() > (field.daylight(x, y + 0.5) < 0.25 ? 0.4 : 0.66)) continue;
       const { kind, spots } = beds[Math.floor((Math.sin(x * 0.21) * 0.5 + 0.5 + rnd() * 0.9) * 2.1) % 4]!;
       const size = Math.min(1 + rnd() * 1.5, room * 1.1 + 0.4);
       const z = -4 + rnd() * 3;
@@ -125,7 +129,7 @@ function placeJellies(p: Place): Jelly[] {
   for (let i = 0; i < 600 && out.length < want; i++) {
     const x = left + p.rnd() * (right - left);
     const y = bottom + p.rnd() * (Math.min(top, p.terrain.surface - 2.5) - bottom);
-    if (p.field.solid(x, y) < 2.2 || out.some((j) => Math.hypot(j.x - x, j.y - y) < 8)) continue;
+    if (p.field.solid(x, y) < 2.2 || p.terrain.springs?.some((s) => Math.abs(s.x - x) < s.half + 2) || out.some((j) => Math.hypot(j.x - x, j.y - y) < 8)) continue;
     const z = -3 - p.rnd() * 1.2;
     const s = 0.6 + p.rnd() * 0.7;
     out.push({ x, y, z, s, lamp: p.lamp(x, y, z, p.biome.light.jellies[out.length % 4]!, 1.6, s * 2.6, { shine: 0.55 }) });
@@ -144,14 +148,15 @@ function shaftsFor(p: Place): readonly (readonly [number, number, number, string
 
 interface Vent { readonly x: number; readonly y: number; readonly lamp: Lamp }
 function placeVents(p: Place): Vent[] {
+  const cold = p.terrain.cold !== undefined;
   const vents = (p.terrain.vents ?? []).map(([x, y]) => {
     let at = y;
     while (p.field.solid(x, at) < 0 && at < y + 12) at += 0.1;
     if (at === y) at = floorBelow(p.field, x, y);
-    return { x, y: at, lamp: p.lamp(x, at + 0.9, 0.2, '#ff7a1f', 2.2, 2.2) };
+    return { x, y: at, lamp: p.lamp(x, at + (cold ? 1.6 : 0.9), 0.2, '#ff7a1f', 2.2, cold ? 5 : 2.2) };
   });
   const rocks = seaMaterial({ map: tex(p.biome.rock.side), scale: 0.3, tint: p.biome.rock.tint });
-  scatter(p.group, shape('rocks').clone(), rocks, vents.map((v) => [v.x, v.y - 0.1, -0.7, 0.45, 1] as const));
+  scatter(p.group, shape('rocks').clone(), rocks, vents.map((v) => [v.x, v.y - 0.1, -0.7, cold ? 0.8 : 0.45, 1] as const));
   return vents;
 }
 
@@ -215,14 +220,16 @@ export function createPlace(stage: Stage, terrain: Terrain, seed: number): Place
     }
   };
   const ice = terrain.ice ? makeIce(group, chunksOf(terrain.ice), terrain.surface, biome.rock) : undefined;
-  const place: Place = { ...(ice ? { ice } : {}), group, field, terrain, biome, rnd, day, lamp, spark: sparks.add, burst, splash, strike: () => sky?.strike(), update: () => undefined, dispose: () => undefined };
+  const vents: Point[] = [];
+  const place: Place = { ...(ice ? { ice } : {}), vents, group, field, terrain, biome, rnd, day, lamp, spark: sparks.add, burst, splash, strike: () => sky?.strike(), update: () => undefined, dispose: () => undefined };
   makeRock(group, terrain, field, biome.rock);
   const surface = terrain.surface < terrain.world.top ? makeSurface(group, terrain) : undefined;
   if (surface) {
     makeShafts(group, shaftsFor(place));
   }
   plantLedges(place);
-  const vents = placeVents(place);
+  const hot = placeVents(place);
+  vents.push(...hot.map((v): Point => [v.x, v.y]));
   const moveJellies = makeJellies(group, placeJellies(place));
   const moveHalos = makeHalos(group, MAX_LAMPS);
   stage.scene.add(group);
@@ -230,9 +237,9 @@ export function createPlace(stage: Stage, terrain: Terrain, seed: number): Place
   place.update = (dt, t, x, y) => {
     shared.uTime.value = t;
     shared.uDay.value += (place.day - shared.uDay.value) * Math.min(1, dt * 2 + 0.001);
-    for (const v of vents) {
-      v.lamp.power = 2 + Math.sin(t * 9 + v.x) * 0.3;
-      if (Math.hypot(v.x - x, v.y - y) > 17 || Math.random() > dt * 16) continue;
+    for (const v of hot) {
+      v.lamp.power = (terrain.cold === undefined ? 2 : 4.5) + Math.sin(t * 9 + v.x) * 0.3;
+      if (Math.hypot(v.x - x, v.y - y) > 17 || Math.random() > dt * (terrain.cold === undefined ? 16 : 50)) continue;
       const warm = Math.random() < 0.6 ? '#ff7a1f' : '#ffd060';
       sparks.add(v.x + Math.random() * 0.36 - 0.18, v.y + 0.4, -0.4, Math.random() * 0.5 - 0.25, 1 + Math.random(), warm, 0.07 + Math.random() * 0.13, 1.4 + Math.random() * 1.6, 0.9);
     }

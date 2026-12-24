@@ -18,6 +18,8 @@ export const REGROW = 8;
 const UNDER = 1.4;
 
 export const hanging: Icicle = { phase: 'hang', t: 0, drop: 0, v: 0 };
+/** Shaken loose by something big: no warning, and a fast start. */
+export const falling: Icicle = { phase: 'fall', t: 0, drop: 0, v: 9 };
 export const shattered: Icicle = { phase: 'gone', t: 0, drop: 0, v: 0 };
 /** `dx` to the side of it, `below` its foot. */
 export const wakes = (dx: number, below: number, fall: number): boolean => Math.abs(dx) < UNDER && below > 0 && below < fall;

@@ -159,6 +159,7 @@ button.main:disabled { background: #6a74b8; }
 
 /* With open sky the action is at the top of the picture, so messages move down. */
 /* Keeps the words at the top readable on a bright sky. */
+.frosted { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: #6ccbff url('../art/tex/frost.webp') 0 0 / 300px; background-blend-mode: multiply; -webkit-mask-image: radial-gradient(ellipse at 50% 50%, transparent 48%, #0006 70%, #000d 96%, #000 118%); mask-image: radial-gradient(ellipse at 50% 50%, transparent 48%, #0006 70%, #000d 96%, #000 118%); }
 .play.open::before { content: ''; position: fixed; inset: 0 0 auto; height: 220px; pointer-events: none; background: radial-gradient(330px 150px at 0 20px, #0a0838c0 35%, #0a083800), radial-gradient(330px 170px at 100% 30px, #0a083880 35%, #0a083800); }
 .play.open .msg { top: auto; bottom: 104px; }
 

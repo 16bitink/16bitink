@@ -4,12 +4,14 @@ export interface IceSheet {
   readonly to: number;
   /** The growth size that breaks it with a dash. `SOLID` never breaks. */
   readonly need: number;
+  /** It melts when this many ice stars are awake. */
+  readonly thaw?: number;
 }
 /** Ice this hard is not for you at any size. */
 export const SOLID = 9;
 
 /** One piece of a sheet. A dash breaks the pieces around it and leaves the rest. */
-export interface IceChunk { readonly x: number; readonly half: number; readonly need: number }
+export interface IceChunk { readonly x: number; readonly half: number; readonly need: number; readonly thaw?: number }
 const PIECE = 2.6;
 /** How far the ice stands out of the water. */
 export const ICE_TOP = 0.35;
@@ -17,10 +19,10 @@ export const ICE_TOP = 0.35;
 export const iceDepth = (need: number): number => Math.min(1.2, 0.3 + 0.2 * need);
 
 export const chunksOf = (sheets: readonly IceSheet[] = []): IceChunk[] =>
-  sheets.flatMap(({ from, to, need }) => {
+  sheets.flatMap(({ from, to, need, thaw }) => {
     const n = Math.max(1, Math.round((to - from) / PIECE));
     const half = (to - from) / n / 2;
-    return Array.from({ length: n }, (_, i) => ({ x: from + half * (2 * i + 1), half, need }));
+    return Array.from({ length: n }, (_, i) => ({ x: from + half * (2 * i + 1), half, need, ...(thaw ? { thaw } : {}) }));
   });
 
 /** Overlap with the edge of a piece that still lets you slip past it, as a share of your body. */

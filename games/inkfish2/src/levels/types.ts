@@ -80,7 +80,7 @@ export type Goal =
   | { readonly kind: 'grow' }
   | { readonly kind: 'crystals' }
   | { readonly kind: 'hunt' }
-  | { readonly kind: 'fry'; readonly at: readonly Point[] }
+  | { readonly kind: 'fry'; readonly at: readonly Point[]; /** Each one sits in a block of ice that a dash breaks. */ readonly frozen?: true }
   | { readonly kind: 'lanterns'; readonly at: readonly Point[] }
   | { readonly kind: 'rays'; readonly count: number }
   | { readonly kind: 'cave'; readonly at: Point }
@@ -107,6 +107,9 @@ export interface Terrain {
   readonly cracks?: readonly Tunnel[];
   readonly eels?: readonly EelHole[];
   readonly vents?: readonly Point[];
+  /** Below this the water freezes you, except beside a vent. */
+  readonly cold?: number;
+  readonly springs?: readonly Spring[];
   /** Ice lying on the water. */
   readonly ice?: readonly IceSheet[];
   /** How high the rock goes above the water. Set it and the level has a sky, and you can jump out of the water. */
@@ -135,7 +138,6 @@ export interface LevelDef extends Terrain {
   readonly crystals: readonly Crystal[];
   readonly currents: readonly Current[];
   readonly walls?: readonly Wall[];
-  readonly springs?: readonly Spring[];
   /** Icicles. Give a spot in the water: each hangs from the first rock above it. */
   readonly icicles?: readonly Point[];
   /** Hidden extras. Found ones stay found. */

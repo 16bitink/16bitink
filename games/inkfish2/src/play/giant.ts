@@ -3,6 +3,7 @@ import { sound } from '../audio/sound';
 import { makeFish, mouthAt, pose, type Fish } from '../engine/fish';
 import type { Place } from '../engine/place';
 import type { LevelDef } from '../levels/types';
+import { breakIce, refreeze } from './ice';
 import { smash } from './you';
 import { bitten, isFull, type World } from './world';
 
@@ -34,7 +35,11 @@ export interface Giant {
   readonly hits: number;
   step(w: World, dt: number, t: number, home: () => void): void;
   /** Called when the player goes back to the start. */
-  reset(): void;
+  reset(w: World): void;
+  /** Locked in ice right now. */
+  readonly frozen?: boolean;
+  /** An icicle came down at this spot. True when it hit. */
+  strike?(w: World, x: number, y: number): boolean;
 }
 
 export function makeBeast(place: Place, size: number, x: number, y: number): Fish {
@@ -45,7 +50,7 @@ export function makeBeast(place: Place, size: number, x: number, y: number): Fis
   f.lamp = place.lamp(x, y, 1, '#ff5a1c', 3, 4.6, { shine: 0.35, behind: 3 });
   return f;
 }
-const bites = (w: World, f: Fish, reach: number): boolean => {
+export const bites = (w: World, f: Fish, reach: number): boolean => {
   const m = mouthAt(f, new THREE.Vector3(), 0.9);
   const p = w.you.root.position;
   return w.safe <= 0 && w.air <= 0 && Math.hypot(p.x - m.x, p.y - m.y) < reach + w.you.size;
@@ -57,6 +62,8 @@ const GROWL_EVERY = 7;
 const UNDER_SKIN = 1.2;
 /** It bores through roots, but that takes it a while: your head start for the next leap. */
 const BORING = 0.62;
+/** How far to each side of it the ice breaks. */
+const RAMS = 2.5;
 /** Follows you down the canyon, never faster than you can swim, never far behind. */
 export function makeChaser(place: Place, level: LevelDef): Giant {
   const f = makeBeast(place, 2.7, level.start[0] - CHASE_LEAD, level.start[1]);
@@ -66,7 +73,8 @@ export function makeChaser(place: Place, level: LevelDef): Giant {
   return {
     fish: f,
     hits: 0,
-    reset() {
+    reset(w) {
+      if (place.biome.giant.rams) refreeze(w);
       f.root.position.set(level.start[0] - CHASE_LEAD, level.start[1], 0);
       wait = 3;
     },
@@ -82,6 +90,8 @@ export function makeChaser(place: Place, level: LevelDef): Giant {
       f.v.set(f.dir * pace, THREE.MathUtils.clamp((p.y - q.y) * 0.7, -2.2, 2.2) * (pace > 1 ? 1 : 0.1));
       q.x = Math.min(last, q.x + f.v.x * dt);
       q.y = Math.min(w.level.surface - UNDER_SKIN, q.y + f.v.y * dt);
+      // The ice comes down behind you, never on the way ahead.
+      if (place.biome.giant.rams) breakIce(w, Math.min(q.x + 1, p.x - 5), RAMS);
       if ((growl -= dt) <= 0 && far < 16) {
         growl = GROWL_EVERY;
         sound.play('growl');

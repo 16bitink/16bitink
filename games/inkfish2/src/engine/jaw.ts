@@ -2,11 +2,11 @@
 // Skin far from the lips turns less, so the cheek and throat stretch and no gap appears anywhere but the mouth.
 import * as THREE from 'three';
 
-export type MouthId = 'player' | 'hunter' | 'skipper' | 'barkjaw' | 'eel' | 'icebreaker' | 'frostjaw';
+export type MouthId = 'player' | 'hunter' | 'skipper' | 'barkjaw' | 'eel' | 'icebreaker' | 'frostjaw' | 'hailback';
 type Corner = number[];
 type Tri = [Corner, Corner, Corner];
 /** How far the lower and the upper jaw turn when the mouth is fully open, in radians. Long jaws need less. */
-const TURN: Record<MouthId, readonly [number, number]> = { player: [-0.85, 0.36], hunter: [-0.85, 0.36], skipper: [-0.62, 0.34], barkjaw: [-0.36, 0.2], eel: [-0.5, 0.3], icebreaker: [-0.7, 0.34], frostjaw: [-0.42, 0.24] };
+const TURN: Record<MouthId, readonly [number, number]> = { player: [-0.85, 0.36], hunter: [-0.85, 0.36], skipper: [-0.62, 0.34], barkjaw: [-0.36, 0.2], eel: [-0.5, 0.3], icebreaker: [-0.7, 0.34], frostjaw: [-0.42, 0.24], hailback: [-0.44, 0.1] };
 /** Lip lines from hinge to nose, in the pixels of a 640 x 360 view of the photo. */
 const LIPS: Record<MouthId, [number, number][]> = {
   player: [[564, 243], [584, 233], [600, 223.5], [612, 211], [620, 207], [634, 204.5]],
@@ -16,8 +16,9 @@ const LIPS: Record<MouthId, [number, number][]> = {
   barkjaw: [[527, 194.5], [545, 192.6], [575, 192], [600, 192.6], [620, 193.6], [636, 194]],
   icebreaker: [[589, 218.5], [600, 211], [610, 203.5], [618, 199], [626, 197.3], [636, 197]],
   frostjaw: [[530, 203], [550, 203], [575, 201], [595, 198], [612, 195], [636, 192]],
+  hailback: [[498, 191], [512, 188.5], [530, 187], [560, 187.5], [595, 188.8], [618, 190.3], [637, 190.5]],
 };
-const COLORS: Record<MouthId, [string, string, string]> = { player: ['#ff2f9e', '#5a1660', '#ff9ad8'], hunter: ['#ff5a10', '#3a0b12', '#c4553a'], skipper: ['#ffb02f', '#5a2316', '#ffb79a'], barkjaw: ['#ff5a10', '#2a1108', '#8a4a2a'], eel: ['#ff3fd0', '#2a0f24', '#8a4a6a'], icebreaker: ['#ffb84a', '#5a1420', '#ff9aa8'], frostjaw: ['#ff5a10', '#140c18', '#4a4a62'] }; // throat light, deep flesh, lip flesh
+const COLORS: Record<MouthId, [string, string, string]> = { player: ['#ff2f9e', '#5a1660', '#ff9ad8'], hunter: ['#ff5a10', '#3a0b12', '#c4553a'], skipper: ['#ffb02f', '#5a2316', '#ffb79a'], barkjaw: ['#ff5a10', '#2a1108', '#8a4a2a'], eel: ['#ff3fd0', '#2a0f24', '#8a4a6a'], icebreaker: ['#ffb84a', '#5a1420', '#ff9aa8'], frostjaw: ['#ff5a10', '#140c18', '#4a4a62'], hailback: ['#ff5a10', '#1a0f18', '#5a4a5a'] }; // throat light, deep flesh, lip flesh
 const smooth = THREE.MathUtils.smoothstep;
 
 function lipLine(name: MouthId) {

@@ -28,6 +28,9 @@ export function makeHelper(w: World, goal: Goal, guide: Guide): Helper {
   let finds: readonly Find[] = [];
   let known = '';
   let water = w.level.surface;
+  /** Sheets that wait for an ice star are lids until they melt. */
+  const lids = (): string => [...new Set(w.ice.map((c) => c.thaw ?? 0))].join();
+  let lid = lids();
   let lastJob = '';
   let lastExtra = '';
   let said = false;
@@ -41,12 +44,13 @@ export function makeHelper(w: World, goal: Goal, guide: Guide): Helper {
     const shut = w.doors.filter((d) => !d.broken && !breaks(d, w.step, w.own));
     // Working out the ways costs a moment, so only when something changed. A swimming target counts as moved after 2 units.
     // New water is new ways.
-    if (w.level.surface !== water) routes = undefined;
+    if (w.level.surface !== water || lids() !== lid) routes = undefined;
     water = w.level.surface;
-    const key = JSON.stringify([w.step, water, w.own, shut.length, finds.map((f) => f.at.map((v) => Math.round(v / 2)))]);
+    lid = lids();
+    const key = JSON.stringify([w.step, water, lid, w.own, shut.length, finds.map((f) => f.at.map((v) => Math.round(v / 2)))]);
     if (key !== known) {
       known = key;
-      routes ??= makeRoutes(w.level, w.place.field);
+      routes ??= makeRoutes({ ...w.level, ice: w.level.ice?.filter((s) => !s.thaw || w.ice.some((c) => c.thaw === s.thaw)) }, w.place.field);
       way = finds.length ? routes.to(finds.map((f) => f.at), w.step, w.own, shut) : undefined;
     }
     const p = w.you.root.position;

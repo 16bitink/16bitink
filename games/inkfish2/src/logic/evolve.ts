@@ -30,7 +30,7 @@ export const ABILITIES: Readonly<Record<AbilityId, Ability>> = {
   horn: { name: 'Ice horn', text: 'Break ice and crystal one size sooner.', kind: 'special', max: 2 },
   slide: { name: 'Slick belly', text: 'Slide faster on ice and hop higher off it.', kind: 'special', max: 2 },
   freeze: { name: 'Cold burst', text: 'Your dash freezes hunters close to you. You can eat frozen hunters.', kind: 'special', max: 1 },
-  regrow: { name: 'Warm heart', text: 'A lost life grows back every 25 seconds.', kind: 'special', max: 1 },
+  regrow: { name: 'Warm heart', text: 'A lost life grows back every 25 seconds, and cold water bites later.', kind: 'special', max: 1 },
   coat: { name: 'Winter coat', text: 'After a bite, nothing can hurt you for 1.5 seconds longer.', kind: 'plain', max: 2 },
   drive: { name: 'Long dash', text: 'Your dash carries you 25% further.', kind: 'plain', max: 2 },
 };

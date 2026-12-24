@@ -4,7 +4,7 @@ import { floorBelow, roofAbove } from '../levels/field';
 import type { Point } from '../levels/types';
 import { bodyRadius } from '../logic/growth';
 import { lidOver } from '../logic/ice';
-import { FROZEN, grown, hanging, ICICLE_LONG, shattered, SHAKE, stepIcicle, wakes, type Icicle } from '../logic/icicle';
+import { FROZEN, grown, falling, hanging, ICICLE_LONG, shattered, SHAKE, stepIcicle, wakes, type Icicle } from '../logic/icicle';
 import { hurt, setLamp, type Predator, type World } from './world';
 
 const CALM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -45,6 +45,10 @@ export interface Icicles {
   step(dt: number, t: number, home: () => void): void;
   /** The ones that hang ready, for the arrow. */
   ready(): readonly Point[];
+  /** Something huge passes below: the ones near `x` come down at once. */
+  shake(x: number, y: number, reach: number): void;
+  /** Tells a giant about every icicle that falls. It answers whether it was hit. */
+  watch(hit: (x: number, y: number) => boolean): void;
 }
 
 export function makeIcicles(w: World): Icicles {
@@ -58,6 +62,7 @@ export function makeIcicles(w: World): Icicles {
   });
   const p = w.you.root.position;
   type One = (typeof all)[number];
+  let giant: (x: number, y: number) => boolean = () => false;
 
   function shatter(q: One): void {
     w.place.burst(q.x, q.top - q.state.drop - ICICLE_LONG * 0.7, '#cff4ff', 44, 6, 1.2);
@@ -72,6 +77,12 @@ export function makeIcicles(w: World): Icicles {
 
   return {
     ready: () => all.filter((q) => q.state.phase === 'hang').map((q): Point => [q.x, q.top - ICICLE_LONG - 1.5]),
+    shake(x, y, reach) {
+      for (const q of all) if ((q.state.phase === 'hang' || q.state.phase === 'shake') && Math.abs(q.x - x) < reach && y < q.top) q.state = falling;
+    },
+    watch(hit) {
+      giant = hit;
+    },
     step(dt, t, home) {
       const r = bodyRadius(w.you.size);
       for (const q of all) {
@@ -90,7 +101,8 @@ export function makeIcicles(w: World): Icicles {
             freeze(w, hit, FROZEN);
             w.say('Frozen! Eat it before it thaws.');
             shatter(q);
-          } else if (w.safe <= 0 && w.air <= 0 && meets(q, p.x, p.y, r * 1.2, r * 0.8)) {
+          } else if (giant(q.x, q.top - drop - ICICLE_LONG)) shatter(q);
+          else if (w.safe <= 0 && w.air <= 0 && meets(q, p.x, p.y, r * 1.2, r * 0.8)) {
             shatter(q);
             hurt(w, Math.sign(p.x - q.x) || 1, home);
           }
