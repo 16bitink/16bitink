@@ -1,6 +1,7 @@
 /** Voices while you play with friends: your microphone, off until you press it, and whom you hear. */
 import { sound } from '../audio/sound';
 import { canSpeak, closeMic, MicError, openMic, type MicTrouble } from '../net/mic';
+import { useAudio } from '../net/desk';
 import type { Link } from '../net/room';
 import { button, el, pressButton } from '../ui/dom';
 import type { PlayerCard } from './messages';
@@ -52,7 +53,6 @@ export function makeVoice(say: (text: string) => void): Voice {
   key.addEventListener('pointerup', () => key.blur());
   const others = button('hearing', '', () => {
     hearing = !hearing;
-    link?.listen(hearing);
     paint();
   });
   const buttons = el('div', 'actions');
@@ -101,12 +101,15 @@ export function makeVoice(say: (text: string) => void): Voice {
       b.classList.toggle('talks', on && talking.has(you));
     }
     paintMutes();
+    // Voices play only while somebody could speak.
+    link?.listen(hearing && players.some((p) => p.id !== you && p.mic));
     // The game steps back while a friend talks.
     sound.yield(hearing && [...talking].some((id) => id !== you && !muted.has(id)));
   }
   function silence(): void {
     closeMic(mic);
     mic = undefined;
+    useAudio('playback');
     link?.speak(undefined);
     link?.say({ k: 'mic', on: false });
   }
@@ -116,6 +119,7 @@ export function makeVoice(say: (text: string) => void): Voice {
     note.textContent = '';
     paint();
     try {
+      useAudio('play-and-record');
       const got = await openMic();
       // You left the room while the browser asked.
       if (link !== to || !to) return closeMic(got);
@@ -131,6 +135,7 @@ export function makeVoice(say: (text: string) => void): Voice {
     } catch (err) {
       const text = TROUBLE[err instanceof MicError ? err.trouble : 'busy'];
       if (link !== to) return;
+      useAudio('playback');
       note.textContent = text;
       say(text);
     } finally {
@@ -149,11 +154,12 @@ export function makeVoice(say: (text: string) => void): Voice {
     row, key, of, toggle,
     enter(next) {
       link = next;
-      link.listen(hearing);
+      useAudio('playback');
       paint();
     },
     exit() {
       closeMic(mic);
+      useAudio('auto');
       link = mic = undefined;
       players = [];
       talking = new Set();

@@ -6,24 +6,27 @@ import { makeFish, mouthAt, type Fish } from '../engine/fish';
 import { createPlace } from '../engine/place';
 import type { Stage } from '../engine/stage';
 import { bloom } from '../play/bloom';
-import { makePearl } from '../engine/things';
 import type { Point } from '../levels/types';
 import { fresh } from '../logic/evolve';
 import { margins, standAt } from '../logic/view';
 import { swimSpeed } from '../logic/growth';
 import { relish } from '../play/food';
 import { makeControls } from '../play/controls';
-import { setLamp, type World } from '../play/world';
+import { sees, setLamp, type World } from '../play/world';
 import { canDash, dash, dashCharge, swimYou } from '../play/you';
 import { makeChart } from '../ui/chart';
 import { el, isTouch } from '../ui/dom';
+import { boostOf, canNip, CHILLED, CROWN_WORTH, FREEZE_REACH, jawsBite, NIP_EVERY, SHOCKED, TEAM_FROM, type BoostId } from './boosts';
+import { eventOf, type EventId } from './events';
+import { makeExtras } from './extras';
 import { makeFriends, type Friend } from './friends';
 import { makePartyHud } from './hud';
 import type { PartyMap } from './maps';
 import { canBite, FREEZES, middleOf, modeOf, type Fighter, type ModeId } from './modes';
-import type { PlayerCard, ToHost, ToPlayer } from './messages';
+import type { Bubble, PlayerCard, ToHost, ToPlayer } from './messages';
+import { nipLine, zapLine } from './lines';
 import { makeClock } from './motion';
-import { fishOf, FULL, paintOf, partySize, skinOf, stepFor } from './rules';
+import { fishOf, FULL, HUNTER_SIZE, paintOf, partySize, skinOf, stepFor } from './rules';
 import { BY_COLD, BY_HUNTER, preySizes } from './sea';
 import { makeHunters, makeSmallFish, type Shoal } from './shoal';
 import { keepSolid } from './solid';
@@ -37,6 +40,8 @@ export interface Match {
   readonly color: string;
   readonly friends: ReadonlyMap<number, Friend>;
   readonly small: Shoal['things'];
+  /** The power-ups that float around. */
+  readonly bubbles: readonly Bubble[];
   hear(m: ToPlayer): void;
   seat(players: readonly PlayerCard[]): void;
   frame(real: number, t: number): void;
@@ -47,10 +52,15 @@ export interface Match {
 }
 export interface MatchEvents { say(m: ToHost, sure?: boolean): void; menu(): void; readonly voice: Pick<Voice, 'key' | 'of' | 'toggle'> }
 
+/** Where the tail of a fish of size 1 is, behind its middle. */
+const TAIL = 1.6;
 /** How often you tell the host where you are, in seconds. */
 const TELL = 0.05;
 /** No news for this long, in milliseconds, and the round is waiting for the host. */
 const SILENCE = 2500;
+/** How much of the daylight goes in "Lights out", and how fast. */
+const DARK = 0.85;
+const DUSK = 1.2;
 const CALM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function createMatch(stage: Stage, host: HTMLElement, map: PartyMap, playing: ModeId, me: PlayerCard, players: readonly PlayerCard[], on: MatchEvents): Match {
@@ -85,16 +95,66 @@ export function createMatch(stage: Stage, host: HTMLElement, map: PartyMap, play
   };
   you.root.position.set(map.start[0], map.start[1], 0);
 
-  const pearl = makePearl(place.group, 0, 0, 0.42, '#ffd98a');
-  pearl.mesh.visible = false;
-  const pearlLamp = place.lamp(0, 0, 0.8, '#ffd98a', 0, 0, { always: true, behind: 1.2, shine: 0.6 });
-  let pearlAt: { readonly x: number; readonly y: number } | null = null;
-  function putPearl(p: typeof pearlAt): void {
-    if (p && !pearlAt) hud.say('A golden pearl! Be the first to get it.');
-    pearlAt = p;
-    pearl.mesh.visible = p !== null;
-    if (p) pearlLamp.p.set(p.x, p.y, 0.8);
-    setLamp(pearlLamp, p ? 3.2 : 0, p ? 3 : 0);
+  const extras = makeExtras(place, ui);
+  const nameOf = (id: number): string => names.get(id) ?? 'A friend';
+  let boost: BoostId | null = null;
+  let crown: number | null = null;
+  let event: EventId | null = null;
+  /** 0 by day, 1 in "Lights out". */
+  let night = 0;
+  const daylight = place.day;
+  function wear(next: BoostId | null, seconds: number): void {
+    hud.boost(next, seconds);
+    if (next === boost) return;
+    boost = next;
+    world.own = next === 'speed' ? { ...fresh(), speed: 3, bubble: 2 } : fresh();
+    aura.set(next ? boostOf(next).color : mine);
+  }
+  function happen(now: { readonly id: EventId; readonly left: number } | null): void {
+    hud.event(now);
+    if ((now?.id ?? null) === event) return;
+    event = now?.id ?? null;
+    if (!event) return;
+    hud.say(eventOf(event).text, 4);
+    sound.play(event === 'hunt' ? 'growl' : 'lantern');
+  }
+  function crowned(id: number | null): void {
+    if (id === crown) return;
+    crown = id;
+    if (id === null) return;
+    hud.say(id === me.id ? 'You wear the crown! Everyone wants to bite you.' : `${nameOf(id)} wears the crown. Bite the leader for +${CROWN_WORTH}!`);
+  }
+  const fishById = (id: number): Fish | undefined => (id === me.id ? you : friends.all.get(id)?.fish);
+  function took({ id, boost: b, x, y }: Extract<ToPlayer, { k: 'boost' }>): void {
+    place.burst(x, y, boostOf(b).color, 50, 5, 1.1);
+    if (id !== me.id) return;
+    sound.play('pearl', { pitch: 1.25 });
+    hud.say(boostOf(b).text, 3);
+  }
+  function zapped(m: Extract<ToPlayer, { k: 'zap' }>): void {
+    const { color } = boostOf(m.boost);
+    const cold = m.boost === 'freeze';
+    place.burst(m.x, m.y, color, cold ? 90 : 50, cold ? 11 : 7, 1.3);
+    if (cold) place.ring(m.x, m.y, color, FREEZE_REACH);
+    const at = new THREE.Vector3(m.x, m.y, 0);
+    if (at.distanceTo(you.root.position) < 14) sound.play(cold ? 'shatter' : 'fry');
+    for (const id of m.hit) {
+      const f = fishById(id);
+      if (!f) continue;
+      f.stun = cold ? CHILLED : SHOCKED;
+      if (cold) extras.ice(f, CHILLED);
+    }
+    if (cold) for (const { fish } of hunters.things) if (fish.root.visible && fish.root.position.distanceTo(at) < FREEZE_REACH + HUNTER_SIZE && sees(world, fish.root.position, at)) extras.ice(fish, CHILLED);
+    const line = zapLine(m, me.id, nameOf);
+    if (line) hud.say(line);
+  }
+  function nipped(m: Extract<ToPlayer, { k: 'nip' }>): void {
+    const f = fishById(m.id);
+    if (f) place.burst(f.root.position.x - f.dir * f.shown * 1.6, f.root.position.y, m.helper === null ? '#ffffff' : '#ffd98a', m.helper === null ? 16 : 60, 5);
+    if ([m.id, m.by, m.helper].includes(me.id)) sound.play(m.helper === null ? 'knock' : m.id === me.id ? 'hurt' : 'pearl');
+    if (m.id === me.id) world.kick = Math.max(world.kick, 0.12);
+    const line = nipLine(m, me.id, nameOf);
+    if (line) hud.say(line, 3);
   }
 
   const wall = makeWall(place.group, middleOf(map), map.world.bottom, map.surface);
@@ -130,7 +190,7 @@ export function createMatch(stage: Stage, host: HTMLElement, map: PartyMap, play
   }
   function rank(): void {
     const all = [{ id: me.id, points: world.points, lives }, ...[...friends.all.values()].map((f) => ({ id: f.card.id, points: f.points, lives: f.lives }))];
-    hud.show(all.sort((a, b) => (mode.lives ? b.lives - a.lives : 0) || b.points - a.points || a.id - b.id).map(({ id, points, lives: left }) => ({ id, points, ...(mode.lives ? { lives: left } : {}), name: names.get(id)!, color: colors.get(id)!, you: id === me.id, speech: on.voice.of(id) })), left);
+    hud.show(all.sort((a, b) => (mode.lives ? b.lives - a.lives : 0) || b.points - a.points || a.id - b.id).map(({ id, points, lives: left }) => ({ id, points, crown: id === crown, ...(mode.lives ? { lives: left } : {}), name: names.get(id)!, color: colors.get(id)!, you: id === me.id, speech: on.voice.of(id) })), left);
     for (const f of friends.all.values()) f.tag.dataset['speech'] = on.voice.of(f.card.id);
   }
   function bitten({ id, by, x, y, life: next, lives: rest }: Extract<ToPlayer, { k: 'bitten' }>): void {
@@ -143,7 +203,7 @@ export function createMatch(stage: Stage, host: HTMLElement, map: PartyMap, play
         place.burst(p.x, p.y, f.color, 80, 8, 1.4);
         const who = f.card.name;
         const out = mode.lives > 0 && rest === 0;
-        if (by === me.id) hud.say(out ? `You got ${who}! ${who} is out.` : `You bit ${who}!`);
+        if (by === me.id) hud.say(`${id === crown ? `You got the leader! +${CROWN_WORTH}` : out ? `You got ${who}!` : `You bit ${who}!`}${out ? ` ${who} is out.` : ''}`);
         else if (out) hud.say(by === BY_COLD ? `${who} is out.` : `${by === BY_HUNTER ? 'A hunter' : names.get(by) ?? 'A friend'} got ${who}. ${who} is out!`);
       }
       f.lives = rest;
@@ -173,12 +233,13 @@ export function createMatch(stage: Stage, host: HTMLElement, map: PartyMap, play
   function ate({ by, what, i, turn }: Extract<ToPlayer, { k: 'ate' }>): void {
     const eater = by === me.id ? you : friends.all.get(by)?.fish;
     if (what === 'pearl') {
-      if (pearlAt) place.burst(pearlAt.x, pearlAt.y, '#ffd98a', 70, 6, 1.3);
+      const at = extras.pearlsAt.find((p) => p.id === i);
+      if (at) place.burst(at.x, at.y, '#ffd98a', 70, 6, 1.3);
       if (by === me.id) {
         sound.play('pearl');
         hud.say('You got the golden pearl!');
       } else if (names.has(by)) hud.say(`${names.get(by)} got the golden pearl.`);
-      putPearl(null);
+      extras.pearls(extras.pearlsAt.filter((p) => p !== at));
     } else if (by !== me.id && eater) (what === 'prey' ? small : hunters).taken(i, turn, eater);
   }
 
@@ -188,6 +249,8 @@ export function createMatch(stage: Stage, host: HTMLElement, map: PartyMap, play
     world.steering = false;
     world.air = 0;
     you.v.set(0, 0);
+    you.stun = 0;
+    wear(null, 0);
     setLamp(world.yourLamp, 0, 0);
     frost.style.opacity = '0';
     hud.watching();
@@ -195,7 +258,13 @@ export function createMatch(stage: Stage, host: HTMLElement, map: PartyMap, play
   /** Out of the round, the big button shows you the next one who still swims. */
   function press(): void {
     if (match.covered) return;
-    if (lives > 0 || !mode.lives) return dash(world);
+    if (lives > 0 || !mode.lives) {
+      if (you.stun > 0) return;
+      const before = world.dash;
+      dash(world);
+      if (boost === 'freeze' && world.dash > before) on.say({ k: 'use' });
+      return;
+    }
     const all = swimming();
     watched = all[(all.indexOf(watched!) + 1) % all.length];
     if (watched) hud.say(`Watching ${watched.card.name}`, 1.6);
@@ -223,7 +292,9 @@ export function createMatch(stage: Stage, host: HTMLElement, map: PartyMap, play
     const q = f.fish.root.position;
     const p = you.root.position;
     if (!f.fish.root.visible && !f.safe) return;
-    if (f.safe || world.safe > 0 || world.air > 0 || !world.steering || !canBite(mode, fighter(you), fighter(f.fish)) || (q.x - p.x) * you.dir <= -0.3 * you.size) return;
+    if (f.safe || world.safe > 0 || world.air > 0 || !world.steering || you.stun > 0 || (q.x - p.x) * you.dir <= -0.3 * you.size) return;
+    const [a, b] = [fighter(you), fighter(f.fish)];
+    if (!canBite(mode, a, b) && !(boost === 'jaws' && jawsBite(a, b))) return nip(f);
     const gap = Math.hypot(q.x - world.lips.x, q.y - world.lips.y);
     const reach = you.size + f.fish.size;
     you.want = Math.max(you.want, 1 - THREE.MathUtils.smoothstep(gap, 1.1 * reach, 3.4 * reach));
@@ -231,6 +302,19 @@ export function createMatch(stage: Stage, host: HTMLElement, map: PartyMap, play
     on.say({ k: 'bite', what: 'friend', i: f.card.id, turn: f.life });
     relish(world, f.color, true);
     you.shut = 0.5;
+  }
+
+  /** Somebody bigger: with a friend's help you can bite its tail. */
+  function nip(f: Friend): void {
+    if (swimming().length + 1 < TEAM_FROM || !canNip(fighter(you), fighter(f.fish))) return;
+    const q = f.fish.root.position;
+    const gap = Math.hypot(q.x - f.fish.dir * f.fish.shown * TAIL - world.lips.x, q.y - world.lips.y);
+    const reach = you.size + 0.45;
+    you.want = Math.max(you.want, 1 - THREE.MathUtils.smoothstep(gap, reach, 2.6 * reach));
+    if (gap > reach || you.shut > 0) return;
+    on.say({ k: 'bite', what: 'friend', i: f.card.id, turn: f.life });
+    you.chomp = 1;
+    you.shut = NIP_EVERY;
   }
 
   const controls = makeControls(stage, {
@@ -253,16 +337,16 @@ export function createMatch(stage: Stage, host: HTMLElement, map: PartyMap, play
     eye.y += (clamp(p.y + you.v.y * 0.2 + 0.7, bottom + floor, high + up) - eye.y) * k;
     // A little farther away than alone, so you see your friends come.
     eye.z += (standAt(18 + you.size * 6.5, w, h) - eye.z) * k;
-    stage.look(eye.x, eye.y, eye.z, Math.min(1, place.field.daylight(eye.x, Math.min(eye.y, 2)) + 0.1), CALM ? 0 : world.kick, t);
+    stage.look(eye.x, eye.y, eye.z, Math.min(1, place.field.daylight(eye.x, Math.min(eye.y, 2)) + 0.1) * (1 - night * DARK), CALM ? 0 : world.kick, t);
   }
   const aura = new THREE.Color(mine);
   function shine(dt: number): void {
     const p = you.root.position;
     const { yourLamp: l } = world;
-    l.color.lerp(aura, Math.min(1, dt * 0.5));
+    l.color.lerp(aura, Math.min(1, dt * 2.5));
     l.p.set(p.x + you.dir * 0.4, p.y + 0.2, 1.5);
     setLamp(l, 1.7 + you.size + you.flash * 1.6, 1.2 + you.size * 1.5 + you.flash * 0.5);
-    if (Math.random() < dt * you.v.length() * 6) place.spark(p.x - you.dir * you.shown * 1.7, p.y + (Math.random() - 0.5) * 0.8 * you.shown, 0, -you.v.x * 0.1, Math.random() - 0.5, mine, 0.07 + Math.random() * 0.1, 0.6 + Math.random() * 0.8);
+    if (Math.random() < dt * you.v.length() * 6) place.spark(p.x - you.dir * you.shown * 1.7, p.y + (Math.random() - 0.5) * 0.8 * you.shown, 0, -you.v.x * 0.1, Math.random() - 0.5, boost ? boostOf(boost).color : mine, 0.07 + Math.random() * 0.1, 0.6 + Math.random() * 0.8);
   }
 
   let chartIn = 0;
@@ -276,6 +360,12 @@ export function createMatch(stage: Stage, host: HTMLElement, map: PartyMap, play
     world.dash = Math.max(0, world.dash - dt);
     if (match.covered) world.wish.set(0, 0);
     else controls.read(world.wish, you.root.position, swimSpeed(world.own));
+    if (you.stun > 0) {
+      world.wish.set(0, 0);
+      you.shut = Math.max(you.shut, 0.1);
+    }
+    night += Math.sign((event === 'dark' ? 1 : 0) - night) * Math.min(Math.abs((event === 'dark' ? 1 : 0) - night), real * DUSK);
+    place.day = daylight * (1 - night * DARK);
     const out = mode.lives > 0 && lives <= 0;
     if (out) follow();
     else swimYou(world, dt);
@@ -286,7 +376,7 @@ export function createMatch(stage: Stage, host: HTMLElement, map: PartyMap, play
       relish(world, f.color, true);
       hud.say('You ate a hunter!');
     });
-    friends.step(real, t, show);
+    friends.step(real, t, show, out ? undefined : you);
     if (!out) {
       for (const f of friends.all.values()) bite(f);
       keepSolid(world, friends.all.values(), hunters.things, small.things);
@@ -294,7 +384,7 @@ export function createMatch(stage: Stage, host: HTMLElement, map: PartyMap, play
     }
     wall.show(warm);
     you.root.visible = !out && (world.safe <= 0 || Math.sin(t * 28) > -0.5);
-    if (pearlAt) pearl.mesh.position.set(pearlAt.x, pearlAt.y + Math.sin(t * 2) * 0.12, 0);
+    extras.step(real, t);
     if (!out) shine(dt);
     if ((sentIn -= real) <= 0 && life >= 0 && !out) {
       sentIn = TELL;
@@ -305,8 +395,9 @@ export function createMatch(stage: Stage, host: HTMLElement, map: PartyMap, play
     sound.track('open');
     sound.surface(world.air > 0);
     place.update(real, t, you.root.position.x, you.root.position.y);
-    friends.pin(stage.camera, out ? undefined : you);
-    hud.tick(real, (out || canDash(world)) && !match.covered, dashCharge(world));
+    friends.pin(stage.camera, out ? undefined : you, { crown, dark: event === 'dark' });
+    extras.crown(stage.camera, crown === me.id && !out ? you : undefined);
+    hud.tick(real, (out || (canDash(world) && you.stun <= 0)) && !match.covered, dashCharge(world));
     hud.stick(controls.knob());
     const lost = now - heard > SILENCE;
     if (lost) hud.say('Waiting for the host…', 0.5);
@@ -314,8 +405,8 @@ export function createMatch(stage: Stage, host: HTMLElement, map: PartyMap, play
     waiting = lost;
     if ((chartIn -= real) > 0) return;
     chartIn = 0.15;
-    const dots = [...friends.all.values()].filter((f) => f.lives > 0).map((f) => ({ at: [f.fish.root.position.x, f.fish.root.position.y] as Point, color: f.color }));
-    chart.draw([you.root.position.x, you.root.position.y], pearlAt ? [[pearlAt.x, pearlAt.y]] : [], dots, warm === null ? undefined : [middleOf(map) - warm, middleOf(map) + warm]);
+    const dots = [...friends.all.values()].filter((f) => f.lives > 0 && !f.hidden && event !== 'dark').map((f) => ({ at: [f.fish.root.position.x, f.fish.root.position.y] as Point, color: f.color, crown: f.card.id === crown }));
+    chart.draw([you.root.position.x, you.root.position.y], extras.pearlsAt.map((p) => [p.x, p.y] as Point), dots, warm === null ? undefined : [middleOf(map) - warm, middleOf(map) + warm]);
     rank();
   }
 
@@ -330,10 +421,13 @@ export function createMatch(stage: Stage, host: HTMLElement, map: PartyMap, play
   window.addEventListener('blur', controls.release);
 
   const match: Match = {
-    world, ui, frame, color: mine, friends: friends.all, small: small.things, covered: false, steerTo: controls.pointAt,
+    world, ui, frame, color: mine, friends: friends.all, small: small.things, get bubbles() { return extras.bubblesAt; }, covered: false, steerTo: controls.pointAt,
     hear(m) {
       if (m.k === 'ate') return ate(m);
       if (m.k === 'bitten') return bitten(m);
+      if (m.k === 'boost') return took(m);
+      if (m.k === 'zap') return zapped(m);
+      if (m.k === 'nip') return nipped(m);
       // Quick messages may overtake each other.
       if (m.k !== 'sea' || m.t <= newest) return;
       newest = m.t;
@@ -349,9 +443,15 @@ export function createMatch(stage: Stage, host: HTMLElement, map: PartyMap, play
         else if (s.life === life) {
           world.safe = s.safe ? 1 : 0;
           grow(s.points);
+          wear(s.lives > 0 ? s.boost : null, s.boostFor);
+          you.stun = s.stun;
         }
       }
-      if ((m.pearl === null) !== (pearlAt === null)) putPearl(m.pearl);
+      happen(m.event);
+      crowned(m.crown);
+      if (m.pearls.length && !extras.pearlsAt.length && event !== 'pearls') hud.say('A golden pearl! Be the first to get it.');
+      extras.pearls(m.pearls);
+      extras.bubbles(m.bubbles);
     },
     seat(list) {
       dress(list);
@@ -360,6 +460,7 @@ export function createMatch(stage: Stage, host: HTMLElement, map: PartyMap, play
     dispose() {
       controls.dispose();
       hud.dispose();
+      extras.dispose();
       window.removeEventListener('keydown', key);
       window.removeEventListener('blur', controls.release);
       ui.remove();

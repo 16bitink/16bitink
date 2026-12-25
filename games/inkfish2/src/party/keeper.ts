@@ -35,6 +35,7 @@ export interface Keeper {
   /** Ends the round this many seconds from now. For the bots in dev/. */
   hurry(seconds: number): void;
   skip(seconds: number): void;
+  give(id: number, points: number): void;
   close(): void;
 }
 
@@ -145,6 +146,7 @@ export function makeKeeper(mapId = FIRST_MAP.id, random: () => number = Math.ran
       else if (cards().some((c) => c.id === m.id)) s.mutes.add(m.id);
     } else if (phase !== 'play') return;
     else if (m.k === 'me') sea?.moved(id, m);
+    else if (m.k === 'use') sea?.use(id);
     else sea?.claim(id, m.what, m.i, m.turn);
   }
   function finish(): void {
@@ -233,6 +235,7 @@ export function makeKeeper(mapId = FIRST_MAP.id, random: () => number = Math.ran
     },
     hurry: (seconds) => sea?.hurry(seconds),
     skip: (seconds) => sea?.skip(seconds),
+    give: (id, points) => sea?.give(id, points),
     tick(now) {
       const passed = last === undefined ? 0 : (now - last) / 1000;
       last = now;

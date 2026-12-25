@@ -524,6 +524,18 @@ export const GAME_ENTRIES: Readonly<Record<string, readonly ChangelogEntry[]>> =
   inkfish2: [
     {
       date: "2026-12-25",
+      title: "Power-ups, a crown and surprises",
+      changes: [
+        "Rounds with friends have power-ups now. Swim into a bubble for a Quick tail, Strong jaws, Shock skin, a Cold burst or a Leaf cloak.",
+        "The leader wears a crown, and biting them pays 6 extra points.",
+        "Two small fish can take a size off a bigger one: both bite its tail within 3 seconds.",
+        "Three surprises in every round, out of four: Feeding frenzy, Lights out, Pearl rain and Hungry hunters.",
+        "Swim with the arrow keys or WASD and dash with Space, in the levels and with friends.",
+        "Safer sound for friends who join a room on an iPhone or in Safari.",
+      ],
+    },
+    {
+      date: "2026-12-25",
       title: "InkFish 2: Glowing Sea launches",
       changes: [
         "Launched InkFish 2: Glowing Sea, the fish-eat-fish game in 3D, in a sea full of light. Chapter 1, the Glowing Reef, is ten free levels.",

@@ -450,7 +450,7 @@ export function createSession(stage: Stage, host: HTMLElement, def: LevelDef, ha
     },
   };
   refresh();
-  if (level.number === 1) hud.say(isTouch() ? 'Swim with the stick on the left. Eat fish smaller than you.' : 'Move the mouse to swim, click to dash. Eat fish smaller than you.', 7);
+  if (level.number === 1) hud.say(isTouch() ? 'Swim with the stick on the left. Eat fish smaller than you.' : 'Swim with the mouse or the arrow keys. Click or press Space to dash. Eat fish smaller than you.', 7);
   return session;
 }
 export { isFull };

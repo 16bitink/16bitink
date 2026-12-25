@@ -5,11 +5,15 @@
 import type { FishId } from '../logic/evolve';
 import { cleanName, FISHES, MAX_PLAYERS, NAME_LONG, PAINTS } from './rules';
 import { mapOf } from './maps';
+import { BOOSTS, type BoostId } from './boosts';
+import { EVENTS, type EventId } from './events';
 import { isMode, type ModeId } from './modes';
 
 export type Phase = 'lobby' | 'play' | 'end';
 export interface PlayerCard { readonly id: number; readonly name: string; readonly fish: FishId; /** Which of the paints. Nobody else in the room has it. */ readonly color: number; /** Their microphone is on. */ readonly mic: boolean; /** They have the full game, which opens every map for the room. */ readonly full: boolean }
-export interface Swimmer { readonly id: number; readonly x: number; readonly y: number; readonly vx: number; readonly vy: number; readonly dir: number; readonly points: number; readonly safe: boolean; /** Goes up with every return after a bite. */ readonly life: number; /** 0: out of this round, and only watching. */ readonly lives: number }
+export interface Swimmer { readonly id: number; readonly x: number; readonly y: number; readonly vx: number; readonly vy: number; readonly dir: number; readonly points: number; readonly safe: boolean; /** Goes up with every return after a bite. */ readonly life: number; /** 0: out of this round, and only watching. */ readonly lives: number; /** The power-up it has, and for how many seconds. */ readonly boost: BoostId | null; readonly boostFor: number; /** Seconds it cannot move. */ readonly stun: number }
+export interface Bubble { readonly x: number; readonly y: number; readonly boost: BoostId }
+export interface PearlAt { readonly id: number; readonly x: number; readonly y: number }
 export interface Morsel { readonly x: number; readonly y: number; readonly vx: number; readonly vy: number; /** Goes up every time it is eaten. */ readonly turn: number }
 export interface HunterAt extends Morsel { readonly away: boolean; readonly want: number }
 
@@ -23,12 +27,19 @@ export type ToHost =
   | { readonly k: 'mute'; readonly id: number; readonly on: boolean }
   | { readonly k: 'me'; readonly n: number; readonly life: number; readonly x: number; readonly y: number; readonly vx: number; readonly vy: number; readonly dir: number }
   | { readonly k: 'bite'; readonly what: 'prey' | 'hunter' | 'friend'; readonly i: number; readonly turn: number }
+  /** You dashed with a Cold burst. */
+  | { readonly k: 'use' }
   | { readonly k: 'bye' };
 /** From the host to everybody. */
 export type ToPlayer =
   | { readonly k: 'room'; readonly you: number; readonly phase: Phase; readonly map: string; readonly mode: ModeId; readonly players: readonly PlayerCard[]; readonly round: number; readonly result: readonly { readonly id: number; readonly name: string; readonly points: number; readonly place: number }[] }
-  | { readonly k: 'sea'; readonly t: number; readonly left: number; readonly swimmers: readonly Swimmer[]; readonly prey: readonly Morsel[]; readonly hunters: readonly HunterAt[]; readonly pearl: { readonly x: number; readonly y: number } | null; /** How far from the middle the water is warm, when it is not all warm. */ readonly warm: number | null }
+  | { readonly k: 'sea'; readonly t: number; readonly left: number; readonly swimmers: readonly Swimmer[]; readonly prey: readonly Morsel[]; readonly hunters: readonly HunterAt[]; readonly pearls: readonly PearlAt[]; readonly bubbles: readonly Bubble[]; /** Who leads and wears the crown. */ readonly crown: number | null; readonly event: { readonly id: EventId; readonly left: number } | null; /** How far from the middle the water is warm, when it is not all warm. */ readonly warm: number | null }
   | { readonly k: 'ate'; readonly by: number; readonly what: 'prey' | 'hunter' | 'pearl'; readonly i: number; /** Which life of it. */ readonly turn: number }
+  | { readonly k: 'boost'; readonly id: number; readonly boost: BoostId; readonly x: number; readonly y: number }
+  /** A Shock skin or a Cold burst went off. `hit` cannot move for a moment. */
+  | { readonly k: 'zap'; readonly by: number; readonly boost: 'shock' | 'freeze'; readonly x: number; readonly y: number; readonly hit: readonly number[] }
+  /** A small fish bit a bigger one's tail. `helper` is the one who did so just before: together they took a size off it. */
+  | { readonly k: 'nip'; readonly id: number; readonly by: number; readonly helper: number | null }
   | { readonly k: 'bitten'; readonly id: number; /** The friend who did it, -1 for a hunter, -2 for the cold. */ readonly by: number; readonly x: number; readonly y: number; readonly life: number; readonly lives: number }
   /** Who is talking right now. */
   | { readonly k: 'talk'; readonly ids: readonly number[] }
@@ -39,6 +50,9 @@ export const MAX_TO_PLAYER = 12_000;
 /** More than any map has. */
 export const MAX_PREY = 80;
 const MAX_HUNTERS = 8;
+const MAX_BUBBLES = 6;
+export const MAX_PEARLS = 8;
+const MOST_SECONDS = 60;
 /** Farther than any map reaches, in hundredths. */
 const FAR = 20_000;
 const BIG = 1e9;
@@ -66,6 +80,8 @@ function rows<T>(v: unknown, max: number, long: number, make: (r: number[]) => T
   }
   return out;
 }
+const isBoost = (v: unknown): v is BoostId => BOOSTS.some((b) => b.id === v);
+const isSpot = (x: unknown, y: unknown): boolean => typeof x === 'number' && typeof y === 'number' && near(x * 100, y * 100);
 const near = (...ns: number[]): boolean => ns.every((n) => Math.abs(n) <= FAR);
 function parse(raw: unknown, max: number): Record<string, unknown> | undefined {
   if (typeof raw !== 'string' || raw.length > max) return undefined;
@@ -101,6 +117,7 @@ export function readToHost(raw: unknown): ToHost | undefined {
       const { what, i, turn } = d;
       return (what === 'prey' || what === 'hunter' || what === 'friend') && isId(i) && isId(turn) ? { k: 'bite', what, i, turn } : undefined;
     }
+    case 'use': return { k: 'use' };
     case 'bye': return { k: 'bye' };
     default: return undefined;
   }
@@ -110,19 +127,22 @@ export function writeToPlayer(m: ToPlayer): string {
   if (m.k !== 'sea') return JSON.stringify(m);
   return JSON.stringify({
     k: 'sea', t: Math.round(m.t), l: Math.ceil(m.left),
-    s: m.swimmers.map((s) => [s.id, pack(s.x), pack(s.y), pack(s.vx), pack(s.vy), s.dir < 0 ? -1 : 1, s.points, s.safe ? 1 : 0, s.life, s.lives]),
+    s: m.swimmers.map((s) => [s.id, pack(s.x), pack(s.y), pack(s.vx), pack(s.vy), s.dir < 0 ? -1 : 1, s.points, s.safe ? 1 : 0, s.life, s.lives, s.boost ? BOOSTS.findIndex((b) => b.id === s.boost) + 1 : 0, Math.ceil(s.boostFor), Math.ceil(s.stun * 10)]),
     f: m.prey.map((p) => [pack(p.x), pack(p.y), pack(p.vx), pack(p.vy), p.turn]),
     h: m.hunters.map((h) => [pack(h.x), pack(h.y), pack(h.vx), pack(h.vy), h.turn, h.away ? 1 : 0, pack(h.want)]),
     w: m.warm === null ? null : pack(m.warm),
-    p: m.pearl ? [pack(m.pearl.x), pack(m.pearl.y)] : null,
+    p: m.pearls.map((p) => [p.id, pack(p.x), pack(p.y)]),
+    b: m.bubbles.map((b) => [pack(b.x), pack(b.y), BOOSTS.findIndex((o) => o.id === b.boost)]),
+    c: m.crown,
+    e: m.event ? [EVENTS.findIndex((o) => o.id === m.event!.id), Math.ceil(m.event.left)] : null,
   });
 }
 
 const morsel = (r: number[]): Morsel | undefined => (near(r[0]!, r[1]!, r[2]!, r[3]!) ? { x: r[0]! / 100, y: r[1]! / 100, vx: r[2]! / 100, vy: r[3]! / 100, turn: r[4]! } : undefined);
 function readSea(d: Record<string, unknown>): ToPlayer | undefined {
   const { t, l } = d;
-  const swimmers = rows(d['s'], MAX_PLAYERS, 10, (r): Swimmer | undefined =>
-    near(r[1]!, r[2]!, r[3]!, r[4]!) && r[6]! >= 0 && whole(r[9], 0, MOST_LIVES) ? { id: r[0]!, x: r[1]! / 100, y: r[2]! / 100, vx: r[3]! / 100, vy: r[4]! / 100, dir: r[5]! < 0 ? -1 : 1, points: r[6]!, safe: r[7] === 1, life: r[8]!, lives: r[9]! } : undefined);
+  const swimmers = rows(d['s'], MAX_PLAYERS, 13, (r): Swimmer | undefined =>
+    near(r[1]!, r[2]!, r[3]!, r[4]!) && r[6]! >= 0 && whole(r[9], 0, MOST_LIVES) && whole(r[10], 0, BOOSTS.length) && whole(r[11], 0, MOST_SECONDS) && whole(r[12], 0, MOST_SECONDS * 10) ? { id: r[0]!, x: r[1]! / 100, y: r[2]! / 100, vx: r[3]! / 100, vy: r[4]! / 100, dir: r[5]! < 0 ? -1 : 1, points: r[6]!, safe: r[7] === 1, life: r[8]!, lives: r[9]!, boost: BOOSTS[r[10]! - 1]?.id ?? null, boostFor: r[11]!, stun: r[12]! / 10 } : undefined);
   const prey = rows(d['f'], MAX_PREY, 5, morsel);
   const hunters = rows(d['h'], MAX_HUNTERS, 7, (r): HunterAt | undefined => {
     const m = morsel(r);
@@ -130,9 +150,12 @@ function readSea(d: Record<string, unknown>): ToPlayer | undefined {
   });
   const w = d['w'];
   if (w !== null && !whole(w, 0, FAR)) return undefined;
-  const p = d['p'] === null ? null : row(d['p'], 2);
-  if (!swimmers || !prey || !hunters || p === undefined || (p && !near(...p)) || !whole(t, 0, 1e13) || !whole(l, 0, 3600)) return undefined;
-  return { k: 'sea', t, left: l, swimmers, prey, hunters, pearl: p && { x: p[0]! / 100, y: p[1]! / 100 }, warm: w === null ? null : w / 100 };
+  const pearls = rows(d['p'], MAX_PEARLS, 3, (r): PearlAt | undefined => (isId(r[0]) && near(r[1]!, r[2]!) ? { id: r[0], x: r[1]! / 100, y: r[2]! / 100 } : undefined));
+  const bubbles = rows(d['b'], MAX_BUBBLES, 3, (r): Bubble | undefined => (near(r[0]!, r[1]!) && BOOSTS[r[2]!] ? { x: r[0]! / 100, y: r[1]! / 100, boost: BOOSTS[r[2]!]!.id } : undefined));
+  const crown = d['c'];
+  const e = d['e'] === null ? null : row(d['e'], 2);
+  if (!swimmers || !prey || !hunters || !pearls || !bubbles || (crown !== null && !isId(crown)) || e === undefined || (e && (!EVENTS[e[0]!] || !whole(e[1], 0, MOST_SECONDS))) || !whole(t, 0, 1e13) || !whole(l, 0, 3600)) return undefined;
+  return { k: 'sea', t, left: l, swimmers, prey, hunters, pearls, bubbles, crown, event: e && { id: EVENTS[e[0]!]!.id, left: e[1]! }, warm: w === null ? null : w / 100 };
 }
 const isName = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && [...v].length <= NAME_LONG && cleanName(v) === v;
 function readRoom(d: Record<string, unknown>): ToPlayer | undefined {
@@ -159,6 +182,18 @@ export function readToPlayer(raw: unknown): ToPlayer | undefined {
     case 'ate': {
       const { by, what, i, turn } = d;
       return isId(by) && isId(i) && isId(turn) && (what === 'prey' || what === 'hunter' || what === 'pearl') ? { k: 'ate', by, what, i, turn } : undefined;
+    }
+    case 'boost': {
+      const { id, boost, x, y } = d;
+      return isId(id) && isBoost(boost) && isSpot(x, y) ? { k: 'boost', id, boost, x: x as number, y: y as number } : undefined;
+    }
+    case 'zap': {
+      const { by, boost, x, y, hit } = d;
+      return isId(by) && (boost === 'shock' || boost === 'freeze') && isSpot(x, y) && Array.isArray(hit) && hit.length <= MAX_PLAYERS && hit.every(isId) ? { k: 'zap', by, boost, x: x as number, y: y as number, hit } : undefined;
+    }
+    case 'nip': {
+      const { id, by, helper } = d;
+      return isId(id) && isId(by) && (helper === null || isId(helper)) ? { k: 'nip', id, by, helper } : undefined;
     }
     case 'bitten': {
       const { id, by, x, y, life, lives } = d;

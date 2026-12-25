@@ -13,6 +13,7 @@ const HUSHED = 0.35;
 /** Music and water while a friend talks. */
 const YIELD = 0.3;
 const FADE = 1.4;
+const STALL_MS = 1500;
 /** Under water the high notes are softened; in the air everything opens up. */
 const UNDER_HZ = 5200;
 const OPEN_HZ = 19000;
@@ -112,9 +113,25 @@ function open(): Desk {
   return { ctx, master, tone, music: gain(tone, MUSIC), water: gain(master, 0), air: gain(master, 0) };
 }
 
+/** All effects are there. They outlive the desk they were made on. */
+let loaded = false;
+/** What the clock of the audio said at the last touch. */
+let mark: { readonly at: number; readonly time: number } | undefined;
+/** Safari can go silent while it says all is well, most of all when a call or a microphone starts. Then the clock of the audio stands still. */
+function stalled({ ctx }: Desk): boolean {
+  const now = { at: performance.now(), time: ctx.currentTime };
+  const was = ctx.state === 'running' ? mark : undefined;
+  if (!was || now.at - was.at > STALL_MS) mark = ctx.state === 'running' ? now : undefined;
+  return was !== undefined && now.at - was.at > STALL_MS && now.time - was.time < STALL_MS / 10_000;
+}
 /** Starts the audio on the player's first touch, click or key. */
 function unlock(): void {
   if (document.hidden) return;
+  if (desk && (desk.ctx.state === 'closed' || stalled(desk))) {
+    desk.ctx.close().catch(() => undefined);
+    desk = playing = mark = undefined;
+    last.clear();
+  }
   if (desk) {
     if (desk.ctx.state !== 'running') desk.ctx.resume().catch(warn);
     return;
@@ -122,7 +139,7 @@ function unlock(): void {
   try {
     const d = (desk = open());
     d.ctx.resume().catch(warn);
-    import('./effects').then(({ EFFECTS }) => Promise.all(Object.entries(EFFECTS).map(async ([id, url]) => effects.set(id, await decode(d.ctx, url))))).catch(warn);
+    if (!loaded) import('./effects').then(({ EFFECTS }) => Promise.all(Object.entries(EFFECTS).map(async ([id, url]) => effects.set(id, await decode(d.ctx, url))))).then(() => void (loaded = true)).catch(warn);
     for (const id of ['water', 'air'] as const) loadLoop(d.ctx, id).then((b) => desk === d && startLoop(d.ctx, b, d[id])).catch(warn);
     switchTrack(d);
     mix();
@@ -137,6 +154,7 @@ export const sound = {
   /** Waits for the player's first touch. Returns what ends all sound. */
   listen(): () => void {
     const hidden = (): void => {
+      mark = undefined;
       if (desk) (document.hidden ? desk.ctx.suspend() : desk.ctx.resume()).catch(warn);
     };
     for (const g of GESTURES) window.addEventListener(g, unlock, { capture: true, passive: true });
@@ -145,8 +163,9 @@ export const sound = {
       for (const g of GESTURES) window.removeEventListener(g, unlock, { capture: true });
       document.removeEventListener('visibilitychange', hidden);
       desk?.ctx.close().catch(warn);
-      desk = playing = undefined;
+      desk = playing = mark = undefined;
       effects.clear();
+      loaded = false;
       last.clear();
     };
   },

@@ -6,11 +6,10 @@ export interface Speaker { play(voices: MediaStream): void; listen(on: boolean):
 /** Plays the voices a friend gets from the host. */
 export function makeSpeaker(desk: AudioContext | undefined): Speaker {
   const player = new Audio();
-  player.autoplay = true;
   // Without this an iPhone would open its own player over the game.
   player.setAttribute('playsinline', '');
   let through: MediaStreamAudioSourceNode | undefined;
-  let hearing = true;
+  let hearing = false;
   const tune = (): void => {
     player.muted = !hearing || through !== undefined;
     if (!desk || !through) return;
@@ -18,7 +17,8 @@ export function makeSpeaker(desk: AudioContext | undefined): Speaker {
     if (hearing) through.connect(desk.destination);
   };
   const start = (): void => {
-    if (!(player.srcObject instanceof MediaStream) || through || !player.paused) return;
+    // A player that runs without need can silence the game on an iPhone.
+    if (!hearing || !(player.srcObject instanceof MediaStream) || through || !player.paused) return;
     const voices = player.srcObject;
     player.play().catch((err: unknown) => {
       // Safari wants a touch first. The desk was made in one, so the voices go that way.
@@ -40,8 +40,11 @@ export function makeSpeaker(desk: AudioContext | undefined): Speaker {
       start();
     },
     listen(on) {
+      if (hearing === on) return;
       hearing = on;
       tune();
+      if (on) start();
+      else player.pause();
     },
     close() {
       stop();

@@ -7,18 +7,21 @@ import type { Place } from '../engine/place';
 import { el } from '../ui/dom';
 import type { PlayerCard, Swimmer } from './messages';
 import { makeTrack, type Track } from './motion';
+import { iconOf } from '../ui/cards';
+import { boostOf, CLOAK_SEEN, type BoostId } from './boosts';
 import { bites, fishOf, partySize, skinOf } from './rules';
 
-export interface Friend { readonly card: PlayerCard; readonly color: string; readonly fish: Fish; readonly track: Track; readonly tag: HTMLElement; readonly lamp: Lamp; points: number; safe: boolean; life: number; lives: number; inAir: boolean }
+export interface Friend { readonly card: PlayerCard; readonly color: string; readonly fish: Fish; readonly track: Track; readonly tag: HTMLElement; readonly lamp: Lamp; points: number; safe: boolean; life: number; lives: number; inAir: boolean; boost: BoostId | null; /** Under a Leaf cloak and too far away to see. */ hidden: boolean; /** Next to the name: what it holds. */ readonly held: HTMLImageElement; readonly crown: HTMLElement }
 
 export interface Friends {
   readonly all: ReadonlyMap<number, Friend>;
   /** Follows who is in the room. */
   seat(players: readonly PlayerCard[], you: number, colors: ReadonlyMap<number, string>): void;
   hear(s: Swimmer, t: number): void;
-  step(dt: number, t: number, show: number): void;
+  /** `you` is missing while you only watch: then nothing is hidden from you. */
+  step(dt: number, t: number, show: number, you: Fish | undefined): void;
   /** Names over the fishes, once the camera has moved. The sign next to a name tells what it is to you. */
-  pin(camera: THREE.Camera, you: Fish | undefined): void;
+  pin(camera: THREE.Camera, you: Fish | undefined, now: { readonly crown: number | null; readonly dark: boolean }): void;
 }
 
 export function makeFriends(place: Place, ui: HTMLElement): Friends {
@@ -50,8 +53,14 @@ export function makeFriends(place: Place, ui: HTMLElement): Friends {
         fish.root.visible = false;
         const tag = el('div', 'nametag', card.name);
         tag.style.color = color;
+        const held = el('img');
+        held.alt = '';
+        held.hidden = true;
+        const crown = el('i', 'crown');
+        crown.hidden = true;
+        tag.append(held, crown);
         ui.prepend(tag);
-        all.set(card.id, { card, color, fish, track: makeTrack(), tag, lamp: lampOf(color), points: 0, safe: false, life: 0, lives: 1, inAir: false });
+        all.set(card.id, { card, color, fish, track: makeTrack(), tag, lamp: lampOf(color), points: 0, safe: false, life: 0, lives: 1, inAir: false, boost: null, hidden: false, held, crown });
       }
     },
     hear(s, t) {
@@ -69,11 +78,18 @@ export function makeFriends(place: Place, ui: HTMLElement): Friends {
       f.life = Math.max(f.life, s.life);
       f.fish.size = partySize(s.points);
       f.fish.dir = s.dir;
+      f.fish.stun = s.stun;
+      if (s.boost === f.boost) return;
+      f.boost = s.boost;
+      f.held.hidden = !s.boost;
+      if (s.boost) f.held.src = iconOf(s.boost);
+      f.lamp.color.set(s.boost ? boostOf(s.boost).color : f.color);
     },
-    step(dt, t, show) {
+    step(dt, t, show, you) {
       for (const f of all.values()) {
         const { fish, track, lamp } = f;
         const at = track.at(show);
+        f.hidden = false;
         const p = fish.root.position;
         if (!at) {
           fish.root.visible = false;
@@ -83,7 +99,12 @@ export function makeFriends(place: Place, ui: HTMLElement): Friends {
         p.set(at.x, at.y, 0);
         fish.v.set(at.vx, at.vy);
         pose(fish, dt);
-        fish.root.visible = !f.safe || Math.sin(t * 28) > -0.5;
+        f.hidden = f.boost === 'cloak' && you !== undefined && p.distanceTo(you.root.position) > CLOAK_SEEN + fish.size + you.size;
+        fish.root.visible = !f.hidden && (!f.safe || Math.sin(t * 28) > -0.5);
+        if (f.hidden) {
+          lamp.power = lamp.halo = 0;
+          continue;
+        }
         lamp.p.set(p.x + fish.dir * 0.4, p.y + 0.2, 1.5);
         lamp.power = 1.6 + fish.size;
         lamp.halo = 1.2 + fish.size * 1.4;
@@ -95,11 +116,12 @@ export function makeFriends(place: Place, ui: HTMLElement): Friends {
         if (wet && Math.random() < dt * fish.v.length() * 4) place.spark(p.x - fish.dir * fish.shown * 1.7, p.y + (Math.random() - 0.5) * 0.6 * fish.shown, 0, -at.vx * 0.1, Math.random() - 0.5, lamp.color.getStyle(), 0.07 + Math.random() * 0.1, 0.6 + Math.random() * 0.6);
       }
     },
-    pin(camera, you) {
-      for (const { fish, tag, track } of all.values()) {
+    pin(camera, you, { crown, dark }) {
+      for (const { card, fish, tag, track, hidden, crown: worn } of all.values()) {
         const p = fish.root.position;
         v.set(p.x, p.y + fish.shown * 0.95 + 0.15, 0).project(camera);
-        const seen = track.at(Infinity) !== undefined && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05;
+        worn.hidden = card.id !== crown;
+        const seen = !hidden && !(dark && you) && track.at(Infinity) !== undefined && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05;
         tag.style.visibility = seen ? 'visible' : 'hidden';
         const { size } = fish;
         tag.dataset['is'] = !you ? '' : bites(size, you.size) ? 'bigger' : bites(you.size, size) ? 'smaller' : 'same';

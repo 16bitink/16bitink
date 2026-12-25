@@ -26,16 +26,42 @@ function card(id: AbilityId, own: Owned, pick: (id: AbilityId) => void): HTMLBut
   return b;
 }
 
+/** Keys pressed for a dash as the cards open do not pick one, for this many milliseconds. */
+const CALM_FIRST = 700;
 /** The pause at each growth stage: three cards, pick one. */
 export function showCards(host: HTMLElement, hand: readonly AbilityId[], own: Owned, size: number, onPick: (id: AbilityId) => void): void {
   const panel = el('div', 'panel evolve');
   panel.setAttribute('role', 'dialog');
   panel.setAttribute('aria-label', 'Pick one ability');
   const row = el('div', 'cards');
+  const since = performance.now();
   const pick = (id: AbilityId): void => {
     panel.remove();
+    window.removeEventListener('keydown', key, true);
+    window.removeEventListener('keyup', key, true);
     onPick(id);
   };
+  /** Arrows or A and D go from card to card, 1 to 3 pick one. */
+  function key(e: KeyboardEvent): void {
+    if (!panel.isConnected) {
+      window.removeEventListener('keydown', key, true);
+      window.removeEventListener('keyup', key, true);
+      return;
+    }
+    if (e.code === 'Space' || e.code === 'Enter') {
+      if (performance.now() - since < CALM_FIRST || e.repeat) e.preventDefault();
+      return;
+    }
+    if (e.type !== 'keydown' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    const cards = [...row.querySelectorAll('button')];
+    const by = e.code === 'ArrowRight' || e.code === 'KeyD' ? 1 : e.code === 'ArrowLeft' || e.code === 'KeyA' ? -1 : 0;
+    if (by) {
+      const now = cards.indexOf(document.activeElement as HTMLButtonElement);
+      cards[(Math.max(0, now) + by + cards.length) % cards.length]?.focus();
+    } else if (/^(Digit|Numpad)[1-3]$/.test(e.code)) hand[Number(e.code.slice(-1)) - 1] && pick(hand[Number(e.code.slice(-1)) - 1]!);
+  }
+  window.addEventListener('keydown', key, true);
+  window.addEventListener('keyup', key, true);
   row.append(...hand.map((id) => card(id, own, pick)));
   panel.append(el('h2', '', `You grew to size ${size}!`), el('p', 'sub', 'Pick one'), row);
   host.append(panel);

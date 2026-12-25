@@ -213,13 +213,13 @@ describe('the shared sea', () => {
   });
   it('puts out a pearl that anyone can take', () => {
     const { sea } = pair();
-    for (let i = 0; i < 400 && !sea.view(0).pearl; i++) sea.step(0.05);
-    const p = sea.view(0).pearl!;
+    for (let i = 0; i < 400 && !sea.view(0).pearls.length; i++) sea.step(0.05);
+    const p = sea.view(0).pearls[0]!;
     sea.news();
     sea.moved(2, { n: 1e6, life: swimmer(sea.view(0), 2).life, x: p.x, y: p.y, vx: 0, vy: 0, dir: 1 });
     sea.step(0.01);
     expect(sea.news()).toContainEqual({ k: 'ate', by: 2, what: 'pearl', i: 0, turn: 0 });
-    expect(sea.view(0).pearl).toBeNull();
+    expect(sea.view(0).pearls).toEqual([]);
   });
 });
 
@@ -242,9 +242,9 @@ describe('messages', () => {
   it('are dropped when anything in them is wrong', () => {
     const bad = [undefined, 5, '', '{', 'null', '[]', '{"k":"me"}', '{"k":"me","m":[1,2,3]}', '{"k":"me","m":[0,0,1e8,0,0,0,1]}', '{"k":"me","m":[0,0,null,0,0,0,1]}', '{"k":"bite","what":"all","i":0,"turn":0}', '{"k":"bite","what":"prey","i":-1,"turn":0}', '{"k":"hello","v":1,"name":"A","fish":"shark"}', '{"k":"fish","fish":"__proto__"}', `{"k":"hello","v":1,"fish":"ribbonfin","name":"${'x'.repeat(500)}"}`];
     for (const m of bad) expect(readToHost(m), String(m)).toBeUndefined();
-    const sea = '{"k":"sea","t":1,"l":1,"s":[],"f":[],"h":[],"w":null,"p":null}';
+    const sea = '{"k":"sea","t":1,"l":1,"s":[],"f":[],"h":[],"w":null,"p":[],"b":[],"c":null,"e":null}';
     expect(readToPlayer(sea)).toBeTruthy();
-    for (const m of [sea.replace('"f":[]', '"f":[[1]]'), sea.replace('"t":1', '"t":"1"'), sea.replace('"p":null', '"p":[1e9,0]'), sea.replace('"s":[]', `"s":[${Array(7).fill('[0,0,0,0,0,1,0,0,0,1]')}]`), '{"k":"room","you":0,"phase":"play","map":"nowhere","mode":"feast","players":[],"round":0,"result":[]}', `{"k":"room","you":0,"phase":"play","map":"${MAP.id}","mode":"feast","players":[{"id":0,"name":"<img>","fish":"ribbonfin","color":0}],"round":0,"result":[]}`]) expect(readToPlayer(m), m).toBeUndefined();
+    for (const m of [sea.replace('"f":[]', '"f":[[1]]'), sea.replace('"t":1', '"t":"1"'), sea.replace('"p":[]', '"p":[[0,1e9,0]]'), sea.replace('"p":[]', `"p":[${Array(9).fill('[0,0,0]')}]`), sea.replace('"b":[]', '"b":[[0,0,99]]'), sea.replace('"b":[]', '"b":null'), sea.replace('"c":null', '"c":-1'), sea.replace('"e":null', '"e":[9,5]'), sea.replace('"e":null', '"e":[0,999]'), sea.replace(',"e":null', ''), '{"k":"boost","id":1,"boost":"hook","x":0,"y":0}', '{"k":"zap","by":1,"boost":"speed","x":0,"y":0,"hit":[]}', '{"k":"zap","by":1,"boost":"freeze","x":0,"y":0,"hit":["a"]}', '{"k":"nip","id":1,"by":2}', sea.replace('"s":[]', `"s":[${Array(7).fill('[0,0,0,0,0,1,0,0,0,1,0,0,0]')}]`), '{"k":"room","you":0,"phase":"play","map":"nowhere","mode":"feast","players":[],"round":0,"result":[]}', `{"k":"room","you":0,"phase":"play","map":"${MAP.id}","mode":"feast","players":[{"id":0,"name":"<img>","fish":"ribbonfin","color":0}],"round":0,"result":[]}`]) expect(readToPlayer(m), m).toBeUndefined();
   });
 });
 

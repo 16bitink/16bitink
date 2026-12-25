@@ -18,7 +18,7 @@ export interface Chart {
   /** Shows only the water around you, as a round lens. What lies outside sits on its edge. */
   lens: boolean;
   /** `hidden` dots only show where you have been. */
-  draw(you: Point, always: readonly Point[], hidden: readonly { at: Point; color: string }[], /** Water outside these two is freezing. */ warm?: readonly [number, number]): void;
+  draw(you: Point, always: readonly Point[], hidden: readonly { at: Point; color: string; /** The leader: bigger, in a gold ring. */ crown?: boolean }[], /** Water outside these two is freezing. */ warm?: readonly [number, number]): void;
 }
 
 /** The small map. It draws itself as you explore, unless you know the place already. */
@@ -98,7 +98,11 @@ export function makeChart(level: LevelDef, field: Field, colors: Biome['chart'],
         g.fillRect(to, 0, W - to, H);
       }
       const dot = show(you, chart.lens);
-      for (const h of hidden) if (visited(h.at)) dot(h.at, h.color, 3);
+      for (const h of hidden) {
+        if (!visited(h.at)) continue;
+        if (h.crown) dot(h.at, '#ffd34d', 5.5);
+        dot(h.at, h.color, 3);
+      }
       for (const p of always) dot(p, '#ffd98a', 3.5);
       dot(you, '#ffffff', 3.5);
     },
