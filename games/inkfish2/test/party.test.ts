@@ -8,7 +8,8 @@ import { MAPS, mapsFor } from '../src/party/maps';
 import { readToHost, readToPlayer, writeToHost, writeToPlayer, type ToPlayer } from '../src/party/messages';
 import { modeOf } from '../src/party/modes';
 import { BEHIND, makeClock, makeTrack } from '../src/party/motion';
-import { afterBite, bites, cleanName, freePaint, FULL, GROW_AT, HUNTER_SIZE, MAX_PLAYERS, openFishes, PAINTS, partySize, ROUND, SAFE, stepFor, VERSION } from '../src/party/rules';
+import { toHsl } from '../src/engine/dye';
+import { afterBite, bites, cleanName, freePaint, FULL, GROW_AT, HUNTER_SIZE, MAX_PLAYERS, openFishes, PAINTS, paintOf, partySize, ROUND, SAFE, stepFor, VERSION } from '../src/party/rules';
 import { makeSea, PREY_SIZES, type Sea } from '../src/party/sea';
 
 const MAP = MAPS[0]!;
@@ -282,7 +283,7 @@ describe('a room', () => {
     keeper.start();
     all[1]!.say({ k: 'color', color: old });
     expect(colors()[1]).toBe(free);
-    for (const color of [-1, 7, 1.5, '1']) expect(readToHost(JSON.stringify({ k: 'color', color }))).toBeUndefined();
+    for (const color of [-1, PAINTS.length, 1.5, '1']) expect(readToHost(JSON.stringify({ k: 'color', color }))).toBeUndefined();
   });
   it('does not mix different versions of the game', () => {
     expect(guest(makeKeeper(), 'A', VERSION + 1).got).toEqual([{ k: 'bye', why: 'version' }]);
@@ -352,5 +353,17 @@ describe('a room', () => {
     expect(a.got.at(-1)).toEqual({ k: 'bye', why: 'left' });
     expect(a.wire.close).toHaveBeenCalled();
     vi.useRealTimers();
+  });
+});
+
+describe('the paints', () => {
+  const light = (c: string): number => toHsl(parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5), 16))[2];
+  it('are all different, with a deep blue among them', () => {
+    expect(new Set(PAINTS.map((p) => p.color)).size).toBe(PAINTS.length);
+    expect(new Set(PAINTS.map((p) => p.name)).size).toBe(PAINTS.length);
+    expect(light(PAINTS.find((p) => p.name === 'Blue')!.color)).toBeLessThan(0.45);
+  });
+  it('give names and dots a shade light enough to read', () => {
+    PAINTS.forEach((_, i) => expect(light(paintOf(i))).toBeGreaterThan(0.45));
   });
 });

@@ -23,7 +23,7 @@ import type { PartyMap } from './maps';
 import { canBite, FREEZES, middleOf, modeOf, type Fighter, type ModeId } from './modes';
 import type { PlayerCard, ToHost, ToPlayer } from './messages';
 import { makeClock } from './motion';
-import { fishOf, FULL, paintOf, partySize, stepFor } from './rules';
+import { fishOf, FULL, paintOf, partySize, skinOf, stepFor } from './rules';
 import { BY_COLD, BY_HUNTER, PREY_SIZES } from './sea';
 import { makeHunters, makeSmallFish, type Shoal } from './shoal';
 import { keepSolid } from './solid';
@@ -67,7 +67,7 @@ export function createMatch(stage: Stage, host: HTMLElement, map: PartyMap, play
   dress(players);
   const mine = colors.get(me.id)!;
   const kind = fishOf(me.fish).shape;
-  const you = makeFish(place.group, kind, dyed(kind, mine), partySize(0), mine);
+  const you = makeFish(place.group, kind, dyed(kind, skinOf(me.color)), partySize(0), mine);
   const ui = el('div', `play party open${isTouch() ? ' touch' : ''}`);
   host.append(ui);
   const chart = makeChart(map, place.field, place.biome.chart, true);

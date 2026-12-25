@@ -55,11 +55,16 @@ const gather = (off: number): number => {
 const PALE = 0.88;
 /** Hues this near the main one belong to the body. */
 const BODY = 32;
+/** A colour darker than this makes the fish darker too, down to its own depth. The lighter ones only turn the hue. */
+const DEEP = 0.55;
+/** A darker fish is richer too: pale fins would look lavender in a deep blue. */
+const RICH = 3;
 /** Changes the pixels in place: this is a picture of our own, made for that. */
 export function recolor(px: Uint8ClampedArray, color: string): void {
   const n = parseInt(color.slice(1), 16);
   const [to, , light] = toHsl(n >> 16, (n >> 8) & 255, n & 255);
   const main = mainHue(px);
+  const depth = Math.min(1, light / DEEP);
   for (let i = 0; i < px.length; i += 4) {
     if (!px[i + 3]) continue;
     let [h, s, l] = toHsl(px[i]!, px[i + 1]!, px[i + 2]!);
@@ -68,7 +73,11 @@ export function recolor(px: Uint8ClampedArray, color: string): void {
       const body = Math.max(0, Math.min(1, 2 - Math.abs(turn(main, h)) / BODY));
       s *= 1 - 0.85 * body;
       l += (1 - l) * l * 0.7 * body;
-    } else h = (to + gather(turn(main, h)) + 360) % 360;
+    } else {
+      h = (to + gather(turn(main, h)) * depth + 360) % 360;
+      s = Math.min(1, s + (1 - s) * s * RICH * (1 - depth));
+      l *= depth;
+    }
     px[i] = channel(h, s, l, 0);
     px[i + 1] = channel(h, s, l, 8);
     px[i + 2] = channel(h, s, l, 4);

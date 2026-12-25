@@ -22,6 +22,16 @@ describe('fish in another colour', () => {
     expect(px[32]!).toBeLessThan(16);
     expect([...px.slice(36)]).toEqual([9, 8, 7, 0]);
   });
+  it('makes the fish darker and richer for a deep colour, and leaves out the violet', () => {
+    const px = fish();
+    recolor(px, '#0a37ac');
+    const [h, s, l] = toHsl(px[0]!, px[1]!, px[2]!);
+    expect(Math.abs(h - 223)).toBeLessThan(15);
+    expect(l).toBeLessThan(toHsl(40, 60, 220)[2] * 0.8);
+    expect(s).toBeGreaterThan(toHsl(40, 60, 220)[1]);
+    expect(s).toBeLessThanOrEqual(1);
+    expect(hueAt(px, 6)).toBeLessThan(255);
+  });
   it('makes a silver body and leaves the fins pink', () => {
     const px = fish();
     recolor(px, '#e6eeff');

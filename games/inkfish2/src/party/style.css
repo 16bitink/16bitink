@@ -20,7 +20,7 @@
 /* The button is a finger wide, the dot in it smaller. */
 .paints { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 6px; }
 .paint { width: 44px; height: 44px; min-width: 0; padding: 0; display: grid; place-items: center; border: 0; background: none; box-shadow: none; }
-.paint::before { content: ''; width: 28px; height: 28px; border-radius: 50%; background: var(--paint); }
+.paint::before { content: ''; width: 28px; height: 28px; border-radius: 50%; background: var(--paint); box-shadow: 0 0 0 1.5px #ffffff59; }
 .paint[aria-pressed=true]::before { outline: 3px solid #fff; outline-offset: 3px; }
 .paint:disabled { opacity: 1; }
 .paint:disabled::before { opacity: .22; }

@@ -6,7 +6,7 @@ import type { PartyMap } from './maps';
 import { MODES, modeOf, type ModeId } from './modes';
 import type { PlayerCard } from './messages';
 import { linkRow, type LinkEvents, type LinkView } from './linkRow';
-import { FISHES, fishOf, isCode, MAX_PLAYERS, NAME_LONG, paintOf, PAINTS } from './rules';
+import { FISHES, fishOf, isCode, MAX_PLAYERS, NAME_LONG, paintOf, PAINTS, skinOf } from './rules';
 
 const CODE_LONG = 5;
 export const cleanCode = (raw: string): string => raw.toUpperCase().replace(/[^A-Z2-9]/g, '').slice(0, CODE_LONG);
@@ -167,7 +167,7 @@ export function showRoom(host: HTMLElement, view: RoomView, on: { start(): void;
     const mine = players.find((p) => p.id === view.you);
     if (mine) {
       paints.mark(mine.color, players.map((p) => p.color));
-      fishes.querySelectorAll('img').forEach((img, i) => FISHES[i] && view.open.includes(FISHES[i].id) && showDyed(img, FISHES[i].shape, paintOf(mine.color)));
+      fishes.querySelectorAll('img').forEach((img, i) => FISHES[i] && view.open.includes(FISHES[i].id) && showDyed(img, FISHES[i].shape, skinOf(mine.color)));
     }
     title.textContent = modeOf(mode).name;
     brief.textContent = modeOf(mode).brief;
@@ -176,7 +176,7 @@ export function showRoom(host: HTMLElement, view: RoomView, on: { start(): void;
       const li = el('li', p ? '' : 'seat');
       if (!p) return (li.textContent = 'Free'), li;
       const img = el('img');
-      showDyed(img, fishOf(p.fish).shape, paintOf(p.color));
+      showDyed(img, fishOf(p.fish).shape, skinOf(p.color));
       img.alt = fishOf(p.fish).name;
       li.style.setProperty('--mine', paintOf(p.color));
       li.append(img, el('span', '', p.id === view.you ? `${p.name} (you)` : p.id === armed ? `Remove ${p.name}?` : p.name));

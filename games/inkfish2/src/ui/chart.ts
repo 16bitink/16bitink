@@ -77,6 +77,10 @@ export function makeChart(level: LevelDef, field: Field, colors: Biome['chart'],
       out.fillStyle = color;
       out.beginPath();
       out.arc(x, y, lens ? r * 2.2 : r, 0, 7);
+      // A dark edge, so a blue friend shows on the blue water.
+      out.strokeStyle = '#05042ecc';
+      out.lineWidth = lens ? 4 : 2;
+      out.stroke();
       out.fill();
     };
   }

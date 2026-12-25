@@ -7,7 +7,7 @@ import type { Place } from '../engine/place';
 import { el } from '../ui/dom';
 import type { PlayerCard, Swimmer } from './messages';
 import { makeTrack, type Track } from './motion';
-import { bites, fishOf, partySize } from './rules';
+import { bites, fishOf, partySize, skinOf } from './rules';
 
 export interface Friend { readonly card: PlayerCard; readonly color: string; readonly fish: Fish; readonly track: Track; readonly tag: HTMLElement; readonly lamp: Lamp; points: number; safe: boolean; life: number; lives: number; inAir: boolean }
 
@@ -46,7 +46,7 @@ export function makeFriends(place: Place, ui: HTMLElement): Friends {
         if (card.id === you || all.has(card.id)) continue;
         const kind = fishOf(card.fish).shape;
         const color = colors.get(card.id)!;
-        const fish = makeFish(place.group, kind, dyed(kind, color), partySize(0), color);
+        const fish = makeFish(place.group, kind, dyed(kind, skinOf(card.color)), partySize(0), color);
         fish.root.visible = false;
         const tag = el('div', 'nametag', card.name);
         tag.style.color = color;

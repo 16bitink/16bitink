@@ -4,7 +4,7 @@ import type { FishId } from '../logic/evolve';
 import { sizeOf } from '../logic/growth';
 
 /** Goes up when an older game can no longer play with a newer one. */
-export const VERSION = 2;
+export const VERSION = 3;
 export const MAX_PLAYERS = 6;
 /** Seconds of one round. */
 export const ROUND = 240;
@@ -30,12 +30,17 @@ export const preyWorth = (size: number): number => (size < 0.37 ? 1 : size < 0.5
 /** Bitten: back to the start of the size below. The smallest keep half of what they have. */
 export const afterBite = (points: number): number => (stepFor(points) > 1 ? GROW_AT[stepFor(points) - 2]! : Math.floor(points / 2));
 
-/** The colours to choose from, easy to tell apart. None is gold: that is the pearl's. */
-export const PAINTS = [
+export interface Paint { readonly name: string; /** What the fish is painted with. */ readonly color: string; /** A lighter shade of a deep colour, for names, dots and lamps. */ readonly light?: string }
+/** The colours to choose from, easy to tell apart. None is gold: that is the pearl's. New ones go last: a device remembers the place in this list. */
+export const PAINTS: readonly Paint[] = [
   { name: 'Sky', color: '#4fd8ff' }, { name: 'Pink', color: '#ff5fc8' }, { name: 'Green', color: '#6dff6a' }, { name: 'Orange', color: '#ff8a2a' },
-  { name: 'Violet', color: '#a97bff' }, { name: 'Red', color: '#ff4a4a' }, { name: 'Silver', color: '#e6eeff' },
-] as const;
-export const paintOf = (i: number): string => PAINTS[i]!.color;
+  { name: 'Violet', color: '#b96bff' }, { name: 'Red', color: '#ff4a4a' }, { name: 'Silver', color: '#e6eeff' },
+  { name: 'Blue', color: '#0a37ac', light: '#8fb0ff' }, { name: 'Teal', color: '#0a8a80', light: '#2fd0bc' }, { name: 'Lime', color: '#bcff2e' }, { name: 'Plum', color: '#8a0f5a', light: '#dc4296' },
+];
+/** The colour of a player's name, dot and lamp. */
+export const paintOf = (i: number): string => PAINTS[i]!.light ?? PAINTS[i]!.color;
+/** The colour of the fish itself. */
+export const skinOf = (i: number): string => PAINTS[i]!.color;
 /** The colour somebody asked for, or any other that nobody has yet. */
 export function freePaint(wish: number | undefined, taken: readonly number[], random: () => number): number {
   if (wish !== undefined && !taken.includes(wish)) return wish;
