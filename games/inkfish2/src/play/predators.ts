@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mouthAt } from '../engine/fish';
+import { bodyOf, reached } from '../logic/bodies';
 import { noticed } from '../logic/growth';
 import { edible } from './food';
 import { ceilingAt } from './ice';
@@ -48,5 +49,5 @@ export function hunt(w: World, f: Predator, dt: number, t: number, home: () => v
   q.x += f.v.x * dt;
   q.y = Math.min(ceilingAt(w, q.x, f.size * 0.6, 0.3 + f.size * 0.6), q.y + f.v.y * dt);
   keepOut(w, f);
-  if (bold && gap < you.size * 1.5 + f.size * 0.25) bitten(w, f, home);
+  if (bold && reached(mouthAt(f, m, 0.95), bodyOf(p, you.dir, you.inner.rotation.z, you.shown), f.size)) bitten(w, f, home);
 }

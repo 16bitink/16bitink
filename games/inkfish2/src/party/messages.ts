@@ -25,7 +25,7 @@ export type ToHost =
   | { readonly k: 'mic'; readonly on: boolean }
   /** You do not want to hear this one. Nobody else notices. */
   | { readonly k: 'mute'; readonly id: number; readonly on: boolean }
-  | { readonly k: 'me'; readonly n: number; readonly life: number; readonly x: number; readonly y: number; readonly vx: number; readonly vy: number; readonly dir: number }
+  | { readonly k: 'me'; readonly n: number; readonly life: number; readonly x: number; readonly y: number; readonly vx: number; readonly vy: number; readonly dir: number; /** Which moment of the host's sea was on your screen. */ readonly seen: number }
   | { readonly k: 'bite'; readonly what: 'prey' | 'hunter' | 'friend'; readonly i: number; readonly turn: number }
   /** You dashed with a Cold burst. */
   | { readonly k: 'use' }
@@ -33,7 +33,7 @@ export type ToHost =
 /** From the host to everybody. */
 export type ToPlayer =
   | { readonly k: 'room'; readonly you: number; readonly phase: Phase; readonly map: string; readonly mode: ModeId; readonly players: readonly PlayerCard[]; readonly round: number; readonly result: readonly { readonly id: number; readonly name: string; readonly points: number; readonly place: number }[] }
-  | { readonly k: 'sea'; readonly t: number; readonly left: number; readonly swimmers: readonly Swimmer[]; readonly prey: readonly Morsel[]; readonly hunters: readonly HunterAt[]; readonly pearls: readonly PearlAt[]; readonly bubbles: readonly Bubble[]; /** Who leads and wears the crown. */ readonly crown: number | null; readonly event: { readonly id: EventId; readonly left: number } | null; /** How far from the middle the water is warm, when it is not all warm. */ readonly warm: number | null }
+  | { readonly k: 'sea'; readonly t: number; readonly left: number; readonly swimmers: readonly Swimmer[]; /** Left out of every second message. */ readonly prey: readonly Morsel[] | null; readonly hunters: readonly HunterAt[]; readonly pearls: readonly PearlAt[]; readonly bubbles: readonly Bubble[]; /** Who leads and wears the crown. */ readonly crown: number | null; readonly event: { readonly id: EventId; readonly left: number } | null; /** How far from the middle the water is warm, when it is not all warm. */ readonly warm: number | null }
   | { readonly k: 'ate'; readonly by: number; readonly what: 'prey' | 'hunter' | 'pearl'; readonly i: number; /** Which life of it. */ readonly turn: number }
   | { readonly k: 'boost'; readonly id: number; readonly boost: BoostId; readonly x: number; readonly y: number }
   /** A Shock skin or a Cold burst went off. `hit` cannot move for a moment. */
@@ -94,7 +94,7 @@ function parse(raw: unknown, max: number): Record<string, unknown> | undefined {
 }
 
 export function writeToHost(m: ToHost): string {
-  return JSON.stringify(m.k === 'me' ? { k: 'me', m: [m.n, m.life, pack(m.x), pack(m.y), pack(m.vx), pack(m.vy), m.dir < 0 ? -1 : 1] } : m);
+  return JSON.stringify(m.k === 'me' ? { k: 'me', m: [m.n, m.life, pack(m.x), pack(m.y), pack(m.vx), pack(m.vy), m.dir < 0 ? -1 : 1, Math.round(m.seen)] } : m);
 }
 export const isDevice = (v: unknown): v is string => typeof v === 'string' && /^[a-z0-9-]{8,64}$/.test(v);
 export function readToHost(raw: unknown): ToHost | undefined {
@@ -109,9 +109,9 @@ export function readToHost(raw: unknown): ToHost | undefined {
     case 'mic': return typeof d['on'] === 'boolean' ? { k: 'mic', on: d['on'] } : undefined;
     case 'mute': return isId(d['id']) && typeof d['on'] === 'boolean' ? { k: 'mute', id: d['id'], on: d['on'] } : undefined;
     case 'me': {
-      const r = row(d['m'], 7);
+      const r = row(d['m'], 8);
       if (!r || !near(r[2]!, r[3]!, r[4]!, r[5]!)) return undefined;
-      return { k: 'me', n: r[0]!, life: r[1]!, x: r[2]! / 100, y: r[3]! / 100, vx: r[4]! / 100, vy: r[5]! / 100, dir: r[6]! < 0 ? -1 : 1 };
+      return { k: 'me', n: r[0]!, life: r[1]!, x: r[2]! / 100, y: r[3]! / 100, vx: r[4]! / 100, vy: r[5]! / 100, dir: r[6]! < 0 ? -1 : 1, seen: r[7]! };
     }
     case 'bite': {
       const { what, i, turn } = d;
@@ -128,7 +128,7 @@ export function writeToPlayer(m: ToPlayer): string {
   return JSON.stringify({
     k: 'sea', t: Math.round(m.t), l: Math.ceil(m.left),
     s: m.swimmers.map((s) => [s.id, pack(s.x), pack(s.y), pack(s.vx), pack(s.vy), s.dir < 0 ? -1 : 1, s.points, s.safe ? 1 : 0, s.life, s.lives, s.boost ? BOOSTS.findIndex((b) => b.id === s.boost) + 1 : 0, Math.ceil(s.boostFor), Math.ceil(s.stun * 10)]),
-    f: m.prey.map((p) => [pack(p.x), pack(p.y), pack(p.vx), pack(p.vy), p.turn]),
+    f: m.prey && m.prey.map((p) => [pack(p.x), pack(p.y), pack(p.vx), pack(p.vy), p.turn]),
     h: m.hunters.map((h) => [pack(h.x), pack(h.y), pack(h.vx), pack(h.vy), h.turn, h.away ? 1 : 0, pack(h.want)]),
     w: m.warm === null ? null : pack(m.warm),
     p: m.pearls.map((p) => [p.id, pack(p.x), pack(p.y)]),
@@ -143,7 +143,7 @@ function readSea(d: Record<string, unknown>): ToPlayer | undefined {
   const { t, l } = d;
   const swimmers = rows(d['s'], MAX_PLAYERS, 13, (r): Swimmer | undefined =>
     near(r[1]!, r[2]!, r[3]!, r[4]!) && r[6]! >= 0 && whole(r[9], 0, MOST_LIVES) && whole(r[10], 0, BOOSTS.length) && whole(r[11], 0, MOST_SECONDS) && whole(r[12], 0, MOST_SECONDS * 10) ? { id: r[0]!, x: r[1]! / 100, y: r[2]! / 100, vx: r[3]! / 100, vy: r[4]! / 100, dir: r[5]! < 0 ? -1 : 1, points: r[6]!, safe: r[7] === 1, life: r[8]!, lives: r[9]!, boost: BOOSTS[r[10]! - 1]?.id ?? null, boostFor: r[11]!, stun: r[12]! / 10 } : undefined);
-  const prey = rows(d['f'], MAX_PREY, 5, morsel);
+  const prey = d['f'] === null ? null : rows(d['f'], MAX_PREY, 5, morsel);
   const hunters = rows(d['h'], MAX_HUNTERS, 7, (r): HunterAt | undefined => {
     const m = morsel(r);
     return m && { ...m, away: r[5] === 1, want: Math.max(0, Math.min(1, r[6]! / 100)) };
@@ -154,7 +154,7 @@ function readSea(d: Record<string, unknown>): ToPlayer | undefined {
   const bubbles = rows(d['b'], MAX_BUBBLES, 3, (r): Bubble | undefined => (near(r[0]!, r[1]!) && BOOSTS[r[2]!] ? { x: r[0]! / 100, y: r[1]! / 100, boost: BOOSTS[r[2]!]!.id } : undefined));
   const crown = d['c'];
   const e = d['e'] === null ? null : row(d['e'], 2);
-  if (!swimmers || !prey || !hunters || !pearls || !bubbles || (crown !== null && !isId(crown)) || e === undefined || (e && (!EVENTS[e[0]!] || !whole(e[1], 0, MOST_SECONDS))) || !whole(t, 0, 1e13) || !whole(l, 0, 3600)) return undefined;
+  if (!swimmers || prey === undefined || !hunters || !pearls || !bubbles || (crown !== null && !isId(crown)) || e === undefined || (e && (!EVENTS[e[0]!] || !whole(e[1], 0, MOST_SECONDS))) || !whole(t, 0, 1e13) || !whole(l, 0, 3600)) return undefined;
   return { k: 'sea', t, left: l, swimmers, prey, hunters, pearls, bubbles, crown, event: e && { id: EVENTS[e[0]!]!.id, left: e[1]! }, warm: w === null ? null : w / 100 };
 }
 const isName = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && [...v].length <= NAME_LONG && cleanName(v) === v;

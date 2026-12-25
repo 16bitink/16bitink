@@ -112,7 +112,7 @@ function pair(points: [number, number] = [0, 0]) {
   sea.join(2);
   let n = 0;
   const stay = (): void => {
-    for (const [id, x] of [[1, 0], [2, 1.5]] as const) sea.moved(id, { n: n++, life: swimmer(sea.view(0), id).life, x, y: 4, vx: 0, vy: 0, dir: 1 });
+    for (const [id, x] of [[1, 0], [2, 1.5]] as const) sea.moved(id, { n: n++, life: swimmer(sea.view(0), id).life, x, y: 4, vx: 0, vy: 0, dir: 1, seen: 0 });
   };
   for (let i = 0; i < (SAFE + 0.2) * 20; i++) {
     stay();
@@ -137,8 +137,8 @@ describe('the shared sea', () => {
     const { sea } = pair();
     const f = sea.view(0).prey[0]!;
     const { x, y, turn } = f;
-    sea.moved(1, { n: 1e6, life: 0, x, y, vx: 0, vy: 0, dir: 1 });
-    sea.moved(2, { n: 1e6, life: 0, x, y, vx: 0, vy: 0, dir: 1 });
+    sea.moved(1, { n: 1e6, life: 0, x, y, vx: 0, vy: 0, dir: 1, seen: 0 });
+    sea.moved(2, { n: 1e6, life: 0, x, y, vx: 0, vy: 0, dir: 1, seen: 0 });
     sea.claim(1, 'prey', 0, turn);
     sea.claim(2, 'prey', 0, turn);
     expect([1, 2].map((id) => swimmer(sea.view(0), id).points)).toEqual([1, 0]);
@@ -151,7 +151,7 @@ describe('the shared sea', () => {
     sea.claim(1, 'prey', far, sea.view(0).prey[far]!.turn);
     const big = PREY_SIZES.length - 1;
     const { x, y, turn } = sea.view(0).prey[big]!;
-    sea.moved(1, { n: 1e6, life: 0, x, y, vx: 0, vy: 0, dir: 1 });
+    sea.moved(1, { n: 1e6, life: 0, x, y, vx: 0, vy: 0, dir: 1, seen: 0 });
     sea.claim(1, 'prey', big, turn);
     sea.claim(1, 'prey', 999, 0);
     sea.claim(1, 'friend', 1, 0);
@@ -170,7 +170,7 @@ describe('the shared sea', () => {
     expect(sea.news()).toEqual([]);
     // Its old place, sent before it heard, does not count.
     const { x } = swimmer(sea.view(0), 2);
-    sea.moved(2, { n: 1e6, life: 0, x: 1.5, y: 4, vx: 0, vy: 0, dir: 1 });
+    sea.moved(2, { n: 1e6, life: 0, x: 1.5, y: 4, vx: 0, vy: 0, dir: 1, seen: 0 });
     expect(swimmer(sea.view(0), 2).x).toBe(x);
   });
   it('never lets a friend of the same size bite, nor anyone bite a sleeper', () => {
@@ -179,13 +179,13 @@ describe('the shared sea', () => {
     give(1, 60);
     for (let i = 0; i < 80; i++) {
       stay();
-      sea.moved(1, { n: 1e6 + i, life: 0, x: 0, y: 4, vx: 0, vy: 0, dir: 1 });
+      sea.moved(1, { n: 1e6 + i, life: 0, x: 0, y: 4, vx: 0, vy: 0, dir: 1, seen: 0 });
       sea.step(0.05);
     }
     sea.news();
     // Player 2 says nothing any more.
     for (let i = 0; i < 80; i++) {
-      sea.moved(1, { n: 2e6 + i, life: 0, x: 0, y: 4, vx: 0, vy: 0, dir: 1 });
+      sea.moved(1, { n: 2e6 + i, life: 0, x: 0, y: 4, vx: 0, vy: 0, dir: 1, seen: 0 });
       sea.step(0.05);
     }
     expect(swimmer(sea.view(0), 2).safe).toBe(true);
@@ -196,7 +196,8 @@ describe('the shared sea', () => {
     const { sea, give } = pair();
     const near = (k: number): void => {
       const h = sea.view(0).hunters[0]!;
-      sea.moved(1, { n: 1e6 + k, life: swimmer(sea.view(0), 1).life, x: h.x + 2.4 * Math.sign(h.vx || 1), y: h.y, vx: 0, vy: 0, dir: 1 });
+      sea.mark(k * 50);
+      sea.moved(1, { n: 1e6 + k, life: swimmer(sea.view(0), 1).life, x: h.x + 2.4 * Math.sign(h.vx || 1), y: h.y, vx: 0, vy: 0, dir: 1, seen: k * 50 });
     };
     let bitten = false;
     for (let i = 0; i < 200 && !bitten; i++) {
@@ -211,12 +212,32 @@ describe('the shared sea', () => {
     sea.claim(1, 'hunter', 0, sea.view(0).hunters[0]!.turn);
     expect(sea.view(0).hunters[0]!.away).toBe(true);
   });
+  it('lets a hunter bite only what it reached on the screen of the one it bites', () => {
+    /** Where a small fish is, seen from the middle of the hunter, and which moment it saw. */
+    const met = (ahead: number, up: number, seen: number, wait = 0): boolean => {
+      const { sea } = pair();
+      const h = sea.view(0).hunters[0]!;
+      const [x, y, dir] = [h.x, h.y, Math.sign(h.vx)];
+      sea.mark(1000);
+      for (let i = 0; i < wait; i++) sea.step(0.05);
+      sea.mark(1000 + wait * 50);
+      sea.moved(1, { n: 1e6, life: 0, x: x + dir * ahead, y: y + up, vx: 0, vy: 0, dir: 1, seen });
+      return sea.news().some((m) => m.k === 'bitten' && m.by === -1);
+    };
+    expect(met(1.9, -0.2, 1000)).toBe(true);
+    // It used to count from this far away.
+    expect(met(1.75, 0.6, 1000)).toBe(false);
+    expect(met(2.9, -0.2, 1000)).toBe(false);
+    // The hunter has swum on since, but this is where the player still saw it.
+    expect(met(1.1, -0.2, 1000, 6)).toBe(true);
+    expect(met(1.1, -0.2, 1300, 6)).toBe(false);
+  });
   it('puts out a pearl that anyone can take', () => {
     const { sea } = pair();
     for (let i = 0; i < 400 && !sea.view(0).pearls.length; i++) sea.step(0.05);
     const p = sea.view(0).pearls[0]!;
     sea.news();
-    sea.moved(2, { n: 1e6, life: swimmer(sea.view(0), 2).life, x: p.x, y: p.y, vx: 0, vy: 0, dir: 1 });
+    sea.moved(2, { n: 1e6, life: swimmer(sea.view(0), 2).life, x: p.x, y: p.y, vx: 0, vy: 0, dir: 1, seen: 0 });
     sea.step(0.01);
     expect(sea.news()).toContainEqual({ k: 'ate', by: 2, what: 'pearl', i: 0, turn: 0 });
     expect(sea.view(0).pearls).toEqual([]);
@@ -234,7 +255,7 @@ describe('messages', () => {
     expect(back.t).toBe(1234);
     expect(back.prey.length).toBe(PREY_SIZES.length);
     expect(back.swimmers[0]!.x).toBeCloseTo(view.swimmers[0]!.x, 1);
-    const me = { k: 'me', n: 3, life: 1, x: 1.25, y: -2.5, vx: 0.5, vy: 0, dir: -1 } as const;
+    const me = { k: 'me', n: 3, life: 1, x: 1.25, y: -2.5, vx: 0.5, vy: 0, dir: -1, seen: 0 } as const;
     expect(readToHost(writeToHost(me))).toEqual(me);
     const room: ToPlayer = { k: 'room', you: 0, phase: 'lobby', map: MAP.id, mode: 'hunger', players: [{ id: 0, name: 'Coral', fish: 'skipper', color: 6, mic: true, full: true }], round: 0, result: [] };
     expect(readToPlayer(writeToPlayer(room))).toEqual(room);
@@ -376,26 +397,26 @@ describe('a room', () => {
     keeper.tick(40);
     const old = life();
     keeper.tick(1000);
-    a.say({ k: 'me', n: 4800, life: old, x: 5, y: 4, vx: 0, vy: 0, dir: 1 });
+    a.say({ k: 'me', n: 4800, life: old, x: 5, y: 4, vx: 0, vy: 0, dir: 1, seen: 0 });
     // The round ends and starts again; one message is still on its way.
     keeper.hurry(0.01);
     keeper.tick(1100);
     keeper.start();
-    a.say({ k: 'me', n: 4801, life: old, x: 5, y: 4, vx: 0, vy: 0, dir: 1 });
+    a.say({ k: 'me', n: 4801, life: old, x: 5, y: 4, vx: 0, vy: 0, dir: 1, seen: 0 });
     keeper.tick(1200);
     expect(life()).not.toBe(old);
-    a.say({ k: 'me', n: 0, life: life(), x: -9, y: 4, vx: 0, vy: 0, dir: 1 });
+    a.say({ k: 'me', n: 0, life: life(), x: -9, y: 4, vx: 0, vy: 0, dir: 1, seen: 0 });
     keeper.tick(1300);
     expect(a.got.filter((m) => m.k === 'sea').at(-1)!.swimmers[0]!.x).toBe(-9);
   });
-  it('sends news about fifteen times a second and ignores a player who floods it', () => {
+  it('sends news about thirty times a second, the small fish in every second one, and ignores a player who floods it', () => {
     const keeper = makeKeeper();
     const a = guest(keeper);
     keeper.start();
     for (let i = 0; i < 300; i++) keeper.tick(i * (1000 / 30));
     const seas = a.got.filter((m) => m.k === 'sea').length;
-    expect(seas).toBeGreaterThan(130);
-    expect(seas).toBeLessThan(170);
+    expect(seas).toBeGreaterThan(270);
+    expect(a.got.filter((m) => m.k === 'sea' && m.prey).length).toBeCloseTo(seas / 2, -1);
     for (let i = 0; i < 500; i++) a.say({ k: 'fish', fish: 'ribbonfin' });
     a.say({ k: 'bye' });
     expect(keeper.count).toBe(1);

@@ -1,4 +1,4 @@
-// Makes src/art/maps/*.webp, the pictures in the map picker, from the maps as they are now. Run it after changing a map: node dev/bots/mapPictures.mjs [p-ring-reef …]
+// Makes src/art/maps/*.webp, the pictures in the map picker, from the maps as they are now. Run it after changing a map: node dev/bots/mapPictures.mjs [p-deep-trench …]
 // Needs cwebp.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';

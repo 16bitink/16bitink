@@ -127,7 +127,7 @@ await shot(host, 'crown');
 check('the leader wears the crown', await host.isVisible('.crown.yours') && await ben.isVisible('.nametag .crown:not([hidden])'));
 check('and everybody hears of it', await said(ben, 'Ana wears the crown'));
 await hush();
-await stand(host, 0.6, 4.4);
+await stand(host, 1.1, 4.4);
 check('it stops a bite', await said(host, 'Ben has Shock skin') && await said(ben, 'Your Shock skin saved you'));
 await stand(host, null);
 await host.evaluate(() => inkfish2.party.match.steerTo(-9, 4.4));

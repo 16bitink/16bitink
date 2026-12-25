@@ -21,7 +21,7 @@ function games(ids: readonly number[], mode: 'hunger' | 'feast' = 'hunger') {
   let n = 0;
   for (const id of ids) sea.join(id);
   const stay = (): void => {
-    for (const [id, s] of spots) sea.moved(id, { n: n++, life: swimmer(sea, id)?.life ?? 0, ...s, vx: 0, vy: 0 });
+    for (const [id, s] of spots) sea.moved(id, { n: n++, life: swimmer(sea, id)?.life ?? 0, ...s, vx: 0, vy: 0, seen: 0 });
   };
   const run = (seconds: number): void => {
     for (let i = 0; i < seconds * 20; i++) {
@@ -113,6 +113,7 @@ describe('a round of Hunger Games', () => {
     for (let i = 0; i < 400 && !bitten; i++) {
       const h = sea.view(0).hunters[0]!;
       put(1, h.x + 2.4 * Math.sign(h.vx || 1), h.y, 1);
+      sea.mark(0);
       run(0.05);
       bitten = sea.news().some((m) => m.k === 'bitten' && m.id === 1 && m.by === -1);
     }
@@ -269,7 +270,7 @@ describe('the room and the mode', () => {
       let still = true;
       const run = (seconds: number): void => {
         for (const end = now + seconds * 1000; now < end; now += 33) {
-          if (still) [ana, ben, cat].forEach((p, i) => p.line.hear(writeToHost({ k: 'me', n: n++, life: 1000, x: [-1, 0, 8][i]!, y: 4.4, vx: 0, vy: 0, dir: 1 })));
+          if (still) [ana, ben, cat].forEach((p, i) => p.line.hear(writeToHost({ k: 'me', n: n++, life: 1000, x: [-1, 0, 8][i]!, y: 4.4, vx: 0, vy: 0, dir: 1, seen: 0 })));
           keeper.tick(now);
         }
       };

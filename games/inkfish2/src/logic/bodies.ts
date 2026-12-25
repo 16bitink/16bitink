@@ -47,5 +47,24 @@ export function apart(a: Body, b: Body): { readonly x: number; readonly y: numbe
   return { x: -b.uy * side * need, y: b.ux * side * need };
 }
 
+/** Where the lips of a fish are. `reach` 1 is the nose, less is further back in the throat. */
+export function lipsOf(p: { readonly x: number; readonly y: number }, dir: number, tilt: number, size: number, reach = 1): { x: number; y: number } {
+  const [x, y] = [1.86 * reach, -0.16];
+  return { x: p.x + dir * size * (x * Math.cos(tilt) - y * Math.sin(tilt)), y: p.y + size * (x * Math.sin(tilt) + y * Math.cos(tilt)) };
+}
+/** How close to the skin a hunter's lips must come, for a hunter of size 1. */
+const TOUCH = 0.14;
+/** Whether a mouth has really reached a body: nobody is bitten through open water. `touch` is how near is near enough, for a biter of size 1. */
+export function reached(lips: { readonly x: number; readonly y: number }, b: Body, biter: number, touch = TOUCH): boolean {
+  const [dx, dy] = [lips.x - b.x, lips.y - b.y];
+  const k = clamp(dx * b.ux + dy * b.uy, -BACK * b.size, b.front * b.size);
+  return Math.hypot(dx - b.ux * k, dy - b.uy * k) < b.size * THICK + biter * touch;
+}
+
+/** A player bites with the whole head, or somebody small could sit on it against a wall and never be caught. */
+const HEAD: readonly (readonly [along: number, near: number])[] = [[1.86, 0.35], [1.3, 0.6], [0.75, 0.6]];
+export const headReaches = (p: { readonly x: number; readonly y: number }, dir: number, tilt: number, size: number, b: Body): boolean =>
+  HEAD.some(([along, near]) => reached({ x: p.x + dir * Math.cos(tilt) * along * size, y: p.y + Math.sin(tilt) * along * size }, b, size, near));
+
 /** How much of the way the first fish gives: the bigger the other, the more. */
 export const yields = (mine: number, other: number): number => other ** 2 / (mine ** 2 + other ** 2);

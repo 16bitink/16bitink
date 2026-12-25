@@ -1,6 +1,8 @@
 /** The sea that all friends share. It runs only on the host's device, and has the last word on who ate what. No graphics and no network here. */
 import { makeField, type Field } from '../levels/field';
 import { pushFishOut, pushOut } from '../levels/push';
+import { bodyOf, lipsOf, reached } from '../logic/bodies';
+import { makeTrack } from './motion';
 import { lean, spread } from './crowd';
 import { BOOSTS, BUBBLE_EVERY, BUBBLES, canNip, CHILLED, CROWN_WORTH, crownFor, FREEZE_REACH, jawsBite, NIP_EVERY, SHOCKED, SPARED, TEAM_FROM, TEAM_IN, TEAM_REST, TEAM_WORTH } from './boosts';
 import { eventAt, EVENT_LASTS, FRENZY_WIDE, FRENZY_WORTH, HUNGRY, planEvents, RAIN, type Planned } from './events';
@@ -9,7 +11,7 @@ import type { MapSize, PartyMap } from './maps';
 import { canBite, FREEZES, middleOf, modeOf, warmAt, type Mode } from './modes';
 import { afterBite, ASLEEP, bites, HUNTER_BACK, HUNTER_SIZE, HUNTER_WORTH, partySize, PEARL_EVERY, PEARL_WORTH, preyWorth, ROUND, SAFE } from './rules';
 
-const SCHOOLS: Readonly<Record<MapSize, readonly [tiny: number, middle: number, big: number]>> = { small: [16, 8, 5], medium: [22, 11, 7], large: [28, 13, 9] };
+const SCHOOLS: Readonly<Record<MapSize, readonly [tiny: number, middle: number, big: number]>> = { small: [22, 11, 7], medium: [28, 13, 9], large: [36, 17, 12] };
 /** Sizes of the small fish: many tiny ones, some for size 2, a few for size 3 and up. Every screen knows them, so they are never sent. */
 export function preySizes(size: MapSize): readonly number[] {
   const [tiny, middle, big] = SCHOOLS[size];
@@ -22,6 +24,8 @@ const RANGE = 9;
 const PEARL_REACH = 0.8;
 /** Small fish never appear this close to a player. */
 const APART = 6;
+/** A screen may lag this far, in milliseconds, and still be believed about where the hunters were. */
+const LATE = 400;
 /** A bite from behind still counts when the other turned round this long ago, in seconds: news travels slowly. */
 const TURNED = 0.4;
 /** In a round you can lose, somebody who walked away does not keep the others waiting longer than this. */
@@ -50,7 +54,7 @@ export interface Sea {
   /** Says how many lives were left. */
   leave(id: number): number | undefined;
   /** Where a player's own device says it is. */
-  moved(id: number, m: { readonly n: number; readonly life: number; readonly x: number; readonly y: number; readonly vx: number; readonly vy: number; readonly dir: number }): void;
+  moved(id: number, m: { readonly n: number; readonly life: number; readonly x: number; readonly y: number; readonly vx: number; readonly vy: number; readonly dir: number; /** The moment of this sea it had on its screen. */ readonly seen: number }): void;
   /** A player says it bit something. Nothing happens if that cannot be true. */
   claim(id: number, what: 'prey' | 'hunter' | 'friend', i: number, turn: number): void;
   /** A player dashed with a Cold burst. */
@@ -58,7 +62,9 @@ export interface Sea {
   step(dt: number): void;
   /** What happened since the last call. */
   news(): readonly News[];
-  view(t: number): Extract<ToPlayer, { k: 'sea' }>;
+  /** Remembers where the hunters are, as every screen is about to hear with the time `t`. */
+  mark(t: number): void;
+  view(t: number): Extract<ToPlayer, { k: 'sea' }> & { readonly prey: readonly Morsel[] };
   /** Best first. A tie shares a place. */
   scores(): readonly { readonly id: number; readonly points: number; readonly place: number }[];
   readonly left: number;
@@ -117,6 +123,23 @@ export function makeSea(map: PartyMap, random: () => number = Math.random, first
   const prey = preySizes(map.size).map((size): Small => ({ ...NO_FISH, size, dir: 1, speed: 1, bob: random() * 6, turn: 0 }));
   const hunters = map.predators.map(({ x, y }, i): Hunter => ({ ...NO_FISH, x, y, home: { x, y }, dir: i % 2 ? 1 : -1, turn: 0, away: false, want: 0, back: 0, shut: 0, stun: 0 }));
   for (const f of prey) place(f);
+  /** Where the hunters were in the last messages. Every screen draws them from the same numbers. */
+  const seenAt = hunters.map(() => makeTrack());
+  let marked = -Infinity;
+  /** Hunters bite what they reach on the victim's own screen, not here: news of both is on its way, and nobody likes to be eaten from afar. */
+  function snap(p: Player, seen: number): void {
+    const size = partySize(p.points);
+    if (!canBeBitten(p) || p.boost === 'cloak' || !bites(HUNTER_SIZE, size)) return;
+    const body = bodyOf(p, p.dir, lean(p), size);
+    const t = clamp(seen, marked - LATE, marked + LATE);
+    const h = hunters.find((o, i) => {
+      const at = o.away || o.shut > 0 || o.stun > 0 ? undefined : seenAt[i]!.at(t);
+      return at && reached(lipsOf(at, Math.abs(at.vx) > 0.2 ? Math.sign(at.vx) : o.dir, lean(at), HUNTER_SIZE, 0.95), body, HUNTER_SIZE);
+    });
+    if (!h) return;
+    h.shut = 1.5;
+    if (!shocks(p, h)) sendHome(p, BY_HUNTER);
+  }
 
   /** The home farthest from every fish that could bite you. */
   function homeFor(id: number): { x: number; y: number } {
@@ -210,10 +233,6 @@ export function makeSea(map: PartyMap, random: () => number = Math.random, first
         h.want = clamp(1 - (gap - 1.7) / 3.3, 0, 1);
         h.vx += h.dir * h.want * 2.9 * hungry.speed;
         h.vy += Math.sign(meal.y - h.y) * h.want * 1.5;
-        if (gap < size * 1.4 + HUNTER_SIZE * 0.25) {
-          h.shut = 1.5;
-          if (!shocks(meal, h)) sendHome(meal, BY_HUNTER);
-        }
       }
     }
     h.x += h.vx * dt;
@@ -314,6 +333,7 @@ export function makeSea(map: PartyMap, random: () => number = Math.random, first
       p.vy = m.vy;
       if (m.dir !== p.dir) p.turned = 0;
       p.dir = m.dir;
+      snap(p, m.seen);
     },
     claim(id, what, i, turn) {
       const p = players.get(id);
@@ -377,6 +397,10 @@ export function makeSea(map: PartyMap, random: () => number = Math.random, first
       const out = told;
       told = [];
       return out;
+    },
+    mark(t) {
+      marked = t;
+      hunters.forEach((h, i) => (h.away ? seenAt[i]!.clear() : seenAt[i]!.push(t, { x: h.x, y: h.y, vx: h.vx, vy: h.vy })));
     },
     view: (t) => ({ k: 'sea', t, left, swimmers: [...players.values()], prey, hunters, pearls, bubbles, crown, event: event ? { id: event.id, left: event.at + EVENT_LASTS - time } : null, warm: warmAt(mode, map, time) }),
     scores() {

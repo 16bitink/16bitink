@@ -20,7 +20,7 @@ function games(ids: readonly number[], mode: ModeId = 'feast', seed = 11, map = 
   const swimmer = (id: number): Swims => sea.view(0).swimmers.find((s) => s.id === id)! as Swims;
   for (const id of ids) sea.join(id);
   const stay = (): void => {
-    for (const [id, s] of spots) sea.moved(id, { n: n++, life: swimmer(id).life, ...s, vx: 0, vy: 0 });
+    for (const [id, s] of spots) sea.moved(id, { n: n++, life: swimmer(id).life, ...s, vx: 0, vy: 0, seen: 0 });
   };
   const run = (seconds: number): void => {
     for (let i = 0; i < seconds * 20; i++) {

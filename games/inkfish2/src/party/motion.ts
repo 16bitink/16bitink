@@ -3,7 +3,7 @@ export interface Spot { readonly x: number; readonly y: number; readonly vx: num
 interface Mark extends Spot { readonly t: number }
 
 /** Everything is shown this long after it happened, in milliseconds, so there is nearly always a next spot to swim to. */
-export const BEHIND = 130;
+export const BEHIND = 80;
 /** With no news it swims on for this long, then stops. */
 const GUESS = 250;
 const KEEP = 12;

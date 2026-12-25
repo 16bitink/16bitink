@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { LEVELS } from '../src/levels/chapters';
 import { follow, laneThrough } from '../src/levels/lane';
 import { makeField } from '../src/levels/field';
-import { apart, bodyOf, yields } from '../src/logic/bodies';
+import { apart, bodyOf, yields, headReaches, lipsOf, reached } from '../src/logic/bodies';
 import { fresh } from '../src/logic/evolve';
 import { SIZES } from '../src/logic/growth';
 import { shove } from '../src/play/apart';
@@ -45,7 +45,7 @@ describe('fish are solid', () => {
 /** Just enough of a world for a hunter. */
 function waters(level: (typeof LEVELS)[number], step: number) {
   const field = makeField(level);
-  const you = { root: new THREE.Object3D(), size: SIZES[step - 1]!, v: new THREE.Vector2(), gape: { value: 0 } };
+  const you = { root: new THREE.Object3D(), inner: new THREE.Object3D(), dir: 1, shown: SIZES[step - 1]!, size: SIZES[step - 1]!, v: new THREE.Vector2(), gape: { value: 0 } };
   const w = { level, place: { field, burst: () => undefined }, say: () => undefined, changed: () => undefined, doors: level.crystals.map((c) => ({ ...c, broken: false })), hearts: 99, you, own: fresh(), ice: [], steering: true, safe: 0, air: 0 } as unknown as World;
   const hunters = level.predators.map((d, i): Predator => {
     const root = new THREE.Object3D();
@@ -54,6 +54,27 @@ function waters(level: (typeof LEVELS)[number], step: number) {
   });
   return { w, field, you, hunters };
 }
+describe('bites', () => {
+  const small = (x: number, y: number) => bodyOf({ x, y }, 1, 0, 0.42);
+  const lips = lipsOf({ x: 0, y: 0 }, 1, 0, 1);
+  it('of a hunter need its lips on the skin', () => {
+    expect(reached(lips, small(lips.x + 0.8, lips.y), 1)).toBe(true);
+    expect(reached(lips, small(lips.x + 1.2, lips.y), 1)).toBe(false);
+    expect(reached(lips, small(lips.x, lips.y + 0.5), 1)).toBe(false);
+  });
+  it('of a player count for the whole head, either way round, but not for the tail or open water', () => {
+    for (const dir of [1, -1]) {
+      const at = (x: number, y: number) => headReaches({ x: 0, y: 0 }, dir, 0, 1.28, small(x * dir, y));
+      expect(at(2.6, 0)).toBe(true);
+      // On top of the head, with a wall in front.
+      expect(at(1.6, 0.9)).toBe(true);
+      expect(at(3.7, 0)).toBe(false);
+      expect(at(1.6, 1.3)).toBe(false);
+      expect(at(-1.6, 0.5)).toBe(false);
+    }
+  });
+});
+
 describe('pushed by something heavy', () => {
   const at = (y: number, rock: (y: number) => number) => {
     const you = { root: new THREE.Object3D(), size: 1, v: new THREE.Vector2(0, -5) };

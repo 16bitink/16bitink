@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { lipsOf } from '../logic/bodies';
 import { shape, tex } from './assets';
 import type { Lamp } from './glow';
 import { cutMouth, makeInside, type Cut, type MouthId } from './jaw';
@@ -117,11 +118,8 @@ export function makeFish(parent: THREE.Object3D, kind: Shape, skin: string, size
 
 /** Where the lips are now. `reach` 1 is the nose, less is further back in the throat. */
 export function mouthAt(f: Fish, out: THREE.Vector3, reach = 1): THREE.Vector3 {
-  const a = f.inner.rotation.z;
-  const x = 1.86 * reach;
-  const y = -0.16;
-  const p = f.root.position;
-  return out.set(p.x + f.dir * f.shown * (x * Math.cos(a) - y * Math.sin(a)), p.y + f.shown * (x * Math.sin(a) + y * Math.cos(a)), 0.2);
+  const { x, y } = lipsOf(f.root.position, f.dir, f.inner.rotation.z, f.shown, reach);
+  return out.set(x, y, 0.2);
 }
 
 /** Points the whole fish along a direction at once, straight up or down as well. Call it after `pose`. */

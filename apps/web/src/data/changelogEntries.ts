@@ -524,6 +524,16 @@ export const GAME_ENTRIES: Readonly<Record<string, readonly ChangelogEntry[]>> =
   inkfish2: [
     {
       date: "2026-12-25",
+      title: "Bigger maps and fairer bites",
+      changes: [
+        "Maps for friends are one size bigger. Coral Bowl has grown, Root Hall and Deep Trench are free now, and Coral Kingdom and Old Forest are two new large maps.",
+        "Hunters bite only when their mouth really reaches you, in the levels and with friends.",
+        "When something eats you in a round with friends, you see what it was.",
+        "Friends and hunters move with less delay.",
+      ],
+    },
+    {
+      date: "2026-12-25",
       title: "Power-ups, a crown and surprises",
       changes: [
         "Rounds with friends have power-ups now. Swim into a bubble for a Quick tail, Strong jaws, Shock skin, a Cold burst or a Leaf cloak.",

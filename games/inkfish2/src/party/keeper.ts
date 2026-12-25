@@ -39,8 +39,8 @@ export interface Keeper {
   close(): void;
 }
 
-/** News of the sea goes out this often, in milliseconds. */
-const EVERY = 66;
+/** News of the sea goes out this often, in milliseconds. The many small fish are only in every second message. */
+const EVERY = 33;
 /** More lives than anyone can use up in one round. */
 const LIVES = 1000;
 const MAX_STEP = 0.05;
@@ -72,6 +72,7 @@ export function makeKeeper(mapId = FIRST_MAP.id, random: () => number = Math.ran
   let last: number | undefined;
   let clock = 0;
   let sent = 0;
+  let full = false;
   let talks = '';
 
   const seated = (): Seat[] => [...seats].filter((s) => s.card);
@@ -247,7 +248,9 @@ export function makeKeeper(mapId = FIRST_MAP.id, random: () => number = Math.ran
       if (sea.left <= 0) return finish();
       if (now - sent < EVERY - 5) return;
       sent = now;
-      tellAll(sea.view(now), false);
+      sea.mark(now);
+      const view = sea.view(now);
+      tellAll((full = !full) ? view : { ...view, prey: null }, false);
     },
     close() {
       tellAll({ k: 'bye', why: 'left' }, true);
