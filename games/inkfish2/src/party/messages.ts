@@ -1,0 +1,163 @@
+/**
+ * What the screens tell each other. Everything that arrives is checked here first: it comes from another
+ * person's browser and may hold anything. Positions travel as whole hundredths to keep messages short.
+ */
+import type { FishId } from '../logic/evolve';
+import { cleanName, FISHES, MAX_PLAYERS, NAME_LONG, PAINTS } from './rules';
+import { mapOf } from './maps';
+import { isMode, type ModeId } from './modes';
+
+export type Phase = 'lobby' | 'play' | 'end';
+export interface PlayerCard { readonly id: number; readonly name: string; readonly fish: FishId; /** Which of the paints. Nobody else in the room has it. */ readonly color: number }
+export interface Swimmer { readonly id: number; readonly x: number; readonly y: number; readonly vx: number; readonly vy: number; readonly dir: number; readonly points: number; readonly safe: boolean; /** Goes up with every return after a bite. */ readonly life: number; /** 0: out of this round, and only watching. */ readonly lives: number }
+export interface Morsel { readonly x: number; readonly y: number; readonly vx: number; readonly vy: number; /** Goes up every time it is eaten. */ readonly turn: number }
+export interface HunterAt extends Morsel { readonly away: boolean; readonly want: number }
+
+/** From a player to the host. */
+export type ToHost =
+  | { readonly k: 'hello'; readonly v: number; readonly name: string; readonly fish: FishId; /** Left out: any. */ readonly color?: number; /** The same each time this device comes, so leaving a round gives no new lives. Only the host hears it. */ readonly who?: string }
+  | { readonly k: 'color'; readonly color: number }
+  | { readonly k: 'fish'; readonly fish: FishId }
+  | { readonly k: 'me'; readonly n: number; readonly life: number; readonly x: number; readonly y: number; readonly vx: number; readonly vy: number; readonly dir: number }
+  | { readonly k: 'bite'; readonly what: 'prey' | 'hunter' | 'friend'; readonly i: number; readonly turn: number }
+  | { readonly k: 'bye' };
+/** From the host to everybody. */
+export type ToPlayer =
+  | { readonly k: 'room'; readonly you: number; readonly phase: Phase; readonly map: string; readonly mode: ModeId; readonly players: readonly PlayerCard[]; readonly round: number; readonly result: readonly { readonly id: number; readonly name: string; readonly points: number; readonly place: number }[] }
+  | { readonly k: 'sea'; readonly t: number; readonly left: number; readonly swimmers: readonly Swimmer[]; readonly prey: readonly Morsel[]; readonly hunters: readonly HunterAt[]; readonly pearl: { readonly x: number; readonly y: number } | null; /** How far from the middle the water is warm, when it is not all warm. */ readonly warm: number | null }
+  | { readonly k: 'ate'; readonly by: number; readonly what: 'prey' | 'hunter' | 'pearl'; readonly i: number; /** Which life of it. */ readonly turn: number }
+  | { readonly k: 'bitten'; readonly id: number; /** The friend who did it, -1 for a hunter, -2 for the cold. */ readonly by: number; readonly x: number; readonly y: number; readonly life: number; readonly lives: number }
+  | { readonly k: 'bye'; readonly why: 'left' | 'full' | 'version' | 'removed' };
+
+export const MAX_TO_HOST = 400;
+export const MAX_TO_PLAYER = 12_000;
+/** More than any map has. */
+export const MAX_PREY = 80;
+const MAX_HUNTERS = 8;
+/** Farther than any map reaches, in hundredths. */
+const FAR = 20_000;
+const BIG = 1e9;
+const MOST_LIVES = 9;
+
+const pack = (n: number): number => Math.round(n * 100);
+const whole = (v: unknown, min: number, max: number): v is number => typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max;
+const isFish = (v: unknown): v is FishId => FISHES.some((f) => f.id === v);
+export const isPaint = (v: unknown): v is number => whole(v, 0, PAINTS.length - 1);
+const isId = (v: unknown): v is number => whole(v, 0, BIG);
+
+/** Whole numbers, exactly `long` of them, none out of range. */
+function row(v: unknown, long: number): number[] | undefined {
+  return Array.isArray(v) && v.length === long && v.every((n) => whole(n, -BIG, BIG)) ? (v as number[]) : undefined;
+}
+/** All rows good, or nothing. */
+function rows<T>(v: unknown, max: number, long: number, make: (r: number[]) => T | undefined): T[] | undefined {
+  if (!Array.isArray(v) || v.length > max) return undefined;
+  const out: T[] = [];
+  for (const r of v) {
+    const ok = row(r, long);
+    const made = ok && make(ok);
+    if (!made) return undefined;
+    out.push(made);
+  }
+  return out;
+}
+const near = (...ns: number[]): boolean => ns.every((n) => Math.abs(n) <= FAR);
+function parse(raw: unknown, max: number): Record<string, unknown> | undefined {
+  if (typeof raw !== 'string' || raw.length > max) return undefined;
+  try {
+    const d: unknown = JSON.parse(raw);
+    return typeof d === 'object' && d !== null && !Array.isArray(d) ? (d as Record<string, unknown>) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function writeToHost(m: ToHost): string {
+  return JSON.stringify(m.k === 'me' ? { k: 'me', m: [m.n, m.life, pack(m.x), pack(m.y), pack(m.vx), pack(m.vy), m.dir < 0 ? -1 : 1] } : m);
+}
+export const isDevice = (v: unknown): v is string => typeof v === 'string' && /^[a-z0-9-]{8,64}$/.test(v);
+export function readToHost(raw: unknown): ToHost | undefined {
+  const d = parse(raw, MAX_TO_HOST);
+  switch (d?.['k']) {
+    case 'hello': {
+      const { v, name, fish, color, who } = d;
+      return whole(v, 0, BIG) && typeof name === 'string' && isFish(fish) ? { k: 'hello', v, name: cleanName(name) || 'Friend', fish, ...(isPaint(color) ? { color } : {}), ...(isDevice(who) ? { who } : {}) } : undefined;
+    }
+    case 'color': return isPaint(d['color']) ? { k: 'color', color: d['color'] } : undefined;
+    case 'fish': return isFish(d['fish']) ? { k: 'fish', fish: d['fish'] } : undefined;
+    case 'me': {
+      const r = row(d['m'], 7);
+      if (!r || !near(r[2]!, r[3]!, r[4]!, r[5]!)) return undefined;
+      return { k: 'me', n: r[0]!, life: r[1]!, x: r[2]! / 100, y: r[3]! / 100, vx: r[4]! / 100, vy: r[5]! / 100, dir: r[6]! < 0 ? -1 : 1 };
+    }
+    case 'bite': {
+      const { what, i, turn } = d;
+      return (what === 'prey' || what === 'hunter' || what === 'friend') && isId(i) && isId(turn) ? { k: 'bite', what, i, turn } : undefined;
+    }
+    case 'bye': return { k: 'bye' };
+    default: return undefined;
+  }
+}
+
+export function writeToPlayer(m: ToPlayer): string {
+  if (m.k !== 'sea') return JSON.stringify(m);
+  return JSON.stringify({
+    k: 'sea', t: Math.round(m.t), l: Math.ceil(m.left),
+    s: m.swimmers.map((s) => [s.id, pack(s.x), pack(s.y), pack(s.vx), pack(s.vy), s.dir < 0 ? -1 : 1, s.points, s.safe ? 1 : 0, s.life, s.lives]),
+    f: m.prey.map((p) => [pack(p.x), pack(p.y), pack(p.vx), pack(p.vy), p.turn]),
+    h: m.hunters.map((h) => [pack(h.x), pack(h.y), pack(h.vx), pack(h.vy), h.turn, h.away ? 1 : 0, pack(h.want)]),
+    w: m.warm === null ? null : pack(m.warm),
+    p: m.pearl ? [pack(m.pearl.x), pack(m.pearl.y)] : null,
+  });
+}
+
+const morsel = (r: number[]): Morsel | undefined => (near(r[0]!, r[1]!, r[2]!, r[3]!) ? { x: r[0]! / 100, y: r[1]! / 100, vx: r[2]! / 100, vy: r[3]! / 100, turn: r[4]! } : undefined);
+function readSea(d: Record<string, unknown>): ToPlayer | undefined {
+  const { t, l } = d;
+  const swimmers = rows(d['s'], MAX_PLAYERS, 10, (r): Swimmer | undefined =>
+    near(r[1]!, r[2]!, r[3]!, r[4]!) && r[6]! >= 0 && whole(r[9], 0, MOST_LIVES) ? { id: r[0]!, x: r[1]! / 100, y: r[2]! / 100, vx: r[3]! / 100, vy: r[4]! / 100, dir: r[5]! < 0 ? -1 : 1, points: r[6]!, safe: r[7] === 1, life: r[8]!, lives: r[9]! } : undefined);
+  const prey = rows(d['f'], MAX_PREY, 5, morsel);
+  const hunters = rows(d['h'], MAX_HUNTERS, 7, (r): HunterAt | undefined => {
+    const m = morsel(r);
+    return m && { ...m, away: r[5] === 1, want: Math.max(0, Math.min(1, r[6]! / 100)) };
+  });
+  const w = d['w'];
+  if (w !== null && !whole(w, 0, FAR)) return undefined;
+  const p = d['p'] === null ? null : row(d['p'], 2);
+  if (!swimmers || !prey || !hunters || p === undefined || (p && !near(...p)) || !whole(t, 0, 1e13) || !whole(l, 0, 3600)) return undefined;
+  return { k: 'sea', t, left: l, swimmers, prey, hunters, pearl: p && { x: p[0]! / 100, y: p[1]! / 100 }, warm: w === null ? null : w / 100 };
+}
+const isName = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && [...v].length <= NAME_LONG && cleanName(v) === v;
+function readRoom(d: Record<string, unknown>): ToPlayer | undefined {
+  const { you, phase, map, mode, players, round, result } = d;
+  if (!isId(you) || !isId(round) || (phase !== 'lobby' && phase !== 'play' && phase !== 'end') || typeof map !== 'string' || !mapOf(map) || !isMode(mode)) return undefined;
+  if (!Array.isArray(players) || players.length > MAX_PLAYERS || !Array.isArray(result) || result.length > MAX_PLAYERS) return undefined;
+  const cards: PlayerCard[] = [];
+  for (const p of players as (Record<string, unknown> | null)[]) {
+    if (!p || !isId(p['id']) || !isName(p['name']) || !isFish(p['fish']) || !isPaint(p['color'])) return undefined;
+    cards.push({ id: p['id'], name: p['name'], fish: p['fish'], color: p['color'] });
+  }
+  const scores: { id: number; name: string; points: number; place: number }[] = [];
+  for (const r of result as (Record<string, unknown> | null)[]) {
+    if (!r || !isId(r['id']) || !isName(r['name']) || !isId(r['points']) || !whole(r['place'], 1, MAX_PLAYERS)) return undefined;
+    scores.push({ id: r['id'], name: r['name'], points: r['points'], place: r['place'] });
+  }
+  return { k: 'room', you, phase, map, mode, players: cards, round, result: scores };
+}
+export function readToPlayer(raw: unknown): ToPlayer | undefined {
+  const d = parse(raw, MAX_TO_PLAYER);
+  switch (d?.['k']) {
+    case 'sea': return readSea(d);
+    case 'room': return readRoom(d);
+    case 'ate': {
+      const { by, what, i, turn } = d;
+      return isId(by) && isId(i) && isId(turn) && (what === 'prey' || what === 'hunter' || what === 'pearl') ? { k: 'ate', by, what, i, turn } : undefined;
+    }
+    case 'bitten': {
+      const { id, by, x, y, life, lives } = d;
+      return isId(id) && whole(by, -2, BIG) && isId(life) && whole(lives, 0, MOST_LIVES) && typeof x === 'number' && typeof y === 'number' && near(x * 100, y * 100) ? { k: 'bitten', id, by, x, y, life, lives } : undefined;
+    }
+    case 'bye': return { k: 'bye', why: d['why'] === 'full' || d['why'] === 'version' || d['why'] === 'removed' ? d['why'] : 'left' };
+    default: return undefined;
+  }
+}

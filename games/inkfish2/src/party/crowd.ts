@@ -1,0 +1,50 @@
+/** Keeps the fish of the shared sea from swimming through each other. Runs on the host's device; every player moves their own fish. */
+import { apart, bodyOf, JAWS, yields, type Body } from '../logic/bodies';
+
+interface Swims { x: number; y: number; readonly vx: number; readonly vy: number; dir: number }
+/** How a fish leans when it swims this way, like on the screen. */
+export const lean = (f: { readonly vx: number; readonly vy: number }): number => Math.atan2(f.vy, Math.abs(f.vx) + 1.4) * 0.75;
+const body = (f: Swims, size: number, front?: number): Body => bodyOf(f, f.dir, lean(f), size, front);
+
+export interface Crowd {
+  readonly prey: readonly (Swims & { readonly size: number })[];
+  readonly hunters: readonly Swims[];
+  readonly hunterSize: number;
+  /** Those that others bump into. They are not moved here. */
+  readonly players: readonly (Swims & { readonly size: number })[];
+  /** Puts a fish that was pushed back into open water. */
+  settle(f: Swims, size: number): void;
+}
+export function spread({ prey, hunters, hunterSize, players, settle }: Crowd): void {
+  const move = (f: Swims, by: { x: number; y: number }, share: number): void => {
+    f.x += by.x * share;
+    f.y += by.y * share;
+  };
+  prey.forEach((f, i) => {
+    let touched = false;
+    const from = (b: Body, share: number, other?: Swims): void => {
+      const by = apart(body(f, f.size), b);
+      if (!by) return;
+      touched = true;
+      move(f, by, share);
+      if (other) move(other, by, share - 1);
+    };
+    for (let k = i + 1; k < prey.length; k++) from(body(prey[k]!, prey[k]!.size), yields(f.size, prey[k]!.size), prey[k]);
+    for (const h of hunters) from(body(h, hunterSize, JAWS), 1);
+    for (const p of players) from(body(p, p.size), 1);
+    if (touched) settle(f, f.size);
+  });
+  hunters.forEach((h, i) => {
+    let touched = false;
+    const from = (b: Body, share: number, other?: Swims): void => {
+      const by = apart(body(h, hunterSize, JAWS), b);
+      if (!by) return;
+      touched = true;
+      move(h, by, share);
+      if (other) move(other, by, share - 1);
+    };
+    for (let k = i + 1; k < hunters.length; k++) from(body(hunters[k]!, hunterSize), 0.5, hunters[k]);
+    for (const p of players) from(body(p, p.size), yields(hunterSize, p.size));
+    if (touched) settle(h, hunterSize);
+  });
+}

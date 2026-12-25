@@ -1,0 +1,50 @@
+// Plays with fingers, several at once, on a phone screen: SIZE=844x390 TOUCH=1 node dev/bots/touch.mjs
+import { open } from './open.mjs';
+process.env.TOUCH = '1';
+process.env.SIZE ??= '844x390';
+const [W, H] = process.env.SIZE.split('x').map(Number);
+const { page, shot, close } = await open();
+const cdp = await page.context().newCDPSession(page);
+const ok = (what, yes, more = '') => { console.log(yes ? 'ok  ' : 'FAIL', what, yes ? '' : more); if (!yes) process.exitCode = 1; };
+const touch = (type, ...points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([id, x, y]) => ({ id, x, y })) });
+const wait = (ms) => page.waitForTimeout(ms);
+const now = () => page.evaluate(() => { const s = inkfish2.screen(), w = s.world; return { x: w.you.root.position.x, y: w.you.root.position.y, wx: w.wish.x, wy: w.wish.y, v: w.you.v.length(), dash: w.dash, paused: s.paused, air: w.air }; });
+const held = () => page.evaluate(() => document.querySelector('.stick').classList.contains('held'));
+// touchEnd lifts the fingers it names, or all of them.
+const S = [110, H - 110];
+const box = async (sel) => page.locator(sel).boundingBox();
+const mid = async (sel) => { const b = await box(sel); return [b.x + b.width / 2, b.y + b.height / 2]; };
+
+await page.locator('.intro .main').tap(); await wait(500);
+await page.evaluate(() => { inkfish2.screen().world.safe = 1e9; });
+ok('the stick is where the thumb zone is', (await mid('.stick')).every((v, i) => Math.abs(v - S[i]) < 1), JSON.stringify(await mid('.stick')));
+await shot(`touch-start-${W}x${H}`);
+const a = await now();
+await touch('touchStart', [1, ...S]); await touch('touchMove', [1, S[0] + 60, S[1]]); await wait(500);
+const b = await now(); ok('pushing the stick right swims right at full speed', b.x > a.x + 0.5 && b.wx > 4 && Math.abs(b.wy) < 0.1, JSON.stringify(b)); ok('the ring lights up', await held());
+await touch('touchMove', [1, S[0] + 20, S[1]]); await wait(100); const slow = await now(); ok('a small push swims slower', slow.wx > 0.3 && slow.wx < b.wx * 0.5, JSON.stringify(slow));
+await touch('touchMove', [1, S[0], S[1] - 400]); await wait(100); const up = await now(); ok('sliding far out of the corner keeps hold: up is up', up.wy > 4 && Math.abs(up.wx) < 0.5, JSON.stringify(up));
+await touch('touchMove', [1, S[0] + 60, S[1]]);
+const D = await mid('.dash');
+await touch('touchStart', [1, S[0] + 60, S[1]], [2, ...D]); await wait(60); const dashed = await now(); ok('Dash works with the other thumb, as it lands', dashed.dash > 0 && dashed.v > 7, JSON.stringify(dashed));
+await shot(`touch-play-${W}x${H}`);
+await touch('touchEnd', [2, ...D]); await wait(60); ok('lifting the dash thumb keeps swimming', (await now()).wx > 4);
+await touch('touchStart', [1, S[0] + 60, S[1]], [2, W - 60, 200]); await wait(80); const both = await now(); ok('the stick wins over a finger elsewhere', both.wx > 4 && Math.abs(both.wy) < 0.1, JSON.stringify(both));
+await touch('touchEnd'); await wait(1600); const still = await now(); ok('letting go stops the fish', still.wx === 0 && still.v < 0.6 && !(await held()), JSON.stringify(still));
+await touch('touchStart', [1, W * 0.75, H * 0.4]); await wait(150); ok('a finger elsewhere still points the way', (await now()).wx > 1); await touch('touchEnd');
+await touch('touchStart', [1, D[0] - 62, D[1] - 62]); await wait(100); ok('a near miss of Dash does not steer', (await now()).wx === 0); await touch('touchEnd');
+await touch('touchStart', [1, S[0] + 60, S[1]]); const P = await mid('.pause'); await touch('touchStart', [1, S[0] + 60, S[1]], [2, ...P]); await touch('touchEnd', [2, ...P]); await wait(200);
+ok('Pause works while a thumb is on the stick', (await now()).paused && (await page.locator('.paused').count()) === 1); await touch('touchEnd');
+await page.getByRole('button', { name: 'Resume' }).tap(); await wait(200); const back = await now(); ok('after Resume the fish waits for the thumb', !back.paused && back.wx === 0, JSON.stringify(back));
+// Straight up from open water: a hop with the stick alone, then a leap with Dash.
+const jump = async (dash) => { await page.evaluate(() => { const w = inkfish2.screen().world; w.dash = 0; w.air = 0; const { solid } = w.place.field; for (let x = w.level.world.left + 6; x < w.level.world.right - 6; x++) if ([1, 2, 3, 4, 5].every((d) => solid(x, w.level.surface - d) > 1.5)) { w.you.root.position.set(x, w.level.surface - 2.5, 0); w.you.v.set(0, 0); break; } }); await touch('touchStart', [1, ...S]); await touch('touchMove', [1, S[0], S[1] - 60]); if (dash) await touch('touchStart', [1, S[0], S[1] - 60], [2, ...D]); let high = 0; for (let i = 0; i < 35; i++) { const n = await now(); high = Math.max(high, n.air > 0 ? n.y : 0); await wait(50); } await touch('touchEnd'); await wait(700); return high; };
+const hop = await jump(false), leap = await jump(true); ok('the stick alone hops out, and Dash leaps higher', hop > 0 && leap > hop + 1, `${hop} ${leap}`);
+await page.evaluate(() => { const w = inkfish2.screen().world; w.step = 3; w.you.size = 0.76; w.points = 45; w.pending = 0; w.changed(); }); await page.locator('.win').waitFor({ timeout: 9000 }); ok('the stick hides behind a panel', !(await page.locator('.stick').isVisible()));
+await page.getByRole('button', { name: 'Keep exploring' }).tap(); await wait(300);
+await page.evaluate(() => { document.querySelector('.msg').textContent = 'Swim up and press Dash to leap out of the water.'; document.querySelector('.msg').classList.add('on'); });
+await wait(350); await shot(`touch-finish-${W}x${H}`);
+const parts = {}; for (const q of ['.stick', '.dash', '.pause', '.finish', '.msg', '.info', '.side canvas', '.pearls']) parts[q] = await box(q);
+const names = Object.keys(parts), hits = names.flatMap((p, i) => names.slice(i + 1).filter((q) => { const s = parts[p], t = parts[q]; return s.x < t.x + t.width && t.x < s.x + s.width && s.y < t.y + t.height && t.y < s.y + s.height; }).map((q) => `${p} x ${q}`));
+ok('nothing covers anything else', !hits.length, hits.join(', '));
+ok('every button is big enough', ['.dash', '.pause', '.finish'].every((q) => Math.min(parts[q].width, parts[q].height) >= 48));
+await close();

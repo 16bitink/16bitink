@@ -1,7 +1,7 @@
 export type GameStatus = 'playable' | 'sketching';
 
 /** How a game is drawn: its title is lettered to match, and the catalog will filter by it. */
-export type ArtStyle = 'ink' | 'pixel';
+export type ArtStyle = 'ink' | 'pixel' | 'glow';
 
 /** Colours for the play page splash, matching the game's first screen. */
 export interface GameTheme {
@@ -510,6 +510,55 @@ export const GAMES: readonly CatalogGame[] = [
       'Touch: stick + buttons for each part and Divide',
       'Mouse: point to swim · click for the part’s power',
       'WASD / arrows: swim · Space and 1-3: parts · E: divide',
+      'Esc / P / Pause: pause',
+    ],
+  },
+  {
+    slug: 'inkfish2',
+    title: 'InkFish 2',
+    // Says what is new, and that it stands on its own (owner, 2026-12-24).
+    subtitle: 'Glowing Sea',
+    tagline: 'A 3D sea full of light. Start small, eat, and grow into the big one.',
+    kind: '3D fish-eat-fish game',
+    fansOf: {
+      games: ['Feeding Frenzy', 'Hungry Shark'],
+      how: 'You eat smaller fish, keep away from bigger ones and grow, as in Feeding Frenzy. InkFish 2 has open levels with caves and islands, a new ability to choose each time you grow, and rounds with up to five friends.',
+    },
+    genre: ['Action', 'Arcade', 'Casual'],
+    short: 'fish2',
+    description: [
+      'A sea at night where everything gives off light. You begin as one of its smallest fish. Eat what fits in your mouth, stay clear of what doesn’t, and choose a new ability each time you grow. Doors that were too strong for you break open once you are big enough, and you can leap right out of the water.',
+      'Three chapters, each with its own waters, fishes and skills: the Glowing Reef, the Drowned Forest and the Frozen Sea. Each ends with a giant.',
+      'Play with friends: send a link and up to six of you share one sea. In Hunger Games the bigger fish eats the smaller, and the last one swimming wins. In Feast everybody eats and grows together. Playing with friends is free.',
+      'Chapter 1 is ten free levels, no sign-up. The full game is 30 levels, and chapters 4 and 5 come later at no extra cost.',
+    ],
+    status: 'playable',
+    cover: '/covers/inkfish2.png',
+    style: 'glow',
+    fonts: { googleCss: 'family=Figtree:wght@500;700;800', await: ['500 16px Figtree', '700 16px Figtree', '800 16px Figtree'] },
+    // Not out yet: a day far ahead keeps it off the home page and the sitemap while its link works. Set the real day here and in the changelog.
+    released: '2029-12-31',
+    updated: '2029-12-31',
+    size: { chapters: 5, ready: 3, levels: 30 },
+    demo: '10 levels free',
+    price: '$4.99',
+    stripeLookupKey: 'inkfish2_full',
+    theme: { paper: '#0a0d3a', ink: '#ffffff', accent: '#5fe3ff' },
+    icon: 'inkfish2',
+    orientation: 'landscape',
+    features: [
+      '30 levels in 3 chapters: chapter 1 free, 10 levels, no sign-up',
+      'Play with up to 5 friends by sending a link, free',
+      'Hunger Games: the bigger fish eats the smaller, the last one swimming wins',
+      'Choose one of three abilities each time you grow',
+      'Leap out of the water, break crystal doors, slide over the ice',
+      'A giant at the end of every chapter',
+      'One-time purchase: no subscription, no ads. Chapters 4 and 5 come at no extra cost',
+    ],
+    controls: [
+      'Touch: a stick where you put your thumb + a dash button',
+      'Mouse: point to swim · click to dash',
+      'WASD / arrows: swim · Space: dash',
       'Esc / P / Pause: pause',
     ],
   },

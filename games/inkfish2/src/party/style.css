@@ -1,0 +1,106 @@
+/* Everything lies under the game's own element, so nothing touches the page around it. */
+.inkfish2 {
+
+/* The panels around a round. The level map may come after them, when its pictures had to load first. */
+.friends { z-index: 3; }
+.friends .box { width: min(520px, 100%); }
+.friends .tip { margin-top: -4px; }
+.friends input { font: 700 18px/1.2 Figtree, sans-serif; color: #fff; height: 48px; padding: 0 16px; border-radius: 16px; border: 1.5px solid #5fe3ff8c; background: #05042ea0; user-select: text; -webkit-user-select: text; touch-action: manipulation; min-width: 0; }
+.friends input:focus { outline: 3px solid #5fe3ff; outline-offset: 1px; }
+.friends input::placeholder { color: #a9b2ee; font-weight: 500; }
+.field { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; font-weight: 700; }
+.field input { flex: 0 1 230px; }
+.fishrow { display: flex; gap: 10px; width: 100%; }
+.fish { flex: 1 1 0; min-width: 0; padding: 8px 6px 10px; display: flex; flex-direction: column; align-items: center; gap: 2px; border-radius: 18px; background: #05042e80; font-size: 16px; }
+.fish img { width: 100%; max-width: 124px; aspect-ratio: 16 / 9; object-fit: contain; }
+.fish span { font-size: 14px; font-weight: 500; color: #c4ccff; }
+.fish[aria-pressed=true] { border-color: #fff; background: #2546a8; box-shadow: 0 0 0 2px #fff; }
+.fish:disabled { opacity: 1; border-color: #ffffff30; color: #c4ccff; }
+.fish:disabled img { filter: grayscale(1) brightness(.75) opacity(.6); }
+/* The button is a finger wide, the dot in it smaller. */
+.paints { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 6px; }
+.paint { width: 44px; height: 44px; min-width: 0; padding: 0; display: grid; place-items: center; border: 0; background: none; box-shadow: none; }
+.paint::before { content: ''; width: 28px; height: 28px; border-radius: 50%; background: var(--paint); }
+.paint[aria-pressed=true]::before { outline: 3px solid #fff; outline-offset: 3px; }
+.paint:disabled { opacity: 1; }
+.paint:disabled::before { opacity: .22; }
+.moderow { display: flex; gap: 10px; width: 100%; }
+.moderow button { flex: 1 1 0; min-width: 0; min-height: 48px; padding: 0 8px; }
+.moderow [aria-pressed=true] { border-color: #fff; background: #2546a8; box-shadow: 0 0 0 2px #fff; }
+.modename { margin: 4px 0 0; font-size: 20px; }
+.friends .actions .main { margin: 0; }
+.friends .actions { margin-top: 6px; }
+.join { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; padding-top: 12px; width: 100%; border-top: 1px solid #ffffff26; font-weight: 700; }
+.friends .code { width: 116px; text-align: center; letter-spacing: 3px; padding: 0 8px; }
+.friends .code::placeholder { letter-spacing: 0; }
+.note { min-height: 24px; color: var(--gold); font-weight: 700; }
+.note.bad { color: #ffb3c4; }
+.note:empty { display: none; }
+.bigcode { font-size: 44px !important; line-height: 1; font-weight: 800; letter-spacing: 8px; margin-right: -8px; user-select: text; -webkit-user-select: text; }
+.seats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; margin: 4px 0; padding: 0; list-style: none; }
+.seats li { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 82px; padding: 6px; border-radius: 16px; border: 2px solid var(--mine); background: #05042e80; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+.seats img { width: 78px; aspect-ratio: 16 / 9; object-fit: contain; }
+.seats li { position: relative; }
+/* The whole seat is the button: a finger needs room. The cross only says so. */
+.kick { position: absolute; inset: 0; min-height: 0; padding: 2px 8px; display: flex; justify-content: flex-end; align-items: flex-start; border: 0; border-radius: 14px; background: none; font-size: 20px; line-height: 1; }
+.kick:hover { background: #ffffff1a; }
+.seats .armed { border-color: #ff8a9c; background: #5a1238; }
+.linkrow { width: 100%; padding-top: 10px; border-top: 1px solid #ffffff26; }
+.linkrow [aria-pressed=true] { border-color: #fff; background: #2546a8; }
+.friends .linkrow .tip { margin: 0; }
+.others button { font-size: 14px; padding: 0 14px; }
+.seats .seat { border: 2px dashed #ffffff40; background: none; color: #a9b2ee; font-weight: 500; }
+.places { width: 100%; margin: 4px 0; padding: 0; list-style: none; font-size: 18px; font-weight: 700; }
+.places li { display: flex; align-items: center; gap: 12px; padding: 8px 14px; border-radius: 12px; }
+.places .you { background: #ffffff1f; }
+.places i, .ranks li > i { flex: none; width: 14px; height: 14px; border-radius: 50%; }
+.places span, .ranks span { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+@media (min-width: 641px) {
+  .lobby .box { width: min(660px, 100%); gap: 8px; padding: 18px 24px; }
+  .lobby .seats { grid-template-columns: repeat(6, 1fr); }
+  .lobby .fish img { max-width: 104px; }
+}
+
+/* While playing */
+.party .side { display: flex; align-items: flex-start; gap: 10px; }
+.party .pause { position: relative; left: auto; bottom: auto; flex: none; width: 48px; height: 48px; }
+.party .info { width: min(230px, 44vw); }
+.clock { font-size: 26px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.clock.last { color: #ff9ab5; }
+.ranks { margin: 8px 0 0; padding: 0; list-style: none; }
+.ranks li { display: flex; align-items: center; gap: 8px; padding: 1px 8px; margin-left: -8px; border-radius: 9px; }
+.ranks b { display: flex; gap: 2px; }
+.ranks .heart { width: 16px; filter: none; }
+.ranks .you { background: #05042ea6; }
+.nametag { position: fixed; left: 0; top: 0; pointer-events: none; font-weight: 800; font-size: 16px; white-space: nowrap; text-shadow: 0 0 4px #05042e, 0 1px 3px #05042e, 0 0 10px #05042e; }
+/* Bigger than you, or a meal. */
+.nametag[data-is=bigger]::after { content: ' ▲'; color: #ff8a9c; }
+.nametag[data-is=smaller]::after { content: ' ▼'; color: #8dffb8; }
+.ranks .out { opacity: .55; }
+.watching .growth, .watching .size { display: none; }
+
+@media (max-width: 640px) {
+  .friends .box { padding: 20px 16px; }
+  .party .side { flex-direction: column; align-items: flex-end; }
+  .bigcode { font-size: 38px !important; }
+}
+@media (max-height: 460px) {
+  .friends .box { width: min(680px, 100%); }
+  .seats { grid-template-columns: repeat(6, 1fr); }
+  .seats li { min-height: 62px; font-size: 14px; }
+  .seats img { width: 52px; }
+  .fish { flex-direction: row; flex-wrap: wrap; justify-content: center; padding: 4px; gap: 0 6px; }
+  .fish img { width: 58px; }
+  .bigcode { font-size: 26px !important; }
+  /* Start has to be in sight without scrolling. */
+  .lobby .box { padding: 8px 16px; gap: 4px; }
+  .lobby .sub, .lobby .box > .tip { display: none; }
+  .lobby .seats { margin: 0; }
+  .lobby .seats li { min-height: 54px; padding: 2px; }
+  .lobby .seats img { width: 44px; }
+  .lobby .fish img { width: 44px; }
+  .lobby .actions { margin-top: 2px; }
+  .ranks li { font-size: 14px; }
+}
+}

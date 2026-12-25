@@ -1,0 +1,10 @@
+import { p, s, end } from './mlib.mjs';
+console.log(await p.evaluate(() => { const A = artTest, y = A.you.root.position, S = A.state, out = {}, set = (own = {}) => { for (const k in S.own) S.own[k] = own[k] || 0; S.step = 1; A.you.size = 0.42; S.points = -1e9; S.pending = 0; S.hearts = 3 + S.own.life; S.safe = 0; };
+  const clear = () => A.shoal.forEach((f) => { f.root.position.set(-60, 5, 0); f.speed = 0; });
+  const meet = (own, sec) => { set(own); const h = A.hunters[1]; h.root.position.set(h.home.x, h.home.y, 0); h.dir = 1; h.stun = 0; h.shut = 0; A.at(h.home.x + 3.2, h.home.y); let stun = 0, first = 0; A.run(sec, (t) => { A.steer(h.root.position.x + h.dir * 2, h.root.position.y); stun = Math.max(stun, h.stun); if (!first && S.hearts < 3) first = +t.toFixed(1); }); return { hearts: S.hearts, firstBite: first, stun: +stun.toFixed(1), at: [y.x.toFixed(0), y.y.toFixed(0)], msg: A.message() }; };
+  out.plain = meet({}, 2.5); out.shock = meet({ shock: 1 }, 2.5); out.long = meet({}, 14);
+  const eat = (own, n) => { set(own); S.points = 0; S.hearts = 1; S.safe = 1e9; A.at(-24, -2); const from = S.eaten; let t0 = 0; A.run(30, (t) => { t0 = t; let b, d = 1e9; for (const f of A.shoal) { const q = f.root.position, e = Math.hypot(q.x - y.x, q.y - y.y) * (f.size < 0.37 ? 1 : 9); if (e < d) { d = e; b = q; } } A.steer(b.x, b.y); return S.eaten - from < n; }); return { points: S.points, hearts: S.hearts, sec: +t0.toFixed(1) }; };
+  out.eat8 = eat({}, 8); out.appetite8 = eat({ appetite: 1 }, 8); out.heal8 = eat({ heal: 1 }, 8);
+  set(); S.points = -1e9; S.safe = 1e9; A.you.size = 1.28; S.step = 5; const h = A.hunters[1]; h.root.position.set(h.home.x, h.home.y, 0); h.stun = 0; A.at(h.home.x - 5, h.home.y); A.run(6, () => { A.steer(h.root.position.x, h.root.position.y); return !(h.away > 0); }); out.ateHunter = h.away > 0;
+  const speed = (own) => { set(own); S.safe = 1e9; A.at(-40, -3); const x = y.x; A.run(1.5, () => A.steer(y.x + 9, y.y)); return +(y.x - x).toFixed(2); }; out.swim = [speed({}), speed({ speed: 1 }), speed({ speed: 3 })];
+  return out; })); await end();

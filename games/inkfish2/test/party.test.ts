@@ -1,0 +1,356 @@
+import { describe, expect, it, vi } from 'vitest';
+import { makeField } from '../src/levels/field';
+import { makeReach } from '../src/levels/reach';
+import { fresh } from '../src/logic/evolve';
+import { bodyRadius, sizeOf } from '../src/logic/growth';
+import { makeKeeper, type Wire } from '../src/party/keeper';
+import { MAPS, mapsFor } from '../src/party/maps';
+import { readToHost, readToPlayer, writeToHost, writeToPlayer, type ToPlayer } from '../src/party/messages';
+import { modeOf } from '../src/party/modes';
+import { BEHIND, makeClock, makeTrack } from '../src/party/motion';
+import { afterBite, bites, cleanName, freePaint, FULL, GROW_AT, HUNTER_SIZE, MAX_PLAYERS, openFishes, PAINTS, partySize, ROUND, SAFE, stepFor, VERSION } from '../src/party/rules';
+import { makeSea, PREY_SIZES, type Sea } from '../src/party/sea';
+
+const MAP = MAPS[0]!;
+const seeded = (s: number) => () => (s = (s * 16807) % 2147483647) / 2147483647;
+type View = ReturnType<Sea['view']>;
+const swimmer = (v: View, id: number) => v.swimmers.find((s) => s.id === id)!;
+
+describe('rules with friends', () => {
+  it('lets every size bite the size below it, and never its own', () => {
+    for (let step = 1; step < FULL; step++) {
+      expect(bites(sizeOf(step + 1), sizeOf(step))).toBe(true);
+      expect(bites(sizeOf(step), sizeOf(step))).toBe(false);
+    }
+  });
+  it('has food for every size, plenty for the smallest', () => {
+    expect(PREY_SIZES.filter((s) => bites(sizeOf(1), s)).length).toBeGreaterThanOrEqual(14);
+    for (let step = 2; step <= 3; step++) expect(PREY_SIZES.filter((s) => bites(sizeOf(step), s) && !bites(sizeOf(step - 1), s)).length).toBeGreaterThan(3);
+  });
+  it('takes one size away after a bite, and never more than there is', () => {
+    expect([0, 5, 8, 30, 90].map(afterBite)).toEqual([0, 2, 0, GROW_AT[1], GROW_AT[3]]);
+    expect(stepFor(afterBite(90))).toBe(stepFor(90) - 1);
+  });
+  it('gives everybody the first fish, and the others by playing', () => {
+    expect(openFishes(() => false, true)).toEqual(['ribbonfin']);
+    expect(openFishes((l) => l === 10, true)).toEqual(['ribbonfin', 'skipper']);
+    expect(mapsFor(false).length).toBeGreaterThan(0);
+  });
+  it('keeps names short and plain', () => {
+    expect(cleanName('  <b>Ana\n\u202eLu  is ')).toBe('bAna Lu is'.slice(0, 14));
+    expect(cleanName('Լուսինե')).toBe('Լուսինե');
+    expect(cleanName('x'.repeat(50)).length).toBe(14);
+  });
+  it('never makes a name that the other screens refuse', () => {
+    const odd = ['e!\u0301', 'a\u200d\u0301\u0301b', '𠮷'.repeat(20), 'a !! b', '. . .', '\ud800x', 'Abcdefghij k', '\u1112\u1161!\u11ab'];
+    for (const n of odd) {
+      const keeper = makeKeeper();
+      const [a, b] = [guest(keeper, n), guest(keeper, n)];
+      expect(cleanName(cleanName(n))).toBe(cleanName(n));
+      expect(a.got.every(Boolean), n).toBe(true);
+      expect(b.room()!.players.length, n).toBe(2);
+    }
+  });
+});
+
+describe.each(MAPS.map((m) => [m.name, m] as const))('map %s', (_n, map) => {
+  const field = makeField(map);
+  it('has a roomy home for each player, and every place can be reached at every size', () => {
+    expect(map.homes.length).toBeGreaterThanOrEqual(MAX_PLAYERS);
+    const reach = makeReach(map);
+    for (const h of map.homes) expect(field.solid(...h), `home ${h}`).toBeGreaterThan(1.5);
+    for (let step = 1; step <= FULL; step++) {
+      const can = reach.flood(map.start, step, fresh(), 1.15);
+      for (const p of [...map.homes, ...map.predators.map((q) => [q.x, q.y] as const), ...map.caves.map((c) => c.path[1]!)]) expect(can(p), `${p} at size ${step}`).toBe(true);
+    }
+  });
+  it('has a hiding place where small fish fit and big ones do not', () => {
+    const [x, y] = [0, -1.6];
+    expect(field.solid(x, y)).toBeGreaterThan(bodyRadius(sizeOf(2)));
+    expect(field.solid(x, y)).toBeLessThan(bodyRadius(sizeOf(4)));
+  });
+});
+
+/** A sea with two players side by side, past the first safe seconds. */
+function pair(points: [number, number] = [0, 0]) {
+  const sea = makeSea(MAP, seeded(7));
+  sea.join(1);
+  sea.join(2);
+  let n = 0;
+  const stay = (): void => {
+    for (const [id, x] of [[1, 0], [2, 1.5]] as const) sea.moved(id, { n: n++, life: swimmer(sea.view(0), id).life, x, y: 4, vx: 0, vy: 0, dir: 1 });
+  };
+  for (let i = 0; i < (SAFE + 0.2) * 20; i++) {
+    stay();
+    sea.step(0.05);
+  }
+  stay();
+  sea.news();
+  const give = (id: number, p: number): void => void ((swimmer(sea.view(0), id) as { points: number }).points = p);
+  give(1, points[0]);
+  give(2, points[1]);
+  return { sea, stay, give };
+}
+
+describe('the shared sea', () => {
+  it('keeps every small fish in open water for a whole round', () => {
+    const sea = makeSea(MAP, seeded(3));
+    for (let t = 0; t < ROUND; t += 0.05) sea.step(0.05);
+    for (const [i, f] of sea.view(0).prey.entries()) expect(sea.field.solid(f.x, f.y), `fish ${i}`).toBeGreaterThan(0);
+    expect(sea.left).toBeCloseTo(0);
+  });
+  it('gives a small fish to the first who bites it', () => {
+    const { sea } = pair();
+    const f = sea.view(0).prey[0]!;
+    const { x, y, turn } = f;
+    sea.moved(1, { n: 1e6, life: 0, x, y, vx: 0, vy: 0, dir: 1 });
+    sea.moved(2, { n: 1e6, life: 0, x, y, vx: 0, vy: 0, dir: 1 });
+    sea.claim(1, 'prey', 0, turn);
+    sea.claim(2, 'prey', 0, turn);
+    expect([1, 2].map((id) => swimmer(sea.view(0), id).points)).toEqual([1, 0]);
+    expect(sea.news()).toEqual([{ k: 'ate', by: 1, what: 'prey', i: 0, turn }]);
+    expect(sea.view(0).prey[0]!.turn).toBe(turn + 1);
+  });
+  it('refuses bites that are too far, too big or of nothing', () => {
+    const { sea } = pair();
+    const far = sea.view(0).prey.findIndex((f) => Math.hypot(f.x, f.y - 4) > 8);
+    sea.claim(1, 'prey', far, sea.view(0).prey[far]!.turn);
+    const big = PREY_SIZES.length - 1;
+    const { x, y, turn } = sea.view(0).prey[big]!;
+    sea.moved(1, { n: 1e6, life: 0, x, y, vx: 0, vy: 0, dir: 1 });
+    sea.claim(1, 'prey', big, turn);
+    sea.claim(1, 'prey', 999, 0);
+    sea.claim(1, 'friend', 1, 0);
+    sea.claim(9, 'friend', 1, 0);
+    expect(swimmer(sea.view(0), 1).points).toBe(0);
+    expect(sea.news()).toEqual([]);
+  });
+  it('sends a bitten friend home one size smaller, safe for a while', () => {
+    const { sea } = pair([50, 25]);
+    sea.claim(1, 'friend', 2, 0);
+    const [news] = sea.news();
+    expect(news).toMatchObject({ k: 'bitten', id: 2, by: 1, life: 1 });
+    expect(swimmer(sea.view(0), 1).points).toBe(50 + modeOf('feast').worth);
+    expect(swimmer(sea.view(0), 2).points).toBe(GROW_AT[1]);
+    sea.claim(1, 'friend', 2, 1);
+    expect(sea.news()).toEqual([]);
+    // Its old place, sent before it heard, does not count.
+    const { x } = swimmer(sea.view(0), 2);
+    sea.moved(2, { n: 1e6, life: 0, x: 1.5, y: 4, vx: 0, vy: 0, dir: 1 });
+    expect(swimmer(sea.view(0), 2).x).toBe(x);
+  });
+  it('never lets a friend of the same size bite, nor anyone bite a sleeper', () => {
+    const { sea, stay, give } = pair([10, 10]);
+    sea.claim(1, 'friend', 2, 0);
+    give(1, 60);
+    for (let i = 0; i < 80; i++) {
+      stay();
+      sea.moved(1, { n: 1e6 + i, life: 0, x: 0, y: 4, vx: 0, vy: 0, dir: 1 });
+      sea.step(0.05);
+    }
+    sea.news();
+    // Player 2 says nothing any more.
+    for (let i = 0; i < 80; i++) {
+      sea.moved(1, { n: 2e6 + i, life: 0, x: 0, y: 4, vx: 0, vy: 0, dir: 1 });
+      sea.step(0.05);
+    }
+    expect(swimmer(sea.view(0), 2).safe).toBe(true);
+    sea.claim(1, 'friend', 2, 0);
+    expect(sea.news().filter((m) => m.k === 'bitten')).toEqual([]);
+  });
+  it('has hunters that bite small fish, and that a full-grown fish can eat', () => {
+    const { sea, give } = pair();
+    const near = (k: number): void => {
+      const h = sea.view(0).hunters[0]!;
+      sea.moved(1, { n: 1e6 + k, life: swimmer(sea.view(0), 1).life, x: h.x + 2.4 * Math.sign(h.vx || 1), y: h.y, vx: 0, vy: 0, dir: 1 });
+    };
+    let bitten = false;
+    for (let i = 0; i < 200 && !bitten; i++) {
+      near(i);
+      sea.step(0.05);
+      bitten = sea.news().some((m) => m.k === 'bitten' && m.id === 1 && m.by === -1);
+    }
+    expect(bitten).toBe(true);
+    give(1, GROW_AT[4]);
+    expect(bites(partySize(GROW_AT[4]), HUNTER_SIZE)).toBe(true);
+    near(5000);
+    sea.claim(1, 'hunter', 0, sea.view(0).hunters[0]!.turn);
+    expect(sea.view(0).hunters[0]!.away).toBe(true);
+  });
+  it('puts out a pearl that anyone can take', () => {
+    const { sea } = pair();
+    for (let i = 0; i < 400 && !sea.view(0).pearl; i++) sea.step(0.05);
+    const p = sea.view(0).pearl!;
+    sea.news();
+    sea.moved(2, { n: 1e6, life: swimmer(sea.view(0), 2).life, x: p.x, y: p.y, vx: 0, vy: 0, dir: 1 });
+    sea.step(0.01);
+    expect(sea.news()).toContainEqual({ k: 'ate', by: 2, what: 'pearl', i: 0, turn: 0 });
+    expect(sea.view(0).pearl).toBeNull();
+  });
+});
+
+describe('messages', () => {
+  it('come out as they went in', () => {
+    const sea = makeSea(MAP, seeded(5));
+    sea.join(4);
+    const view = sea.view(1234);
+    const text = writeToPlayer(view);
+    expect(text.length).toBeLessThan(1600);
+    const back = readToPlayer(text) as View;
+    expect(back.t).toBe(1234);
+    expect(back.prey.length).toBe(PREY_SIZES.length);
+    expect(back.swimmers[0]!.x).toBeCloseTo(view.swimmers[0]!.x, 1);
+    const me = { k: 'me', n: 3, life: 1, x: 1.25, y: -2.5, vx: 0.5, vy: 0, dir: -1 } as const;
+    expect(readToHost(writeToHost(me))).toEqual(me);
+    const room: ToPlayer = { k: 'room', you: 0, phase: 'lobby', map: MAP.id, mode: 'hunger', players: [{ id: 0, name: 'Coral', fish: 'skipper', color: 6 }], round: 0, result: [] };
+    expect(readToPlayer(writeToPlayer(room))).toEqual(room);
+  });
+  it('are dropped when anything in them is wrong', () => {
+    const bad = [undefined, 5, '', '{', 'null', '[]', '{"k":"me"}', '{"k":"me","m":[1,2,3]}', '{"k":"me","m":[0,0,1e8,0,0,0,1]}', '{"k":"me","m":[0,0,null,0,0,0,1]}', '{"k":"bite","what":"all","i":0,"turn":0}', '{"k":"bite","what":"prey","i":-1,"turn":0}', '{"k":"hello","v":1,"name":"A","fish":"shark"}', '{"k":"fish","fish":"__proto__"}', `{"k":"hello","v":1,"fish":"ribbonfin","name":"${'x'.repeat(500)}"}`];
+    for (const m of bad) expect(readToHost(m), String(m)).toBeUndefined();
+    const sea = '{"k":"sea","t":1,"l":1,"s":[],"f":[],"h":[],"w":null,"p":null}';
+    expect(readToPlayer(sea)).toBeTruthy();
+    for (const m of [sea.replace('"f":[]', '"f":[[1]]'), sea.replace('"t":1', '"t":"1"'), sea.replace('"p":null', '"p":[1e9,0]'), sea.replace('"s":[]', `"s":[${Array(7).fill('[0,0,0,0,0,1,0,0,0,1]')}]`), '{"k":"room","you":0,"phase":"play","map":"nowhere","mode":"feast","players":[],"round":0,"result":[]}', `{"k":"room","you":0,"phase":"play","map":"${MAP.id}","mode":"feast","players":[{"id":0,"name":"<img>","fish":"ribbonfin","color":0}],"round":0,"result":[]}`]) expect(readToPlayer(m), m).toBeUndefined();
+  });
+});
+
+describe('smooth swimming', () => {
+  it('goes between two spots, then on for a moment, then stops', () => {
+    const track = makeTrack();
+    expect(track.at(0)).toBeUndefined();
+    track.push(100, { x: 0, y: 0, vx: 10, vy: 0 });
+    track.push(200, { x: 1, y: 0, vx: 10, vy: 0 });
+    track.push(150, { x: 99, y: 0, vx: 0, vy: 0 });
+    expect(track.at(150)!.x).toBeCloseTo(0.5);
+    expect(track.at(300)!.x).toBeCloseTo(2);
+    expect(track.at(5000)!.x).toBeCloseTo(3.5);
+  });
+  it('does not slide across the map when a fish starts again elsewhere', () => {
+    const track = makeTrack();
+    track.push(100, { x: 0, y: 0, vx: 0, vy: 0 });
+    track.push(200, { x: 20, y: 0, vx: 0, vy: 0 });
+    expect(track.at(150)!.x).toBe(20);
+  });
+  it('is not thrown off by one late message', () => {
+    const clock = makeClock();
+    clock.hear(1000, 5000);
+    const before = clock.show(5000);
+    clock.hear(1066, 5400);
+    expect(before).toBe(1000 - BEHIND);
+    expect(Math.abs(clock.show(5400) - 1400 + BEHIND)).toBeLessThan(5);
+  });
+});
+
+/** A player at the end of a pretend wire. */
+function guest(keeper: ReturnType<typeof makeKeeper>, name = 'Coral', v = VERSION) {
+  const got: ToPlayer[] = [];
+  const wire: Wire = { send: (text) => void got.push(readToPlayer(text)!), close: vi.fn() };
+  const line = keeper.greet(wire);
+  line.hear(writeToHost({ k: 'hello', v, name, fish: 'ribbonfin' }));
+  const room = () => got.filter((m) => m.k === 'room').at(-1);
+  return { ...line, got, room, wire, say: (m: Parameters<typeof writeToHost>[0]) => line.hear(writeToHost(m)) };
+}
+describe('a room', () => {
+  it('holds six, turns the seventh away, and has space again when one leaves', () => {
+    vi.useFakeTimers();
+    const keeper = makeKeeper();
+    const all = Array.from({ length: MAX_PLAYERS }, () => guest(keeper));
+    expect(new Set(all[0]!.room()!.players.map((p) => p.name)).size).toBe(MAX_PLAYERS);
+    const late = guest(keeper);
+    expect(late.got).toEqual([{ k: 'bye', why: 'full' }]);
+    vi.runAllTimers();
+    expect(late.wire.close).toHaveBeenCalled();
+    all[3]!.gone();
+    expect(keeper.count).toBe(5);
+    expect(guest(keeper).room()!.players.length).toBe(6);
+    vi.useRealTimers();
+  });
+  it('gives everybody a colour of their own, by chance unless they ask, and never a taken one', () => {
+    const keeper = makeKeeper(MAP.id, seeded(3));
+    const all = Array.from({ length: MAX_PLAYERS }, () => guest(keeper));
+    const colors = () => all[0]!.room()!.players.map((p) => p.color);
+    expect(new Set(colors()).size).toBe(MAX_PLAYERS);
+    expect(colors()).not.toEqual([0, 1, 2, 3, 4, 5]);
+    const free = PAINTS.findIndex((_, i) => !colors().includes(i));
+    const old = colors()[1]!;
+    all[1]!.say({ k: 'color', color: free });
+    expect(colors()[1]).toBe(free);
+    all[2]!.say({ k: 'color', color: free });
+    expect(colors().filter((c) => c === free).length).toBe(1);
+    expect(freePaint(old, colors(), () => 0)).toBe(old);
+    expect(freePaint(free, colors(), () => 0.999)).not.toBe(free);
+    keeper.start();
+    all[1]!.say({ k: 'color', color: old });
+    expect(colors()[1]).toBe(free);
+    for (const color of [-1, 7, 1.5, '1']) expect(readToHost(JSON.stringify({ k: 'color', color }))).toBeUndefined();
+  });
+  it('does not mix different versions of the game', () => {
+    expect(guest(makeKeeper(), 'A', VERSION + 1).got).toEqual([{ k: 'bye', why: 'version' }]);
+  });
+  it('plays a round to its end, with a friend who comes late and one who leaves', () => {
+    const keeper = makeKeeper(MAP.id, seeded(9));
+    const [a, b] = [guest(keeper, 'Ana'), guest(keeper, 'Ben')];
+    keeper.start();
+    expect(a.room()!.phase).toBe('play');
+    let now = 0;
+    const run = (s: number): void => {
+      for (let i = 0; i < s * 30; i++) keeper.tick((now += 1000 / 30));
+    };
+    run(5);
+    const late = guest(keeper, 'Cy');
+    expect(late.room()!.phase).toBe('play');
+    run(1);
+    const sea = late.got.filter((m) => m.k === 'sea').at(-1)!;
+    expect(sea.swimmers.length).toBe(3);
+    expect(late.got.some((m) => m.k === 'bitten' && m.id === late.room()!.you)).toBe(true);
+    b.say({ k: 'bye' });
+    run(ROUND);
+    expect(a.room()!.phase).toBe('end');
+    expect(a.room()!.result.map((r) => r.name).sort()).toEqual(['Ana', 'Cy']);
+    keeper.start();
+    expect(a.room()).toMatchObject({ phase: 'play', round: 2 });
+  });
+  it('is not confused by news from the last round that comes late', () => {
+    const keeper = makeKeeper(MAP.id, seeded(4));
+    const a = guest(keeper);
+    keeper.start();
+    const life = () => a.got.filter((m) => m.k === 'bitten').at(-1)!.life;
+    keeper.tick(0);
+    keeper.tick(40);
+    const old = life();
+    keeper.tick(1000);
+    a.say({ k: 'me', n: 4800, life: old, x: 5, y: 4, vx: 0, vy: 0, dir: 1 });
+    // The round ends and starts again; one message is still on its way.
+    keeper.hurry(0.01);
+    keeper.tick(1100);
+    keeper.start();
+    a.say({ k: 'me', n: 4801, life: old, x: 5, y: 4, vx: 0, vy: 0, dir: 1 });
+    keeper.tick(1200);
+    expect(life()).not.toBe(old);
+    a.say({ k: 'me', n: 0, life: life(), x: -9, y: 4, vx: 0, vy: 0, dir: 1 });
+    keeper.tick(1300);
+    expect(a.got.filter((m) => m.k === 'sea').at(-1)!.swimmers[0]!.x).toBe(-9);
+  });
+  it('sends news about fifteen times a second and ignores a player who floods it', () => {
+    const keeper = makeKeeper();
+    const a = guest(keeper);
+    keeper.start();
+    for (let i = 0; i < 300; i++) keeper.tick(i * (1000 / 30));
+    const seas = a.got.filter((m) => m.k === 'sea').length;
+    expect(seas).toBeGreaterThan(130);
+    expect(seas).toBeLessThan(170);
+    for (let i = 0; i < 500; i++) a.say({ k: 'fish', fish: 'ribbonfin' });
+    a.say({ k: 'bye' });
+    expect(keeper.count).toBe(1);
+  });
+  it('says goodbye when the host closes it', () => {
+    vi.useFakeTimers();
+    const keeper = makeKeeper();
+    const a = guest(keeper);
+    keeper.close();
+    vi.runAllTimers();
+    expect(a.got.at(-1)).toEqual({ k: 'bye', why: 'left' });
+    expect(a.wire.close).toHaveBeenCalled();
+    vi.useRealTimers();
+  });
+});

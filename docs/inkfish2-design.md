@@ -1,0 +1,390 @@
+# InkFish 2: art direction and technology
+
+Status: art test only (2026-12-23). No game code yet.
+
+- `games/inkfish2/dev/arttest-real`: the current, photorealistic test.
+- `games/inkfish2/dev/arttest`: the first test, drawn in ink. Rejected by the owner.
+
+InkFish 2 keeps InkFish's rules and its flat, side-on movement. The fish, reef, light and shadow are real 3D.
+
+## The look: hyperrealistic, vivid reef
+
+It should look like a wildlife film: real species, real scales, sunbeams, rippling light. Colours sit at the vivid end of what is real.
+
+### Style prompt
+
+Put this first in every image prompt, then add the lines for the type of picture.
+
+> Hyperrealistic wildlife photograph, National Geographic quality. Vivid but natural colours, crisp fine detail, clear tropical water. Real species with correct anatomy. No illustration, no cartoon, no plastic 3D render, no text.
+
+**Fish skin** (the exact side view matters, because it is wrapped on the model):
+
+> A single [species, colours]. Exact flat side profile, facing right, whole fish in frame, horizontal, mouth closed. All fins spread, pectoral fin folded flat against the body. Every scale visible, wet skin, translucent fins with fine rays, clear glossy eye. Perfectly even soft shadowless lighting, no hotspots. Plain solid pure white background, no shadow, nothing else. Wide landscape image, fish fills 85% of the width.
+
+**Coral and props:**
+
+> [Coral], seen straight from the side, flat base at the bottom, extremely detailed texture, sunlight from the upper left, cut out on plain solid pure white, no cast shadow, not cropped.
+
+**Far background:**
+
+> Wide-angle underwater photograph seen straight from the side at eye level. Upper two thirds open water with sunbeams slanting from the upper left. Lower third a distant [place] fading into blue haze. No fish, no divers, no surface, no text.
+
+### Rules
+
+- The sun always comes from the upper left, in the pictures and in the game.
+- The player is always blue and yellow, and no other fish in the level uses that pair.
+- The water takes red away with distance. Fish on the playing plane keep their full colour, so they stand out.
+- No gore: prey disappears in a puff of bubbles.
+
+## How it stays fast
+
+The camera never leaves the side view, so the detail can live in pictures instead of geometry.
+
+| Part | How it is made |
+|---|---|
+| Fish body | Sculta loft of about 500 faces, built from outline points marked on the photo, with the photo wrapped on it |
+| Fins | One flat sheet with the photo's cut-out shape, bending with the tail |
+| Scales and roundness | A light map baked from the photo and the body shape (`prep.py`) |
+| Coral | Photo cut-outs pressed into shallow domes, drawn in batches |
+| Rocks | One Sculta boulder, repeated, with a reef photo wrapped on it |
+| Rippling light | One small tiling picture, sampled twice |
+| Far reef | One photo that drifts slowly with the camera |
+
+Everything is drawn in one pass, with no post-processing. If a device falls below 50 fps, the game lowers its resolution instead of dropping frames.
+
+### Measured on the development Mac, 2560 × 1440
+
+| | Ink version | Realistic version |
+|---|---|---|
+| Time to draw a frame | 4.4 ms | 2.8 ms |
+| Draw calls | 490 | 46 |
+| Triangles | 384,000 | 282,000 |
+
+Both hold 60 fps, also with the processor slowed four times. That does not slow the graphics chip, so it does not stand in for a phone. **Not tested on a real phone.** Textures are 2.3 MB for the whole scene.
+
+## Technology
+
+| Need | Choice | Why |
+|---|---|---|
+| 3D engine | **Three.js** (0.188, MIT), WebGL 2 | Small, and leaves the custom water shader in our hands |
+| Rules and levels | InkFish's `src/logic` and `src/levels` | Neither imports Phaser |
+| Physics | None | Movement and collisions stay 2D on one plane |
+| HUD and menus | HTML and CSS over the canvas | Sharp text, easy phone sizes |
+| Models | **Sculta** scripts to GLB, at build time | Text sources in git, about 20 KB per body |
+| Skins and scenery | Generated photos (about 190 ElevenLabs credits each) | The realism comes from here; Sculta alone cannot make it |
+| Swimming | Vertex shader | No skeletons to rig |
+
+`src/scenes` is tied to Phaser and has to be rewritten: that is most of the work.
+
+### Sculta notes
+
+- GPL-3.0: use it as a tool and ship only the GLB files. Never bundle its WASM package in the game.
+- Three weeks old. Pin 0.4.7 and commit the GLB files beside their sources. The readme describes `smooth_add`, but 0.4.7 on npm does not have it; `add` and then `remesh` does the job.
+
+## Alien sea test (chosen look, 2026-12-23)
+
+The owner asked for a glowing alien ocean with radiant colours, alien fish, particles and underwater light sources. It keeps the realistic engine above. Code: `games/inkfish2/dev/arttest-alien/`.
+
+- **Our own species.** References are for mood only. Never copy another film's or artist's creatures, and never use the word Pandora in the game or its marketing.
+- **Picture prompts:** "Hyperrealistic wildlife photograph of an original alien [animal] from another world's ocean, believable living animal, film creature quality", then the species, then the fish skin or plant lines above. Ask for "no glow spilling on the background".
+- **Colour roles:** the player is violet with cyan and magenta markings, prey are lime, orange or pink lanterns, and danger is dark armour with orange cracks. Only predators and hot vents mix black and orange.
+- **Glowing markings:** the shader makes bright, pure colours in the picture shine, so no extra glow map is needed.
+- **Lamps:** plants, jellyfish, vents and fish are real lights. The nearest eight light each pixel, and a lamp fades out before it loses its place.
+- **Particles:** plankton that the fish stirs up, a wake, a burst on each bite, vent embers and bubbles.
+- **Eating:** a burst of sparks, and the player's light takes the prey's colour for a moment. Swallowed fish are not shown in the belly: tried, and the owner did not like it.
+- **A giant** crosses the haze behind the reef.
+
+### Mouth and bite (`jaw.js`)
+
+- One closed-mouth picture is enough. The head is cut along the lip line, both jaws turn around a hinge in the cheek, and the skin stretches less the further it is from the lips. The jaws also push forward as they open.
+- A new species needs its lip line marked from hinge to nose in `LIPS`, and three mouth colours. Teeth in the picture split by themselves if the line runs between them.
+- The inside is a small mesh: palate, floor and a throat that unfolds and glows.
+- **Your bite:** the mouth opens as prey comes near in front, you lunge, the prey is pulled in within 0.15 s, the jaws snap, and the picture holds for 0.05 s with sparks. You cannot bite what is behind you.
+- **Predators:** they gape and speed up when you are in front, and bite when you reach their teeth. The giant only yawns.
+- Reduced-motion settings turn off the camera shake.
+
+At 2560 x 1440 on the development Mac, before the mouths were added, it took 3.7 ms a frame against 2.2 ms for the reef in the same run, with 48 draw calls, at 60 fps. With the mouths it is 52 draw calls and about 350,000 triangles, still at 60 fps. Not tested on a phone.
+
+## Big map and evolution (prototype, 2026-12-23)
+
+Folder: `games/inkfish2/dev/maptest`. Owner's request: bigger maps that are not fully open, with caves and islands, places that open as you grow, and a choice of ability at each growth stage.
+
+### The map
+
+- One map is 132 x 46 units, many screens wide and several deep: open sea, two islands that break the surface, a trench and five caves. Drawn from plain numbers in `field.js`.
+- **Every blocked place opens with size or with an ability.** Cards are random, so a gate that only an ability could open would leave some players stuck.
+
+| Gate | Opens at | Or sooner with |
+|---|---|---|
+| Narrow crack to the nest | small fish only | crystal door from the other side |
+| Blue crystal | size 3 | Strong jaws, one size sooner |
+| Pink crystal (vault) | size 4 | Strong jaws, one size sooner |
+| Current to the island spring | size 4 | Long fins, at any size |
+| Dark cave | always open | Lantern skin lets you see |
+
+- Goal: find four pearls. The small map fills in as you explore.
+- Losing all lives sends you back to the start. You keep your size and abilities, and lose growth towards the next size.
+- `check.mjs` floods the map with every size and fails if a pearl can't be reached or a growing fish can be trapped. Run it after every map change.
+
+### Evolution
+
+- **Always exactly three cards, pick one** (owner asked for a fixed number, 2026-12-23). Two random cards too often give no real choice.
+- Four growth stages, so four picks a level. At least one simple boost and one special ability in every hand.
+- Each fish has its own pool in `evolve.js`. A pool must fill three cards after any picks; `evolve.check.mjs` tries every order.
+- Abilities last for the level. The fish regrows from small on the next one, so each run can go a different way.
+- Must show on the body where possible: longer fins, brighter skin, a colour tint.
+
+Risk to watch: in Maneater and deeeep.io, players complain that most evolutions are useless or that some animals are outclassed. Drop any card players avoid.
+
+### Checked
+
+A bot confirmed both crystals, the current, all four pearls, bites, stun, healing, eating a predator and the return to the start. It was full grown in 66 seconds with near-perfect play; the pace for a person is not known. A frame takes 2 to 4 ms at 2560 x 1440 on the development Mac. Not tested on a phone. The scripts in `bots/` ran from a scratch folder with `three` and `playwright-core` installed and the game in `map/`.
+
+## Chapter 1: ten levels and the level map (2026-12-23)
+
+The game is now a package, `games/inkfish2` (`@16bitink/inkfish2`, port 5204). The prototypes stay in `dev/` for reference.
+
+| Level | Goal | Full size |
+| --- | --- | --- |
+| 1 First Light | Grow to size 3 | 3 |
+| 2 The Small Door | Bring 3 little ones to the glowing coral | 3 |
+| 3 Crystal Garden | Break 4 crystals | 4 |
+| 4 The Long Current | Ride the current, break the golden crystal (size 4), enter the cave | 4 |
+| 5 Ember Hunt | Eat 3 marked hunters | 4 |
+| 6 Twin Islands | Grow to size 5 | 5 |
+| 7 Lights Out | Wake 5 lantern flowers in the dark | 4 |
+| 8 The Lost School | Bring 5 little ones to the glowing coral | 4 |
+| 9 The Shadow | Escape a giant; break the golden crystal (size 3) and hide in the cave | 3 |
+| 10 The Giant | Lure it into 3 crystals | 4 |
+
+- Every level needs full size and its goal; the caves out of levels 4 and 9 only need their crystal broken. Neighbouring levels never share a goal type.
+- Pearls are extras: 3 a level under water (4 in level 6), plus one in the air in each of the eight open levels, 39 in all. Found ones stay found.
+- The level map is a sea you pan through. A new player starts in level 1; after that the game opens on the map, at the next level.
+- Growth pace: the owner played it and it is fine. Don't change it without a reason.
+- Cards: one aqua design for all, a painted icon for each ability, dots for how often it can still be taken.
+
+### Finishing a level (owner's rules, 2026-12-24)
+
+- When the goal is met the level is saved and a question always opens: Next level, Keep exploring, Level map. After "Keep exploring" a "Finish level" button stays at the bottom and opens the same question. Pearls found after that are saved at once.
+- **Coral home:** the little ones are brought to a coral grove where they hide, not to a ring of light. It glows brighter with each one (`src/play/coral.ts`).
+- **Caves between levels:** a level that ends with a way out ends in a cave shut by a golden crystal (`exit: true`), and the next level starts inside a cave (`fromCave: true`). The giant of level 9 is too big to follow. A test checks both sides.
+
+### Sound (2026-12-24)
+
+- `src/audio/sound.ts` is the one sound desk; `src/logic/soundbook.ts` lists every effect with its loudness. Audio starts on the first touch, click or key, and stops while the tab is hidden.
+- Three music loops: `open` (day levels and the map), `deep` (caves and night), `chase` (level 9, and level 10 once the giant comes). Under water the music and thunder are muffled; a leap opens the sound up and swaps the water bed for wind.
+- One switch, "Sound on/off", in the pause menu and on the map. Saved apart from progress, in `inkfish2:sound`.
+- Everything is generated with ElevenLabs (flow "InkFish 2 sound"). `dev/audio/prep.py` trims, levels and loops the raw takes. The music is fetched only when needed, about 1 MB a track.
+- **The music calms** (owner's rule, 2026-12-24): high notes made the owner nervous, so all three tracks were made again from low pads, soft bass and low piano, slower and without bells, glass, harp or arpeggios. Almost nothing sounds above 1,000 Hz. Even the chase flows instead of pressing.
+- The mix was set by measuring (`dev/bots/mix.mjs`), not by ear.
+
+### Room and rock
+
+- Rock is drawn and felt from the same outline. `src/levels/distance.ts` traces it once per level and measures true distances; the shaping formulas in `field.ts` only decide where rock is. Never use those formulas as a distance: where a cave meets open water they fall to almost nothing, and big fish hit an invisible wall (owner found one in level 6, 2026-12-24).
+- `test/levelRules.ts` checks this for every level.
+
+### Fingers (2026-12-24)
+
+- The controls of the first InkFish, with the same numbers (`src/logic/joystick.ts`): a thumbstick at the bottom left, Dash at the bottom right. Before this you dragged the fish, and the hand hid the sea.
+- A thumb that lands anywhere in the 220 px corner has the stick until it lifts, however far it slides. A longer pull swims faster. Let go and the fish stops. The stick wins over a finger elsewhere, which still points the way.
+- Dash acts as the finger lands. Browsers send no click for a second finger, so `button()` in `src/ui/dom.ts` handles that itself; Pause and the cards work with a thumb still on the stick.
+- On touch screens Pause is at the top right, and messages and "Finish level" keep clear of both thumbs.
+- `src/play/controls.ts` reads mouse and fingers. `SIZE=844x390 node dev/bots/touch.mjs` checks it with two fingers in an emulated phone. Not tried on a real phone.
+
+### Pause menu (2026-12-24)
+
+- The round button at the lower left (top right on touch screens), Esc or P. It also opens by itself when you leave the window or tab, so nobody is eaten while away.
+- Resume, Start again, Level map; also the job, the pearls and the abilities by name. Leaving a level loses that visit, and the menu says so.
+- After Resume nothing can bite for 1 second. It never opens over the start, the ability cards or the win.
+
+### Mission pictures and the arrow (owner's idea, 2026-12-24)
+
+- The pause menu shows the job as round pictures with a few words: what to find, where to take it, and what to eat while you still grow. `src/logic/mission.ts` holds the words.
+- The pictures are close-ups of the game itself. `dev/bots/finds.mjs` takes them and `dev/art/finds.py` puts them in `src/art/finds`. A new biome or goal needs its own; a test fails while one is missing.
+- After 60 seconds without getting anywhere (`STUCK_AFTER`), a bubble with the same picture points the way. It stays until the job moves on.
+- The arrow follows the way you must swim, through caves and over roots (`src/levels/route.ts`), to the nearest thing. It never leads to something you are still too small for. It says nothing about pearls: those stay a secret.
+- `dev/bots/stuck.mjs 2 3 …` waits for the arrow, then swims only where it points and must get there.
+
+### Jumping out of the water (all eight open levels, 2026-12-24)
+
+- No new button. Swim up, or hold up at the surface, to hop out. Dash at the surface to leap high, even when you swim level; a dash up to 0.25 s after a hop still counts. While Dash recharges it gives a small hop. Only swimming along the surface keeps you in (made easier 2026-12-24, the owner found it hard). Rules in `src/logic/leap.ts`.
+- Bigger fish leap higher. Nothing can bite you in the air. A fish that lands on rock hops to the nearest water by itself, in under 4 seconds from the widest island. Lost little ones leap after you. The giant never leaves the water.
+- Reasons to jump: sky rays (worth 3 meals, back after 9 seconds; 3 to 5 of them, by the width of the level), a pearl above the water, and getting away from a hunter.
+- A level gets a sky by setting `sky` in its data. Levels 7 and 9 are closed caves and stay without one.
+- Four skies, two levels each, never the same twice in a row: sunset (1, 5), morning with two suns (2, 6), night with the ringed planet (3, 8), storm (4, 10). A level names its `weather`; `src/engine/skies.ts` holds the picture and the colours it throws on rock and water. The feature of a sky must sit low on the horizon: only the lower half of the picture is seen.
+- Storm lightning is a second picture with the bolts, faded in for a moment. A high leap calls it, never more often than every 3 seconds, and it is off for players who ask for less motion.
+- The sea is drawn as if through the glass of a tank: sky above the waterline, water below, from any camera (`src/engine/sky.ts`).
+- The owner played level 1 and liked it (2026-12-24). Both ideas from then, a "High leap" card and lagoons behind a rock, are in chapter 2.
+
+### Fish and rock are solid (owner's bug report, 2026-12-24)
+
+- No fish swims through another: `src/logic/bodies.ts` treats each as a line from tail to nose with a thickness, and `src/play/apart.ts` moves those that touch apart; the smaller gives way more. Giants and eels do not give way. The little ones that follow you are left out.
+- Hunters keep nose and tail out of rock and stop at whole crystals. The chapter 1 giant follows the open water of the canyon (`src/levels/lane.ts`). The bosses stay out of rock while they circle. Only the Old Eel and the Hailback of the chases go through rock, on purpose: rubble flies where they bore.
+- `test/bodies.test.ts`; `dev/bots/play.mjs` reports `solid`: how deep hunters and giants got into rock, and how often fish were inside each other.
+
+### Can I eat it? (2026-12-24)
+
+- A fish too big to eat has a red edge and a red halo; small fish that are too big also glow less. When you outgrow it, it flashes and lights up (`src/play/sign.ts`). Eels always show red. Giants never do: it washed out their colours.
+- Growing to a new size: a ring of light, bubbles, a sound, and one second of safety before the cards open (`src/play/bloom.ts`, `src/engine/ring.ts`). The bar pulses with every meal.
+
+### Small fish flee (2026-12-24)
+
+- Rules in `src/logic/flee.ts`: a fish that notices you darts off for less than a second, then needs a breath, so you always catch it. Each chapter has its own temper.
+- Coming slowly or wearing the Leaf cloak brings you closer. The Lantern skin stops them fleeing.
+- Early levels are the calmest. In the escape levels small fish hardly flee.
+- Bots play the levels as well as before: the same time, bites and deaths within the usual spread.
+- A fish that blocks a narrow shaft swims deeper for two seconds so you can pass (`src/logic/aside.ts`).
+
+### Hearts, bar and map (2026-12-24)
+
+- All in the glass style of the buttons. Hearts are drawn (`.heart`), never a font's ♥, which differs per device. On small touch screens the map is a round lens around you; a tap shows the whole map.
+- Dash is hidden while a panel or the cards are open.
+
+### The giant of chapter 1 (2026-12-24)
+
+Its own model, `reefback`: black armour with glowing orange cracks and a coral garden on its back. Source picture and Sculta file in `dev/art/reef`, stations in `dev/art/ice/prep.py`. Its teeth stand in the lower jaw.
+
+### Rules for a level
+
+- A level is plain data in `src/levels/chapter1.ts` and `chapter2.ts`; `chapters.ts` joins them.
+- Every closed place opens by growing or by an ability, so random cards never trap anyone.
+- Tunnels are at least 1.5 times as wide as a full-grown fish. Crystals must seal their tunnel.
+- Caves blend where they meet (`JOIN` in `field.ts`). A hard join feels like a wall in open water.
+- A fish held between two rocks slips round the corner (`slip` in `you.ts`).
+
+### Checks
+
+- `npx vitest run`: reach at every size and set of abilities, no traps, sealed crystals, no narrow necks.
+- After `npx vite build`: `dev/bots/play.mjs 1 2 …` plays levels to the win, `snag.mjs` pushes a big fish into tunnel mouths, `leap.mjs` checks the jump rules in level 1, `leaps.mjs 1 2 …` checks jumping and landing everywhere in the levels named, `skies.mjs` pictures a leap under every sky, `pause.mjs` the pause menu, `mix.mjs` measures the loudness of every sound, `clicks.mjs` clicks through the game, `ice.mjs` checks breaking, sliding, icicles and freezing, `frost.mjs` checks the new rules of levels 24 to 30, `offline.mjs` lets chapter 2 fail to load or come late, `perf.mjs` times a frame, `shots.mjs` and `scenes.mjs` take pictures.
+
+## Chapter 2: The Drowned Forest (levels 11 to 20, built 2026-12-24)
+
+**Owner's rule: every chapter has its own biome, its own skills and its own fishes** (the one you play, the prey and the hunters). Never reuse another chapter's fish or an unchanged set of cards.
+
+A flooded forest of giant trees: green water, bark and moss for rock, roots that shut pools in. You travel by leaping.
+
+| Level | Goal | Full size | New here |
+| --- | --- | --- | --- |
+| 11 Green Door | Grow to size 3 | 3 | Leap over a root into a closed pool |
+| 12 Over the Root | Wake a flower in each of 3 closed pools | 4 | Three pools, a taller root |
+| 13 Bubble Springs | Catch 5 sky rays | 4 | Springs that throw you over the tallest root |
+| 14 Eel Alley | Bring 4 little ones past the eel holes | 4 | Root eel: hides in a hole, its eyes glow before it strikes |
+| 15 The Hollow Tree | Swim down inside a trunk to the golden crystal | 4 | Eels in the walls of a dark shaft |
+| 16 Firefly Night | Wake 5 flowers | 4 | Darkness: only what you wake gives light |
+| 17 Root Maze | Break 5 crystals | 5 | Wells you reach only from above |
+| 18 The Flood | Wake 4 flowers | 4 | Every flower raises the water and opens the way to the next |
+| 19 The Chase | Reach the cave behind the golden crystal | 3 | The Old Eel bores through roots, but slowly |
+| 20 The Old Eel | Make it bite 3 root knots | 4 | Boss: it strikes where you were from its six holes |
+
+- **Fishes:** the Skipper (you), the barkjaw (hunter), the root eel (and the Old Eel, the same model), and leaflets in three colours (prey). Models in `src/art/models`, sources in `dev/art/forest`.
+- **Cards:** High leap, Skipping stone (jump again in the air), Splash dive (a hard landing stuns hunters), Bubble tail (dash sooner), Leaf cloak (hunters notice you later), Sky hunter (sky rays grow you more, caught from further), and Thick scales, the only one shared with chapter 1.
+- **Skies:** `canopy` (11, 13, 15, 17), `fireflies` (12, 16, 19), `rain` (14, 18) and `moon` (20).
+- **A biome is data.** `src/engine/biomes.ts` holds its pictures, colours, plants, fishes and card pool. A level names it with `biome`. Its pictures load in the background, so chapter 1 starts no slower.
+- **New level parts:** `roots` (tapered rock), `walls` (a root you leap over; `need` is the size that clears it), `springs`, `eels` (holes, `old` for the boss), `rise` (how far each flower lifts the water).
+- **Fair eels:** a hole sits in thick rock, never within 9 of the start, and faces open water. `test/oldEel.test.ts` checks that every root knot shelters you from at least 25 spots.
+- **Never stranded:** after 3.5 seconds of hopping on dry rock you are put back where you leapt from.
+- **The arrow over a root** leans the way a good leap leans, and points across the root while you are in the air.
+- **How high a root may be:** `dev/bots/walls.mjs` leaps at every wall from many places and slants. At least a quarter of the tries must clear it, from both sides; under that it feels impossible. Two roots were lowered for this.
+- The map has a page for each chapter, joined by a door that opens when level 10 is done.
+
+## Chapter 3: The Frozen Sea (levels 21 to 30, built 2026-12-24)
+
+A bright sea under ice, with an aurora over it. Ice is the new thing to play with: you break it, slide on it and drop it on hunters.
+
+| Level | Goal | Full size | New here |
+| --- | --- | --- | --- |
+| 21 Ice Door | Grow to size 3 | 3 | Dash up through the ice; thicker ice needs a bigger fish |
+| 22 The Long Slide | Wake 3 ice stars | 4 | Leap onto a frozen shelf, slide, dash to hop |
+| 23 Falling Ice | Eat 3 marked fish that are too big for you | 4 | Lure them under icicles; a frozen fish can be eaten at any size |
+| 24 Frozen Friends | Bring 4 little ones to the glowing coral | 4 | They are locked in ice; dash into a block to free one |
+| 25 The Cold Deep | Break the golden crystal (size 4), enter the cave | 4 | Freezing water below, warm vents |
+| 26 Geyser Field | Catch 5 sky rays | 4 | Geysers throw you up through the ice |
+| 27 Crystal Shelves | Break 5 crystals | 5 | Long slides between closed pools |
+| 28 The Great Thaw | Wake 4 ice stars | 4 | Each star melts the hard ice over the next sea |
+| 29 Breaking Ice | Escape the Hailback into the cave (size 3) | 3 | The ice breaks behind you |
+| 30 The Hailback | Knock the ice off its back 3 times | 4 | Boss: icicles freeze it, then you dash into it |
+
+- **Fishes:** the Icebreaker (you), the frostjaw (hunter), and flurries in three colours (prey). Sources in `dev/art/ice`.
+- **Cards:** Ice horn (breaks ice and crystal one size sooner), Slick belly (slide faster, hop higher), Cold burst (your dash freezes hunters close by), Warm heart (a lost life grows back every 25 seconds), Winter coat (safe for longer after a bite), Long dash, and Thick scales, shared by every chapter.
+- **Skies:** `aurora` (21, 23, 27, 30), `halo` (22, 26), a low sun with an ice ring, `snowstorm` (24, 29) and `comet` (25, 28).
+- **Ice** (`ice` in a level): a stretch of water from `from` to `to`, in pieces. `need` is the size that breaks it, by a dash up or a hard landing. 9 never breaks: it is a floor to slide on. Slow swimming never breaks ice. Rules in `src/logic/ice.ts`.
+- **Sliding:** steering is weak on ice, and landing on it always recharges Dash, so there is always a hop off. After 12 seconds on the ice you are put back in the water.
+- **Icicles** (`icicles`): shake for half a second when something swims below, fall, and grow back after 8 seconds. A hunter is frozen for 6 seconds; you lose a life if you stay below. The tip glows and flares as it shakes, so you see it coming.
+- **Frozen little ones** (`frozen` on a fry goal): each sits in a block of ice that only a dash breaks.
+- **Cold water** (`cold` in a level): below that depth you freeze in 14 seconds, then lose a life and get some time back. A vent within 5 units warms you in under 2 seconds. Frost creeps in from the edge of the screen. A test checks that a vent is always in reach. Rules in `src/logic/cold.ts`.
+- **Thaw** (`thaw: 2` on a stretch of ice): it melts when the second star wakes. Such ice never breaks before that, so `need` does not matter.
+- **The Hailback** (`src/play/hailback.ts`, `src/logic/hailback.ts`): it circles, glows, then charges in a straight line. It stops aiming 0.35 seconds before it goes. An icicle it passes under freezes it for 7 seconds. Only a dash hurts it. It is never killed: without its ice it calms down and swims along with you.
+- **Blunt heads:** the photo is laid on from the side, so a flat forehead smears. `blunt` on a species folds the photo back over the front.
+- **Wide walls:** `wide` on a wall is half the length of the shelf on top of it. `walls.mjs` leaps at these too.
+- Clear ice around a frozen hunter uses no picture, because every chapter makes it and chapter 3's pictures load later.
+
+## Play with friends (first version, 2026-12-24)
+
+Up to 6 players in one sea, each on their own device. "Play with friends" is on the level map. One player opens a room and sends the link or the 5-character code.
+
+- **Modes:** the host picks one in the room (`src/party/modes.ts`).
+- **A new room starts with Hunger Games** (owner's wish); the host can switch to Feast.
+- **Feast:** 4 minutes on Coral Bowl. Eat smaller fish, grow through 5 sizes, most points win. A friend one size bigger can bite you: you come back a size smaller and safe for 4 seconds. Two hunters bite sizes 1 to 3; full size eats them. A golden pearl worth 5 points appears about every 20 seconds. The crack in the middle only lets sizes 1 to 3 through.
+- **Hunger Games (owner's idea):** the last fish swimming wins. Three lives each. A bigger fish eats a smaller one from any side; of two the same size, the one that bites from behind wins (both look the same way, the biter is the one at the back). Friends and the cold cost a life, hunters only a size. From 1:15 freezing water closes in from both sides until 3:05; 5 seconds in it cost a life. Out means watching: the big button goes from fish to fish. If time runs out, lives count first, then points. Who comes in after 25 seconds watches until the next round; who walks away for 15 seconds is out.
+- **Coming in during a round:** you go straight in. In Hunger Games you play if you come in the first 25 seconds, later you watch until the next round. In Feast you can always play. Who leaves a round and comes back has the lives they had left: the host knows the device by a random name kept in the browser (`inkfish2:device`), which only the host gets.
+- **Signs:** ▲ after a friend's name means bigger than you, ▼ means a meal, nothing means the same size.
+- **Fishes:** Ribbonfin for everybody, Skipper after level 10, Icebreaker after level 20. All swim the same, so a fish from a paid chapter gives no advantage. Each player gets a random colour out of seven that nobody else in the room has, and can pick another free one in the room (owner's wish); a colour you picked is remembered. Blue was dropped: under water it looks like violet. A colour turns every hue of the fish together and pulls the near ones closer to it, so stripes, fins and eyes keep their contrast (`src/engine/dye.ts`); a flat tint made the fish one single colour, which the owner disliked. No ability cards.
+- **Never paused:** the menu only covers your screen. The host may look at another tab. If the host leaves, the room closes.
+
+### Network
+
+- Browsers connect directly (WebRTC), all to the host. The host's browser runs the sea (`src/party/sea.ts`) and decides every bite; your own fish moves on your device at once. Why not a game server: nothing to run or pay for per round, and the same connections can carry voice and video later. Why not Trystero or PeerJS: by default they introduce players through servers of other people.
+- `server/rooms.ts` only introduces two browsers. `pnpm dev` and `vite preview` include it. Rooms live in memory, so it needs one server instance.
+- Everything that arrives is checked in `src/party/messages.ts`. Raise `VERSION` in `rules.ts` when messages change.
+- Some networks block direct connections (sources say 15 to 20% of cases). A Cloudflare TURN key in `TURN_KEY_ID` and `TURN_KEY_API_TOKEN` adds a relay for them.
+
+### More modes to consider
+
+1. **Big One:** one player is a giant, the others hide in the crack and the coral; whoever is caught becomes a giant too. Uses the map's hiding places.
+2. **Pearl Run:** two teams bring golden pearls to their own coral; a bite makes you drop yours.
+3. **Together against the giant:** all six against the boss of chapter 1, luring it into crystals.
+
+### Links that stay open (owner's idea, 2026-12-24)
+
+- A link works after its host has left. Whoever opens it then opens the room again and can swim alone in Feast until somebody comes. The host can get a browser message: "Somebody is in your InkFish 2 room".
+- **Three days:** messages come for 72 hours after the host last opened the room. X shows a post in its main feed for 48 hours at most (`MAX_POST_AGE` in X's published code), and half of a post's views come within the first hour or so. The third day is for profiles, reposts and other time zones. After that a link that somebody used, or whose host asked for messages, still works without them and is forgotten after 60 days. A link nobody used goes after the three days.
+- **Against abuse:** limits per address (a whole IPv6 network counts as one), 60 new links a day each, 5 waiting guests per room from one address, and a cap on memory (`test/abuse.test.ts`). A removed player can come back by clearing their browser; closing the link is what really shuts them out.
+- At most one message in 10 minutes, and 20 until the host comes back. The text is fixed, so a stranger can't write into it.
+- An iPhone only gets messages when the game is on its Home Screen. The game says so.
+- The host can remove a player (two taps); that device stays out of the room. The host can also close the link for good.
+- `server/links.ts` (rules and a store in memory), `server/push.ts`, `apps/web/src/lib/db/roomLink*.ts` (the site's store), `apps/web/public/push-sw.js`. Both stores run the same tests.
+- Players in a room can see each other's network address; that is how direct connections work.
+
+### Checks
+
+`test/party.test.ts`, `test/hunger.test.ts`, `test/rooms.test.ts`, and `dev/bots/party.mjs` (MODE=hunger for the Hunger Games, PLAYERS=6, LAG=150 for a bad connection, OWNED=1 for the other fishes, SIZE and TOUCH for phones). `dev/bots/links.mjs` leaves a room and comes back to it, with a real browser message (needs the internet).
+
+## On the site (2026-12-24)
+
+- `src/index.ts` is the game for the site, `dev/page.ts` the page for working on it (`?free` plays without the full game, `?noshop` where nothing may be sold).
+- Chapters 2 and 3 are in `content/`, which only the server reads; owners get them from `/api/content/inkfish2` and `src/levels/paid.ts` checks them.
+- $4.99 once. **Early buyers get chapters 4 and 5 at no extra cost (owner, 2026-12-24)**; the offer and the game page say so. Playing with friends is free.
+- Progress of a signed-in player is saved to the account and merged: finished levels, pearls and choices from both devices stay.
+- **Phones see the sea closer** (`src/logic/view.ts`), because the fish were too small there.
+- The game is in the catalog with a release day far ahead (2029-12-31), so its links work but no page lists it. To release: set `released` and `updated` in `apps/web/src/data/games.ts` and the date in `changelogEntries.ts`.
+- Rooms need a single server. Messages need the `VAPID_*` keys and relay the `TURN_*` keys (README).
+- The cover and the icon are frames of the game (cover: `dev/bots/coverGiant.mjs`, icon: `dev/bots/cover.mjs`).
+
+## Known gaps
+
+- Playing with friends was only tried between browsers on one computer, not yet between two homes.
+- Never tried on a real phone.
+- Prey have no opening mouth.
+- Three of the small fish are recoloured copies of the player's photo.
+- The skin stretches for a moment as a fish turns.
+
+## Next
+
+1. Owner plays levels 14 to 20 (are the eels fair, and is the Old Eel clear without help?) and 21 to 30 (is luring under an icicle clear, does sliding feel good, is the freezing water fair, is it clear how to beat the Hailback?).
+2. Try it on a mid-range Android phone and an iPhone.
+3. Chapters 4 and 5, each with its own biome, skills and fishes.
+
+## Open decisions
+
+- None about the name: it is **InkFish 2: Glowing Sea** (owner, 2026-12-24). InkFish is the most played game, and the subtitle says it stands on its own.
+- The same levels in 3D, or new ones.

@@ -71,5 +71,14 @@ for (const [name, art] of Object.entries(ICONS)) {
   await png(any, 512, `${name}-512.png`);
   await png(svg(art({ maskable: true }), { maskable: true }), 512, `${name}-maskable-512.png`);
 }
+// A 3D game's icon is a picture from the game (scripts/icons/<name>.png, square, the subject inside the middle 60%).
+for (const name of ['inkfish2']) {
+  const master = join(dirname(fileURLToPath(import.meta.url)), 'icons', `${name}.png`);
+  const { width } = await sharp(master).metadata();
+  const edge = Math.round(width * 0.14);
+  const close = () => sharp(master).extract({ left: edge, top: edge, width: width - edge * 2, height: width - edge * 2 });
+  for (const size of [180, 192, 512]) await close().resize(size, size).flatten().png({ compressionLevel: 9 }).toFile(join(OUT, `${name}-${size}.png`));
+  await sharp(master).resize(512, 512).flatten().png({ compressionLevel: 9 }).toFile(join(OUT, `${name}-maskable-512.png`));
+}
 await writeFile(join(PUBLIC, 'favicon.svg'), favicon());
 console.log(`icons written to ${OUT}`);

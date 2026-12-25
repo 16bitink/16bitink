@@ -9,7 +9,7 @@ import { NO_ADS_PAGE } from '../data/noAdsGames';
 import { HOW_ITS_DRAWN } from '../data/howItsDrawn';
 
 const SUMMARY =
-  'Small browser games drawn in a pen-and-ink style. Every game starts with a free first chapter: no download, no sign-up and no ads. The full game is a one-time purchase, never a subscription.';
+  'Small browser games, most of them drawn in a pen-and-ink style. Every game starts with a free first chapter: no download, no sign-up and no ads. The full game is a one-time purchase, never a subscription.';
 
 const link = (title: string, path: string, site: URL, note: string): string => `- [${title}](${new URL(path, site).href}): ${note}`;
 
