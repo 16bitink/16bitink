@@ -13,6 +13,7 @@ import { createParty, invitedTo, type Party } from './party/party';
 import { openFishes } from './party/rules';
 import { createSession, type Session } from './play/session';
 import { button, el } from './ui/dom';
+import { blockPinchZoom } from './ui/noZoom';
 import { showOffer } from './ui/offer';
 import { showIntro, showWin } from './ui/panels';
 import './ui/style.css';
@@ -41,6 +42,7 @@ const refOf = (l: LevelDef): LevelRef => ({ level: l.id, n: l.number, name: l.na
 /** Runs the whole game inside `parent` until `destroy`. */
 export function startGame(parent: HTMLElement, host: GameHost): Running {
   const root = el('div', 'inkfish2');
+  blockPinchZoom(root);
   parent.append(root);
   let over = false;
   const undo: (() => void)[] = [];

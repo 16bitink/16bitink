@@ -159,7 +159,7 @@ export function createMatch(stage: Stage, host: HTMLElement, map: PartyMap, play
       const who = by === BY_COLD ? 'The cold' : by === BY_HUNTER ? 'A hunter' : names.get(by) ?? 'A friend';
       const then = !mode.lives || by === BY_HUNTER ? (world.step > 1 ? 'You start again a size smaller.' : 'Try again!') : rest > 1 ? `${rest} lives left.` : 'Last life!';
       hud.say(`${who} got you! ${rest > 0 ? then : 'You are out.'}`, 3.5);
-    } else hud.say(rest > 0 ? mode.hint : 'This round is already on. Watch, and play the next one!', 5);
+    } else rest > 0 ? hud.say(mode.hint, 3) : hud.say('This round is already on. Watch, and play the next one!', 5);
     life = next;
     lives = rest;
     cold = 0;

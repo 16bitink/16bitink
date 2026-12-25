@@ -197,11 +197,13 @@ button.main:disabled { background: #6a74b8; }
 .lens.chart canvas { width: 100%; height: 100%; max-width: none; max-height: none; }
 .lens.chart.wide { width: max-content; height: auto; border-radius: 18px; }
 .lens.chart.wide canvas { width: auto; height: auto; max-width: min(264px, 40vw); max-height: 40vh; }
-.touch .msg, .touch.open .msg { max-width: min(640px, 100vw - 390px); }
+/* On a phone the words are small and lie low between the thumbs, clear of the fish and what comes at it. */
+.touch .msg, .touch.open .msg { top: auto; bottom: calc(14px + var(--sb)); max-width: min(520px, 100vw - 390px); padding: 5px 14px; border-radius: 16px; background: #05042e8c; font-size: 14px; line-height: 1.3; text-wrap: balance; text-shadow: 0 1px 3px #05042e; }
+.touch:has(.finish) .msg, .touch.open:has(.finish) .msg { bottom: calc(82px + var(--sb)); }
 @media (max-width: 640px) {
   .touch .side { flex-direction: column; align-items: flex-end; }
-  .touch .msg { top: 26%; max-width: 88vw; }
-  .touch.open .msg { bottom: calc(300px + var(--sb)); max-width: 88vw; }
+  /* Just above the thumbs, and under the button that ends the level. */
+  .touch .msg, .touch.open .msg, .touch:has(.finish) .msg, .touch.open:has(.finish) .msg { bottom: calc(184px + var(--sb)); max-width: 88vw; }
   .touch .finish { bottom: calc(236px + var(--sb)); }
 }
 /* The offer */
@@ -210,5 +212,5 @@ button.main:disabled { background: #6a74b8; }
 .holds li { padding: 5px 0 5px 28px; position: relative; text-wrap: pretty; }
 .holds li::before { content: '✓'; position: absolute; left: 2px; color: var(--gold); font-weight: 800; }
 .offer .main { margin: 0; }
-@media (max-height: 460px) { .mapside { flex-direction: row-reverse; } .touch.open .msg { bottom: calc(82px + var(--sb)); } }
+@media (max-height: 460px) { .mapside { flex-direction: row-reverse; } }
 }
