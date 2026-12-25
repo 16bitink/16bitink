@@ -1,7 +1,7 @@
 import { button, el } from './dom';
 
 /** What the full game holds. Early buyers get the later chapters too: decided on 2026-12-24. */
-const HOLDS = ['20 more levels: The Drowned Forest and The Frozen Sea', 'Two more fishes to play with friends', 'Chapters 4 and 5 when they come, at no extra cost', 'Pay once. No ads.'] as const;
+const HOLDS = ['20 more levels: The Drowned Forest and The Frozen Sea', 'Bigger maps and two more fishes to play with friends', 'Chapters 4 and 5 when they come, at no extra cost', 'Pay once. No ads.'] as const;
 
 /** Asks once, plainly, and closes just as easily. Returns what closes it. */
 export function showOffer(host: HTMLElement, { price, signedIn }: { readonly price: string | undefined; readonly signedIn: boolean }, on: { buy(): void; close(): void }): () => void {

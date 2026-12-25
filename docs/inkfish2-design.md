@@ -324,7 +324,10 @@ Up to 6 players in one sea, each on their own device. "Play with friends" is on 
 
 - **Modes:** the host picks one in the room (`src/party/modes.ts`).
 - **A new room starts with Hunger Games** (owner's wish); the host can switch to Feast.
-- **Feast:** 4 minutes on Coral Bowl. Eat smaller fish, grow through 5 sizes, most points win. A friend one size bigger can bite you: you come back a size smaller and safe for 4 seconds. Two hunters bite sizes 1 to 3; full size eats them. A golden pearl worth 5 points appears about every 20 seconds. The crack in the middle only lets sizes 1 to 3 through.
+- **Maps (2026-12-25):** seven, in `src/party/maps.ts`; the host picks one in the room. Small and free: Coral Bowl, Ring Reef, Sunken Gates. Medium: Root Hall (forest), Deep Trench. Large: Grand Reef, Frozen Fjord (ice). Bigger maps have more small fish and more hunters. A map uses only rock, roots, caves, one crack and vents: currents, springs and ice are not in the shared sea.
+- **Who opens the bigger maps:** anyone in the room with the full game, not only the host. An owner could host anyway, so this gives nothing away, and a buyer who joins a friend still gets what they paid for. If they leave, the round goes on and the next one is on a small map. Each device says for itself whether it has the full game, as with the fishes.
+- After changing a map run `test/party.test.ts` and `dev/bots/maps.mjs` (pictures of all maps, the picker and the frame rate).
+- **Feast:** 4 minutes. Eat smaller fish, grow through 5 sizes, most points win. A friend one size bigger can bite you: you come back a size smaller and safe for 4 seconds. Two hunters bite sizes 1 to 3; full size eats them. A golden pearl worth 5 points appears about every 20 seconds. The crack in the middle only lets sizes 1 to 3 through.
 - **Hunger Games (owner's idea):** the last fish swimming wins. Three lives each. A bigger fish eats a smaller one from any side; of two the same size, the one that bites from behind wins (both look the same way, the biter is the one at the back). Friends and the cold cost a life, hunters only a size. From 1:15 freezing water closes in from both sides until 3:05; 5 seconds in it cost a life. Out means watching: the big button goes from fish to fish. If time runs out, lives count first, then points. Who comes in after 25 seconds watches until the next round; who walks away for 15 seconds is out.
 - **Coming in during a round:** you go straight in. In Hunger Games you play if you come in the first 25 seconds, later you watch until the next round. In Feast you can always play. Who leaves a round and comes back has the lives they had left: the host knows the device by a random name kept in the browser (`inkfish2:device`), which only the host gets.
 - **Signs:** ▲ after a friend's name means bigger than you, ▼ means a meal, nothing means the same size.
@@ -367,7 +370,7 @@ Up to 6 players in one sea, each on their own device. "Play with friends" is on 
 - $4.99 once. **Early buyers get chapters 4 and 5 at no extra cost (owner, 2026-12-24)**; the offer and the game page say so. Playing with friends is free.
 - Progress of a signed-in player is saved to the account and merged: finished levels, pearls and choices from both devices stay.
 - **Phones see the sea closer** (`src/logic/view.ts`), because the fish were too small there.
-- The game is in the catalog with a release day far ahead (2029-12-31), so its links work but no page lists it. To release: set `released` and `updated` in `apps/web/src/data/games.ts` and the date in `changelogEntries.ts`.
+- **Released 2026-12-25** (owner). The day is in `apps/web/src/data/games.ts` and `changelogEntries.ts`.
 - Rooms need a single server. Messages need the `VAPID_*` keys and relay the `TURN_*` keys (README).
 - The cover and the icon are frames of the game (cover: `dev/bots/coverGiant.mjs`, icon: `dev/bots/cover.mjs`).
 

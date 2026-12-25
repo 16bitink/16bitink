@@ -2,7 +2,9 @@
 import { pictureUrl, showDyed } from '../engine/assets';
 import type { FishId } from '../logic/evolve';
 import { button, el, soundButton } from '../ui/dom';
-import type { PartyMap } from './maps';
+import { SIZES, type PartyMap } from './maps';
+import { showMapPick, type MapPick } from './mapPick';
+import { mapPicture } from './mapPicture';
 import { MODES, modeOf, type ModeId } from './modes';
 import type { PlayerCard } from './messages';
 import { linkRow, type LinkEvents, type LinkView } from './linkRow';
@@ -134,7 +136,7 @@ function modeRow(chosen: ModeId, pick: (id: ModeId) => void): { row: HTMLElement
 
 export interface RoomView { readonly code: string; readonly mode: ModeId; readonly link: string; readonly map: PartyMap; readonly host: boolean; readonly you: number; readonly players: readonly PlayerCard[]; readonly open: readonly FishId[]; readonly owner: boolean; /** The link is yours. */ readonly own?: LinkView; /** The owner is being told that you are here. */ readonly told: boolean }
 /** Who is here, and how to bring more friends. */
-export function showRoom(host: HTMLElement, view: RoomView, voices: HTMLElement, on: { start(): void; mode(id: ModeId): void; fish(id: FishId): void; color(color: number): void; leave(): void; remove(id: number): void } & LinkEvents): { update(players: readonly PlayerCard[], mode: ModeId): void; close(): void } {
+export function showRoom(host: HTMLElement, view: RoomView, voices: HTMLElement, on: { start(): void; mode(id: ModeId): void; map(id: string): void; readonly offer?: () => void; fish(id: FishId): void; color(color: number): void; leave(): void; remove(id: number): void } & LinkEvents): { update(players: readonly PlayerCard[], mode: ModeId, map: PartyMap): void; close(): void } {
   const { box, close } = panel(host, 'lobby', 'Your room');
   const seats = el('ul', 'seats');
   const note = el('p', 'note');
@@ -149,6 +151,22 @@ export function showRoom(host: HTMLElement, view: RoomView, voices: HTMLElement,
     });
   });
   const modes = modeRow(view.mode, on.mode);
+  let { map, players: here } = view;
+  /** Who opens every map for this room, in words. */
+  const giver = (): string | undefined => {
+    const p = here.find((c) => c.id === view.you && c.full) ?? here.find((c) => c.full);
+    return p && (p.id === view.you ? 'you have' : `${p.name} has`);
+  };
+  let picking: MapPick | undefined;
+  const stopPicking = (): void => {
+    picking?.close();
+    picking = undefined;
+  };
+  const place = button('mapline', '', () => {
+    stopPicking();
+    picking = showMapPick(host, map.id, giver(), { pick: on.map, close: stopPicking, ...(on.offer ? { offer: on.offer } : {}) });
+  });
+  modes.row.append(place);
   const title = el('h3', 'modename');
   const brief = el('p', 'tip');
   const start = button('main', 'Start', on.start);
@@ -163,14 +181,19 @@ export function showRoom(host: HTMLElement, view: RoomView, voices: HTMLElement,
   /** The one the host has tapped once. A second tap takes them out. */
   let armed: number | undefined;
   const waiting = view.own ? 'Waiting for the first friend…' : view.told ? 'We are telling the host that you are here.' : 'You are the first one here. The next ones come to you.';
-  function update(players: readonly PlayerCard[], mode: ModeId): void {
+  function update(players: readonly PlayerCard[], mode: ModeId, to: PartyMap): void {
+    [here, map] = [players, to];
+    picking?.update(map.id, giver());
+    const size = SIZES.find((s) => s.id === map.size)!.name;
+    place.replaceChildren(mapPicture(map), el('span', '', map.name));
+    place.setAttribute('aria-label', `Map: ${map.name}, ${size}. Change it`);
     modes.mark(mode);
     const mine = players.find((p) => p.id === view.you);
     if (mine) {
       paints.mark(mine.color, players.map((p) => p.color));
       fishes.querySelectorAll('img').forEach((img, i) => FISHES[i] && view.open.includes(FISHES[i].id) && showDyed(img, FISHES[i].shape, skinOf(mine.color)));
     }
-    title.textContent = modeOf(mode).name;
+    title.textContent = `${modeOf(mode).name} · ${map.name}`;
     brief.textContent = modeOf(mode).brief;
     seats.replaceChildren(...Array.from({ length: MAX_PLAYERS }, (_, i) => {
       const p = players[i];
@@ -186,7 +209,7 @@ export function showRoom(host: HTMLElement, view: RoomView, voices: HTMLElement,
       const out = button('kick', '×', () => {
         if (armed === p.id) return on.remove(p.id);
         armed = p.id;
-        update(players, mode);
+        update(players, mode, map);
       });
       out.setAttribute('aria-label', armed === p.id ? `Really remove ${p.name}` : `Remove ${p.name}`);
       li.classList.toggle('armed', armed === p.id);
@@ -199,8 +222,14 @@ export function showRoom(host: HTMLElement, view: RoomView, voices: HTMLElement,
     if (view.host) invite.classList.toggle('main', alone);
     if (!note.textContent?.startsWith('Link') || !alone) note.textContent = view.host ? (alone ? waiting : '') : `Waiting for ${players[0]?.name ?? 'the host'} to start…`;
   }
-  update(view.players, view.mode);
-  return { update, close };
+  update(view.players, view.mode, view.map);
+  return {
+    update,
+    close() {
+      stopPicking();
+      close();
+    },
+  };
 }
 
 export function showMenu(host: HTMLElement, isHost: boolean, others: readonly PlayerCard[], voices: HTMLElement, on: { resume(): void; leave(): void; remove(id: number): void }): () => void {

@@ -3,12 +3,16 @@ import { makeField, type Field } from '../levels/field';
 import { pushFishOut, pushOut } from '../levels/push';
 import { lean, spread } from './crowd';
 import type { HunterAt, Morsel, Swimmer, ToPlayer } from './messages';
-import type { PartyMap } from './maps';
+import type { MapSize, PartyMap } from './maps';
 import { canBite, FREEZES, middleOf, modeOf, warmAt, type Mode } from './modes';
 import { afterBite, ASLEEP, bites, HUNTER_BACK, HUNTER_SIZE, HUNTER_WORTH, partySize, PEARL_EVERY, PEARL_WORTH, preyWorth, ROUND, SAFE } from './rules';
 
+const SCHOOLS: Readonly<Record<MapSize, readonly [tiny: number, middle: number, big: number]>> = { small: [16, 8, 5], medium: [22, 11, 7], large: [28, 13, 9] };
 /** Sizes of the small fish: many tiny ones, some for size 2, a few for size 3 and up. Every screen knows them, so they are never sent. */
-export const PREY_SIZES: readonly number[] = [...Array.from({ length: 16 }, (_, i) => 0.18 + (i % 8) * 0.022), ...Array.from({ length: 8 }, (_, i) => 0.38 + (i % 4) * 0.035), ...Array.from({ length: 5 }, (_, i) => 0.52 + i * 0.035)];
+export function preySizes(size: MapSize): readonly number[] {
+  const [tiny, middle, big] = SCHOOLS[size];
+  return [...Array.from({ length: tiny }, (_, i) => 0.18 + (i % 8) * 0.022), ...Array.from({ length: middle }, (_, i) => 0.38 + (i % 4) * 0.035), ...Array.from({ length: big }, (_, i) => 0.52 + (i % 5) * 0.035)];
+}
 /** News is always a little old, so the host is generous about distance. */
 const SLACK = 3.2;
 const SIGHT = 7;
@@ -96,7 +100,7 @@ export function makeSea(map: PartyMap, random: () => number = Math.random, first
     f.speed = between(0.9, 1.9);
     f.turn++;
   };
-  const prey = PREY_SIZES.map((size): Small => ({ ...NO_FISH, size, dir: 1, speed: 1, bob: random() * 6, turn: 0 }));
+  const prey = preySizes(map.size).map((size): Small => ({ ...NO_FISH, size, dir: 1, speed: 1, bob: random() * 6, turn: 0 }));
   const hunters = map.predators.map(({ x, y }, i): Hunter => ({ ...NO_FISH, x, y, home: { x, y }, dir: i % 2 ? 1 : -1, turn: 0, away: false, want: 0, back: 0, shut: 0 }));
   for (const f of prey) place(f);
 

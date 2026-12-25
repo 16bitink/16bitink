@@ -523,15 +523,15 @@ export const GAME_ENTRIES: Readonly<Record<string, readonly ChangelogEntry[]>> =
   ],
   inkfish2: [
     {
-      date: "2029-12-31",
+      date: "2026-12-25",
       title: "InkFish 2: Glowing Sea launches",
       changes: [
         "Launched InkFish 2: Glowing Sea, the fish-eat-fish game in 3D, in a sea full of light. Chapter 1, the Glowing Reef, is ten free levels.",
         "The full game adds the Drowned Forest and the Frozen Sea, 30 levels in all. Chapters 4 and 5 come later at no extra cost.",
         "Choose one of three abilities each time you grow, leap out of the water and break crystal doors.",
         "Play with up to five friends by sending a link: Hunger Games, where the last one swimming wins, or Feast.",
-        "Talk while you play: everybody in the room can turn on their microphone.",
-        "A link stays open for three days, and your browser can tell you when somebody joins.",
+        "Seven maps to play on with friends: three small ones are free, and four medium and large ones open when anyone in the room has the full game.",
+        "Everybody in the room can turn on their microphone and talk. A link stays open for three days, and your browser can tell you when somebody joins.",
       ],
     },
   ],

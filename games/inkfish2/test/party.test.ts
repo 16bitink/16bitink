@@ -4,15 +4,17 @@ import { makeReach } from '../src/levels/reach';
 import { fresh } from '../src/logic/evolve';
 import { bodyRadius, sizeOf } from '../src/logic/growth';
 import { makeKeeper, type Wire } from '../src/party/keeper';
-import { MAPS, mapsFor } from '../src/party/maps';
+import { FIRST_MAP, MAPS, mapsFor, SIZES } from '../src/party/maps';
+import { middleOf } from '../src/party/modes';
 import { readToHost, readToPlayer, writeToHost, writeToPlayer, type ToPlayer } from '../src/party/messages';
 import { modeOf } from '../src/party/modes';
 import { BEHIND, makeClock, makeTrack } from '../src/party/motion';
 import { toHsl } from '../src/engine/dye';
 import { afterBite, bites, cleanName, freePaint, FULL, GROW_AT, HUNTER_SIZE, MAX_PLAYERS, openFishes, PAINTS, paintOf, partySize, ROUND, SAFE, stepFor, VERSION } from '../src/party/rules';
-import { makeSea, PREY_SIZES, type Sea } from '../src/party/sea';
+import { makeSea, preySizes, type Sea } from '../src/party/sea';
 
 const MAP = MAPS[0]!;
+const PREY_SIZES = preySizes(MAP.size);
 const seeded = (s: number) => () => (s = (s * 16807) % 2147483647) / 2147483647;
 type View = ReturnType<Sea['view']>;
 const swimmer = (v: View, id: number) => v.swimmers.find((s) => s.id === id)!;
@@ -62,13 +64,40 @@ describe.each(MAPS.map((m) => [m.name, m] as const))('map %s', (_n, map) => {
     for (const h of map.homes) expect(field.solid(...h), `home ${h}`).toBeGreaterThan(1.5);
     for (let step = 1; step <= FULL; step++) {
       const can = reach.flood(map.start, step, fresh(), 1.15);
-      for (const p of [...map.homes, ...map.predators.map((q) => [q.x, q.y] as const), ...map.caves.map((c) => c.path[1]!)]) expect(can(p), `${p} at size ${step}`).toBe(true);
+      for (const p of [...map.homes, ...map.predators.map((q) => [q.x, q.y] as const), ...map.caves.flatMap((c) => c.path)]) expect(can(p), `${p} at size ${step}`).toBe(true);
     }
   });
   it('has a hiding place where small fish fit and big ones do not', () => {
-    const [x, y] = [0, -1.6];
+    const [[ax, ay], [bx, by]] = map.cracks![0]!.path as [readonly [number, number], readonly [number, number]];
+    const [x, y] = [(ax + bx) / 2, (ay + by) / 2];
     expect(field.solid(x, y)).toBeGreaterThan(bodyRadius(sizeOf(2)));
     expect(field.solid(x, y)).toBeLessThan(bodyRadius(sizeOf(4)));
+  });
+});
+
+describe.each(MAPS.map((m) => [m.name, m] as const))('a round on %s', (_n, map) => {
+  it('keeps some homes in the water that stays warm', () => expect(map.homes.filter(([x]) => Math.abs(x - middleOf(map)) <= 9).length).toBeGreaterThanOrEqual(2));
+  it('keeps small fish and hunters out of the rock', () => {
+    const sea = makeSea(map, seeded(3));
+    for (let t = 0; t < 120; t += 0.05) sea.step(0.05);
+    const { prey, hunters } = sea.view(0);
+    for (const [i, f] of prey.entries()) expect(sea.field.solid(f.x, f.y), `fish ${i}`).toBeGreaterThan(0);
+    for (const [i, h] of hunters.entries()) expect(sea.field.solid(h.x, h.y), `hunter ${i}`).toBeGreaterThan(0.4);
+  });
+  it('fits its news in a short message that everybody can read', () => {
+    const sea = makeSea(map, seeded(5));
+    for (let id = 0; id < MAX_PLAYERS; id++) sea.join(id);
+    const text = writeToPlayer(sea.view(1234));
+    expect(text.length).toBeLessThan(2400);
+    expect(readToPlayer(text)).toBeTruthy();
+  });
+});
+describe('the maps', () => {
+  it('are small for everybody, and medium and large with the full game', () => {
+    expect(mapsFor(false).every((m) => m.size === 'small')).toBe(true);
+    expect(mapsFor(false).length).toBeGreaterThanOrEqual(3);
+    for (const { id } of SIZES) expect(mapsFor(true).filter((m) => m.size === id).length, id).toBeGreaterThanOrEqual(2);
+    expect(new Set(MAPS.map((m) => m.id)).size).toBe(MAPS.length);
   });
 });
 
@@ -203,7 +232,7 @@ describe('messages', () => {
     expect(back.swimmers[0]!.x).toBeCloseTo(view.swimmers[0]!.x, 1);
     const me = { k: 'me', n: 3, life: 1, x: 1.25, y: -2.5, vx: 0.5, vy: 0, dir: -1 } as const;
     expect(readToHost(writeToHost(me))).toEqual(me);
-    const room: ToPlayer = { k: 'room', you: 0, phase: 'lobby', map: MAP.id, mode: 'hunger', players: [{ id: 0, name: 'Coral', fish: 'skipper', color: 6, mic: true }], round: 0, result: [] };
+    const room: ToPlayer = { k: 'room', you: 0, phase: 'lobby', map: MAP.id, mode: 'hunger', players: [{ id: 0, name: 'Coral', fish: 'skipper', color: 6, mic: true, full: true }], round: 0, result: [] };
     expect(readToPlayer(writeToPlayer(room))).toEqual(room);
   });
   it('are dropped when anything in them is wrong', () => {
@@ -243,11 +272,11 @@ describe('smooth swimming', () => {
 });
 
 /** A player at the end of a pretend wire. */
-function guest(keeper: ReturnType<typeof makeKeeper>, name = 'Coral', v = VERSION) {
+function guest(keeper: ReturnType<typeof makeKeeper>, name = 'Coral', v = VERSION, full = false) {
   const got: ToPlayer[] = [];
   const wire: Wire = { send: (text) => void got.push(readToPlayer(text)!), close: vi.fn() };
   const line = keeper.greet(wire);
-  line.hear(writeToHost({ k: 'hello', v, name, fish: 'ribbonfin' }));
+  line.hear(writeToHost({ k: 'hello', v, name, fish: 'ribbonfin', ...(full ? { full } : {}) }));
   const room = () => got.filter((m) => m.k === 'room').at(-1);
   return { ...line, got, room, wire, say: (m: Parameters<typeof writeToHost>[0]) => line.hear(writeToHost(m)) };
 }
@@ -284,6 +313,29 @@ describe('a room', () => {
     all[1]!.say({ k: 'color', color: old });
     expect(colors()[1]).toBe(free);
     for (const color of [-1, PAINTS.length, 1.5, '1']) expect(readToHost(JSON.stringify({ k: 'color', color }))).toBeUndefined();
+  });
+  it('opens the big maps while anybody in the room has the full game', () => {
+    const big = MAPS.find((m) => m.paid)!;
+    const keeper = makeKeeper();
+    const a = guest(keeper);
+    keeper.goTo(big.id);
+    expect(a.room()!.map).toBe(FIRST_MAP.id);
+    const owner = guest(keeper, 'Ben', VERSION, true);
+    expect(a.room()!.players.map((p) => p.full)).toEqual([false, true]);
+    keeper.goTo(big.id);
+    expect(a.room()!.map).toBe(big.id);
+    keeper.goTo('nowhere');
+    keeper.start();
+    keeper.goTo(FIRST_MAP.id);
+    // The round goes on where it is; after it the room has only the small maps again.
+    owner.gone();
+    expect(a.room()).toMatchObject({ phase: 'play', map: big.id });
+    keeper.tick(0);
+    keeper.hurry(0.01);
+    keeper.tick(100);
+    expect(a.room()).toMatchObject({ phase: 'end', map: big.id });
+    keeper.start();
+    expect(a.room()).toMatchObject({ phase: 'play', map: FIRST_MAP.id });
   });
   it('does not mix different versions of the game', () => {
     expect(guest(makeKeeper(), 'A', VERSION + 1).got).toEqual([{ k: 'bye', why: 'version' }]);

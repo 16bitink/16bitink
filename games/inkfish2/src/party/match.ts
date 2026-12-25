@@ -24,7 +24,7 @@ import { canBite, FREEZES, middleOf, modeOf, type Fighter, type ModeId } from '.
 import type { PlayerCard, ToHost, ToPlayer } from './messages';
 import { makeClock } from './motion';
 import { fishOf, FULL, paintOf, partySize, skinOf, stepFor } from './rules';
-import { BY_COLD, BY_HUNTER, PREY_SIZES } from './sea';
+import { BY_COLD, BY_HUNTER, preySizes } from './sea';
 import { makeHunters, makeSmallFish, type Shoal } from './shoal';
 import { keepSolid } from './solid';
 import type { Voice } from './voice';
@@ -73,7 +73,7 @@ export function createMatch(stage: Stage, host: HTMLElement, map: PartyMap, play
   host.append(ui);
   const chart = makeChart(map, place.field, place.biome.chart, true);
   const hud = makePartyHud(ui, chart, { dash: () => press(), menu: on.menu, mic: on.voice.key });
-  const small = makeSmallFish(place, PREY_SIZES);
+  const small = makeSmallFish(place, preySizes(map.size));
   const hunters = makeHunters(place, map.predators.length);
   const friends = makeFriends(place, ui);
   friends.seat(players, me.id, colors);

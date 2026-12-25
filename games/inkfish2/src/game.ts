@@ -229,6 +229,7 @@ async function run(root: HTMLElement, host: GameHost, over: () => boolean, onEnd
   const party = createParty({
     stage, host: root, home: homeMap,
     owner: host.unlocked || allOpen,
+    ...(canBuy ? { offer: () => offer('map') } : {}),
     openFishes: () => openFishes((n) => allOpen || (LEVELS[n - 1] !== undefined && isDone(save, LEVELS[n - 1]!.id)), host.unlocked),
     show(make) {
       stopWaiting?.();

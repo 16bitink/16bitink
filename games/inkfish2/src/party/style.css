@@ -27,6 +27,24 @@
 .moderow { display: flex; gap: 10px; width: 100%; }
 .moderow button { flex: 1 1 0; min-width: 0; min-height: 48px; padding: 0 8px; }
 .moderow [aria-pressed=true] { border-color: #fff; background: #2546a8; box-shadow: 0 0 0 2px #fff; }
+/* The map, beside the modes; on a narrow screen below them. */
+.moderow { flex-wrap: wrap; }
+.moderow .mapline { flex: 1 1 100%; display: flex; align-items: center; justify-content: center; gap: 10px; }
+.mapline::after { content: '›'; font-size: 22px; line-height: 1; color: var(--aqua); }
+.mapline svg { flex: none; width: 60px; height: 28px; border-radius: 7px; }
+.mapline span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.offer { z-index: 4; }
+.mappick .box { width: min(620px, 100%); }
+.mapsize { width: 100%; }
+.mapsize h3 { margin: 4px 0 6px; font-size: 18px; text-align: left; }
+.mapsize h3 span { font-size: 14px; font-weight: 500; color: #c4ccff; }
+.seamaps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.seamap { min-width: 0; padding: 6px 6px 8px; display: flex; flex-direction: column; align-items: center; gap: 4px; border-radius: 16px; background: #05042e80; font-size: 16px; line-height: 1.15; }
+.seamap svg { width: 100%; height: auto; aspect-ratio: 2.2; border-radius: 10px; }
+.seamap span { font-size: 14px; font-weight: 500; color: #c4ccff; }
+.seamap[aria-pressed=true] { border-color: #fff; background: #2546a8; box-shadow: 0 0 0 2px #fff; }
+.seamap:disabled { opacity: 1; border-color: #ffffff30; color: #c4ccff; }
+.seamap:disabled svg { opacity: .55; }
 .modename { margin: 4px 0 0; font-size: 20px; }
 .friends .actions .main { margin: 0; }
 .friends .actions { margin-top: 6px; }
@@ -70,6 +88,7 @@
 .places span, .ranks span { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 @media (min-width: 641px) {
+  .moderow .mapline { flex: 1.3 1 0; }
   .lobby .box { width: min(660px, 100%); gap: 8px; padding: 18px 24px; }
   .lobby .seats { grid-template-columns: repeat(6, 1fr); }
   .lobby .fish img { max-width: 104px; }

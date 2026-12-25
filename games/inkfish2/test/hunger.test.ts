@@ -6,9 +6,10 @@ import { MAPS } from '../src/party/maps';
 import { readToHost, readToPlayer, writeToHost, writeToPlayer, type ToPlayer } from '../src/party/messages';
 import { canBite, CLOSES_BY, CLOSES_FROM, FREEZES, fromBehind, modeOf, warmAt } from '../src/party/modes';
 import { GROW_AT, HUNTER_SIZE, partySize, ROUND, SAFE, VERSION } from '../src/party/rules';
-import { makeSea, PREY_SIZES, type Sea } from '../src/party/sea';
+import { makeSea, preySizes, type Sea } from '../src/party/sea';
 
 const MAP = MAPS[0]!;
+const PREY_SIZES = preySizes(MAP.size);
 const hunger = modeOf('hunger');
 const seeded = (s: number) => () => (s = (s * 16807) % 2147483647) / 2147483647;
 const swimmer = (sea: Sea, id: number) => sea.view(0).swimmers.find((s) => s.id === id)!;

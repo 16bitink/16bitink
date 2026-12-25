@@ -8,14 +8,14 @@ import { mapOf } from './maps';
 import { isMode, type ModeId } from './modes';
 
 export type Phase = 'lobby' | 'play' | 'end';
-export interface PlayerCard { readonly id: number; readonly name: string; readonly fish: FishId; /** Which of the paints. Nobody else in the room has it. */ readonly color: number; /** Their microphone is on. */ readonly mic: boolean }
+export interface PlayerCard { readonly id: number; readonly name: string; readonly fish: FishId; /** Which of the paints. Nobody else in the room has it. */ readonly color: number; /** Their microphone is on. */ readonly mic: boolean; /** They have the full game, which opens every map for the room. */ readonly full: boolean }
 export interface Swimmer { readonly id: number; readonly x: number; readonly y: number; readonly vx: number; readonly vy: number; readonly dir: number; readonly points: number; readonly safe: boolean; /** Goes up with every return after a bite. */ readonly life: number; /** 0: out of this round, and only watching. */ readonly lives: number }
 export interface Morsel { readonly x: number; readonly y: number; readonly vx: number; readonly vy: number; /** Goes up every time it is eaten. */ readonly turn: number }
 export interface HunterAt extends Morsel { readonly away: boolean; readonly want: number }
 
 /** From a player to the host. */
 export type ToHost =
-  | { readonly k: 'hello'; readonly v: number; readonly name: string; readonly fish: FishId; /** Left out: any. */ readonly color?: number; /** The same each time this device comes, so leaving a round gives no new lives. Only the host hears it. */ readonly who?: string }
+  | { readonly k: 'hello'; readonly v: number; readonly name: string; readonly fish: FishId; /** Left out: any. */ readonly color?: number; /** You have the full game. */ readonly full?: boolean; /** The same each time this device comes, so leaving a round gives no new lives. Only the host hears it. */ readonly who?: string }
   | { readonly k: 'color'; readonly color: number }
   | { readonly k: 'fish'; readonly fish: FishId }
   | { readonly k: 'mic'; readonly on: boolean }
@@ -85,8 +85,8 @@ export function readToHost(raw: unknown): ToHost | undefined {
   const d = parse(raw, MAX_TO_HOST);
   switch (d?.['k']) {
     case 'hello': {
-      const { v, name, fish, color, who } = d;
-      return whole(v, 0, BIG) && typeof name === 'string' && isFish(fish) ? { k: 'hello', v, name: cleanName(name) || 'Friend', fish, ...(isPaint(color) ? { color } : {}), ...(isDevice(who) ? { who } : {}) } : undefined;
+      const { v, name, fish, color, full, who } = d;
+      return whole(v, 0, BIG) && typeof name === 'string' && isFish(fish) ? { k: 'hello', v, name: cleanName(name) || 'Friend', fish, ...(isPaint(color) ? { color } : {}), ...(full === true ? { full } : {}), ...(isDevice(who) ? { who } : {}) } : undefined;
     }
     case 'color': return isPaint(d['color']) ? { k: 'color', color: d['color'] } : undefined;
     case 'fish': return isFish(d['fish']) ? { k: 'fish', fish: d['fish'] } : undefined;
@@ -141,8 +141,8 @@ function readRoom(d: Record<string, unknown>): ToPlayer | undefined {
   if (!Array.isArray(players) || players.length > MAX_PLAYERS || !Array.isArray(result) || result.length > MAX_PLAYERS) return undefined;
   const cards: PlayerCard[] = [];
   for (const p of players as (Record<string, unknown> | null)[]) {
-    if (!p || !isId(p['id']) || !isName(p['name']) || !isFish(p['fish']) || !isPaint(p['color']) || typeof p['mic'] !== 'boolean') return undefined;
-    cards.push({ id: p['id'], name: p['name'], fish: p['fish'], color: p['color'], mic: p['mic'] });
+    if (!p || !isId(p['id']) || !isName(p['name']) || !isFish(p['fish']) || !isPaint(p['color']) || typeof p['mic'] !== 'boolean' || typeof p['full'] !== 'boolean') return undefined;
+    cards.push({ id: p['id'], name: p['name'], fish: p['fish'], color: p['color'], mic: p['mic'], full: p['full'] });
   }
   const scores: { id: number; name: string; points: number; place: number }[] = [];
   for (const r of result as (Record<string, unknown> | null)[]) {

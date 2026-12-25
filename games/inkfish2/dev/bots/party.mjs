@@ -127,7 +127,7 @@ for (let i = 1; i < N; i++) {
 await shot(host, 'room');
 await shot(friends[0], 'room-guest');
 if (process.env.MODE === 'hunger') {
-  await friends[0].waitForFunction(() => document.querySelector('.modename').textContent === 'Hunger Games');
+  await friends[0].waitForFunction(() => document.querySelector('.modename').textContent.startsWith('Hunger Games'));
   check('friends see the mode', true);
   // Another colour: everybody sees it, and nobody else can take it.
   await host.click('.paint:not(:disabled)[aria-pressed=false]');
@@ -137,7 +137,7 @@ if (process.env.MODE === 'hunger') {
   await Promise.all([shot(host, 'mode'), shot(friends[0], 'mode-guest')]);
 } else {
   await host.click('text="Feast"');
-  await friends[0].waitForFunction(() => document.querySelector('.modename').textContent === 'Feast');
+  await friends[0].waitForFunction(() => document.querySelector('.modename').textContent.startsWith('Feast'));
   check('friends see the mode', true);
 }
 await host.click('text="Start"');

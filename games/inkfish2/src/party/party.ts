@@ -47,6 +47,8 @@ export interface PartyHost {
   openFishes(): readonly FishId[];
   /** This player has the full game. */
   readonly owner: boolean;
+  /** Shows what the full game costs. Left out where it cannot be bought. */
+  readonly offer?: () => void;
   /** Puts a round on the screen instead of what is there. */
   show(make: () => Match): void;
   /** Goes back to the level map. */
@@ -54,7 +56,7 @@ export interface PartyHost {
 }
 export interface Party { open(code?: string): void; /** The game closes. */ quit(): void; readonly match: Match | undefined; readonly link: Link | undefined; readonly voice: Voice }
 
-export function createParty({ stage, host, owner, openFishes, show, home }: PartyHost): Party {
+export function createParty({ stage, host, owner, offer, openFishes, show, home }: PartyHost): Party {
   let link: Link | undefined;
   let match: Match | undefined;
   /** Takes away the panel on screen. */
@@ -124,7 +126,7 @@ export function createParty({ stage, host, owner, openFishes, show, home }: Part
         link = made;
         voice.enter(made);
         if (made.own) keepLink({ code: made.code, owner: made.own.owner });
-        made.say({ k: 'hello', v: VERSION, ...me, ...color, ...deviceName() });
+        made.say({ k: 'hello', v: VERSION, ...me, ...color, ...(owner ? { full: true } : {}), ...deviceName() });
       }).catch((err: unknown) => {
         if (!(err instanceof RoomError)) console.error('[inkfish2] could not connect', err);
         const why = err instanceof RoomError ? err.trouble : 'no-way';
@@ -148,11 +150,13 @@ export function createParty({ stage, host, owner, openFishes, show, home }: Part
 
   function showLobby(m: NonNullable<typeof room>): void {
     clear();
-    if (lobby) return lobby.update(m.players, m.mode);
+    if (lobby) return lobby.update(m.players, m.mode, mapOf(m.map)!);
     const { own, told, code } = link!;
     const made = showRoom(host, { told, ...(own && !ended ? { own: { bell: own.bell ? bellState() : 'no', rings: own.rings } } : {}), code: link!.code, link: linkTo(link!.code), map: mapOf(m.map)!, mode: m.mode, host: link!.keeper !== undefined, you: m.you, players: m.players, open: openFishes(), owner }, voice.row, {
       start: () => link?.keeper?.start(),
       mode: (id) => link?.keeper?.choose(id),
+      map: (id) => link?.keeper?.goTo(id),
+      ...(offer ? { offer } : {}),
       fish: (fish) => link?.say({ k: 'fish', fish }),
       color(color) {
         const { name, fish } = remembered();
@@ -182,14 +186,15 @@ export function createParty({ stage, host, owner, openFishes, show, home }: Part
     match = undefined;
     early = [];
     put(() => undefined);
-    // Friends may be fishes from chapters whose pictures are not here yet.
-    Promise.all([...new Set(m.players.map((p) => fishOf(p.fish).biome))].map(loadBiome)).then(() => {
+    const map = mapOf(m.map)!;
+    // The map and the friends may come from chapters whose pictures are not here yet.
+    Promise.all([...new Set([map.biome ?? 'reef', ...m.players.map((p) => fishOf(p.fish).biome)])].map(loadBiome)).then(() => {
       if (!room || room.phase !== 'play' || room.round !== m.round) return;
       const me = room.players.find((p) => p.id === m.you);
       if (!me) return;
       const { players } = room;
       shown = true;
-      show(() => (match = createMatch(stage, host, mapOf(m.map)!, m.mode, me, players, { say: (msg, sure) => link?.say(msg, sure), menu, voice })));
+      show(() => (match = createMatch(stage, host, map, m.mode, me, players, { say: (msg, sure) => link?.say(msg, sure), menu, voice })));
       for (const e of early) match!.hear(e);
       early = [];
     }).catch((err: unknown) => {
@@ -231,7 +236,7 @@ export function createParty({ stage, host, owner, openFishes, show, home }: Part
     if (m.phase === 'lobby') showLobby(m);
     else if (m.phase === 'end') {
       if (before?.phase !== 'end') finish(m);
-      else lobby?.update(m.players, m.mode);
+      else lobby?.update(m.players, m.mode, mapOf(m.map)!);
     } else if (m.round !== round) begin(m);
     else if (match) join(m.players);
   }
