@@ -548,7 +548,7 @@ export const GAMES: readonly CatalogGame[] = [
     orientation: 'landscape',
     features: [
       '30 levels in 3 chapters: chapter 1 free, 10 levels, no sign-up',
-      'Play with up to 5 friends by sending a link, free',
+      'Play with up to 5 friends by sending a link, free, and talk while you play',
       'Hunger Games: the bigger fish eats the smaller, the last one swimming wins',
       'Choose one of three abilities each time you grow',
       'Leap out of the water, break crystal doors, slide over the ice',

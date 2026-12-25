@@ -10,6 +10,8 @@ const MUSIC = 0.3;
 const BED = 0.12;
 /** Music while the game is paused. */
 const HUSHED = 0.35;
+/** Music and water while a friend talks. */
+const YIELD = 0.3;
 const FADE = 1.4;
 /** Under water the high notes are softened; in the air everything opens up. */
 const UNDER_HZ = 5200;
@@ -26,6 +28,7 @@ let desk: Desk | undefined;
 let on = soundIsOn(readSetting());
 let above = false;
 let hushed = false;
+let yielding = false;
 let wanted: TrackId = 'open';
 let playing: Loop | undefined;
 const effects = new Map<string, AudioBuffer>();
@@ -63,10 +66,10 @@ const ease = (d: Desk, p: AudioParam, to: number, time = 0.25): void => void p.s
 function mix(): void {
   if (!desk) return;
   ease(desk, desk.master.gain, on ? MASTER : 0, 0.03);
-  ease(desk, desk.music.gain, MUSIC * (hushed ? HUSHED : 1));
+  ease(desk, desk.music.gain, MUSIC * Math.min(hushed ? HUSHED : 1, yielding ? YIELD : 1));
   ease(desk, desk.tone.frequency, above ? OPEN_HZ : UNDER_HZ, 0.12);
-  ease(desk, desk.water.gain, hushed || above ? 0 : BED, 0.12);
-  ease(desk, desk.air.gain, !hushed && above ? BED * 1.3 : 0, 0.12);
+  ease(desk, desk.water.gain, hushed || above ? 0 : BED * (yielding ? YIELD : 1), 0.12);
+  ease(desk, desk.air.gain, !hushed && above ? BED * 1.3 * (yielding ? YIELD : 1) : 0, 0.12);
 }
 
 function switchTrack(d: Desk): void {
@@ -205,6 +208,12 @@ export const sound = {
   hush(quiet: boolean): void {
     if (hushed === quiet) return;
     hushed = quiet;
+    mix();
+  },
+  /** Makes room for a voice. */
+  yield(quiet: boolean): void {
+    if (yielding === quiet) return;
+    yielding = quiet;
     mix();
   },
   /** For the bots in dev/. */

@@ -53,7 +53,20 @@
 .places { width: 100%; margin: 4px 0; padding: 0; list-style: none; font-size: 18px; font-weight: 700; }
 .places li { display: flex; align-items: center; gap: 12px; padding: 8px 14px; border-radius: 12px; }
 .places .you { background: #ffffff1f; }
-.places i, .ranks li > i { flex: none; width: 14px; height: 14px; border-radius: 50%; }
+.places i, .ranks li > i:first-child { flex: none; width: 14px; height: 14px; border-radius: 50%; }
+.voices { width: 100%; display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.voices .actions { margin: 0; }
+.mutes:empty { display: none; }
+.mutes button { font-size: 14px; padding: 0 14px; }
+.voices .lit { border-color: #fff; background: #2546a8; }
+/* A microphone. The mask keeps one drawing for every colour. */
+.speech, .micro::before, .mic::before, .nametag:is([data-speech=on], [data-speech=talks])::before { content: ''; display: inline-block; flex: none; width: 16px; height: 16px; background: #c4ccff; -webkit-mask: var(--micro) center / contain no-repeat; mask: var(--micro) center / contain no-repeat; --micro: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='8' y='1.500' width='8' height='13' rx='4'/%3E%3Cpath d='M4.500 11a7.500 7.500 0 0 0 15 0M12 18.500V22M8 22h8' fill='none' stroke='%23000' stroke-width='2.200' stroke-linecap='round'/%3E%3C/svg%3E"); }
+.micro { display: inline-flex; align-items: center; gap: 8px; }
+.micro::before { width: 20px; height: 20px; background: currentColor; }
+:is(.micro, .mic):not(.lit)::before { --micro: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cdefs%3E%3Cmask id='m'%3E%3Crect width='24' height='24' fill='%23fff'/%3E%3Cpath d='M4.500 1.500l18 20' stroke='%23000' stroke-width='2.600'/%3E%3C/mask%3E%3C/defs%3E%3Cg mask='url(%23m)'%3E%3Crect x='8' y='1.500' width='8' height='13' rx='4'/%3E%3Cpath d='M4.500 11a7.500 7.500 0 0 0 15 0M12 18.500V22M8 22h8' fill='none' stroke='%23000' stroke-width='2.200' stroke-linecap='round'/%3E%3C/g%3E%3Cpath d='M2.500 2.500l18 20' stroke='%23000' stroke-width='2.200' stroke-linecap='round'/%3E%3C/svg%3E"); }
+.speech.talks, .nametag[data-speech=talks]::before { background: #7dffb0; filter: drop-shadow(0 0 4px #7dffb0); }
+.nametag::before { margin-right: 4px; vertical-align: -2px; }
+.seats .speech { position: absolute; left: 7px; top: 7px; background: #7dffb0; }
 .places span, .ranks span { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 @media (min-width: 641px) {
@@ -66,6 +79,12 @@
 .party .side { display: flex; align-items: flex-start; gap: 10px; }
 .party .pause { position: relative; left: auto; bottom: auto; flex: none; width: 48px; height: 48px; }
 .party .info { width: min(230px, 44vw); }
+.party .mic { position: relative; bottom: auto; flex: none; width: 48px; height: 48px; min-height: 0; display: grid; place-items: center; pointer-events: auto; }
+.party .mic[hidden] { display: none; }
+.party .mic::before { width: 24px; height: 24px; background: #c4ccff; }
+.party .mic.lit { border-color: #7dffb0; }
+.party .mic.lit::before { background: #7dffb0; }
+.party .mic.talks { box-shadow: 0 0 0 4px #7dffb066, 0 0 18px #7dffb0; }
 .clock { font-size: 26px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .clock.last { color: #ff9ab5; }
 .ranks { margin: 8px 0 0; padding: 0; list-style: none; }

@@ -6,6 +6,7 @@ import type { PartyMap } from './maps';
 import { MODES, modeOf, type ModeId } from './modes';
 import type { PlayerCard } from './messages';
 import { linkRow, type LinkEvents, type LinkView } from './linkRow';
+import { speechSign } from './voice';
 import { FISHES, fishOf, isCode, MAX_PLAYERS, NAME_LONG, paintOf, PAINTS, skinOf } from './rules';
 
 const CODE_LONG = 5;
@@ -133,7 +134,7 @@ function modeRow(chosen: ModeId, pick: (id: ModeId) => void): { row: HTMLElement
 
 export interface RoomView { readonly code: string; readonly mode: ModeId; readonly link: string; readonly map: PartyMap; readonly host: boolean; readonly you: number; readonly players: readonly PlayerCard[]; readonly open: readonly FishId[]; readonly owner: boolean; /** The link is yours. */ readonly own?: LinkView; /** The owner is being told that you are here. */ readonly told: boolean }
 /** Who is here, and how to bring more friends. */
-export function showRoom(host: HTMLElement, view: RoomView, on: { start(): void; mode(id: ModeId): void; fish(id: FishId): void; color(color: number): void; leave(): void; remove(id: number): void } & LinkEvents): { update(players: readonly PlayerCard[], mode: ModeId): void; close(): void } {
+export function showRoom(host: HTMLElement, view: RoomView, voices: HTMLElement, on: { start(): void; mode(id: ModeId): void; fish(id: FishId): void; color(color: number): void; leave(): void; remove(id: number): void } & LinkEvents): { update(players: readonly PlayerCard[], mode: ModeId): void; close(): void } {
   const { box, close } = panel(host, 'lobby', 'Your room');
   const seats = el('ul', 'seats');
   const note = el('p', 'note');
@@ -158,7 +159,7 @@ export function showRoom(host: HTMLElement, view: RoomView, on: { start(): void;
   code.setAttribute('aria-label', `Room code ${view.code.split('').join(' ')}`);
   const fishes = fishRow(view.open, view.owner, view.players.find((p) => p.id === view.you)?.fish ?? 'ribbonfin', on.fish);
   const paints = paintRow(on.color);
-  box.append(el('p', 'sub', 'Room code'), code, seats, fishes, paints.row, ...(view.host ? [modes.row] : [title]), brief, actions, note, ...(view.own ? [linkRow(view.own, on)] : []));
+  box.append(el('p', 'sub', 'Room code'), code, seats, fishes, paints.row, ...(view.host ? [modes.row] : [title]), brief, actions, note, voices, ...(view.own ? [linkRow(view.own, on)] : []));
   /** The one the host has tapped once. A second tap takes them out. */
   let armed: number | undefined;
   const waiting = view.own ? 'Waiting for the first friend…' : view.told ? 'We are telling the host that you are here.' : 'You are the first one here. The next ones come to you.';
@@ -179,6 +180,7 @@ export function showRoom(host: HTMLElement, view: RoomView, on: { start(): void;
       showDyed(img, fishOf(p.fish).shape, skinOf(p.color));
       img.alt = fishOf(p.fish).name;
       li.style.setProperty('--mine', paintOf(p.color));
+      if (p.mic) li.append(speechSign('on'));
       li.append(img, el('span', '', p.id === view.you ? `${p.name} (you)` : p.id === armed ? `Remove ${p.name}?` : p.name));
       if (!view.host || p.id === view.you) return li;
       const out = button('kick', '×', () => {
@@ -201,12 +203,12 @@ export function showRoom(host: HTMLElement, view: RoomView, on: { start(): void;
   return { update, close };
 }
 
-export function showMenu(host: HTMLElement, isHost: boolean, others: readonly PlayerCard[], on: { resume(): void; leave(): void; remove(id: number): void }): () => void {
+export function showMenu(host: HTMLElement, isHost: boolean, others: readonly PlayerCard[], voices: HTMLElement, on: { resume(): void; leave(): void; remove(id: number): void }): () => void {
   const { box, close } = panel(host, 'paused', 'Menu');
   const actions = el('div', 'actions');
   const resume = button('main', 'Keep playing', on.resume);
   actions.append(resume, button('', 'Leave', on.leave), soundButton());
-  box.append(el('h2', '', 'The sea goes on'), el('p', 'tip', isHost ? 'Your friends play on while you look at this. When you leave, the round ends for everybody.' : 'Your friends play on while you look at this.'), actions);
+  box.append(el('h2', '', 'The sea goes on'), el('p', 'tip', isHost ? 'Your friends play on while you look at this. When you leave, the round ends for everybody.' : 'Your friends play on while you look at this.'), actions, voices);
   if (isHost && others.length) {
     const list = el('div', 'actions others');
     list.append(...others.map((p) => {
@@ -229,7 +231,7 @@ export function showMenu(host: HTMLElement, isHost: boolean, others: readonly Pl
 
 const ORDER = ['1st', '2nd', '3rd', '4th', '5th', '6th'] as const;
 export interface Place { readonly name: string; readonly points: number; readonly place: number; readonly color: string; readonly you: boolean }
-export function showResult(host: HTMLElement, mode: ModeId, places: readonly Place[], isHost: boolean, on: { again(): void; room(): void; leave(): void }): () => void {
+export function showResult(host: HTMLElement, mode: ModeId, places: readonly Place[], isHost: boolean, voices: HTMLElement, on: { again(): void; room(): void; leave(): void }): () => void {
   const { box, close } = panel(host, 'result', 'Round over');
   const winners = places.filter((p) => p.place === 1);
   const last = modeOf(mode).lives > 0;
@@ -244,7 +246,7 @@ export function showResult(host: HTMLElement, mode: ModeId, places: readonly Pla
   const actions = el('div', 'actions');
   if (isHost) actions.append(button('main', 'Play again', on.again), button('', 'Back to the room', on.room));
   actions.append(button('', 'Leave', on.leave));
-  box.append(el('p', 'sub', last ? 'Last fish swimming' : 'Round over'), el('h2', '', places.length === 1 ? 'Nice swim!' : winners.length > 1 ? 'A tie at the top!' : winners[0]?.you ? 'You win!' : `${winners[0]?.name ?? 'Nobody'} wins!`), list, actions);
+  box.append(el('p', 'sub', last ? 'Last fish swimming' : 'Round over'), el('h2', '', places.length === 1 ? 'Nice swim!' : winners.length > 1 ? 'A tie at the top!' : winners[0]?.you ? 'You win!' : `${winners[0]?.name ?? 'Nobody'} wins!`), list, actions, voices);
   if (!isHost) box.append(el('p', 'tip', 'The host can start another round.'));
   return close;
 }

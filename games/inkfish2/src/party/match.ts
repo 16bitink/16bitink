@@ -27,6 +27,7 @@ import { fishOf, FULL, paintOf, partySize, skinOf, stepFor } from './rules';
 import { BY_COLD, BY_HUNTER, PREY_SIZES } from './sea';
 import { makeHunters, makeSmallFish, type Shoal } from './shoal';
 import { keepSolid } from './solid';
+import type { Voice } from './voice';
 import { makeWall } from './wall';
 
 export interface Match {
@@ -44,7 +45,7 @@ export interface Match {
   steerTo(x: number, y: number): void;
   dispose(): void;
 }
-export interface MatchEvents { say(m: ToHost, sure?: boolean): void; menu(): void }
+export interface MatchEvents { say(m: ToHost, sure?: boolean): void; menu(): void; readonly voice: Pick<Voice, 'key' | 'of' | 'toggle'> }
 
 /** How often you tell the host where you are, in seconds. */
 const TELL = 0.05;
@@ -71,7 +72,7 @@ export function createMatch(stage: Stage, host: HTMLElement, map: PartyMap, play
   const ui = el('div', `play party open${isTouch() ? ' touch' : ''}`);
   host.append(ui);
   const chart = makeChart(map, place.field, place.biome.chart, true);
-  const hud = makePartyHud(ui, chart, { dash: () => press(), menu: on.menu });
+  const hud = makePartyHud(ui, chart, { dash: () => press(), menu: on.menu, mic: on.voice.key });
   const small = makeSmallFish(place, PREY_SIZES);
   const hunters = makeHunters(place, map.predators.length);
   const friends = makeFriends(place, ui);
@@ -129,7 +130,8 @@ export function createMatch(stage: Stage, host: HTMLElement, map: PartyMap, play
   }
   function rank(): void {
     const all = [{ id: me.id, points: world.points, lives }, ...[...friends.all.values()].map((f) => ({ id: f.card.id, points: f.points, lives: f.lives }))];
-    hud.show(all.sort((a, b) => (mode.lives ? b.lives - a.lives : 0) || b.points - a.points || a.id - b.id).map(({ id, points, lives: left }) => ({ id, points, ...(mode.lives ? { lives: left } : {}), name: names.get(id)!, color: colors.get(id)!, you: id === me.id })), left);
+    hud.show(all.sort((a, b) => (mode.lives ? b.lives - a.lives : 0) || b.points - a.points || a.id - b.id).map(({ id, points, lives: left }) => ({ id, points, ...(mode.lives ? { lives: left } : {}), name: names.get(id)!, color: colors.get(id)!, you: id === me.id, speech: on.voice.of(id) })), left);
+    for (const f of friends.all.values()) f.tag.dataset['speech'] = on.voice.of(f.card.id);
   }
   function bitten({ id, by, x, y, life: next, lives: rest }: Extract<ToPlayer, { k: 'bitten' }>): void {
     const placed = id === by;
@@ -319,6 +321,7 @@ export function createMatch(stage: Stage, host: HTMLElement, map: PartyMap, play
 
   const key = (e: KeyboardEvent): void => {
     if (e.code === 'Escape' && !e.repeat) return on.menu();
+    if (e.code === 'KeyV' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) return on.voice.toggle();
     if (e.code !== 'Space' || match.covered) return;
     e.preventDefault();
     press();

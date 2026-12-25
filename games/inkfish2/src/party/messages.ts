@@ -8,7 +8,7 @@ import { mapOf } from './maps';
 import { isMode, type ModeId } from './modes';
 
 export type Phase = 'lobby' | 'play' | 'end';
-export interface PlayerCard { readonly id: number; readonly name: string; readonly fish: FishId; /** Which of the paints. Nobody else in the room has it. */ readonly color: number }
+export interface PlayerCard { readonly id: number; readonly name: string; readonly fish: FishId; /** Which of the paints. Nobody else in the room has it. */ readonly color: number; /** Their microphone is on. */ readonly mic: boolean }
 export interface Swimmer { readonly id: number; readonly x: number; readonly y: number; readonly vx: number; readonly vy: number; readonly dir: number; readonly points: number; readonly safe: boolean; /** Goes up with every return after a bite. */ readonly life: number; /** 0: out of this round, and only watching. */ readonly lives: number }
 export interface Morsel { readonly x: number; readonly y: number; readonly vx: number; readonly vy: number; /** Goes up every time it is eaten. */ readonly turn: number }
 export interface HunterAt extends Morsel { readonly away: boolean; readonly want: number }
@@ -18,6 +18,9 @@ export type ToHost =
   | { readonly k: 'hello'; readonly v: number; readonly name: string; readonly fish: FishId; /** Left out: any. */ readonly color?: number; /** The same each time this device comes, so leaving a round gives no new lives. Only the host hears it. */ readonly who?: string }
   | { readonly k: 'color'; readonly color: number }
   | { readonly k: 'fish'; readonly fish: FishId }
+  | { readonly k: 'mic'; readonly on: boolean }
+  /** You do not want to hear this one. Nobody else notices. */
+  | { readonly k: 'mute'; readonly id: number; readonly on: boolean }
   | { readonly k: 'me'; readonly n: number; readonly life: number; readonly x: number; readonly y: number; readonly vx: number; readonly vy: number; readonly dir: number }
   | { readonly k: 'bite'; readonly what: 'prey' | 'hunter' | 'friend'; readonly i: number; readonly turn: number }
   | { readonly k: 'bye' };
@@ -27,6 +30,8 @@ export type ToPlayer =
   | { readonly k: 'sea'; readonly t: number; readonly left: number; readonly swimmers: readonly Swimmer[]; readonly prey: readonly Morsel[]; readonly hunters: readonly HunterAt[]; readonly pearl: { readonly x: number; readonly y: number } | null; /** How far from the middle the water is warm, when it is not all warm. */ readonly warm: number | null }
   | { readonly k: 'ate'; readonly by: number; readonly what: 'prey' | 'hunter' | 'pearl'; readonly i: number; /** Which life of it. */ readonly turn: number }
   | { readonly k: 'bitten'; readonly id: number; /** The friend who did it, -1 for a hunter, -2 for the cold. */ readonly by: number; readonly x: number; readonly y: number; readonly life: number; readonly lives: number }
+  /** Who is talking right now. */
+  | { readonly k: 'talk'; readonly ids: readonly number[] }
   | { readonly k: 'bye'; readonly why: 'left' | 'full' | 'version' | 'removed' };
 
 export const MAX_TO_HOST = 400;
@@ -85,6 +90,8 @@ export function readToHost(raw: unknown): ToHost | undefined {
     }
     case 'color': return isPaint(d['color']) ? { k: 'color', color: d['color'] } : undefined;
     case 'fish': return isFish(d['fish']) ? { k: 'fish', fish: d['fish'] } : undefined;
+    case 'mic': return typeof d['on'] === 'boolean' ? { k: 'mic', on: d['on'] } : undefined;
+    case 'mute': return isId(d['id']) && typeof d['on'] === 'boolean' ? { k: 'mute', id: d['id'], on: d['on'] } : undefined;
     case 'me': {
       const r = row(d['m'], 7);
       if (!r || !near(r[2]!, r[3]!, r[4]!, r[5]!)) return undefined;
@@ -134,8 +141,8 @@ function readRoom(d: Record<string, unknown>): ToPlayer | undefined {
   if (!Array.isArray(players) || players.length > MAX_PLAYERS || !Array.isArray(result) || result.length > MAX_PLAYERS) return undefined;
   const cards: PlayerCard[] = [];
   for (const p of players as (Record<string, unknown> | null)[]) {
-    if (!p || !isId(p['id']) || !isName(p['name']) || !isFish(p['fish']) || !isPaint(p['color'])) return undefined;
-    cards.push({ id: p['id'], name: p['name'], fish: p['fish'], color: p['color'] });
+    if (!p || !isId(p['id']) || !isName(p['name']) || !isFish(p['fish']) || !isPaint(p['color']) || typeof p['mic'] !== 'boolean') return undefined;
+    cards.push({ id: p['id'], name: p['name'], fish: p['fish'], color: p['color'], mic: p['mic'] });
   }
   const scores: { id: number; name: string; points: number; place: number }[] = [];
   for (const r of result as (Record<string, unknown> | null)[]) {
@@ -156,6 +163,10 @@ export function readToPlayer(raw: unknown): ToPlayer | undefined {
     case 'bitten': {
       const { id, by, x, y, life, lives } = d;
       return isId(id) && whole(by, -2, BIG) && isId(life) && whole(lives, 0, MOST_LIVES) && typeof x === 'number' && typeof y === 'number' && near(x * 100, y * 100) ? { k: 'bitten', id, by, x, y, life, lives } : undefined;
+    }
+    case 'talk': {
+      const { ids } = d;
+      return Array.isArray(ids) && ids.length <= MAX_PLAYERS && ids.every(isId) ? { k: 'talk', ids } : undefined;
     }
     case 'bye': return { k: 'bye', why: d['why'] === 'full' || d['why'] === 'version' || d['why'] === 'removed' ? d['why'] : 'left' };
     default: return undefined;

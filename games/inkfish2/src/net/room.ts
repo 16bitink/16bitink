@@ -1,8 +1,11 @@
 /** Opens a room or joins one. Both give the same kind of link, so the game does not care which side it is on. */
 import { makeKeeper, type Keeper } from '../party/keeper';
 import { readToPlayer, writeToHost, type ToHost, type ToPlayer } from '../party/messages';
+import { closeDesk, openDesk } from './desk';
+import { makeMixer, type Mouth } from './mixer';
 import { makeLine, type Line } from './peer';
 import { answer, answerTo, callsFor, closeRoom, join, lookAt, openRoom, reopen, RoomError, type Own, type Seat as Opened, type Trouble } from './signal';
+import { makeSpeaker } from './speaker';
 import { startTicker } from './ticker';
 
 export interface Link {
@@ -14,6 +17,10 @@ export interface Link {
   /** The owner of the link is being told that you are here. */
   readonly told: boolean;
   say(m: ToHost, sure?: boolean): void;
+  /** Your microphone, or nothing. */
+  speak(mic: MediaStream | undefined): void;
+  /** Whether you want to hear the others. */
+  listen(on: boolean): void;
   /** Leaves. The host closes the room for everybody. */
   leave(): void;
 }
@@ -23,6 +30,8 @@ export interface LinkEvents { hear(m: ToPlayer): void; over(why: Trouble): void 
 const ASK = 1200;
 const ASK_PLAYING = 3000;
 const TICK = 1000 / 30;
+/** How often the host looks who may be heard and who talks, in milliseconds. */
+const TUNE = 150;
 /** How long a guest waits for the host to answer, and then for the connection. */
 const ANSWER_WAIT = 30_000;
 const CONNECT_WAIT = 15_000;
@@ -39,39 +48,57 @@ const returned = (gone: () => boolean, on: LinkEvents) => (e: PageTransitionEven
 };
 
 /** Your own room: the one your last link leads to, so a posted link keeps working, or a new one. */
-export async function ownRoom(on: LinkEvents, mine: Mine | undefined): Promise<Link> {
+export const ownRoom = (on: LinkEvents, mine: Mine | undefined): Promise<Link> => withDesk((desk) => openOwn(on, mine, desk));
+/** Goes where a link leads. When nobody is there, you open the room and the next ones come to you. */
+export const enterRoom = (code: string, on: LinkEvents, owner?: string): Promise<Link> => withDesk((desk) => enter(code, on, owner, desk));
+
+/** Call it right in the player's press of a button. */
+async function withDesk(go: (desk: AudioContext | undefined) => Promise<Link>): Promise<Link> {
+  const desk = openDesk();
+  try {
+    return await go(desk);
+  } catch (err) {
+    closeDesk(desk);
+    throw err;
+  }
+}
+async function openOwn(on: LinkEvents, mine: Mine | undefined, desk: AudioContext | undefined): Promise<Link> {
   if (mine) {
     try {
-      return await enterRoom(mine.code, on, mine.owner);
+      return await enter(mine.code, on, mine.owner, desk);
     } catch (err) {
       if (!(err instanceof RoomError) || err.trouble !== 'no-room') throw err;
     }
   }
-  return hostRoom(on, await openRoom());
+  return hostRoom(on, await openRoom(), desk);
 }
-/** Goes where a link leads. When nobody is there, you open the room and the next ones come to you. */
-export async function enterRoom(code: string, on: LinkEvents, owner?: string): Promise<Link> {
+async function enter(code: string, on: LinkEvents, owner: string | undefined, desk: AudioContext | undefined): Promise<Link> {
   const { live, ice, own } = await lookAt(code, owner);
   if (!live) {
     try {
-      return hostRoom(on, await reopen(code, owner));
+      return hostRoom(on, await reopen(code, owner), desk);
     } catch (err) {
       // Somebody was quicker.
       if (!(err instanceof RoomError) || err.trouble !== 'taken') throw err;
     }
   }
-  return joinRoom(code, ice, on, own);
+  return joinRoom(code, ice, on, own, desk);
 }
 
-function hostRoom(on: LinkEvents, { code, key: first, ice, own, told }: Opened): Link {
+function hostRoom(on: LinkEvents, { code, key: first, ice, own, told }: Opened, desk: AudioContext | undefined): Link {
   let key = first;
   const keeper = makeKeeper();
   let open = true;
   const lines = new Set<Line>();
+  const mixer = makeMixer(desk);
+  let mic: MediaStream | undefined;
+  /** Everybody with a line, and what comes out of it. */
+  const mouths = new Map<Line, () => Mouth | undefined>();
 
   async function letIn(id: string, offer: string): Promise<void> {
     if (keeper.full || lines.size >= MAX_LINES) return void (await answer(code, key, id, { refused: 'full' }));
     let seat: ReturnType<Keeper['greet']> | undefined;
+    let voice: MediaStream | undefined;
     const line: Line = makeLine(ice, {
       open() {
         // The room closed while this friend was on the way in.
@@ -80,12 +107,15 @@ function hostRoom(on: LinkEvents, { code, key: first, ice, own, told }: Opened):
         setTimeout(() => seat?.known === false && line.close(), HELLO_WAIT);
       },
       hear: (raw) => seat?.hear(raw),
+      voice: (from) => (voice = from),
       gone() {
         lines.delete(line);
+        mouths.delete(line);
         seat?.gone();
       },
     });
     lines.add(line);
+    mouths.set(line, () => (seat?.id === undefined ? undefined : { id: seat.id, voice, speak: line.speak }));
     // Someone who never gets through must not stay half connected.
     const giveUp = setTimeout(() => !seat && line.close(), ANSWER_WAIT);
     try {
@@ -114,6 +144,7 @@ function hostRoom(on: LinkEvents, { code, key: first, ice, own, told }: Opened):
   let deaf = false;
   let asking = false;
   let asked = -Infinity;
+  let tuned = -Infinity;
   async function listen(): Promise<void> {
     try {
       const calls = await callsFor(code, key);
@@ -126,12 +157,19 @@ function hostRoom(on: LinkEvents, { code, key: first, ice, own, told }: Opened):
   function beat(): void {
     const now = performance.now();
     keeper.tick(now);
+    if (now - tuned >= TUNE) {
+      tuned = now;
+      tune(now);
+    }
     if (asking || deaf || now - asked < (keeper.phase === 'play' ? ASK_PLAYING : ASK)) return;
     asked = now;
     asking = true;
     listen().finally(() => (asking = false));
   }
-  const stop = startTicker(TICK, beat);
+  function tune(now: number): void {
+    const own: Mouth[] = mine.id === undefined ? [] : [{ id: mine.id, voice: mic }];
+    keeper.talking(mixer.tune([...own, ...[...mouths.values()].flatMap((m) => m() ?? [])], keeper.hears, now));
+  }
   // The host plays through the same door as everybody else.
   const mine = keeper.greet({
     send: (text) => {
@@ -140,6 +178,7 @@ function hostRoom(on: LinkEvents, { code, key: first, ice, own, told }: Opened):
     },
     close: () => undefined,
   });
+  const stop = startTicker(TICK, beat);
   const back = returned(() => !open, on);
   /** The browser may bring back a page it hid, so only then somebody still has to say that the room is gone. */
   const leave = (hidden?: PageTransitionEvent): void => {
@@ -147,16 +186,17 @@ function hostRoom(on: LinkEvents, { code, key: first, ice, own, told }: Opened):
     if (!open) return;
     open = false;
     stop();
+    mixer.close();
     keeper.close();
     closeRoom(code, key);
     window.removeEventListener('pagehide', leave);
   };
   window.addEventListener('pagehide', leave);
   window.addEventListener('pageshow', back);
-  return { code, keeper, own, told, leave: () => leave(), say: (m) => mine.hear(writeToHost(m)) };
+  return { code, keeper, own, told, leave: () => leave(), say: (m) => mine.hear(writeToHost(m)), speak: (m) => void (mic = m), listen: mixer.listen };
 }
 
-async function joinRoom(code: string, ice: RTCIceServer[], on: LinkEvents, own: Own | undefined): Promise<Link> {
+async function joinRoom(code: string, ice: RTCIceServer[], on: LinkEvents, own: Own | undefined, desk: AudioContext | undefined): Promise<Link> {
   let state: 'calling' | 'open' | 'over' = 'calling';
   let opened: () => void = () => undefined;
   let failed: (err: Error) => void = () => undefined;
@@ -164,6 +204,7 @@ async function joinRoom(code: string, ice: RTCIceServer[], on: LinkEvents, own: 
     opened = yes;
     failed = no;
   });
+  const speaker = makeSpeaker(desk);
   // It may fail before anybody waits for it.
   through.catch(() => undefined);
   const finish = (why: Trouble): void => {
@@ -172,6 +213,7 @@ async function joinRoom(code: string, ice: RTCIceServer[], on: LinkEvents, own: 
     state = 'over';
     window.removeEventListener('pagehide', leave);
     window.removeEventListener('pageshow', back);
+    speaker.close();
     line.close();
     if (was === 'open') on.over(why);
     else failed(new RoomError(why === 'lost' ? 'no-way' : why));
@@ -187,6 +229,7 @@ async function joinRoom(code: string, ice: RTCIceServer[], on: LinkEvents, own: 
       else if (m) on.hear(m);
     },
     gone: () => finish('lost'),
+    voice: speaker.play,
   });
   const back = returned(() => state === 'over', on);
   function leave(hidden?: PageTransitionEvent): void {
@@ -194,6 +237,7 @@ async function joinRoom(code: string, ice: RTCIceServer[], on: LinkEvents, own: 
     if (state === 'over') return;
     line.send(writeToHost({ k: 'bye' }), true);
     state = 'over';
+    speaker.close();
     window.removeEventListener('pagehide', leave);
     // A moment for the goodbye to get there.
     setTimeout(line.close, 200);
@@ -216,8 +260,9 @@ async function joinRoom(code: string, ice: RTCIceServer[], on: LinkEvents, own: 
     state = 'over';
     window.removeEventListener('pagehide', leave);
     window.removeEventListener('pageshow', back);
+    speaker.close();
     line.close();
     throw err;
   }
-  return { code, own, told: false, leave: () => leave(), say: (m, sure = true) => line.send(writeToHost(m), sure) };
+  return { code, own, told: false, leave: () => leave(), say: (m, sure = true) => line.send(writeToHost(m), sure), speak: (m) => line.speak(m?.getAudioTracks()[0] ?? null), listen: speaker.listen };
 }

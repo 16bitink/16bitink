@@ -4,9 +4,10 @@ import { dashButton } from '../ui/dashButton';
 import type { Chart } from '../ui/chart';
 import type { Vec } from '../logic/joystick';
 import { button, el, heart } from '../ui/dom';
+import { speechSign, type Speech } from './voice';
 import { FULL, GROW_AT, stepFor } from './rules';
 
-export interface Rank { readonly id: number; readonly name: string; readonly color: string; readonly points: number; readonly you: boolean; /** Lives left, in a mode where you can be out. */ readonly lives?: number }
+export interface Rank { readonly id: number; readonly name: string; readonly color: string; readonly points: number; readonly you: boolean; /** Lives left, in a mode where you can be out. */ readonly lives?: number; readonly speech: Speech }
 export interface PartyHud {
   show(ranks: readonly Rank[], left: number): void;
   say(text: string, seconds?: number): void;
@@ -19,7 +20,7 @@ export interface PartyHud {
 const TOP = GROW_AT[FULL - 1]!;
 export const clockText = (s: number): string => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
-export function makePartyHud(host: HTMLElement, chart: Chart, on: { dash(): void; menu(): void }): PartyHud {
+export function makePartyHud(host: HTMLElement, chart: Chart, on: { dash(): void; menu(): void; /** The microphone's button. */ readonly mic: HTMLElement }): PartyHud {
   const info = el('div', 'info');
   const time = el('div', 'clock');
   const bar = growthBar(GROW_AT.slice(1, -1).map((p) => p / TOP));
@@ -29,7 +30,7 @@ export function makePartyHud(host: HTMLElement, chart: Chart, on: { dash(): void
   const menu = button('round pause', '', on.menu);
   menu.setAttribute('aria-label', 'Menu');
   const map = mapButton(host, chart);
-  side.append(map.root, menu);
+  side.append(map.root, on.mic, menu);
   const msg = el('div', 'msg');
   msg.setAttribute('role', 'status');
   const stick = el('div', 'stick');
@@ -59,7 +60,7 @@ export function makePartyHud(host: HTMLElement, chart: Chart, on: { dash(): void
           score.setAttribute('aria-label', r.lives === 1 ? '1 life' : `${r.lives} lives`);
           score.append(...Array.from({ length: r.lives }, () => heart(true)));
         }
-        li.append(dot, el('span', '', r.name), score);
+        li.append(dot, el('span', '', r.name), ...(r.speech === 'off' ? [] : [speechSign(r.speech)]), score);
         return li;
       }));
     },

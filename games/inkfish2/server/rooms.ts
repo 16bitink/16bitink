@@ -54,8 +54,8 @@ const MAX_ROOMS = 1000;
 const MAX_CALLS = 12;
 /** Waiting guests of one room from one address: a whole family, not a crowd that keeps others out. */
 export const CALLS_EACH = 5;
-/** A note is 1 to 4 kB. */
-const MAX_NOTE = 8000;
+/** A note is 2 to 6 kB, with its line for voices. */
+const MAX_NOTE = 14_000;
 /** All notes together, in letters, so nobody can fill the memory of the whole site. */
 export const MAX_NOTES = 16_000_000;
 const MINUTE = 60_000;

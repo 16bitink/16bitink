@@ -11,6 +11,7 @@ import { createMatch, type Match } from './match';
 import type { ToPlayer } from './messages';
 import { deviceName, keepLink, myLink, remember, remembered } from './mine';
 import { showDoor, showMenu, showResult, showRoom, type DoorChoice } from './panels';
+import { makeVoice, type Voice } from './voice';
 import { cleanName, fishOf, isCode, NAMES, paintOf, VERSION } from './rules';
 
 const MAX_EARLY = 200;
@@ -51,7 +52,7 @@ export interface PartyHost {
   /** Goes back to the level map. */
   home(): void;
 }
-export interface Party { open(code?: string): void; /** The game closes. */ quit(): void; readonly match: Match | undefined; readonly link: Link | undefined }
+export interface Party { open(code?: string): void; /** The game closes. */ quit(): void; readonly match: Match | undefined; readonly link: Link | undefined; readonly voice: Voice }
 
 export function createParty({ stage, host, owner, openFishes, show, home }: PartyHost): Party {
   let link: Link | undefined;
@@ -68,6 +69,7 @@ export function createParty({ stage, host, owner, openFishes, show, home }: Part
   let shown = false;
   /** News that came while the pictures for a round were still loading. */
   let early: ToPlayer[] = [];
+  const voice = makeVoice((text) => match?.world.say(text, 5));
 
   const put = (next: () => void): void => {
     close();
@@ -82,6 +84,7 @@ export function createParty({ stage, host, owner, openFishes, show, home }: Part
     home();
   }
   function forget(): void {
+    voice.exit();
     link = room = undefined;
     ended = false;
     round = 0;
@@ -119,6 +122,7 @@ export function createParty({ stage, host, owner, openFishes, show, home }: Part
       connect().then((made) => {
         if (!going) return made.leave();
         link = made;
+        voice.enter(made);
         if (made.own) keepLink({ code: made.code, owner: made.own.owner });
         made.say({ k: 'hello', v: VERSION, ...me, ...color, ...deviceName() });
       }).catch((err: unknown) => {
@@ -146,7 +150,7 @@ export function createParty({ stage, host, owner, openFishes, show, home }: Part
     clear();
     if (lobby) return lobby.update(m.players, m.mode);
     const { own, told, code } = link!;
-    const made = showRoom(host, { told, ...(own && !ended ? { own: { bell: own.bell ? bellState() : 'no', rings: own.rings } } : {}), code: link!.code, link: linkTo(link!.code), map: mapOf(m.map)!, mode: m.mode, host: link!.keeper !== undefined, you: m.you, players: m.players, open: openFishes(), owner }, {
+    const made = showRoom(host, { told, ...(own && !ended ? { own: { bell: own.bell ? bellState() : 'no', rings: own.rings } } : {}), code: link!.code, link: linkTo(link!.code), map: mapOf(m.map)!, mode: m.mode, host: link!.keeper !== undefined, you: m.you, players: m.players, open: openFishes(), owner }, voice.row, {
       start: () => link?.keeper?.start(),
       mode: (id) => link?.keeper?.choose(id),
       fish: (fish) => link?.say({ k: 'fish', fish }),
@@ -185,7 +189,7 @@ export function createParty({ stage, host, owner, openFishes, show, home }: Part
       if (!me) return;
       const { players } = room;
       shown = true;
-      show(() => (match = createMatch(stage, host, mapOf(m.map)!, m.mode, me, players, { say: (msg, sure) => link?.say(msg, sure), menu })));
+      show(() => (match = createMatch(stage, host, mapOf(m.map)!, m.mode, me, players, { say: (msg, sure) => link?.say(msg, sure), menu, voice })));
       for (const e of early) match!.hear(e);
       early = [];
     }).catch((err: unknown) => {
@@ -206,7 +210,7 @@ export function createParty({ stage, host, owner, openFishes, show, home }: Part
       sound.hush(false);
       if (match) match.covered = false;
     };
-    put(showMenu(match.ui, link?.keeper !== undefined, (room?.players ?? []).filter((p) => p.id !== room?.you), { resume, leave, remove: (id) => link?.keeper?.remove(id) }));
+    put(showMenu(match.ui, link?.keeper !== undefined, (room?.players ?? []).filter((p) => p.id !== room?.you), voice.row, { resume, leave, remove: (id) => link?.keeper?.remove(id) }));
   }
   function finish(m: NonNullable<typeof room>): void {
     if (!match) return showLobby(m);
@@ -214,14 +218,16 @@ export function createParty({ stage, host, owner, openFishes, show, home }: Part
     sound.hush(false);
     sound.play('win');
     const color = (id: number): string => match!.friends.get(id)?.color ?? (id === m.you ? match!.color : paintOf(0));
-    put(showResult(match.ui, m.mode, m.result.map((r) => ({ name: r.name, points: r.points, place: r.place, you: r.id === m.you, color: color(r.id) })), link?.keeper !== undefined, { again: () => link?.keeper?.start(), room: () => link?.keeper?.lobby(), leave }));
+    put(showResult(match.ui, m.mode, m.result.map((r) => ({ name: r.name, points: r.points, place: r.place, you: r.id === m.you, color: color(r.id) })), link?.keeper !== undefined, voice.row, { again: () => link?.keeper?.start(), room: () => link?.keeper?.lobby(), leave }));
   }
   function hear(m: ToPlayer): void {
+    if (m.k === 'talk') return voice.talk(m.ids);
     if (m.k !== 'room') return match ? match.hear(m) : void (early = keepEarly(early, m));
     // You have left already.
     if (!link) return;
     const before = room;
     room = m;
+    voice.seat(m.you, m.players);
     if (m.phase === 'lobby') showLobby(m);
     else if (m.phase === 'end') {
       if (before?.phase !== 'end') finish(m);
@@ -233,12 +239,14 @@ export function createParty({ stage, host, owner, openFishes, show, home }: Part
     open: (code) => open(code),
     quit() {
       link?.leave();
+      voice.exit();
       link = room = undefined;
       put(() => undefined);
     },
     get match() {
       return match;
     },
+    voice,
     get link() {
       return link;
     },

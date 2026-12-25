@@ -13,7 +13,7 @@ export interface Wire {
 }
 export interface Keeper {
   /** Someone connected. Give it what they send, and tell it when they are gone. */
-  greet(wire: Wire): { hear(raw: unknown): void; gone(): void; /** It has said who it is. */ readonly known: boolean };
+  greet(wire: Wire): { hear(raw: unknown): void; gone(): void; /** It has said who it is. */ readonly known: boolean; /** Its place in the room, once it is known. */ readonly id: number | undefined };
   readonly full: boolean;
   readonly phase: Phase;
   readonly count: number;
@@ -22,6 +22,10 @@ export interface Keeper {
   choose(mode: ModeId): void;
   /** Takes somebody out of the room. The same device does not get back in. */
   remove(id: number): void;
+  /** Whether one player's voice goes to another: the microphone is on, and the other has not muted it. */
+  hears(listener: number, speaker: number): boolean;
+  /** Tells everybody who is talking, when that changes. */
+  talking(ids: readonly number[]): void;
   /** Back to the room after a round. */
   lobby(): void;
   /** Call many times a second, with the time in milliseconds. */
@@ -41,7 +45,10 @@ const MAX_STEP = 0.05;
 const MAX_PAUSE = 2;
 /** Messages a second from one player before the rest is ignored. */
 const MAX_TALK = 90;
-interface Seat { readonly wire: Wire; card?: PlayerCard; who?: string | undefined; talk: number; since: number }
+/** Presses of the microphone button that everybody hears of at once, and after how many milliseconds the last of more counts. */
+const MAX_TURNS = 4;
+const TURNS_IN = 1500;
+interface Seat { readonly wire: Wire; card?: PlayerCard; who?: string | undefined; /** Those it does not want to hear. */ readonly mutes: Set<number>; /** Its microphone, as it last said. */ mic: boolean; turns: number; turned: number; talk: number; since: number }
 
 export function makeKeeper(mapId = MAPS[0]!.id, random: () => number = Math.random): Keeper {
   const map = mapOf(mapId)!;
@@ -60,6 +67,7 @@ export function makeKeeper(mapId = MAPS[0]!.id, random: () => number = Math.rand
   let last: number | undefined;
   let clock = 0;
   let sent = 0;
+  let talks = '';
 
   const seated = (): Seat[] => [...seats].filter((s) => s.card);
   const cards = (): PlayerCard[] => seated().map((s) => s.card!);
@@ -92,13 +100,19 @@ export function makeKeeper(mapId = MAPS[0]!.id, random: () => number = Math.rand
       if (!taken.has(other)) return other;
     }
   }
+  function turnMic(s: Seat): void {
+    if (!s.card || s.card.mic === s.mic) return;
+    s.turns++;
+    s.card = { ...s.card, mic: s.mic };
+    tellRoom();
+  }
   function hear(s: Seat, m: ToHost): void {
     if (m.k === 'hello') {
       if (s.card) return;
       if (m.v !== VERSION) return turnAway(s, 'version');
       if (m.who && removed.has(m.who)) return turnAway(s, 'removed');
       if (seated().length >= MAX_PLAYERS) return turnAway(s, 'full');
-      s.card = { id: nextId++, name: ownName(m.name), fish: m.fish, color: freePaint(m.color, cards().map((c) => c.color), random) };
+      s.card = { id: nextId++, name: ownName(m.name), fish: m.fish, color: freePaint(m.color, cards().map((c) => c.color), random), mic: false };
       s.who = m.who;
       if (phase === 'play') sea?.join(s.card.id, s.who ? left.get(s.who) : undefined);
       return tellRoom();
@@ -116,6 +130,13 @@ export function makeKeeper(mapId = MAPS[0]!.id, random: () => number = Math.rand
       if (phase === 'play' || cards().some((c) => c.color === m.color)) return;
       s.card = { ...s.card, color: m.color };
       tellRoom();
+    } else if (m.k === 'mic') {
+      s.mic = m.on;
+      if (clock - s.turned > TURNS_IN) [s.turned, s.turns] = [clock, 0];
+      if (s.turns < MAX_TURNS) turnMic(s);
+    } else if (m.k === 'mute') {
+      if (!m.on) s.mutes.delete(m.id);
+      else if (cards().some((c) => c.id === m.id)) s.mutes.add(m.id);
     } else if (phase !== 'play') return;
     else if (m.k === 'me') sea?.moved(id, m);
     else sea?.claim(id, m.what, m.i, m.turn);
@@ -130,7 +151,7 @@ export function makeKeeper(mapId = MAPS[0]!.id, random: () => number = Math.rand
 
   return {
     greet(wire) {
-      const s: Seat = { wire, talk: 0, since: 0 };
+      const s: Seat = { wire, mutes: new Set(), mic: false, turns: 0, turned: 0, talk: 0, since: 0 };
       seats.add(s);
       return {
         hear(raw) {
@@ -143,6 +164,9 @@ export function makeKeeper(mapId = MAPS[0]!.id, random: () => number = Math.rand
         gone: () => drop(s),
         get known() {
           return s.card !== undefined;
+        },
+        get id() {
+          return s.card?.id;
         },
       };
     },
@@ -179,6 +203,16 @@ export function makeKeeper(mapId = MAPS[0]!.id, random: () => number = Math.rand
       drop(s);
       setTimeout(() => s.wire.close(), 500);
     },
+    hears(listener, speaker) {
+      if (listener === speaker) return false;
+      const to = seated().find((s) => s.card!.id === listener);
+      return to !== undefined && !to.mutes.has(speaker) && cards().some((c) => c.id === speaker && c.mic);
+    },
+    talking(ids) {
+      const now = cards().filter((c) => c.mic && ids.includes(c.id)).map((c) => c.id);
+      if (talks === (talks = now.join())) return;
+      tellAll({ k: 'talk', ids: now }, true);
+    },
     lobby() {
       if (phase !== 'end') return;
       phase = 'lobby';
@@ -190,6 +224,7 @@ export function makeKeeper(mapId = MAPS[0]!.id, random: () => number = Math.rand
       const passed = last === undefined ? 0 : (now - last) / 1000;
       last = now;
       clock = now;
+      for (const s of seated()) if (s.card!.mic !== s.mic && now - s.turned > TURNS_IN) turnMic(s);
       if (phase !== 'play' || !sea || passed > MAX_PAUSE) return;
       for (let rest = passed; rest > 0; rest -= MAX_STEP) sea.step(Math.min(rest, MAX_STEP));
       for (const m of sea.news()) tellAll(m, true);
