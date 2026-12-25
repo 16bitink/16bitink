@@ -35,6 +35,7 @@ await host.click('text=Open a room');
 await host.waitForSelector('.bigcode');
 await shot(host, 'lobby');
 await host.click('.mapline');
+await host.waitForTimeout(500); // it fades in
 await shot(host, 'locked');
 check('without the full game only small maps open', (await host.locator('.seamap:not(:disabled)').count()) === 3 && (await host.locator('.seamap:disabled').count()) === 4);
 await host.click('text=See the full game');

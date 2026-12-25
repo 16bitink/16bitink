@@ -29,7 +29,7 @@ export function showMapPick(host: HTMLElement, chosen: string, giver: string | u
       const row = el('section', 'mapsize');
       const title = el('h3', '', size.name);
       title.append(el('span', '', ` ${size.fits}`));
-      const cards = el('div', 'seamaps');
+      const cards = el('div', `seamaps ${size.id}`);
       cards.append(...MAPS.filter((m) => m.size === size.id).map((m) => card(m, m.id === now, isOpen(m, full), () => {
         on.pick(m.id);
         on.close();

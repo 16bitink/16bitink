@@ -31,20 +31,21 @@
 .moderow { flex-wrap: wrap; }
 .moderow .mapline { flex: 1 1 100%; display: flex; align-items: center; justify-content: center; gap: 10px; }
 .mapline::after { content: '›'; font-size: 22px; line-height: 1; color: var(--aqua); }
-.mapline svg { flex: none; width: 60px; height: 28px; border-radius: 7px; }
+.mapline img { flex: none; width: 76px; height: 34px; border-radius: 7px; object-fit: cover; }
 .mapline span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .offer { z-index: 4; }
 .mappick .box { width: min(620px, 100%); }
 .mapsize { width: 100%; }
 .mapsize h3 { margin: 4px 0 6px; font-size: 18px; text-align: left; }
 .mapsize h3 span { font-size: 14px; font-weight: 500; color: #c4ccff; }
-.seamaps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.seamaps { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.seamaps.small { grid-template-columns: repeat(3, 1fr); }
 .seamap { min-width: 0; padding: 6px 6px 8px; display: flex; flex-direction: column; align-items: center; gap: 4px; border-radius: 16px; background: #05042e80; font-size: 16px; line-height: 1.15; }
-.seamap svg { width: 100%; height: auto; aspect-ratio: 2.2; border-radius: 10px; }
+.seamap img { width: 100%; height: auto; border-radius: 10px; }
 .seamap span { font-size: 14px; font-weight: 500; color: #c4ccff; }
 .seamap[aria-pressed=true] { border-color: #fff; background: #2546a8; box-shadow: 0 0 0 2px #fff; }
 .seamap:disabled { opacity: 1; border-color: #ffffff30; color: #c4ccff; }
-.seamap:disabled svg { opacity: .55; }
+.seamap:disabled img { opacity: .7; }
 .modename { margin: 4px 0 0; font-size: 20px; }
 .friends .actions .main { margin: 0; }
 .friends .actions { margin-top: 6px; }

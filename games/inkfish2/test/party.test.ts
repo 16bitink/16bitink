@@ -5,6 +5,7 @@ import { fresh } from '../src/logic/evolve';
 import { bodyRadius, sizeOf } from '../src/logic/growth';
 import { makeKeeper, type Wire } from '../src/party/keeper';
 import { FIRST_MAP, MAPS, mapsFor, SIZES } from '../src/party/maps';
+import { mapPictureUrl } from '../src/party/mapPicture';
 import { middleOf } from '../src/party/modes';
 import { readToHost, readToPlayer, writeToHost, writeToPlayer, type ToPlayer } from '../src/party/messages';
 import { modeOf } from '../src/party/modes';
@@ -98,6 +99,9 @@ describe('the maps', () => {
     expect(mapsFor(false).length).toBeGreaterThanOrEqual(3);
     for (const { id } of SIZES) expect(mapsFor(true).filter((m) => m.size === id).length, id).toBeGreaterThanOrEqual(2);
     expect(new Set(MAPS.map((m) => m.id)).size).toBe(MAPS.length);
+  });
+  it('each have a picture, made by dev/bots/mapPictures.mjs', () => {
+    for (const m of MAPS) expect(mapPictureUrl(m), m.name).toBeTruthy();
   });
 });
 
