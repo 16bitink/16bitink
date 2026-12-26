@@ -1,4 +1,4 @@
-import { trueDistance } from './distance';
+import { distanceField } from './distance';
 import type { Current, EelHole, Point, Root, Spring, Terrain, Tunnel } from './types';
 
 const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v));
@@ -64,11 +64,18 @@ const OLD_HOLE = { r: 1.6, deep: 4 };
 /** How far behind its spot the rock may begin. */
 const HOLE_SEARCH = 14;
 
+/** How uneven the edge of a dug hole is. */
+const RAGGED = 0.45;
+/** Rock this near the edge of the world cannot be dug away. */
+const EDGE = 1.6;
+
 export interface Field {
   /** One for each eel of the level, in the same order. */
   readonly holes: readonly Hole[];
   /** Distance to rock: above 0 is water, below 0 is inside rock. */
   solid(x: number, y: number): number;
+  /** Something breaks a hole of this radius through the rock. False when there was no rock. The edge of the world stays shut. */
+  dig(x: number, y: number, r: number): boolean;
   /** The rock before any cave is cut: the wall behind the caves, and how much daylight gets in. */
   uncut(x: number, y: number): number;
   /** 0 to 1. Fades with depth, and quickly inside caves. */
@@ -109,16 +116,26 @@ export function makeField(t: Terrain): Field {
     }
     return Math.min(d, y - bottom - 1);
   };
-  const solid = trueDistance(outline, { left: left - 1, right: right + 1, bottom: bottom - 1, top: Math.max(top, t.sky ?? top) + 1 });
+  const rock = distanceField(outline, { left: left - 1, right: right + 1, bottom: bottom - 1, top: Math.max(top, t.sky ?? top) + 1 });
+  const solid = rock.at;
+  // What a bubble spring stands on stays.
+  const feet = (t.springs ?? []).map((s) => ({ x: s.x, half: s.half + 1, y: firstRock(solid, s.x, s.y + 4) }));
+  const dig = (hx: number, hy: number, r: number): boolean => {
+    if (solid(hx, hy) >= r - RAGGED) return false;
+    const kept = (x: number, y: number): number => feet.reduce((d, s) => Math.min(d, Math.max(Math.abs(x - s.x) - s.half, y - s.y)), Infinity);
+    const hole = (x: number, y: number): number => Math.min(kept(x, y), r - Math.hypot(x - hx, y - hy) + rough(x * 1.3, y * 1.3) * RAGGED, x - left - EDGE, right - EDGE - x, y - bottom - EDGE);
+    return rock.carve(hole, hx, hy, r + RAGGED);
+  };
   const daylight = (x: number, y: number): number =>
     clamp(1.05 - (t.surface - y) / 46, 0.1, 1) * Math.exp(Math.min(0, uncut(x, y) + 0.4) / 2.6);
-  return { solid, uncut, daylight, holes };
+  return { solid, dig, uncut, daylight, holes };
 }
 
 /** Drops a point to the first rock below it. */
-export function floorBelow(field: Field, x: number, y: number): number {
+export const floorBelow = (field: Field, x: number, y: number): number => firstRock(field.solid, x, y);
+function firstRock(solid: Field['solid'], x: number, y: number): number {
   let at = y;
-  while (field.solid(x, at) > 0 && at > y - 30) at -= 0.1;
+  while (solid(x, at) > 0 && at > y - 30) at -= 0.1;
   return at;
 }
 

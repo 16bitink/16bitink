@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { sound } from '../audio/sound';
 import { makeFish, mouthAt, pose, type Fish } from '../engine/fish';
 import type { Place } from '../engine/place';
+import { drills, snoutAt } from '../logic/bore';
 import { follow, laneThrough } from '../levels/lane';
 import type { LevelDef } from '../levels/types';
 import { breakIce } from './ice';
@@ -59,10 +60,12 @@ const CHASE_LEAD = 13;
 const GROWL_EVERY = 7;
 /** Its back never shows above the water. */
 const UNDER_SKIN = 1.2;
-/** It bores through roots, but that takes it a while: your head start for the next leap. */
+/** It digs through roots and leaves a hole, but that takes it a while: your head start for the next leap. */
 const BORING = 0.62;
 const RUBBLE = '#c98f5a';
 const RUBBLE_EVERY = 0.16;
+/** You notice its digging from this far. */
+const HEARD = 26;
 /** The water the chaser needs on each side, and how near you must be before it leaves its way to snap at you. */
 export const GIRTH = 1.55;
 const SNAP = 8;
@@ -73,6 +76,7 @@ export function makeChaser(place: Place, level: LevelDef): Giant {
   const f = makeBeast(place, 2.7, level.start[0] - CHASE_LEAD, level.start[1]);
   const last = (level.crystals.find((c) => c.exit)?.x ?? Infinity) - place.biome.giant.stops;
   const { bores, rams } = place.biome.giant;
+  const crumbs = rams ? '#bfefff' : RUBBLE;
   // One that cannot bore keeps to the open water of the canyon.
   const exit = level.crystals.find((c) => c.exit);
   const lane = bores || !exit ? [] : laneThrough(place.field.solid, { ...level.world, top: Math.min(level.world.top, level.surface - UNDER_SKIN) }, level.start, [exit.x - place.biome.giant.stops, exit.y], GIRTH);
@@ -80,6 +84,26 @@ export function makeChaser(place: Place, level: LevelDef): Giant {
   let wait = 5;
   let growl = 0;
   let rubble = 0;
+  let inside = false;
+  /** Nothing of it is ever inside rock: the rock goes, and the hole stays. */
+  function dig(w: World, boring: boolean, dt: number): void {
+    const seen = Math.abs(w.you.root.position.x - f.root.position.x) < HEARD;
+    let hit = false;
+    for (const d of drills(f.root.position, f.dir, f.inner.rotation.z, f.size)) if (place.dig(d.x, d.y, d.r)) hit = true;
+    rubble -= dt;
+    const m = mouthAt(f, new THREE.Vector3(), 0.9);
+    if (hit && seen && rubble <= 0) {
+      rubble = RUBBLE_EVERY;
+      place.burst(m.x, m.y, crumbs, 16, 6, 1.2);
+    }
+    // It breaks in, and it breaks out on the other side.
+    if (boring !== inside && seen) {
+      place.burst(m.x, m.y, crumbs, 60, 9, 1.7);
+      sound.play('shatter', { pitch: 0.6, gain: 0.7 });
+      w.kick = Math.max(w.kick, 0.2);
+    }
+    inside = boring;
+  }
   return {
     fish: f,
     hits: 0,
@@ -89,8 +113,8 @@ export function makeChaser(place: Place, level: LevelDef): Giant {
       wait -= dt;
       const dx = p.x - q.x;
       const far = Math.abs(dx);
-      const boring = w.place.field.solid(q.x, q.y) < 0;
-      const pace = (wait > 0 || f.shut > 0 || f.stun > 0 ? 0.3 : far > 19 ? 6.2 : 3.7) * (boring && bores ? BORING : 1);
+      const boring = bores === true && place.field.solid(...snoutAt(q, f.dir, f.inner.rotation.z, f.size)) < 0;
+      const pace = (wait > 0 || f.shut > 0 || f.stun > 0 ? 0.3 : far > 19 ? 6.2 : 3.7) * (boring ? BORING : 1);
       // You are over or under its body, where it cannot bite: it moves off, so you are never held against the rock.
       const beside = !bores && far < f.size * 1.5 && Math.abs(p.y - q.y) < f.size * 1.2;
       if (far > 2) f.dir = Math.sign(dx);
@@ -104,18 +128,14 @@ export function makeChaser(place: Place, level: LevelDef): Giant {
       q.x = Math.min(last, q.x + f.v.x * dt);
       q.y = Math.min(w.level.surface - UNDER_SKIN, q.y + f.v.y * dt);
       if (!bores) keepOut(w, f, true);
-      else if (boring && pace > 0.5 && far < 26 && (rubble -= dt) <= 0) {
-        rubble = RUBBLE_EVERY;
-        const m = mouthAt(f, new THREE.Vector3(), 0.9);
-        place.burst(m.x, m.y, RUBBLE, 16, 6, 1.2);
-      }
+      else dig(w, boring, dt);
       // The ice comes down behind you, never on the way ahead.
       if (rams) breakIce(w, Math.min(q.x + 1, p.x - 5), RAMS);
       if ((growl -= dt) <= 0 && far < 16) {
         growl = GROWL_EVERY;
         sound.play('growl');
       }
-      f.want = boring && bores ? 0.5 + Math.sin(t * 16) * 0.5 : pace > 1 ? 1 - THREE.MathUtils.smoothstep(far, 7, 15) + Math.sin(t * 3) * 0.05 : 0;
+      f.want = boring ? 0.5 + Math.sin(t * 16) * 0.5 : pace > 1 ? 1 - THREE.MathUtils.smoothstep(far, 7, 15) + Math.sin(t * 3) * 0.05 : 0;
       if (pace > 1 && bites(w, f, 1.1)) {
         bitten(w, f, lose);
         w.you.v.x = 15;

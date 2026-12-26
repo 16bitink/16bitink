@@ -36,12 +36,23 @@ export function dropCrumbs(raw: Float32Array, W: number, cell: number): Float32A
   return out;
 }
 
-export function trueDistance(shape: Shape, box: Box): Shape {
+/** Water within this of a new hole gets its distances measured again. Farther off they may stay too small, which nobody can feel. */
+const AROUND = 4.5;
+
+export interface Rock {
+  readonly at: Shape;
+  /** Takes away all rock where `hole` is above 0. It must lie within `reach` of the middle. False when there was none. */
+  carve(hole: Shape, x: number, y: number, reach: number): boolean;
+}
+export const trueDistance = (shape: Shape, box: Box): Shape => distanceField(shape, box).at;
+
+export function distanceField(shape: Shape, box: Box): Rock {
   const W = Math.ceil((box.right - box.left) / CELL) + 1;
   const H = Math.ceil((box.top - box.bottom) / CELL) + 1;
   const traced = new Float32Array(W * H);
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) traced[j * W + i] = shape(box.left + i * CELL, box.bottom + j * CELL);
   const raw = dropCrumbs(traced, W, CELL);
+  const dist = new Float32Array(W * H);
 
   // The nearest point of the outline to each grid point, in cells. It starts at the crossings and spreads from neighbour to neighbour.
   const nx = new Float32Array(W * H).fill(FAR);
@@ -59,30 +70,92 @@ export function trueDistance(shape: Shape, box: Box): Shape {
     offer(k, i, j, i + di * t, j + dj * t);
     offer(m, i + di, j + dj, i + di * t, j + dj * t);
   };
-  for (let j = 0; j < H; j++) {
-    for (let i = 0; i < W; i++) {
-      const k = j * W + i;
-      if (i + 1 < W) crossing(k, k + 1, i, j, 1, 0);
-      if (j + 1 < H) crossing(k, k + W, i, j, 0, 1);
+  /** Measures the cells from i0 to i1 and j0 to j1. */
+  function measure(i0: number, i1: number, j0: number, j1: number): void {
+    for (let j = j0; j <= j1; j++) {
+      for (let i = i0; i <= i1; i++) {
+        const k = j * W + i;
+        if (i < i1) crossing(k, k + 1, i, j, 1, 0);
+        if (j < j1) crossing(k, k + W, i, j, 0, 1);
+      }
+    }
+    const ask = (k: number, i: number, j: number, di: number, dj: number): void => {
+      if (i + di < i0 || i + di > i1 || j + dj < j0 || j + dj > j1) return;
+      const m = k + dj * W + di;
+      if (nx[m]! < FAR) offer(k, i, j, nx[m]!, ny[m]!);
+    };
+    // Two sweeps there and back reach every point; the second pair settles the last corners.
+    for (let pass = 0; pass < 4; pass++) {
+      const s = pass % 2 ? -1 : 1;
+      for (let b = 0; b <= j1 - j0; b++) {
+        const j = s > 0 ? j0 + b : j1 - b;
+        for (let i = i0; i <= i1; i++) {
+          const k = j * W + i;
+          ask(k, i, j, -1, 0);
+          ask(k, i, j, 0, -s);
+          ask(k, i, j, -1, -s);
+          ask(k, i, j, 1, -s);
+        }
+        for (let i = i1; i >= i0; i--) ask(j * W + i, i, j, 1, 0);
+      }
+    }
+    for (let j = j0; j <= j1; j++) {
+      for (let i = i0; i <= i1; i++) {
+        const k = j * W + i;
+        dist[k] = Math.sign(raw[k]! || 1) * Math.min(FAR, Math.hypot(nx[k]! - i, ny[k]! - j)) * CELL;
+      }
     }
   }
-  const ask = (k: number, i: number, j: number, di: number, dj: number): void => {
-    if (i + di < 0 || i + di >= W || j + dj < 0 || j + dj >= H) return;
-    const m = k + dj * W + di;
-    if (nx[m]! < FAR) offer(k, i, j, nx[m]!, ny[m]!);
-  };
-  // Two sweeps there and back reach every point; the second pair settles the last corners.
-  for (let pass = 0; pass < 4; pass++) {
-    const s = pass % 2 ? -1 : 1;
-    for (let b = 0; b < H; b++) {
-      const j = s > 0 ? b : H - 1 - b;
-      for (let i = 0; i < W; i++) for (const [di, dj] of [[-1, 0], [0, -s], [-1, -s], [1, -s]] as const) ask(j * W + i, i, j, di, dj);
-      for (let i = W - 1; i >= 0; i--) ask(j * W + i, i, j, 1, 0);
-    }
-  }
-  const dist = raw.map((v, k) => Math.sign(v || 1) * Math.min(FAR, Math.hypot(nx[k]! - (k % W), ny[k]! - Math.floor(k / W))) * CELL);
+  measure(0, W - 1, 0, H - 1);
 
-  return (x, y) => {
+  /** The bit of rock at `start`, or nothing when it is more than a crumb. */
+  function crumbAt(start: number): readonly number[] | undefined {
+    const bit = [start];
+    for (let n = 0; n < bit.length; n++) {
+      const k = bit[n]!;
+      if (bit.length * CELL ** 2 >= CRUMB) return undefined;
+      const i = k % W;
+      for (const m of [i ? k - 1 : -1, i < W - 1 ? k + 1 : -1, k - W, k + W]) if (m >= 0 && m < raw.length && raw[m]! < 0 && !bit.includes(m)) bit.push(m);
+    }
+    return bit;
+  }
+
+  function carve(hole: Shape, x: number, y: number, reach: number): boolean {
+    const [ci, cj] = [(x - box.left) / CELL, (y - box.bottom) / CELL];
+    const span = (r: number): [number, number, number, number] => {
+      const c = r / CELL;
+      return [Math.max(0, Math.floor(ci - c)), Math.min(W - 1, Math.ceil(ci + c)), Math.max(0, Math.floor(cj - c)), Math.min(H - 1, Math.ceil(cj + c))];
+    };
+    // One unit more than the hole: what is left at its edge may be a crumb.
+    const [a0, a1, b0, b1] = span(reach + 1);
+    let gone = false;
+    for (let j = b0; j <= b1; j++) {
+      for (let i = a0; i <= a1; i++) {
+        const k = j * W + i;
+        const open = hole(box.left + i * CELL, box.bottom + j * CELL);
+        if (open <= raw[k]!) continue;
+        gone ||= raw[k]! < 0 && open >= 0;
+        raw[k] = open;
+      }
+    }
+    if (!gone) return false;
+    for (let j = b0; j <= b1; j++) {
+      for (let i = a0; i <= a1; i++) if (raw[j * W + i]! < 0) for (const k of crumbAt(j * W + i) ?? []) raw[k] = -raw[k]!;
+    }
+    /** Whether the outline still runs through a point found earlier. */
+    const stands = (px: number, py: number): boolean => {
+      if (px >= FAR || Math.hypot(px - ci, py - cj) * CELL < reach + 1.5) return false;
+      const [i, j] = [Math.floor(px), Math.floor(py)];
+      const [k, m] = [j * W + i, Math.min(H - 1, Math.ceil(py)) * W + Math.min(W - 1, Math.ceil(px))];
+      return raw[k]! < 0 !== raw[m]! < 0;
+    };
+    const [i0, i1, j0, j1] = span(reach + AROUND);
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (!stands(nx[j * W + i]!, ny[j * W + i]!)) nx[j * W + i] = ny[j * W + i] = FAR;
+    measure(i0, i1, j0, j1);
+    return true;
+  }
+
+  const at = (x: number, y: number): number => {
     const u = Math.max(0, Math.min(W - 1.001, (x - box.left) / CELL));
     const v = Math.max(0, Math.min(H - 1.001, (y - box.bottom) / CELL));
     const i = Math.floor(u);
@@ -97,4 +170,5 @@ export function trueDistance(shape: Shape, box: Box): Shape {
     for (const c of [k, k + 1, k + W, k + W + 1]) best = Math.min(best, Math.hypot(nx[c]! - u, ny[c]! - v));
     return even + (best * CELL - even) * Math.min(1, (even - CLOSE) / CLOSE);
   };
+  return { at, carve };
 }

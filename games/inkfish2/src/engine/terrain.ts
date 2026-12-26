@@ -27,6 +27,10 @@ interface Layer {
   readonly deepest: number;
   readonly skip?: (x: number, y: number) => boolean;
 }
+/** Marks the rock around a new hole. It is drawn again a piece at a time, in `step`. */
+export interface RockView { dug(x: number, y: number, r: number): void; step(): void }
+/** This far into the rock, the light of a new hole still shows. */
+const GLOW_IN = 2.5;
 
 /** Collects triangles for one chunk of rock. */
 class Chunk {
@@ -106,7 +110,7 @@ function cell(chunk: Chunk, c: readonly [Corner, Corner, Corner, Corner]): void 
   }
 }
 
-function rockLayer(parent: THREE.Object3D, world: Terrain['world'], material: THREE.Material, layer: Layer): void {
+function rockLayer(parent: THREE.Object3D, world: Terrain['world'], material: THREE.Material, layer: Layer): RockView {
   const nx = Math.ceil((world.right - world.left) / CELL);
   const ny = Math.ceil((world.top - world.bottom) / CELL);
   const X = (i: number): number => world.left + i * CELL;
@@ -115,30 +119,57 @@ function rockLayer(parent: THREE.Object3D, world: Terrain['world'], material: TH
   for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) traced[j * (nx + 1) + i] = layer.f(X(i), Y(j));
   const d = dropCrumbs(traced, nx + 1, CELL);
   const corner = (i: number, j: number): Corner => [X(i), Y(j), d[j * (nx + 1) + i]!];
-  for (let cy = 0; cy < ny; cy += CHUNK) {
-    for (let cx = 0; cx < nx; cx += CHUNK) {
-      const chunk = new Chunk(layer);
-      for (let j = cy; j < Math.min(ny, cy + CHUNK); j++) {
-        for (let i = cx; i < Math.min(nx, cx + CHUNK); i++) {
-          const c = [corner(i, j), corner(i + 1, j), corner(i + 1, j + 1), corner(i, j + 1)] as const;
-          if (c.every((q) => q[2] >= 0) || layer.skip?.(X(i), Y(j))) continue;
-          cell(chunk, c);
-        }
+  const made = new Map<string, THREE.Mesh>();
+  const stale = new Map<string, readonly [number, number]>();
+  const build = (cx: number, cy: number): void => {
+    const chunk = new Chunk(layer);
+    for (let j = cy; j < Math.min(ny, cy + CHUNK); j++) {
+      for (let i = cx; i < Math.min(nx, cx + CHUNK); i++) {
+        const c = [corner(i, j), corner(i + 1, j), corner(i + 1, j + 1), corner(i, j + 1)] as const;
+        if (c.every((q) => q[2] >= 0) || layer.skip?.(X(i), Y(j))) continue;
+        cell(chunk, c);
       }
-      const m = chunk.mesh(material);
-      if (m) parent.add(m);
     }
-  }
+    const key = `${cx},${cy}`;
+    const old = made.get(key);
+    old?.removeFromParent();
+    old?.geometry.dispose();
+    made.delete(key);
+    const m = chunk.mesh(material);
+    if (!m) return;
+    parent.add(m);
+    made.set(key, m);
+  };
+  for (let cy = 0; cy < ny; cy += CHUNK) for (let cx = 0; cx < nx; cx += CHUNK) build(cx, cy);
+  return {
+    dug(x, y, r) {
+      const reach = r + GLOW_IN;
+      const [i0, i1] = [Math.max(0, Math.floor((x - reach - world.left) / CELL)), Math.min(nx, Math.ceil((x + reach - world.left) / CELL))];
+      const [j0, j1] = [Math.max(0, Math.floor((y - reach - world.bottom) / CELL)), Math.min(ny, Math.ceil((y + reach - world.bottom) / CELL))];
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) d[j * (nx + 1) + i] = layer.f(X(i), Y(j));
+      // A corner belongs to the cells on both sides of it.
+      const first = (n: number): number => Math.floor(Math.max(0, n - 1) / CHUNK) * CHUNK;
+      for (let cy = first(j0); cy < Math.min(ny, j1 + 1); cy += CHUNK) for (let cx = first(i0); cx < Math.min(nx, i1 + 1); cx += CHUNK) stale.set(`${cx},${cy}`, [cx, cy]);
+    },
+    step() {
+      const next = stale.entries().next().value;
+      if (!next) return;
+      stale.delete(next[0]);
+      build(...next[1]);
+    },
+  };
 }
 
-export function makeRock(parent: THREE.Object3D, t: Terrain, field: Field, rock: Biome['rock']): void {
+/** With `breaks`, the wall behind is there from the start, for the holes to come. */
+export function makeRock(parent: THREE.Object3D, t: Terrain, field: Field, rock: Biome['rock'], breaks: boolean): RockView {
   const look = { map: tex(rock.side), top: tex(rock.top), kind: 'rock' as const, scale: 0.21, tint: rock.tint };
   const front = seaMaterial(look);
   const back = seaMaterial({ ...look, tint: rock.behind });
   front.side = back.side = THREE.DoubleSide;
   const box = { ...t.world, top: t.sky ?? t.world.top };
-  rockLayer(parent, box, front, { f: field.solid, front: FRONT, back: BACK, deepest: 0.12 });
-  rockLayer(parent, box, back, { f: field.uncut, front: BACK, back: BACK - 5, deepest: 0.8, skip: (x, y) => field.solid(x, y) < -1.4 });
+  const view = rockLayer(parent, box, front, { f: field.solid, front: FRONT, back: BACK, deepest: 0.12 });
+  rockLayer(parent, box, back, { f: field.uncut, front: BACK, back: BACK - 5, deepest: 0.8, ...(breaks ? {} : { skip: (x: number, y: number) => field.solid(x, y) < -1.4 }) });
+  return view;
 }
 
 /** Daylight as a small picture of the whole level, read by every material. Returns the texture so it can be freed. */

@@ -524,6 +524,14 @@ export const GAME_ENTRIES: Readonly<Record<string, readonly ChangelogEntry[]>> =
   inkfish2: [
     {
       date: "2026-12-26",
+      title: "Giants that dig",
+      changes: [
+        "In The Chase and Breaking Ice the giant no longer passes through walls. It digs its way, and the hole stays: you can swim through it, and it shows on the small map.",
+        "The arrow finds the new ways through the holes.",
+      ],
+    },
+    {
+      date: "2026-12-26",
       title: "New animals in the sky",
       changes: [
         "Every chapter has its own flying animal to leap for: sky rays over the reef, frillwings over the forest and frostwings over the ice.",

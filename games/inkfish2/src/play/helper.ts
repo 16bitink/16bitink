@@ -10,6 +10,8 @@ import { isFull, type World } from './world';
 /** So close you can see it: the arrow has done its job. */
 const ARRIVED = 3;
 const LOOK_EVERY = 0.15;
+/** New holes in the rock are new ways, looked at no more often than this, in seconds. */
+const HOLES_EVERY = 3;
 const BESIDE = 58;
 /** The name of a new ability stays on the screen this long before the arrow is explained. */
 const SPEAK_AFTER = 2.6;
@@ -33,6 +35,8 @@ export function makeHelper(w: World, goal: Goal, guide: Guide): Helper {
   /** Sheets that wait for an ice star are lids until they melt. */
   const lids = (): string => [...new Set(w.ice.map((c) => c.thaw ?? 0))].join();
   let lid = lids();
+  let holes = 0;
+  let holesIn = 0;
   let lastJob = '';
   let lastExtra = '';
   let said = false;
@@ -49,9 +53,14 @@ export function makeHelper(w: World, goal: Goal, guide: Guide): Helper {
     // Working out the ways costs a moment, so only when something changed. A swimming target counts as moved after 2 units.
     // New water is new ways.
     if (w.level.surface !== water || lids() !== lid) routes = undefined;
+    if (w.place.holes !== holes && holesIn <= 0) {
+      holes = w.place.holes;
+      holesIn = HOLES_EVERY;
+      routes = undefined;
+    }
     water = w.level.surface;
     lid = lids();
-    const key = JSON.stringify([w.step, water, lid, w.own, shut.length, finds.map((f) => f.at.map((v) => Math.round(v / 2)))]);
+    const key = JSON.stringify([w.step, water, lid, holes, w.own, shut.length, finds.map((f) => f.at.map((v) => Math.round(v / 2)))]);
     if (key !== known) {
       known = key;
       routes ??= makeRoutes({ ...w.level, ice: w.level.ice?.filter((s) => !s.thaw || w.ice.some((c) => c.thaw === s.thaw)) }, w.place.field);
@@ -95,6 +104,7 @@ export function makeHelper(w: World, goal: Goal, guide: Guide): Helper {
       lastJob = job;
       lastExtra = extra;
       idle += dt;
+      holesIn -= dt;
       // In the air over a root: the pool behind it is that way.
       if (w.air > 0 && shown?.side) shown = { ...shown, angle: shown.side > 0 ? 0 : Math.PI };
       if (idle < wait || (lookIn -= dt) > 0 || w.air > 0 || w.rising > 0) return;

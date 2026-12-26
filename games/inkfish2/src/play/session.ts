@@ -138,7 +138,7 @@ const SKYWARD = 3.4;
 export function createSession(stage: Stage, host: HTMLElement, def: LevelDef, had: readonly number[], on: SessionEvents): Session {
   // Its water can rise while you play, so every visit has its own copy.
   const level: { -readonly [K in keyof LevelDef]: LevelDef[K] } = { ...def };
-  const place = createPlace(stage, level, level.number);
+  const place = createPlace(stage, level, level.number, level.goal.kind === 'escape');
   const you = makeFish(place.group, place.biome.player, place.biome.player, sizeOf(1));
   const glow = you.base;
   you.root.position.set(level.start[0], level.start[1], 0);
@@ -146,6 +146,7 @@ export function createSession(stage: Stage, host: HTMLElement, def: LevelDef, ha
   const ui = el('div', `play${level.sky === undefined ? '' : ' open'}${isTouch() ? ' touch' : ''}`);
   host.append(ui);
   const chart = makeChart(level, place.field, place.biome.chart);
+  place.onDig = (x, r) => chart.dug(x - r - 1, x + r + 1);
   const top = pointsFor(level.full);
   const marks = Array.from({ length: level.full - 2 }, (_, i) => pointsFor(i + 2) / top);
   const hud = makeHud(ui, chart, marks, { dash: () => !session.paused && dash(world), pause: () => pause() });

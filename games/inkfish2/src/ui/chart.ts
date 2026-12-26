@@ -17,6 +17,8 @@ export interface Chart {
   readonly canvas: HTMLCanvasElement;
   /** Shows only the water around you, as a round lens. What lies outside sits on its edge. */
   lens: boolean;
+  /** The rock between these two has changed. */
+  dug(from: number, to: number): void;
   /** `hidden` dots only show where you have been. */
   draw(you: Point, always: readonly Point[], hidden: readonly { at: Point; color: string; /** The leader: bigger, in a gold ring. */ crown?: boolean }[], /** Water outside these two is freezing. */ warm?: readonly [number, number]): void;
 }
@@ -42,7 +44,10 @@ export function makeChart(level: LevelDef, field: Field, colors: Biome['chart'],
   const picture = g.createImageData(W, H);
   const seen = new Uint8Array(W * H).fill(known ? 1 : 0);
   const rock = new Uint8Array(W * H);
-  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) rock[j * W + i] = field.solid(left + (i + 0.5) / scale, roof - (j + 0.5) / scale) < 0 ? 1 : 0;
+  const survey = (from: number, to: number): void => {
+    for (let j = 0; j < H; j++) for (let i = Math.max(0, from); i < Math.min(W, to); i++) rock[j * W + i] = field.solid(left + (i + 0.5) / scale, roof - (j + 0.5) / scale) < 0 ? 1 : 0;
+  };
+  survey(0, W);
   const at = ([x, y]: Point): Point => [(x - left) * scale, Math.max(0, roof - y) * scale];
   const visited = (p: Point): boolean => {
     const [i, j] = at(p);
@@ -87,6 +92,7 @@ export function makeChart(level: LevelDef, field: Field, colors: Biome['chart'],
   const chart: Chart = {
     canvas,
     lens: false,
+    dug: (from, to) => survey(Math.floor((from - left) * scale), Math.ceil((to - left) * scale)),
     draw(you, always, hidden, warm) {
       if (!known) look(you);
       for (let k = 0; k < seen.length; k++) picture.data.set(!seen[k] ? UNKNOWN : rock[k] ? ROCK : WATER, k * 4);
