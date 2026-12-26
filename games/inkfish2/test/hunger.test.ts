@@ -4,7 +4,7 @@ import { lean } from '../src/party/crowd';
 import { makeKeeper } from '../src/party/keeper';
 import { MAPS } from '../src/party/maps';
 import { readToHost, readToPlayer, writeToHost, writeToPlayer, type ToPlayer } from '../src/party/messages';
-import { canBite, CLOSES_BY, CLOSES_FROM, FREEZES, fromBehind, modeOf, warmAt } from '../src/party/modes';
+import { canBite, fromBehind, modeOf } from '../src/party/modes';
 import { GROW_AT, HUNTER_SIZE, partySize, ROUND, SAFE, VERSION } from '../src/party/rules';
 import { makeSea, preySizes, type Sea } from '../src/party/sea';
 
@@ -168,28 +168,12 @@ describe('a round of Hunger Games', () => {
     run(1);
     expect(sea.left).toBe(0);
   });
-  it('closes in: cold water costs lives, food and homes stay where it is warm', () => {
-    expect(warmAt(hunger, MAP, CLOSES_FROM - 1)).toBeNull();
-    expect(warmAt(modeOf('feast'), MAP, 200)).toBeNull();
+  it('leaves the whole sea open to the end: nobody is hurt at the edge', () => {
     const { sea, run, put } = games([1, 2]);
     put(1, 0, 4.4, 1);
-    put(2, 26, 2.5, 1);
-    run(CLOSES_BY);
-    const warm = sea.view(0).warm!;
-    expect(warm).toBeCloseTo(11);
-    expect(swimmer(sea, 2).lives).toBe(0);
-    expect(swimmer(sea, 1).lives).toBe(3);
-    expect(sea.view(0).prey.filter((f) => Math.abs(f.x) < warm + 3).length).toBeGreaterThan(PREY_SIZES.length * 0.7);
-  });
-  it('warns first: a short swim through the cold costs nothing', () => {
-    const { sea, run, put } = games([1, 2]);
-    put(1, 0, 4.4, 1);
-    put(2, 3, 4.4, 1);
-    run(CLOSES_BY);
-    put(2, 20, 4.4, 1);
-    run(FREEZES - 1);
-    put(2, 3, 4.4, 1);
-    run(3);
+    put(2, MAP.world.right - 8, 4.4, 1);
+    run(ROUND - 10);
+    expect(sea.news().filter((m) => m.k === 'bitten' && m.by < 0 && m.id === 2)).toEqual([]);
     expect(swimmer(sea, 2).lives).toBe(3);
   });
   it('is won on lives, then size, when time runs out', () => {
@@ -327,10 +311,10 @@ describe('the room and the mode', () => {
     const sea = makeSea(MAP, seeded(5), 0, hunger);
     sea.join(1);
     const view = sea.view(5);
-    expect(readToPlayer(writeToPlayer({ ...view, warm: 12.5 }))).toMatchObject({ warm: 12.5, swimmers: [{ lives: 3 }] });
+    expect(readToPlayer(writeToPlayer({ ...view, half: 1 }))).toMatchObject({ half: 1, swimmers: [{ lives: 3 }] });
     const text = writeToPlayer(view);
-    expect(readToPlayer(text.replace('"w":null', '"w":-4'))).toBeUndefined();
-    expect(readToPlayer(text.replace('"w":null', '"w":"x"'))).toBeUndefined();
+    expect(readToPlayer(text.replace('"o":null', '"o":2'))).toBeUndefined();
+    expect(readToPlayer(text.replace('"o":null', '"o":"x"'))).toBeUndefined();
     const room = '{"k":"room","you":0,"phase":"lobby","map":"p-coral-bowl","mode":"hunger","players":[],"round":0,"result":[]}';
     expect(readToPlayer(room)).toBeTruthy();
     expect(readToPlayer(room.replace('hunger', '__proto__'))).toBeUndefined();

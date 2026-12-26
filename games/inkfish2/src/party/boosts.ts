@@ -17,7 +17,7 @@ export const BOOSTS: readonly Boost[] = [
 export const boostOf = (id: BoostId): Boost => BOOSTS.find((b) => b.id === id)!;
 
 /** How many bubbles may float at once, and the seconds between two. */
-export const BUBBLES: Readonly<Record<MapSize, number>> = { small: 2, medium: 3, large: 4 };
+export const BUBBLES: Readonly<Record<MapSize, number>> = { small: 3, medium: 4, large: 5 };
 export const BUBBLE_EVERY = 11;
 /** How long you cannot move: after biting Shock skin, and in a Cold burst. */
 export const SHOCKED = 2.5;

@@ -20,7 +20,7 @@ export interface Chart {
   /** The rock between these two has changed. */
   dug(from: number, to: number): void;
   /** `hidden` dots only show where you have been. */
-  draw(you: Point, always: readonly Point[], hidden: readonly { at: Point; color: string; /** The leader: bigger, in a gold ring. */ crown?: boolean }[], /** Water outside these two is freezing. */ warm?: readonly [number, number]): void;
+  draw(you: Point, always: readonly Point[], hidden: readonly { at: Point; color: string; /** The leader: bigger, in a gold ring. */ crown?: boolean }[]): void;
 }
 
 /** The small map. It draws itself as you explore, unless you know the place already. */
@@ -93,16 +93,10 @@ export function makeChart(level: LevelDef, field: Field, colors: Biome['chart'],
     canvas,
     lens: false,
     dug: (from, to) => survey(Math.floor((from - left) * scale), Math.ceil((to - left) * scale)),
-    draw(you, always, hidden, warm) {
+    draw(you, always, hidden) {
       if (!known) look(you);
       for (let k = 0; k < seen.length; k++) picture.data.set(!seen[k] ? UNKNOWN : rock[k] ? ROCK : WATER, k * 4);
       g.putImageData(picture, 0, 0);
-      if (warm) {
-        const [from, to] = warm.map((x) => Math.max(0, Math.min(W, (x - left) * scale))) as [number, number];
-        g.fillStyle = '#c4ecffa0';
-        g.fillRect(0, 0, from, H);
-        g.fillRect(to, 0, W - to, H);
-      }
       const dot = show(you, chart.lens);
       for (const h of hidden) {
         if (!visited(h.at)) continue;

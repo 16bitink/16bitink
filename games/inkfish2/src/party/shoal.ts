@@ -28,7 +28,8 @@ interface Thing {
 }
 export interface Shoal {
   readonly things: readonly Thing[];
-  hear(all: readonly (Morsel | HunterAt)[], t: number): void;
+  /** `half`: only every second one is told, from 0 or from 1. */
+  hear(all: readonly (Morsel | HunterAt)[], t: number, half?: 0 | 1 | null): void;
   /** Somebody else ate number `i` in its life `turn`. */
   taken(i: number, turn: number, by: Fish): void;
   /** `bit` is told about each one you bite, `ate` about each one you swallow. */
@@ -50,9 +51,9 @@ function makeShoal(things: readonly Thing[], place: Place): Shoal {
   }
   return {
     things,
-    hear(all, t) {
-      all.forEach((m, i) => {
-        const f = things[i];
+    hear(all, t, half = null) {
+      all.forEach((m, k) => {
+        const f = things[half === null ? k : k * 2 + half];
         if (!f) return;
         if (m.turn > f.next) {
           f.next = m.turn;

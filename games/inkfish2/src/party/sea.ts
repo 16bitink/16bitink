@@ -6,12 +6,14 @@ import { makeTrack } from './motion';
 import { lean, spread } from './crowd';
 import { BOOSTS, BUBBLE_EVERY, BUBBLES, canNip, CHILLED, CROWN_WORTH, crownFor, FREEZE_REACH, jawsBite, NIP_EVERY, SHOCKED, SPARED, TEAM_FROM, TEAM_IN, TEAM_REST, TEAM_WORTH } from './boosts';
 import { eventAt, EVENT_LASTS, FRENZY_WIDE, FRENZY_WORTH, HUNGRY, planEvents, RAIN, type Planned } from './events';
-import type { Bubble, HunterAt, Morsel, PearlAt, Swimmer, ToPlayer } from './messages';
+import type { Bubble, Food, HunterAt, Morsel, PearlAt, Swimmer, ToPlayer } from './messages';
 import type { MapSize, PartyMap } from './maps';
-import { canBite, FREEZES, middleOf, modeOf, warmAt, type Mode } from './modes';
-import { afterBite, ASLEEP, bites, HUNTER_BACK, HUNTER_SIZE, HUNTER_WORTH, partySize, PEARL_EVERY, PEARL_WORTH, preyWorth, ROUND, SAFE } from './rules';
+import { emptiest, mostCrowded, outOfSight } from './larder';
+import { canBite, modeOf, type Mode } from './modes';
+import { CRAB_MIDDLE, makeWildlife, shockCrab, type HostCrab } from './wildlife';
+import { afterBite, ASLEEP, bites, CRAB_WORTH, FLYER_WORTH, HUNTER_BACK, HUNTER_SIZE, HUNTER_WORTH, isMeal, partySize, PEARL_EVERY, PEARL_WORTH, preyWorth, ROUND, SAFE } from './rules';
 
-const SCHOOLS: Readonly<Record<MapSize, readonly [tiny: number, middle: number, big: number]>> = { small: [22, 11, 7], medium: [28, 13, 9], large: [36, 17, 12] };
+const SCHOOLS: Readonly<Record<MapSize, readonly [tiny: number, middle: number, big: number]>> = { small: [32, 16, 10], medium: [44, 21, 14], large: [66, 31, 20] };
 /** Sizes of the small fish: many tiny ones, some for size 2, a few for size 3 and up. Every screen knows them, so they are never sent. */
 export function preySizes(size: MapSize): readonly number[] {
   const [tiny, middle, big] = SCHOOLS[size];
@@ -36,16 +38,23 @@ const LOADING = 45;
 const TOO_LATE = 25;
 /** A moment to see the last bite. */
 const LAST_LOOK = 2.5;
-/** Who took a life, when it was not a friend. */
+/** In a feeding frenzy one of so many small fish comes. The rest stay where they are, so nobody's water is empty. */
+const GATHER = 3;
+/** How many open places are compared for a new fish, and how often a crowd is thinned out, in seconds. */
+const CHOICES = 16;
+const TIDY_EVERY = 0.3;
+/** After a pinch nothing gets you for so many seconds. */
+const SPARE = 2;
+/** Who took a life, when it was not a friend: a hunter, or nobody because the player walked away. */
 export const BY_HUNTER = -1;
-export const BY_COLD = -2;
+export const BY_NOBODY = -2;
 const NO_FISH = { x: 0, y: 0, vx: 0, vy: 0 } as const;
 
 type Loose<T> = { -readonly [K in keyof T]: T[K] };
-interface Player extends Loose<Swimmer> { rest: number; quiet: number; seq: number; cold: number; /** Seconds since it last turned round. */ turned: number; /** When it was out of the round. */ outAt: number; /** Who bit its tail, and when. */ nips: readonly { readonly by: number; readonly at: number }[]; /** When it last bit a tail itself, and until when its own is left alone. */ nipAt: number; toughTill: number }
-interface Small extends Loose<Morsel> { readonly size: number; dir: number; speed: number; bob: number }
+interface Player extends Loose<Swimmer> { rest: number; quiet: number; seq: number; /** Seconds since it last turned round. */ turned: number; /** When it was out of the round. */ outAt: number; /** Who bit its tail, and when. */ nips: readonly { readonly by: number; readonly at: number }[]; /** When it last bit a tail itself, and until when its own is left alone. */ nipAt: number; toughTill: number }
+interface Small extends Loose<Morsel> { readonly i: number; readonly size: number; dir: number; speed: number; bob: number }
 interface Hunter extends Loose<HunterAt> { readonly home: { readonly x: number; readonly y: number }; dir: number; back: number; shut: number; stun: number }
-type News = Extract<ToPlayer, { k: 'ate' | 'bitten' | 'boost' | 'zap' | 'nip' }>;
+type News = Extract<ToPlayer, { k: 'ate' | 'bitten' | 'boost' | 'zap' | 'nip' | 'pinch' }>;
 
 export interface Sea {
   readonly field: Field;
@@ -56,7 +65,7 @@ export interface Sea {
   /** Where a player's own device says it is. */
   moved(id: number, m: { readonly n: number; readonly life: number; readonly x: number; readonly y: number; readonly vx: number; readonly vy: number; readonly dir: number; /** The moment of this sea it had on its screen. */ readonly seen: number }): void;
   /** A player says it bit something. Nothing happens if that cannot be true. */
-  claim(id: number, what: 'prey' | 'hunter' | 'friend', i: number, turn: number): void;
+  claim(id: number, what: Food | 'friend', i: number, turn: number): void;
   /** A player dashed with a Cold burst. */
   use(id: number): void;
   step(dt: number): void;
@@ -64,7 +73,7 @@ export interface Sea {
   news(): readonly News[];
   /** Remembers where the hunters are, as every screen is about to hear with the time `t`. */
   mark(t: number): void;
-  view(t: number): Extract<ToPlayer, { k: 'sea' }> & { readonly prey: readonly Morsel[] };
+  view(t: number): Extract<ToPlayer, { k: 'sea' }>;
   /** Best first. A tie shares a place. */
   scores(): readonly { readonly id: number; readonly points: number; readonly place: number }[];
   readonly left: number;
@@ -85,9 +94,6 @@ export function makeSea(map: PartyMap, random: () => number = Math.random, first
   let time = 0;
   let most = 0;
   let ending = LAST_LOOK;
-  const middle = middleOf(map);
-  /** How far from the middle things may be put. */
-  const reach = (): number => (warmAt(mode, map, time + 8) ?? (east - west) / 2) - 3;
   const alive = (): Player[] => [...players.values()].filter((p) => p.lives > 0);
   let pearls: readonly PearlAt[] = [];
   let pearlId = 0;
@@ -107,20 +113,25 @@ export function makeSea(map: PartyMap, random: () => number = Math.random, first
   function openSpot(r: number, near?: { readonly x: number; readonly y: number }): { x: number; y: number } {
     let found: { x: number; y: number } | undefined;
     for (let i = 0; i < 90; i++) {
-      const spot = near ? { x: near.x + between(-FRENZY_WIDE, FRENZY_WIDE), y: near.y + between(-FRENZY_WIDE, FRENZY_WIDE) * 0.6 } : { x: between(middle - reach(), middle + reach()), y: between(bottom + 2, map.surface - 1) };
+      const spot = near ? { x: near.x + between(-FRENZY_WIDE, FRENZY_WIDE), y: near.y + between(-FRENZY_WIDE, FRENZY_WIDE) * 0.6 } : { x: between(west + 3, east - 3), y: between(bottom + 2, map.surface - 1) };
       if (room(spot.x, spot.y) < r) continue;
       found = spot;
       if (alive().every((p) => Math.hypot(p.x - spot.x, p.y - spot.y) > APART)) break;
     }
     return found ?? { x: map.start[0], y: map.start[1] };
   }
-  const place = (f: Small): void => {
-    Object.assign(f, openSpot(0.6 + f.size, feast));
+  /** Where a small fish starts: among the feast, or where the sea is emptiest. */
+  function startOf(f: Small): { readonly x: number; readonly y: number } {
+    if (feast && f.i % GATHER === 0) return openSpot(0.6 + f.size, feast);
+    return emptiest(Array.from({ length: CHOICES }, () => openSpot(0.6 + f.size)), f.size, prey.filter((o) => o !== f && o.turn > 0))!;
+  }
+  const place = (f: Small, { x, y } = startOf(f)): void => {
+    Object.assign(f, { x, y });
     f.dir = random() < 0.5 ? -1 : 1;
     f.speed = between(0.9, 1.9);
     f.turn++;
   };
-  const prey = preySizes(map.size).map((size): Small => ({ ...NO_FISH, size, dir: 1, speed: 1, bob: random() * 6, turn: 0 }));
+  const prey = preySizes(map.size).map((size, i): Small => ({ ...NO_FISH, i, size, dir: 1, speed: 1, bob: random() * 6, turn: 0 }));
   const hunters = map.predators.map(({ x, y }, i): Hunter => ({ ...NO_FISH, x, y, home: { x, y }, dir: i % 2 ? 1 : -1, turn: 0, away: false, want: 0, back: 0, shut: 0, stun: 0 }));
   for (const f of prey) place(f);
   /** Where the hunters were in the last messages. Every screen draws them from the same numbers. */
@@ -145,8 +156,7 @@ export function makeSea(map: PartyMap, random: () => number = Math.random, first
   function homeFor(id: number): { x: number; y: number } {
     const others = [...alive().filter((p) => p.id !== id), ...hunters.filter((h) => !h.away)];
     const gap = ([x, y]: readonly [number, number]): number => Math.min(60, ...others.map((o) => Math.hypot(o.x - x, o.y - y)));
-    const warm = map.homes.filter(([x]) => Math.abs(x - middle) <= reach() + 1);
-    const [x, y] = (warm.length ? warm : map.homes).reduce((best, h) => (gap(h) > gap(best) ? h : best));
+    const [x, y] = map.homes.reduce((best, h) => (gap(h) > gap(best) ? h : best));
     return { x, y };
   }
   const canBeBitten = (p: Player): boolean => p.lives > 0 && p.rest <= 0 && p.quiet < ASLEEP && p.y < map.surface + 0.2;
@@ -155,22 +165,23 @@ export function makeSea(map: PartyMap, random: () => number = Math.random, first
     p.life++;
     p.rest = SAFE;
     p.safe = true;
-    p.cold = p.stun = 0;
+    p.stun = 0;
     p.boost = null;
     p.nips = [];
-    // Hunters only cost you a size: friends and the cold decide who stays.
+    // Hunters only cost you a size: friends decide who stays.
     if (mode.lives && by !== BY_HUNTER && --p.lives <= 0) p.outAt = time;
     Object.assign(p, homeFor(p.id), { vx: 0, vy: 0 });
     told.push({ k: 'bitten', id: p.id, by, x: p.x, y: p.y, life: p.life, lives: p.lives });
   }
 
   /** Shock skin stops one bite. Says whether it did. */
-  function shocks(p: Player, biter: Player | Hunter): boolean {
+  function shocks(p: Player, biter: Player | Hunter | HostCrab): boolean {
     if (p.boost !== 'shock') return false;
     p.boost = null;
     p.rest = SPARED;
     p.safe = true;
-    biter.stun = SHOCKED;
+    if ('track' in biter) shockCrab(biter);
+    else biter.stun = SHOCKED;
     told.push({ k: 'zap', by: p.id, boost: 'shock', x: p.x, y: p.y, hit: 'id' in biter ? [biter.id] : [] });
     return true;
   }
@@ -190,9 +201,6 @@ export function makeSea(map: PartyMap, random: () => number = Math.random, first
   }
 
   function drift(f: Small, dt: number): void {
-    const out = f.x - middle;
-    // Small fish swim ahead of the cold.
-    if (Math.abs(out) > (warmAt(mode, map, time) ?? Infinity) - 1) f.dir = -Math.sign(out);
     f.vx = f.dir * f.speed;
     f.vy = Math.sin(time * 0.8 + f.bob) * 0.5;
     if (field.solid(f.x + f.dir * (0.9 + f.size), f.y) < 0.25) f.dir *= -1;
@@ -256,7 +264,6 @@ export function makeSea(map: PartyMap, random: () => number = Math.random, first
   const addPearl = (): void => void (pearls = [...pearls, { id: pearlId++, ...openSpot(1.6) }]);
   const taker = ({ x, y }: { readonly x: number; readonly y: number }): Player | undefined => alive().find((p) => p.quiet < ASLEEP && Math.hypot(p.x - x, p.y - y) < PEARL_REACH + partySize(p.points));
   function tendBubbles(dt: number): void {
-    const warm = warmAt(mode, map, time) ?? Infinity;
     if (bubbles.length < BUBBLES[map.size] && (bubbleIn -= dt) <= 0) {
       const kinds = BOOSTS.filter((b) => !bubbles.some((o) => o.boost === b.id));
       bubbles = [...bubbles, { ...openSpot(1.6), boost: kinds[Math.min(kinds.length - 1, Math.floor(random() * kinds.length))]!.id }];
@@ -269,7 +276,7 @@ export function makeSea(map: PartyMap, random: () => number = Math.random, first
         by.boostFor = BOOSTS.find((o) => o.id === b.boost)!.lasts;
         told.push({ k: 'boost', id: by.id, boost: b.boost, x: b.x, y: b.y });
       }
-      return !by && Math.abs(b.x - middle) < warm;
+      return !by;
     });
   }
   function tendEvent(): void {
@@ -277,17 +284,52 @@ export function makeSea(map: PartyMap, random: () => number = Math.random, first
     if (now === event) return;
     event = now;
     feast = now?.id === 'frenzy' ? openSpot(2.4) : undefined;
-    if (feast) for (const f of prey) place(f);
+    if (feast) for (const f of prey) if (f.i % GATHER === 0) place(f);
     if (now?.id === 'pearls') for (let i = 0; i < RAIN; i++) addPearl();
   }
-  /** The freezing water, and those who walked away. */
-  function tire(p: Player, dt: number): void {
+  /** Moves one fish out of the thickest crowd that nobody sees to where the sea is emptiest. After a frenzy the sea is even again in a moment. */
+  let tidyIn = TIDY_EVERY;
+  function tidy(dt: number): void {
+    if ((tidyIn -= dt) > 0) return;
+    tidyIn = TIDY_EVERY;
+    const all = alive();
+    const f = mostCrowded(prey, (o) => outOfSight(o, all) && !(feast && o.i % GATHER === 0));
+    if (!f) return;
+    const spots = Array.from({ length: CHOICES }, () => openSpot(0.6 + f.size)).filter((s) => outOfSight(s, all));
+    const to = emptiest(spots, f.size, prey.filter((o) => o !== f));
+    if (to) place(f, to);
+  }
+  const wild = makeWildlife(map, field);
+  /** A crab's claws: a size smaller, but you stay where you are. */
+  function pinch(id: number, i: number): void {
+    const p = players.get(id)!;
+    if (shocks(p, wild.crabs[i]!)) return;
+    p.points = afterBite(p.points);
+    p.rest = SPARE;
+    p.safe = true;
+    told.push({ k: 'pinch', id, i });
+  }
+  function tendWild(dt: number): void {
+    const all = alive();
+    const open = all.filter((p) => canBeBitten(p) && p.boost !== 'cloak').map((p) => ({ id: p.id, x: p.x, y: p.y, size: partySize(p.points) }));
+    wild.step(dt, time, all, open, pinch);
+  }
+  /** A bite at a crab or a flying animal. */
+  function claimWild(p: Player, what: 'crab' | 'flyer', i: number, turn: number): void {
+    const f = what === 'crab' ? wild.crabs[i] : wild.flyers[i];
+    const up = what === 'crab' && f ? CRAB_MIDDLE * f.size : 0;
+    if (!f || f.away || f.turn !== turn || !isMeal(f.size, partySize(p.points)) || !reaches(p, { x: f.x, y: f.y + up }, f.size)) return;
+    p.points += what === 'crab' ? CRAB_WORTH : FLYER_WORTH;
+    wild.eat(f);
+    told.push({ k: 'ate', by: p.id, what, i, turn });
+  }
+  /** Those who walked away do not keep the others waiting. */
+  function tire(p: Player): void {
     if (!mode.lives || p.lives <= 0) return;
     const gone = p.quiet > (p.seq < 0 && p.life === firstLife ? LOADING : WALKED_AWAY);
-    if (gone) p.lives = 1;
-    const cold = Math.abs(p.x - middle) > (warmAt(mode, map, time) ?? Infinity);
-    p.cold = Math.max(0, p.cold + (cold && p.rest <= 0 && p.seq >= 0 ? dt : -2 * dt));
-    if (p.cold > FREEZES || gone) sendHome(p, BY_COLD);
+    if (!gone) return;
+    p.lives = 1;
+    sendHome(p, BY_NOBODY);
   }
   /** One fish left of more than one, or none at all. */
   function settleRound(dt: number): void {
@@ -312,7 +354,7 @@ export function makeSea(map: PartyMap, random: () => number = Math.random, first
   return {
     field,
     join(id, atMost = Infinity) {
-      players.set(id, { ...NO_FISH, ...homeFor(id), boost: null, boostFor: 0, stun: 0, nips: [], nipAt: -9, toughTill: 0, id, dir: 1, points: 0, safe: true, life: firstLife, rest: SAFE, quiet: 0, seq: -1, cold: 0, turned: 9, outAt: -1, lives: !mode.lives ? 1 : time > TOO_LATE ? 0 : Math.min(mode.lives, atMost) });
+      players.set(id, { ...NO_FISH, ...homeFor(id), boost: null, boostFor: 0, stun: 0, nips: [], nipAt: -9, toughTill: 0, id, dir: 1, points: 0, safe: true, life: firstLife, rest: SAFE, quiet: 0, seq: -1, turned: 9, outAt: -1, lives: !mode.lives ? 1 : time > TOO_LATE ? 0 : Math.min(mode.lives, atMost) });
       const p = players.get(id)!;
       told.push({ k: 'bitten', id, by: id, x: p.x, y: p.y, life: firstLife, lives: p.lives });
     },
@@ -341,7 +383,7 @@ export function makeSea(map: PartyMap, random: () => number = Math.random, first
       const size = partySize(p.points);
       if (what === 'prey') {
         const f = prey[i];
-        if (!f || f.turn !== turn || !bites(size, f.size) || !reaches(p, f, f.size)) return;
+        if (!f || f.turn !== turn || !isMeal(f.size, size) || !reaches(p, f, f.size)) return;
         p.points += preyWorth(f.size) * (event?.id === 'frenzy' ? FRENZY_WORTH : 1);
         told.push({ k: 'ate', by: id, what, i, turn });
         place(f);
@@ -353,7 +395,8 @@ export function makeSea(map: PartyMap, random: () => number = Math.random, first
         h.back = HUNTER_BACK;
         h.turn++;
         told.push({ k: 'ate', by: id, what, i, turn });
-      } else {
+      } else if (what !== 'friend') claimWild(p, what, i, turn);
+      else {
         const q = players.get(i);
         if (!q || q === p || q.life !== turn || p.rest > 0 || !canBeBitten(q) || !reaches(p, q, partySize(q.points))) return;
         if (!mayBite(p, q)) return nip(p, q);
@@ -387,7 +430,9 @@ export function makeSea(map: PartyMap, random: () => number = Math.random, first
       for (const f of prey) drift(f, dt);
       for (const h of hunters) hunt(h, dt);
       spread({ prey, hunters: hunters.filter((h) => !h.away), hunterSize: HUNTER_SIZE, players: alive().filter((p) => p.rest <= 0 && p.quiet < ASLEEP).map((p) => ({ ...p, size: partySize(p.points) })), settle });
-      for (const p of alive()) tire(p, dt);
+      for (const p of alive()) tire(p);
+      tendWild(dt);
+      tidy(dt);
       settleRound(dt);
       tendPearl(dt);
       tendBubbles(dt);
@@ -402,7 +447,7 @@ export function makeSea(map: PartyMap, random: () => number = Math.random, first
       marked = t;
       hunters.forEach((h, i) => (h.away ? seenAt[i]!.clear() : seenAt[i]!.push(t, { x: h.x, y: h.y, vx: h.vx, vy: h.vy })));
     },
-    view: (t) => ({ k: 'sea', t, left, swimmers: [...players.values()], prey, hunters, pearls, bubbles, crown, event: event ? { id: event.id, left: event.at + EVENT_LASTS - time } : null, warm: warmAt(mode, map, time) }),
+    view: (t) => ({ k: 'sea', t, left, swimmers: [...players.values()], half: null, prey, flyers: wild.flyers, crabs: wild.crabs, hunters, pearls, bubbles, crown, event: event ? { id: event.id, left: event.at + EVENT_LASTS - time } : null }),
     scores() {
       const all = [...players.values()].sort(ranked);
       return all.map((p) => ({ id: p.id, points: p.points, place: all.findIndex((q) => ranked(q, p) === 0) + 1 }));

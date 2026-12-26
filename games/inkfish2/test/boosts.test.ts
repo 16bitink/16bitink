@@ -209,8 +209,10 @@ describe('events', () => {
   it('feeding frenzy brings the food together and doubles it', () => {
     const { sea, put, swimmer } = during('frenzy');
     const { prey } = sea.view(0);
-    const mid = { x: prey.reduce((s, f) => s + f.x, 0) / prey.length, y: prey.reduce((s, f) => s + f.y, 0) / prey.length };
-    expect(prey.filter((f) => Math.hypot(f.x - mid.x, f.y - mid.y) < 14).length).toBeGreaterThan(prey.length * 0.8);
+    // One in three comes; the others stay all over the sea.
+    const guests = prey.filter((_, i) => i % 3 === 0);
+    const mid = { x: guests.reduce((s, f) => s + f.x, 0) / guests.length, y: guests.reduce((s, f) => s + f.y, 0) / guests.length };
+    expect(guests.filter((f) => Math.hypot(f.x - mid.x, f.y - mid.y) < 14).length).toBeGreaterThan(guests.length * 0.8);
     const { x, y, turn } = prey[0]!;
     const before = swimmer(1).points;
     put(1, x, y);
@@ -230,7 +232,8 @@ describe('what they send', () => {
     for (const id of ids) hold(id, 'freeze');
     const view = sea.view(77);
     const text = writeToPlayer(view);
-    expect(text.length).toBeLessThan(3200);
+    // All of it at once; on its way it is cut in halves (test/party.test.ts).
+    expect(text.length).toBeLessThan(4500);
     const back = readToPlayer(text) as typeof view;
     expect(back.bubbles.map((b) => b.boost)).toEqual(view.bubbles.map((b) => b.boost));
     expect(back.pearls.map((p) => p.id)).toEqual(view.pearls.map((p) => p.id));

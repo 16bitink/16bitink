@@ -162,14 +162,12 @@ await Promise.all([shot(host, 'middle'), shot(friends[0], 'middle-guest')]);
 await host.waitForTimeout(SECONDS * 500);
 if (process.env.MODE === 'hunger') {
   await host.evaluate(() => inkfish2.party.link.keeper.skip(100));
-  // The host goes to look at the cold.
-  await host.evaluate(() => { clearInterval(window.eater); const { you } = inkfish2.party.match.world; you.root.position.set(18, 3, 0); inkfish2.party.match.steerTo(18.5, 3); });
-  await host.waitForTimeout(1500);
-  await shot(host, 'curtain');
-  await eat(host);
   await host.waitForTimeout(6000);
-  await Promise.all(all.map((p, i) => shot(p, `cold-${i}`)));
+  await Promise.all(all.map((p, i) => shot(p, `late-${i}`)));
   await host.evaluate(() => inkfish2.party.link.keeper.skip(60));
+  // Nothing drives them together, so the host grows and the others keep landing in front of its mouth.
+  await host.evaluate(() => { const { keeper } = inkfish2.party.link; window.feeder = setInterval(() => keeper.give(0, 80), 200); });
+  await Promise.all(friends.map((p) => p.evaluate(() => { window.bait = setInterval(() => { const m = inkfish2.party.match; const [big] = [...(m?.friends.values() ?? [])].sort((a, b) => b.points - a.points); if (m && big && m.world.safe <= 0) m.world.you.root.position.set(big.fish.root.position.x + big.fish.dir * 2.2, big.fish.root.position.y, 0); }, 50); })));
   // Somebody is out before the end: that player watches.
   const outs = await Promise.race([...all.map((p, i) => p.waitForFunction(() => document.querySelector('.watching') && !document.querySelector('.result'), null, { timeout: 60000 }).then(() => i, () => -1)), host.waitForSelector('.result', { timeout: 60000 }).then(() => -1, () => -1)]);
   if (outs >= 0) {
@@ -178,6 +176,7 @@ if (process.env.MODE === 'hunger') {
     await all[outs].waitForTimeout(700);
     await shot(all[outs], 'watching');
   }
+  await Promise.all(all.map((p) => p.evaluate(() => { clearInterval(window.feeder); clearInterval(window.bait); })));
   // It may also have happened earlier in the round.
   const watched = await Promise.all(all.map((p) => p.evaluate(() => window.watched ?? false)));
   check('somebody is out and watches', outs >= 0 || watched.includes(true) || N === 2, JSON.stringify(watched));

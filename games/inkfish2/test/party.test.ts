@@ -6,7 +6,6 @@ import { bodyRadius, sizeOf } from '../src/logic/growth';
 import { makeKeeper, type Wire } from '../src/party/keeper';
 import { FIRST_MAP, MAPS, mapsFor, SIZES } from '../src/party/maps';
 import { mapPictureUrl } from '../src/party/mapPicture';
-import { middleOf } from '../src/party/modes';
 import { readToHost, readToPlayer, writeToHost, writeToPlayer, type ToPlayer } from '../src/party/messages';
 import { modeOf } from '../src/party/modes';
 import { BEHIND, makeClock, makeTrack } from '../src/party/motion';
@@ -77,7 +76,6 @@ describe.each(MAPS.map((m) => [m.name, m] as const))('map %s', (_n, map) => {
 });
 
 describe.each(MAPS.map((m) => [m.name, m] as const))('a round on %s', (_n, map) => {
-  it('keeps some homes in the water that stays warm', () => expect(map.homes.filter(([x]) => Math.abs(x - middleOf(map)) <= 9).length).toBeGreaterThanOrEqual(2));
   it('keeps small fish and hunters out of the rock', () => {
     const sea = makeSea(map, seeded(3));
     for (let t = 0; t < 120; t += 0.05) sea.step(0.05);
@@ -89,8 +87,10 @@ describe.each(MAPS.map((m) => [m.name, m] as const))('a round on %s', (_n, map) 
     const sea = makeSea(map, seeded(5));
     for (let id = 0; id < MAX_PLAYERS; id++) sea.join(id);
     const text = writeToPlayer(sea.view(1234));
-    expect(text.length).toBeLessThan(2400);
     expect(readToPlayer(text)).toBeTruthy();
+    // It travels in halves, each about as long as before.
+    const view = sea.view(1234);
+    for (const half of [0, 1] as const) expect(writeToPlayer({ ...view, half, prey: view.prey.filter((_, i) => i % 2 === half), flyers: half ? null : view.flyers, crabs: half ? view.crabs : null }).length).toBeLessThan(2400);
   });
 });
 describe('the maps', () => {
@@ -250,7 +250,6 @@ describe('messages', () => {
     sea.join(4);
     const view = sea.view(1234);
     const text = writeToPlayer(view);
-    expect(text.length).toBeLessThan(1600);
     const back = readToPlayer(text) as View;
     expect(back.t).toBe(1234);
     expect(back.prey.length).toBe(PREY_SIZES.length);
@@ -263,9 +262,9 @@ describe('messages', () => {
   it('are dropped when anything in them is wrong', () => {
     const bad = [undefined, 5, '', '{', 'null', '[]', '{"k":"me"}', '{"k":"me","m":[1,2,3]}', '{"k":"me","m":[0,0,1e8,0,0,0,1]}', '{"k":"me","m":[0,0,null,0,0,0,1]}', '{"k":"bite","what":"all","i":0,"turn":0}', '{"k":"bite","what":"prey","i":-1,"turn":0}', '{"k":"hello","v":1,"name":"A","fish":"shark"}', '{"k":"fish","fish":"__proto__"}', `{"k":"hello","v":1,"fish":"ribbonfin","name":"${'x'.repeat(500)}"}`];
     for (const m of bad) expect(readToHost(m), String(m)).toBeUndefined();
-    const sea = '{"k":"sea","t":1,"l":1,"s":[],"f":[],"h":[],"w":null,"p":[],"b":[],"c":null,"e":null}';
+    const sea = '{"k":"sea","t":1,"l":1,"s":[],"o":null,"f":[],"a":[],"g":null,"h":[],"p":[],"b":[],"c":null,"e":null}';
     expect(readToPlayer(sea)).toBeTruthy();
-    for (const m of [sea.replace('"f":[]', '"f":[[1]]'), sea.replace('"t":1', '"t":"1"'), sea.replace('"p":[]', '"p":[[0,1e9,0]]'), sea.replace('"p":[]', `"p":[${Array(9).fill('[0,0,0]')}]`), sea.replace('"b":[]', '"b":[[0,0,99]]'), sea.replace('"b":[]', '"b":null'), sea.replace('"c":null', '"c":-1'), sea.replace('"e":null', '"e":[9,5]'), sea.replace('"e":null', '"e":[0,999]'), sea.replace(',"e":null', ''), '{"k":"boost","id":1,"boost":"hook","x":0,"y":0}', '{"k":"zap","by":1,"boost":"speed","x":0,"y":0,"hit":[]}', '{"k":"zap","by":1,"boost":"freeze","x":0,"y":0,"hit":["a"]}', '{"k":"nip","id":1,"by":2}', sea.replace('"s":[]', `"s":[${Array(7).fill('[0,0,0,0,0,1,0,0,0,1,0,0,0]')}]`), '{"k":"room","you":0,"phase":"play","map":"nowhere","mode":"feast","players":[],"round":0,"result":[]}', `{"k":"room","you":0,"phase":"play","map":"${MAP.id}","mode":"feast","players":[{"id":0,"name":"<img>","fish":"ribbonfin","color":0}],"round":0,"result":[]}`]) expect(readToPlayer(m), m).toBeUndefined();
+    for (const m of [sea.replace('"f":[]', '"f":[[1]]'), sea.replace('"f":[]', '"f":null'), sea.replace('"o":null', '"o":3'), sea.replace('"a":[]', '"a":[[0,0,9,0,0]]'), sea.replace('"g":null', '"g":[[0,0,0]]'), sea.replace(',"g":null', ''), '{"k":"pinch","id":1}', sea.replace('"t":1', '"t":"1"'), sea.replace('"p":[]', '"p":[[0,1e9,0]]'), sea.replace('"p":[]', `"p":[${Array(9).fill('[0,0,0]')}]`), sea.replace('"b":[]', '"b":[[0,0,99]]'), sea.replace('"b":[]', '"b":null'), sea.replace('"c":null', '"c":-1'), sea.replace('"e":null', '"e":[9,5]'), sea.replace('"e":null', '"e":[0,999]'), sea.replace(',"e":null', ''), '{"k":"boost","id":1,"boost":"hook","x":0,"y":0}', '{"k":"zap","by":1,"boost":"speed","x":0,"y":0,"hit":[]}', '{"k":"zap","by":1,"boost":"freeze","x":0,"y":0,"hit":["a"]}', '{"k":"nip","id":1,"by":2}', sea.replace('"s":[]', `"s":[${Array(7).fill('[0,0,0,0,0,1,0,0,0,1,0,0,0]')}]`), '{"k":"room","you":0,"phase":"play","map":"nowhere","mode":"feast","players":[],"round":0,"result":[]}', `{"k":"room","you":0,"phase":"play","map":"${MAP.id}","mode":"feast","players":[{"id":0,"name":"<img>","fish":"ribbonfin","color":0}],"round":0,"result":[]}`]) expect(readToPlayer(m), m).toBeUndefined();
   });
 });
 
@@ -409,14 +408,18 @@ describe('a room', () => {
     keeper.tick(1300);
     expect(a.got.filter((m) => m.k === 'sea').at(-1)!.swimmers[0]!.x).toBe(-9);
   });
-  it('sends news about thirty times a second, the small fish in every second one, and ignores a player who floods it', () => {
+  it('sends news about thirty times a second, half of the small fish in each, and ignores a player who floods it', () => {
     const keeper = makeKeeper();
     const a = guest(keeper);
     keeper.start();
     for (let i = 0; i < 300; i++) keeper.tick(i * (1000 / 30));
     const seas = a.got.filter((m) => m.k === 'sea').length;
     expect(seas).toBeGreaterThan(270);
-    expect(a.got.filter((m) => m.k === 'sea' && m.prey).length).toBeCloseTo(seas / 2, -1);
+    const [one, two] = a.got.filter((m) => m.k === 'sea').slice(0, 2);
+    expect([one!.half, two!.half]).toEqual([0, 1]);
+    expect(one!.prey.length + two!.prey.length).toBe(PREY_SIZES.length);
+    expect(one!.flyers!.length).toBeGreaterThan(3);
+    expect(two!.crabs!.length).toBe(MAP.crabs!.length);
     for (let i = 0; i < 500; i++) a.say({ k: 'fish', fish: 'ribbonfin' });
     a.say({ k: 'bye' });
     expect(keeper.count).toBe(1);

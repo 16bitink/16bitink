@@ -524,6 +524,17 @@ export const GAME_ENTRIES: Readonly<Record<string, readonly ChangelogEntry[]>> =
   inkfish2: [
     {
       date: "2026-12-26",
+      title: "Bigger seas to play with friends",
+      changes: [
+        "All seven maps for friends are bigger, with new islands, side caves and hunters.",
+        "The freezing water that closed in from both sides in Hunger Games is gone. The whole sea stays open until the end.",
+        "Small fish are spread over the whole map now, instead of crowding in one place.",
+        "Lantern crabs and flying animals live in the seas for friends too. Leap to catch a flyer, and mind the claws of the big crabs.",
+        "Fixed: a small fish just under your own size could come back after you ate it.",
+      ],
+    },
+    {
+      date: "2026-12-26",
       title: "Chapter 4: The Sunken City",
       changes: [
         "Ten new levels, 31 to 40, in the ruins of a city under the sea. They are the biggest maps so far, with more caves than ever. Owners of the full game get them at no extra cost.",
