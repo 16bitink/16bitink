@@ -43,16 +43,15 @@ r = await page.evaluate(() => {
 await shot(`frost-thaw${tag}`);
 ok('the thaw runs along the ice piece by piece', r.n > 0 && r.n < r.all, r);
 r = await page.evaluate(() => {
-  const g = go(29, 2), whole = g.w.ice.length; g.w.safe = 0; let hit = false;
+  const g = go(29, 2), whole = g.w.ice.length; g.w.safe = 0;
   // Under the third piece of ice, and on ahead of the beast.
   const x = [...g.w.ice].sort((a, b) => a.x - b.x)[2].x; let clean = true;
   for (let i = 0; i < 60 * 25 && !(g.w.ice.length < whole - 2); i++) { g.w.safe = 9; g.p.set(x + 9 + Math.max(0, i - 600) * 0.01, 1, 0); const at = g.p.x, ahead = () => g.w.ice.filter((c) => c.x > at).length, n = ahead(); g.run(1 / 60, 0.5, 0); clean &&= ahead() === n; }
   const broken = whole - g.w.ice.length; g.draw();
-  g.w.hearts = 1; g.w.safe = 0; for (let i = 0; i < 60 * 25 && !hit; i++) { g.w.safe = 0; g.w.hearts = 1; g.run(1 / 60, 0, 0); hit = g.w.ice.length === whole; }
-  return { whole, broken, clean, again: hit };
+  return { whole, broken, clean };
 });
 await shot(`frost-behind${tag}`);
-ok('the ice breaks as the Hailback comes, and is whole when you start again', r.broken > 2 && r.clean && r.again, r);
+ok('the ice breaks as the Hailback comes', r.broken > 2 && r.clean, r);
 r = await page.evaluate(() => {
   const g = go(30, 4); const said = []; const say = g.w.say; g.w.say = (...a) => { said.push(a[0]); say(...a); };
   let b; const find = () => g.w.place.group.traverse((o) => { if (o.isGroup && o.visible && o.scale.x > 2.3 && o.scale.x < 3.4 && Math.abs(o.position.z) < 0.1) b = o.position; });

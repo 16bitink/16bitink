@@ -14,7 +14,7 @@ export const CHAPTER_1: readonly LevelDef[] = [
     masses: [[7, 6, 7, 5.4], [-9, -2.4, 3, 1.3], [24, -2.5, 3.6, 1.7]],
     caves: [{ path: [[12, -8], [15, -14.5], [23, -15]], r: 1.7 }, { path: [[7, -1], [7, 3]], r: 1.5 }],
     vents: [[22, -17]], crystals: [], currents: [],
-    pearls: [[23.4, -15], [7, 3.2], [31, -3], [-13, 10.6]], predators: [{ x: 18, y: -5.5, size: 0.78 }],
+    pearls: [[23.4, -15], [7, 3.2], [31, -3], [-13, 10.6]], predators: [{ x: 18, y: -5.5, size: 0.88 }],
   },
   {
     id: 'c1-small-door', number: 2, name: 'The Small Door', goal: { kind: 'fry', at: [[-13.5, -17.5], [27.5, 3], [37, -4.5]] }, full: 3,
@@ -28,7 +28,7 @@ export const CHAPTER_1: readonly LevelDef[] = [
     ],
     cracks: [{ path: [[-17, -7.5], [-15.5, -14.5]], r: 0.5 }], vents: [[-11, -20], [22, -23]],
     crystals: [{ x: -5, y: -17, r: 1.6, need: 3 }], currents: [],
-    pearls: [[-16, -17], [27.4, -21.5], [-36, 3.4], [-19, 10.8]], predators: [{ x: 10, y: -8, size: 0.8 }, { x: 22, y: -5, size: 0.95 }],
+    pearls: [[-16, -17], [27.4, -21.5], [-36, 3.4], [-19, 10.8]], predators: [{ x: 10, y: -8, size: 0.88 }, { x: 22, y: -5, size: 0.95 }],
   },
   {
     id: 'c1-crystal-garden', number: 3, name: 'Crystal Garden', goal: { kind: 'crystals' }, full: 4,
@@ -45,7 +45,7 @@ export const CHAPTER_1: readonly LevelDef[] = [
     vents: [[-22, -20], [31, -22], [5, -16]],
     crystals: [{ x: -6, y: -17, r: 1.6, need: 2 }, { x: -17, y: -22.4, r: 1.6, need: 3 }, { x: 18, y: -17.8, r: 1.6, need: 3 }, { x: 43, y: -10.4, r: 1.7, need: 4 }],
     currents: [], pearls: [[-10, -27.4], [34, -20.5], [-27, 3.6], [-12, 11]],
-    predators: [{ x: -20, y: -4, size: 0.85 }, { x: 28, y: -4, size: 1.0 }, { x: 30, y: -18, size: 0.9 }],
+    predators: [{ x: -20, y: -4, size: 0.88 }, { x: 28, y: -4, size: 1.15 }, { x: 30, y: -18, size: 0.9 }],
   },
   {
     id: 'c1-long-current', number: 4, name: 'The Long Current', goal: { kind: 'cave', at: [73, -4.5] }, full: 4,
@@ -62,7 +62,7 @@ export const CHAPTER_1: readonly LevelDef[] = [
     crystals: [{ x: 36.7, y: -16.5, r: 1.7, need: 3 }, { x: 64, y: -4.2, r: 1.9, need: 4, exit: true }],
     currents: [{ x0: -13, x1: 13, y: -1, half: 1.9, push: -10.5, need: 4 }, { x0: -13, x1: 13, y: -9.5, half: 1.9, push: 10.5, need: 4 }],
     pearls: [[0, 3.6], [-25, -21], [47, -20.5], [27, 11.2]],
-    predators: [{ x: -30, y: -6, size: 0.8 }, { x: 28, y: -7, size: 0.95 }, { x: 44, y: -2, size: 1.05 }],
+    predators: [{ x: -30, y: -6, size: 0.88 }, { x: 28, y: -7, size: 0.95 }, { x: 44, y: -2, size: 1.15 }],
   },
   {
     id: 'c1-ember-hunt', number: 5, name: 'Ember Hunt', goal: { kind: 'hunt' }, full: 4,
@@ -73,7 +73,7 @@ export const CHAPTER_1: readonly LevelDef[] = [
     caves: [{ path: [[-65, -4.5], [-46, -4.5]], r: 1.9 }, { path: [[0, -18.5], [-2, -26], [-13, -26]], r: 1.7 }, { path: [[35, -10], [38, -19], [29, -22]], r: 1.7 }],
     vents: [[-8, -28], [2, -20], [32, -23]], crystals: [{ x: 37, y: -15.6, r: 1.7, need: 3 }], currents: [],
     pearls: [[-13, -26], [29.4, -22], [9, 2.4], [24, 11.4]],
-    predators: [{ x: -14, y: -5.5, size: 0.72, marked: true }, { x: 14, y: -12, size: 0.8, marked: true }, { x: 40, y: -4, size: 0.86, marked: true }, { x: -2, y: -15, size: 1.25 }],
+    predators: [{ x: -14, y: -5.5, size: 0.72, marked: true }, { x: 14, y: -12, size: 0.88, marked: true }, { x: 40, y: -4, size: 0.88, marked: true }, { x: -2, y: -15, size: 1.25 }],
   },
   {
     id: 'c1-twin-islands', number: 6, name: 'Twin Islands', goal: { kind: 'grow' }, full: 5,
@@ -93,7 +93,7 @@ export const CHAPTER_1: readonly LevelDef[] = [
     crystals: [{ x: -12.4, y: -17, r: 1.9, need: 3 }, { x: -4.6, y: -23.4, r: 1.9, need: 4 }],
     currents: [{ x0: 8, x1: 21, y: 1.4, half: 2.3, push: -10.5, need: 4 }],
     pearls: [[-20, -17.4], [-3.4, -29.6], [25.6, 1], [11.6, -30.4], [-15, 11.6]],
-    predators: [{ x: -50, y: -7, size: 0.85 }, { x: -4, y: -3, size: 0.72 }, { x: 39, y: -5, size: 1.2 }, { x: 44, y: -24, size: 1.55 }, { x: -5, y: -15.6, size: 0.95 }, { x: 23, y: -31, size: 1.3 }],
+    predators: [{ x: -50, y: -7, size: 0.88 }, { x: -4, y: -3, size: 0.72 }, { x: 39, y: -5, size: 1.2 }, { x: 44, y: -24, size: 1.55 }, { x: -5, y: -15.6, size: 0.95 }, { x: 23, y: -31, size: 1.5 }],
   },
   {
     id: 'c1-lights-out', number: 7, name: 'Lights Out', goal: { kind: 'lanterns', at: [[-40, -12], [-10, -29], [14, -11], [31, -19], [42, -35]] }, full: 4,
@@ -108,7 +108,7 @@ export const CHAPTER_1: readonly LevelDef[] = [
     ],
     vents: [[-22, -30], [0, -20], [30, -36]], crystals: [{ x: 5, y: -31.8, r: 1.7, need: 3 }], currents: [],
     pearls: [[-46, -9], [13, -33.2], [44, -33]],
-    predators: [{ x: 2, y: -12, size: 0.95 }, { x: 24, y: -15, size: 1.1 }, { x: 30, y: -34, size: 0.85 }],
+    predators: [{ x: 2, y: -12, size: 0.95 }, { x: 24, y: -15, size: 1.15 }, { x: 30, y: -34, size: 0.88 }],
   },
   {
     id: 'c1-lost-school', number: 8, name: 'The Lost School', goal: { kind: 'fry', at: [[-41, -17], [33.6, -29], [-39, -31], [1, -38.6], [36, -4]] }, full: 4,
@@ -125,7 +125,7 @@ export const CHAPTER_1: readonly LevelDef[] = [
     cracks: [{ path: [[-2, -16], [-4, -28]], r: 0.5 }], vents: [[-41, -33], [30, -32], [-1, -41], [-12, -18]],
     crystals: [{ x: 13, y: -23.5, r: 1.7, need: 3 }], currents: [],
     pearls: [[-34, 4], [36, -30], [-1.4, -38], [-10, 11]],
-    predators: [{ x: 18, y: -3.4, size: 0.85 }, { x: 8, y: -16.6, size: 0.8 }, { x: -14, y: -28.4, size: 1.0 }, { x: 22, y: -30, size: 0.9 }],
+    predators: [{ x: 18, y: -3.4, size: 0.88 }, { x: 8, y: -16.6, size: 0.88 }, { x: -14, y: -28.4, size: 1.15 }, { x: 22, y: -30, size: 0.9 }],
   },
   {
     id: 'c1-the-shadow', number: 9, name: 'The Shadow', goal: { kind: 'escape', at: [181, -10] }, full: 3,
@@ -148,6 +148,6 @@ export const CHAPTER_1: readonly LevelDef[] = [
     caves: [{ path: [[-59, -6], [-42, -6.5]], r: 1.9 }, { path: [[-33, -12], [-31, -20], [-22, -21]], r: 1.5 }, { path: [[33, -12], [31, -20], [22, -21]], r: 1.5 }, { path: [[0, -15.5], [0, -20.5]], r: 1.5 }],
     vents: [[-14, -17], [14, -17]],
     crystals: [{ x: -21, y: -5, r: 1.7, need: 99 }, { x: -8, y: -11, r: 1.7, need: 99 }, { x: 8, y: -1.5, r: 1.7, need: 99 }, { x: 20, y: -9, r: 1.7, need: 99 }],
-    currents: [], pearls: [[-22, -21], [22, -21], [0, -20.6], [0, 11.2]], predators: [{ x: -24, y: -9, size: 0.8 }, { x: 24, y: -4, size: 0.85 }],
+    currents: [], pearls: [[-22, -21], [22, -21], [0, -20.6], [0, 11.2]], predators: [{ x: -24, y: -9, size: 0.88 }, { x: 24, y: -4, size: 0.88 }],
   },
 ];

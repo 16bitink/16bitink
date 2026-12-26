@@ -196,6 +196,7 @@ async function run(root: HTMLElement, host: GameHost, over: () => boolean, onEnd
     /** The end of the free part: what lies beyond comes before the map. */
     const last = canBuy && level.number === LEVELS.length;
     let won = false;
+    let lost = false;
     swap(() => {
       const session = createSession(stage, root, level, pearlsOf(save, level.id), {
         map: back,
@@ -215,8 +216,12 @@ async function run(root: HTMLElement, host: GameHost, over: () => boolean, onEnd
           const beyond = next ? { next: () => play(next) } : last ? { beyond: () => offer('free_end', back) } : {};
           showWin(root.querySelector('.play')!, level, pearlsOf(save, level.id), { ...beyond, map: back, stay: () => (stopWaiting?.(), stay()) });
         },
+        lost() {
+          lost = true;
+          if (!won) host.track?.({ type: 'level_end', ...refOf(level), result: 'lose', seconds: Math.round(session.seconds), progress: `size ${session.world.step}/${level.full}` });
+        },
         left() {
-          if (!won) host.track?.({ type: 'level_end', ...refOf(level), result: 'quit', seconds: Math.round(session.seconds), progress: `size ${session.world.step}/${level.full}` });
+          if (!won && !lost) host.track?.({ type: 'level_end', ...refOf(level), result: 'quit', seconds: Math.round(session.seconds), progress: `size ${session.world.step}/${level.full}` });
         },
       });
       showIntro(root.querySelector('.play')!, level, () => (session.paused = false));

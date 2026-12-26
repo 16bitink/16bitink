@@ -42,7 +42,7 @@ export function makeFrost(w: World): (dt: number, t: number) => void {
 }
 
 export interface Icicles {
-  step(dt: number, t: number, home: () => void): void;
+  step(dt: number, t: number, lose: () => void): void;
   /** The ones that hang ready, for the arrow. */
   ready(): readonly Point[];
   /** Something huge passes below: the ones near `x` come down at once. */
@@ -83,7 +83,7 @@ export function makeIcicles(w: World): Icicles {
     watch(hit) {
       giant = hit;
     },
-    step(dt, t, home) {
+    step(dt, t, lose) {
       const r = bodyRadius(w.you.size);
       for (const q of all) {
         const before = q.state.phase;
@@ -104,7 +104,7 @@ export function makeIcicles(w: World): Icicles {
           } else if (giant(q.x, q.top - drop - ICICLE_LONG)) shatter(q);
           else if (w.safe <= 0 && w.air <= 0 && meets(q, p.x, p.y, r * 1.2, r * 0.8)) {
             shatter(q);
-            hurt(w, Math.sign(p.x - q.x) || 1, home);
+            hurt(w, Math.sign(p.x - q.x) || 1, lose);
           }
         }
         const k = grown(q.state);

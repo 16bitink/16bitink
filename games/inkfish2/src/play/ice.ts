@@ -64,11 +64,6 @@ export function shatter(w: World, pieces: readonly IcePiece[]): void {
   sound.play('shatter', { pitch: 1.05, gain: 0.8 });
   w.kick = Math.max(w.kick, 0.16);
 }
-/** The whole ice again, as it was. */
-export function refreeze(w: World): void {
-  w.ice = piecesOf(w.level);
-  w.place.ice?.restore();
-}
 export const piecesOf = (level: World['level']): IcePiece[] => chunksOf(level.ice).map((c, i) => ({ ...c, i }));
 
 function advise(w: World, hardest: number): void {

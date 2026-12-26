@@ -28,7 +28,7 @@ const BESIDE = 1.9;
 export const EYE_BACK = 0.3;
 const EYE = '#ffb02a';
 
-export interface Eel { readonly fish: Fish; step(w: World, dt: number, home: () => void): void }
+export interface Eel { readonly fish: Fish; step(w: World, dt: number, lose: () => void): void }
 
 /** Puts a fish in a line with its nose this far out. */
 export function slide(f: Fish, x: number, y: number, ux: number, uy: number, out: number): void {
@@ -60,7 +60,7 @@ export function makeEel(place: Place, hole: Hole): Eel {
     out += Math.sign(to - out) * Math.min(Math.abs(to - out), speed * dt);
     return Math.abs(to - out) < 0.01;
   };
-  const think = (w: World, dt: number, home: () => void): void => {
+  const think = (w: World, dt: number, lose: () => void): void => {
     const p = w.you.root.position;
     const along = (p.x - x) * ux + (p.y - y) * uy;
     const across = Math.abs((p.x - x) * uy - (p.y - y) * ux);
@@ -92,7 +92,7 @@ export function makeEel(place: Place, hole: Hole): Eel {
       case 'strike':
         fish.want = 1;
         if (snaps(w, fish, ux, uy, 0.5)) {
-          bitten(w, fish, home);
+          bitten(w, fish, lose);
           go('hold', HOLD);
         } else if (move(reach, STRIKE_SPEED, dt)) {
           fish.shut = 0.8;
@@ -109,7 +109,7 @@ export function makeEel(place: Place, hole: Hole): Eel {
   };
   return {
     fish,
-    step(w, dt, home) {
+    step(w, dt, lose) {
       left -= dt;
       // Its hole may still be dry: water that rises wakes it.
       const far = y > w.level.surface - 1 || Math.abs(w.you.root.position.x - x) > 30 || Math.abs(w.you.root.position.y - y) > 24;
@@ -122,7 +122,7 @@ export function makeEel(place: Place, hole: Hole): Eel {
         setLamp(lamp, 0, 0);
         return;
       }
-      think(w, dt, home);
+      think(w, dt, lose);
       fish.v.set(mood === 'strike' ? 9 : 1.5, 0);
       pose(fish, dt);
       point(fish, ux, uy);

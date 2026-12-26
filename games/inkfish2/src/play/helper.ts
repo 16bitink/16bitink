@@ -5,12 +5,14 @@ import { breaks } from '../logic/growth';
 import { STUCK_AFTER } from '../logic/mission';
 import type { Guide } from '../ui/guide';
 import type { Find, Goal } from './goals';
-import type { World } from './world';
+import { isFull, type World } from './world';
 
 /** So close you can see it: the arrow has done its job. */
 const ARRIVED = 3;
 const LOOK_EVERY = 0.15;
 const BESIDE = 58;
+/** The name of a new ability stays on the screen this long before the arrow is explained. */
+const SPEAK_AFTER = 2.6;
 /** A leap that clears a root leans this much: sideways for every one up. */
 const LEAN = 0.45;
 
@@ -21,7 +23,7 @@ export interface Helper {
   draw(camera: THREE.Camera, dt: number): void;
 }
 
-/** Watches for a player who gets nowhere, then points the way to the nearest thing the level asks for. */
+/** Points the way to the nearest thing the level asks for: always at full size, and before that to a player who gets nowhere. */
 export function makeHelper(w: World, goal: Goal, guide: Guide): Helper {
   let routes: Routes | undefined;
   let way: ((from: Point) => Way | undefined) | undefined;
@@ -35,6 +37,8 @@ export function makeHelper(w: World, goal: Goal, guide: Guide): Helper {
   let lastExtra = '';
   let said = false;
   let idle = 0;
+  /** Seconds since you last grew or picked a card. */
+  let settled = 0;
   let lookIn = 0;
   let shown: { find: Find; angle: number; side?: number } | undefined;
   let angle: number | undefined;
@@ -60,11 +64,17 @@ export function makeHelper(w: World, goal: Goal, guide: Guide): Helper {
       shown = undefined;
       return;
     }
-    if (!said) w.say('Stuck? Follow the arrow.', 4);
-    said = true;
     const { over, ahead } = now;
     const angle = over && !over.spring ? Math.atan2(1, over.side * LEAN) : Math.atan2(ahead[1] - p.y, ahead[0] - p.x);
     shown = { find, angle, side: over?.side };
+  }
+
+  /** Explains the arrow once. A giant has more urgent things to say. */
+  function explain(): void {
+    if (said || !shown || settled < SPEAK_AFTER) return;
+    said = true;
+    if (!isFull(w)) w.say('Stuck? Follow the arrow.', 4);
+    else if (!goal.giant) w.say('Full size! Follow the arrow.', 4);
   }
 
   return {
@@ -73,11 +83,13 @@ export function makeHelper(w: World, goal: Goal, guide: Guide): Helper {
         shown = undefined;
         return;
       }
+      const wait = isFull(w) ? 0 : STUCK_AFTER;
+      settled = w.grew > 0 || w.pending > 0 ? 0 : settled + dt;
       const job = goal.label(w);
       const extra = `${w.step}|${w.doors.filter((d) => d.broken).length}`;
       // Growing or breaking a crystal is getting somewhere too. But help that has come stays until the job itself moves on.
-      if (job !== lastJob || (extra !== lastExtra && idle < STUCK_AFTER)) {
-        idle = 0;
+      if (job !== lastJob || (extra !== lastExtra && idle < wait)) {
+        idle = lookIn = 0;
         shown = undefined;
       }
       lastJob = job;
@@ -85,9 +97,10 @@ export function makeHelper(w: World, goal: Goal, guide: Guide): Helper {
       idle += dt;
       // In the air over a root: the pool behind it is that way.
       if (w.air > 0 && shown?.side) shown = { ...shown, angle: shown.side > 0 ? 0 : Math.PI };
-      if (idle < STUCK_AFTER || (lookIn -= dt) > 0 || w.air > 0 || w.rising > 0) return;
+      if (idle < wait || (lookIn -= dt) > 0 || w.air > 0 || w.rising > 0) return;
       lookIn = LOOK_EVERY;
       look();
+      explain();
     },
     draw(camera, dt) {
       if (!shown) {

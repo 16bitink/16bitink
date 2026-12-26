@@ -28,9 +28,10 @@ describe('cards', () => {
 
 describe('abilities do what their cards say', () => {
   it('Quick tail swims 12% faster', () => expect(swimSpeed(take(fresh(), 'speed')) / swimSpeed(fresh())).toBeCloseTo(1.12));
-  it('Strong jaws eat your own size and break crystal one size sooner', () => {
+  it('eats what is no bigger than you', () => expect([0.95, 1, 1.05].map((prey) => canEat(prey, 1, fresh()))).toEqual([true, true, false]));
+  it('Strong jaws eat what is a bit bigger and break crystal one size sooner', () => {
     const jaws = take(fresh(), 'jaws');
-    expect([canEat(1, 1, fresh()), canEat(1, 1, jaws)]).toEqual([false, true]);
+    expect([canEat(1.15, 1, fresh()), canEat(1.15, 1, jaws), canEat(1.3, 1, jaws)]).toEqual([false, true, false]);
     const door = { x: 0, y: 0, r: 1, need: 3 };
     expect([breaks(door, 2, fresh()), breaks(door, 2, jaws), breaks(door, 3, fresh())]).toEqual([false, true, true]);
   });

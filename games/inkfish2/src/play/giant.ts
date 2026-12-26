@@ -4,7 +4,7 @@ import { makeFish, mouthAt, pose, type Fish } from '../engine/fish';
 import type { Place } from '../engine/place';
 import { follow, laneThrough } from '../levels/lane';
 import type { LevelDef } from '../levels/types';
-import { breakIce, refreeze } from './ice';
+import { breakIce } from './ice';
 import { smash } from './you';
 import { bitten, isFull, keepOut, sees, type World } from './world';
 
@@ -34,9 +34,7 @@ export function makePasserBy(place: Place): (dt: number, t: number, cameraY: num
 export interface Giant {
   readonly fish: Fish;
   readonly hits: number;
-  step(w: World, dt: number, t: number, home: () => void): void;
-  /** Called when the player goes back to the start. */
-  reset(w: World): void;
+  step(w: World, dt: number, t: number, lose: () => void): void;
   /** Locked in ice right now. */
   readonly frozen?: boolean;
   /** An icicle came down at this spot. True when it hit. */
@@ -85,12 +83,7 @@ export function makeChaser(place: Place, level: LevelDef): Giant {
   return {
     fish: f,
     hits: 0,
-    reset(w) {
-      if (rams) refreeze(w);
-      f.root.position.set(level.start[0] - CHASE_LEAD, level.start[1], 0);
-      wait = 3;
-    },
-    step(w, dt, t, home) {
+    step(w, dt, t, lose) {
       const q = f.root.position;
       const p = w.you.root.position;
       wait -= dt;
@@ -124,7 +117,7 @@ export function makeChaser(place: Place, level: LevelDef): Giant {
       }
       f.want = boring && bores ? 0.5 + Math.sin(t * 16) * 0.5 : pace > 1 ? 1 - THREE.MathUtils.smoothstep(far, 7, 15) + Math.sin(t * 3) * 0.05 : 0;
       if (pace > 1 && bites(w, f, 1.1)) {
-        bitten(w, f, home);
+        bitten(w, f, lose);
         w.you.v.x = 15;
         f.shut = 2.4;
       }
@@ -179,7 +172,7 @@ export function makeBoss(place: Place): Giant {
     f.dir = Math.sign(line.x) || f.dir;
     if (left <= 0) go('charge');
   };
-  const charge = (w: World, dt: number, home: () => void): void => {
+  const charge = (w: World, dt: number, lose: () => void): void => {
     const q = f.root.position;
     f.want = 1;
     f.v.copy(line).multiplyScalar(CHARGE_SPEED);
@@ -195,7 +188,7 @@ export function makeBoss(place: Place): Giant {
       w.say(hits === 1 ? 'It hit the crystal! Again!' : 'Direct hit!');
       go('dazed');
     } else if (bites(w, f, 0.9)) {
-      bitten(w, f, home);
+      bitten(w, f, lose);
       go('circle');
     } else if (w.place.field.solid(m.x, m.y) < 0.1) {
       w.kick = 0.25;
@@ -208,12 +201,7 @@ export function makeBoss(place: Place): Giant {
     get hits() {
       return hits;
     },
-    reset() {
-      if (mood === 'away' || mood === 'gone') return;
-      f.root.position.set(36, -4, 0);
-      go('circle', 5);
-    },
-    step(w, dt, t, home) {
+    step(w, dt, t, lose) {
       left -= dt;
       const goal = w.level.goal;
       if (goal.kind === 'giant' && hits >= goal.hits && mood !== 'gone') go('gone');
@@ -226,7 +214,7 @@ export function makeBoss(place: Place): Giant {
       f.root.visible = mood !== 'away';
       if (mood === 'circle') circle(w, dt, t);
       else if (mood === 'aim') aim(w);
-      else if (mood === 'charge') charge(w, dt, home);
+      else if (mood === 'charge') charge(w, dt, lose);
       else if (mood === 'dazed') {
         f.v.set(0, -0.4);
         f.root.position.y -= 0.3 * dt;

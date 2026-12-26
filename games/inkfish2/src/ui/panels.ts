@@ -85,6 +85,31 @@ export function showPause(host: HTMLElement, level: LevelDef, state: PauseState,
   return () => panel.remove();
 }
 
+/** Buttons of the lost card wait this long: the thumb may still be on Dash. */
+const HANDS_OFF = 600;
+/** No lives left: from the beginning, or back to the map. */
+export function showLost(host: HTMLElement, level: LevelDef, state: { readonly step: number; readonly goal: string; readonly finished: boolean }, on: { again(): void; map(): void }): void {
+  const panel = el('div', 'panel lost');
+  const box = el('div', 'box');
+  panel.setAttribute('role', 'dialog');
+  panel.setAttribute('aria-label', 'Out of lives');
+  const again = button('main', 'Try again', on.again);
+  const map = button('', 'Level map', on.map);
+  const actions = el('div', 'actions');
+  actions.append(again, map);
+  again.disabled = map.disabled = true;
+  box.append(el('p', 'sub', `Level ${level.number}: ${level.name}`), el('h2', '', 'Out of lives'), el('p', '', `You reached size ${state.step} of ${level.full}.`));
+  if (state.goal) box.append(el('p', 'goal', state.goal));
+  if (state.finished) box.append(el('p', 'tip', 'This level is finished, and your pearls are saved.'));
+  box.append(actions);
+  panel.append(box);
+  host.append(panel);
+  setTimeout(() => {
+    again.disabled = map.disabled = false;
+    if (panel.isConnected) again.focus({ focusVisible: false } as FocusOptions);
+  }, HANDS_OFF);
+}
+
 export interface WinChoices { next?: () => void; /** The free part ends here. */ beyond?: () => void; map(): void; stay(): void }
 /** The goal is met. Shown every time, and you can always stay. `found` holds every pearl ever found here. */
 export function showWin(host: HTMLElement, level: LevelDef, found: readonly number[], on: WinChoices): void {

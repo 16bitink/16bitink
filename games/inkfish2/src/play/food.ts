@@ -18,12 +18,12 @@ const isPredator = (f: Fish): f is Predator => 'home' in f;
 const between = (a: number, b: number): number => a + Math.random() * (b - a);
 
 export const edible = (w: World, f: Fish): boolean =>
-  canEat(f.size, w.you.size, w.own) || (isPredator(f) && f.frozen > 0) || (f.stun > 0 && f.size < w.you.size * 1.1);
+  canEat(f.size, w.you.size, w.own) || (isPredator(f) && f.frozen > 0) || (f.stun > 0 && f.size < w.you.size * 1.2);
 
-/** Prey appear just out of sight, never inside rock. About one in five is your own size, a meal for strong jaws. */
+/** Prey appear just out of sight, never inside rock. About one in five is a bit bigger than you, a meal for strong jaws. */
 export function placePrey(w: World, f: Prey, near = 9, far = 19): void {
   const p = w.you.root.position;
-  f.size = Math.random() < 0.2 ? w.you.size * between(0.95, 1.05) : Math.max(0.17, w.you.size * between(0.35, 0.78));
+  f.size = Math.random() < 0.2 ? w.you.size * between(1.05, 1.13) : Math.max(0.17, w.you.size * between(0.35, 0.78));
   f.caught = null;
   f.stun = 0;
   f.nerve = CALM;

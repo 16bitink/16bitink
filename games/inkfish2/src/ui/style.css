@@ -92,6 +92,9 @@ button.main:disabled { background: #6a74b8; }
 .box .main { min-width: 170px; margin-top: 8px; font-size: 18px; }
 .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; align-items: end; }
 .paused .goal { font-weight: 700; }
+button:disabled { cursor: default; }
+.lost { background: #05042ec4; animation-duration: .6s; }
+.lost .goal { font-weight: 700; }
 .paused .main, .win .main { flex: 0 0 auto; margin: 6px 60px 0; }
 .mission { display: flex; justify-content: center; gap: 14px; width: 100%; margin: 4px 0 2px; padding: 0; list-style: none; }
 .mission li { flex: 1 1 0; max-width: 150px; display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 16px; font-weight: 700; line-height: 1.25; text-wrap: balance; }

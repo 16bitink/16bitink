@@ -15,7 +15,7 @@ export const CHAPTER_2B: readonly LevelDef[] = [
     caves: [{ path: [[-2, -11.5], [-1, -20], [10, -22]], r: 1.9 }, { path: [[12, -22], [14, -22]], r: 3.3 }, { path: [[48, -8], [47, -17], [38, -20]], r: 1.8 }, { path: [[35, -20], [33, -20]], r: 3.1 }],
     crystals: [{ x: 47.4, y: -13, r: 1.8, need: 3 }], currents: [], walls: [{ x: 30, need: 1 }],
     eels: [{ x: -14, y: -9, toward: 90, reach: 4.4 }, { x: -7, y: -8, toward: -90, reach: 4.4 }, { x: 2, y: -8, toward: -90, reach: 4.4 }, { x: 3, y: -21, toward: 90, reach: 3 }, { x: 14, y: -22.5, toward: 180, reach: 3.6 }, { x: 53, y: -5, toward: 90 }],
-    pearls: [[-56, 0.5], [15.6, -20.6], [32, -21.5], [38, 11.2]], predators: [{ x: -27, y: 2, size: 0.9 }, { x: 40, y: -4, size: 0.95 }],
+    pearls: [[-56, 0.5], [15.6, -20.6], [32, -21.5], [38, 11.2]], predators: [{ x: -27, y: 2, size: 0.95 }, { x: 40, y: -4, size: 0.95 }],
   },
   {
     id: 'c2-hollow-tree', number: 15, name: 'The Hollow Tree', biome: 'forest', goal: { kind: 'cave', at: [0, -49] }, full: 4,
@@ -31,7 +31,7 @@ export const CHAPTER_2B: readonly LevelDef[] = [
     ],
     crystals: [{ x: -3.8, y: -42, r: 2.1, need: 4, exit: true }, { x: -10.6, y: -20.5, r: 1.8, need: 3 }], currents: [], walls: [{ x: -11, need: 1 }, { x: 11, need: 1 }],
     eels: [{ x: 0, y: -10.5, toward: 0, reach: 4.4 }, { x: 0, y: -15, toward: 180, reach: 4.4 }, { x: 4, y: -25.5, toward: 180, reach: 3.2 }, { x: -4, y: -34, toward: 0, reach: 5 }],
-    pearls: [[-18, -28.6], [20, -22.4], [46, -1], [0, 11.2]], predators: [{ x: -20, y: -3.5, size: 0.8 }, { x: 1, y: -20, size: 0.85 }, { x: 30, y: 2, size: 1 }],
+    pearls: [[-18, -28.6], [20, -22.4], [46, -1], [0, 11.2]], predators: [{ x: -20, y: -3.5, size: 0.95 }, { x: 1, y: -20, size: 0.95 }, { x: 30, y: 2, size: 1.25 }],
   },
   {
     id: 'c2-firefly-night', number: 16, name: 'Firefly Night', biome: 'forest', goal: { kind: 'lanterns', at: [[-29, -5], [-19, -23], [1, -5], [16, -23], [44, -4]] }, full: 4,
@@ -46,7 +46,7 @@ export const CHAPTER_2B: readonly LevelDef[] = [
     ],
     crystals: [{ x: 5.9, y: -14.6, r: 1.8, need: 3 }], currents: [], walls: [{ x: -14, need: 1 }, { x: 25.4, need: 1 }],
     eels: [{ x: -35, y: -15.5, toward: 0, reach: 3 }, { x: -7, y: -7, toward: 90 }, { x: 17, y: -23, toward: 180, reach: 3.6 }, { x: 36, y: -5, toward: 90 }],
-    pearls: [[-17.6, -21.6], [14, -21.6], [56, 0], [15, 11.2]], predators: [{ x: -2, y: 4, size: 0.85 }, { x: 34, y: 1, size: 1 }],
+    pearls: [[-17.6, -21.6], [14, -21.6], [56, 0], [15, 11.2]], predators: [{ x: -2, y: 4, size: 0.95 }, { x: 34, y: 1, size: 1.25 }],
   },
   {
     id: 'c2-root-maze', number: 17, name: 'Root Maze', biome: 'forest', goal: { kind: 'crystals' }, full: 5,
@@ -66,7 +66,7 @@ export const CHAPTER_2B: readonly LevelDef[] = [
     crystals: [{ x: -44.6, y: -15, r: 2.1, need: 2 }, { x: -7, y: -15, r: 2.1, need: 3 }, { x: -13, y: -32, r: 2.1, need: 4 }, { x: 24, y: -15, r: 2.1, need: 4 }, { x: 51.5, y: -15, r: 2.1, need: 5 }], currents: [],
     walls: [{ x: -20, need: 1 }, { x: 9, need: 1 }, { x: 36, need: 1, spring: true }], springs: [{ x: 28.6, y: -11, half: 1.5 }, { x: 42.2, y: -12, half: 1.5 }],
     eels: [{ x: -26, y: -7, toward: 90 }, { x: -1, y: -7, toward: 90 }, { x: 17, y: -28, toward: 90, reach: 4 }, { x: 58, y: -4, toward: 120 }, { x: 2, y: -36, toward: -90, reach: 4.4 }],
-    pearls: [[-32, -23], [-17, -26], [3.6, -38], [41, -27.4], [28.6, 14]], predators: [{ x: -36, y: -5, size: 0.8 }, { x: 0, y: -4.6, size: 1 }, { x: 18, y: 1.6, size: 1.2 }, { x: 52, y: -4.6, size: 1.25 }],
+    pearls: [[-32, -23], [-17, -26], [3.6, -38], [41, -27.4], [28.6, 14]], predators: [{ x: -36, y: -5, size: 0.95 }, { x: 0, y: -4.6, size: 1 }, { x: 18, y: 1.6, size: 1.25 }, { x: 52, y: -4.6, size: 1.25 }],
   },
   {
     id: 'c2-the-flood', number: 18, name: 'The Flood', biome: 'forest', goal: { kind: 'lanterns', at: [[-4, -17], [29, -12], [-31, -8], [50, -5]] }, full: 4,
@@ -77,7 +77,7 @@ export const CHAPTER_2B: readonly LevelDef[] = [
     caves: [{ path: [[4, -20], [6, -28], [-4, -30]], r: 1.8 }, { path: [[-7, -30.4], [-5, -30.4]], r: 3.1 }, { path: [[-41, 1], [-52, 2]], r: 1.9 }],
     crystals: [{ x: 5.3, y: -25.6, r: 1.8, need: 3 }], currents: [],
     eels: [{ x: -11, y: -14, toward: 60, reach: 4.4 }, { x: 24, y: -9, toward: 90, reach: 4 }, { x: -37, y: -5, toward: 60 }, { x: 45, y: -2, toward: 90 }],
-    pearls: [[-7.6, -31.2], [-53, 2], [58, 3], [29, 11]], predators: [{ x: -1, y: -29.4, size: 0.8 }],
+    pearls: [[-7.6, -31.2], [-53, 2], [58, 3], [29, 11]], predators: [{ x: -1, y: -29.4, size: 0.95 }],
   },
   {
     id: 'c2-the-chase', number: 19, name: 'The Chase', biome: 'forest', goal: { kind: 'escape', at: [178, -3] }, full: 3,
@@ -105,6 +105,6 @@ export const CHAPTER_2B: readonly LevelDef[] = [
     crystals: [{ x: -30.2, y: -6.6, r: 1.8, need: 99 }, { x: -13.8, y: -10.2, r: 1.8, need: 99 }, { x: 13.8, y: -10.2, r: 1.8, need: 99 }, { x: 30.4, y: -5.4, r: 1.8, need: 99 }],
     currents: [],
     eels: [{ x: -32, y: -8, toward: 45, old: true }, { x: -14.6, y: -10, toward: 100, old: true }, { x: 0, y: -10, toward: 90, old: true }, { x: 14.6, y: -9, toward: 80, old: true }, { x: 33, y: -7, toward: 135, old: true }, { x: 0, y: 0, toward: -90, old: true }],
-    pearls: [[-19.4, -21.5], [19.4, -21], [-52, -4.8], [24, 11.2]], predators: [{ x: -28, y: 1, size: 0.8 }, { x: 28, y: 2, size: 0.85 }],
+    pearls: [[-19.4, -21.5], [19.4, -21], [-52, -4.8], [24, 11.2]], predators: [{ x: -28, y: 1, size: 0.95 }, { x: 28, y: 2, size: 0.95 }],
   },
 ];

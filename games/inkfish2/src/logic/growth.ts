@@ -1,3 +1,4 @@
+import type { BiomeName } from '../engine/biomes';
 import type { Crystal, Current } from '../levels/types';
 import type { Owned } from './evolve';
 
@@ -17,4 +18,10 @@ export const swimSpeed = (own: Owned): number => 6.6 * (1 + own.speed * 0.12);
 export const dashWait = (own: Owned): number => 2.4 / (1 + own.fins * 0.5 + own.bubble * 0.6);
 /** How far away hunters notice you, as a share of the usual distance. */
 export const noticed = (own: Owned): number => 1 - own.cloak * 0.25;
-export const canEat = (prey: number, you: number, own: Owned): boolean => prey < you * (0.9 + own.jaws * 0.12);
+/** What is no bigger than you is a meal. Strong jaws take what is a bit bigger. */
+export const canEat = (prey: number, you: number, own: Owned): boolean => prey <= you * (1 + own.jaws * 0.15);
+/**
+ * A hunter that can bite you must look bigger than you: at least this many times your size.
+ * Hunters have slimmer fins than you, so at the same size they look smaller, most of all in the forest.
+ */
+export const LOOKS_BIGGER: Readonly<Record<BiomeName, number>> = { reef: 1.15, forest: 1.25, ice: 1.1 };

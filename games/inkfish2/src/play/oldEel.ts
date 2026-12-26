@@ -39,7 +39,7 @@ export function makeOldEel(place: Place): Giant {
   const aimAt = (p: THREE.Vector3): void => {
     if (hole) line.set(p.x - hole.x, p.y - hole.y).normalize();
   };
-  const strike = (w: World, dt: number, home: () => void): void => {
+  const strike = (w: World, dt: number, lose: () => void): void => {
     f.want = 1;
     out += STRIKE_SPEED * dt;
     const m = mouthAt(f, new THREE.Vector3(), 0.9);
@@ -54,9 +54,8 @@ export function makeOldEel(place: Place): Giant {
       w.say(goal.kind === 'giant' && hits >= goal.hits ? 'It has had enough!' : hits === 1 ? 'It bit its own root! Again!' : 'Right in the root!');
       go('dazed', DAZED);
     } else if (snaps(w, f, line.x, line.y, 0.9)) {
-      // First the mood: a bite that sends you home also resets it.
       go('hold', 0.5);
-      bitten(w, f, home);
+      bitten(w, f, lose);
     } else if (out >= REACH || w.place.field.solid(m.x, m.y) < -0.3) {
       f.shut = 1;
       f.chomp = 1;
@@ -64,7 +63,7 @@ export function makeOldEel(place: Place): Giant {
       go('hold', 0.35);
     }
   };
-  const think = (w: World, dt: number, home: () => void): void => {
+  const think = (w: World, dt: number, lose: () => void): void => {
     const p = w.you.root.position;
     const goal = w.level.goal;
     const beaten = goal.kind === 'giant' && hits >= goal.hits;
@@ -88,7 +87,7 @@ export function makeOldEel(place: Place): Giant {
         sound.play('charge');
         go('strike');
       }
-    } else if (mood === 'strike') strike(w, dt, home);
+    } else if (mood === 'strike') strike(w, dt, lose);
     else if ((mood === 'hold' || mood === 'dazed') && left <= 0) go('back');
     else if (mood === 'back') {
       out -= dt * 8;
@@ -100,14 +99,9 @@ export function makeOldEel(place: Place): Giant {
     get hits() {
       return hits;
     },
-    reset() {
-      if (mood === 'away' || mood === 'gone') return;
-      out = DEEP;
-      go('lurk', 4);
-    },
-    step(w, dt, _t, home) {
+    step(w, dt, _t, lose) {
       left -= dt;
-      think(w, dt, home);
+      think(w, dt, lose);
       f.root.visible = !['away', 'lurk', 'gone'].includes(mood);
       f.v.set(mood === 'strike' ? 10 : 1.5, 0);
       pose(f, dt);

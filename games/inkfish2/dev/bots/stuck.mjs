@@ -1,14 +1,14 @@
-// Stands still until the arrow comes, then swims only where it points, and must reach what the level asks for. Levels on the command line; SHOTS for pictures.
+// Stands still: no arrow for a small fish at first, but at once at full size. Then swims only where it points, and must reach what the level asks for. Levels on the command line; SHOTS for pictures.
 import { open } from './open.mjs';
 const { page, shot, close } = await open();
 for (const n of process.argv.slice(2).map(Number)) {
   const r = await page.evaluate((n) => {
     const { stage } = inkfish2; stage.renderer.setAnimationLoop(null); inkfish2.play(n); document.querySelector('.intro .main').click();
     const s = inkfish2.screen(), w = s.world, L = w.level, p = w.you.root.position, g = document.querySelector('.guide'); let t = 1000;
-    const step = (x, y) => { for (const q of w.shoal) { q.size = 9; q.root.visible = false; } w.safe = 1e9; s.steerTo(x, y); const a = performance.now(); s.frame(1 / 60, (t += 1 / 60)); worst = Math.max(worst, performance.now() - a); }; let worst = 0;
+    const step = (x, y) => { for (const q of w.shoal) { q.root.position.set(0, -1e4, 0); q.root.visible = false; } w.safe = 1e9; s.steerTo(x, y); const a = performance.now(); s.frame(1 / 60, (t += 1 / 60)); worst = Math.max(worst, performance.now() - a); }; let worst = 0;
+    for (let i = 0; i < 60 * 18; i++) step(...L.start); const early = g.classList.contains('on');
     w.step = L.full; w.you.size = [0.42, 0.56, 0.76, 1, 1.28][L.full - 1]; w.points = [0, 15, 45, 90, 150][L.full - 1]; w.changed();
-    for (let i = 0; i < 60 * 58; i++) step(...L.start); const early = g.classList.contains('on');
-    worst = 0; for (let i = 0; i < 60 * 4; i++) step(...L.start); const came = g.classList.contains('on');
+    worst = 0; for (let i = 0; i < 60; i++) step(...L.start); const came = g.classList.contains('on');
     window.go = (sec) => { const from = document.querySelector('.goal').textContent; let lost = 0;
       for (let i = 0; i < sec * 60; i++) {
         if (document.querySelector('.goal').textContent !== from || document.querySelector('.win')) return { got: document.querySelector('.goal').textContent, sec: Math.round(i / 60), lost };

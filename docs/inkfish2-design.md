@@ -123,7 +123,7 @@ Folder: `games/inkfish2/dev/maptest`. Owner's request: bigger maps that are not 
 | Dark cave | always open | Lantern skin lets you see |
 
 - Goal: find four pearls. The small map fills in as you explore.
-- Losing all lives sends you back to the start. You keep your size and abilities, and lose growth towards the next size.
+- Losing all lives ends the visit, as in the first InkFish (owner, 2026-12-26): the last bite in slow motion, then a card with Try again (the level from the beginning) and Level map. Finished levels and saved pearls stay. Rounds with friends keep their own rules.
 - `check.mjs` floods the map with every size and fails if a pearl can't be reached or a growing fish can be trapped. Run it after every map change.
 
 ### Evolution
@@ -205,9 +205,10 @@ Arrows or W A S D swim, Space dashes, in the levels and with friends (`src/logic
 
 - The pause menu shows the job as round pictures with a few words: what to find, where to take it, and what to eat while you still grow. `src/logic/mission.ts` holds the words.
 - The pictures are close-ups of the game itself. `dev/bots/finds.mjs` takes them and `dev/art/finds.py` puts them in `src/art/finds`. A new biome or goal needs its own; a test fails while one is missing.
-- After 60 seconds without getting anywhere (`STUCK_AFTER`), a bubble with the same picture points the way. It stays until the job moves on.
+- At full size a bubble with the same picture always points the way, until the job is done (owner, 2026-12-26). It hides only when the thing is right beside you.
+- While you still grow, it comes after 20 seconds without getting anywhere (`STUCK_AFTER`, was 60) and stays until the job moves on.
 - The arrow follows the way you must swim, through caves and over roots (`src/levels/route.ts`), to the nearest thing. It never leads to something you are still too small for. It says nothing about pearls: those stay a secret.
-- `dev/bots/stuck.mjs 2 3 …` waits for the arrow, then swims only where it points and must get there.
+- `dev/bots/stuck.mjs 2 3 …` checks when the arrow comes, then swims only where it points and must get there.
 
 ### Jumping out of the water (all eight open levels, 2026-12-24)
 
@@ -222,6 +223,7 @@ Arrows or W A S D swim, Space dashes, in the levels and with friends (`src/logic
 
 ### Fish and rock are solid (owner's bug report, 2026-12-24)
 
+- **Who eats whom (owner, 2026-12-26):** what is no bigger than you is a meal, small fish and hunters alike. A hunter that can bite you is clearly bigger: at least 1.15 times your size in the reef, 1.25 in the forest, 1.1 in the ice (`LOOKS_BIGGER`), because hunters have slimmer fins and look smaller at the same number. A test checks every level.
 - No fish swims through another: `src/logic/bodies.ts` treats each as a line from tail to nose with a thickness, and `src/play/apart.ts` moves those that touch apart; the smaller gives way more. Giants and eels do not give way. The little ones that follow you are left out.
 - Hunters keep nose and tail out of rock and stop at whole crystals. The chapter 1 giant follows the open water of the canyon (`src/levels/lane.ts`). The bosses stay out of rock while they circle. Only the Old Eel and the Hailback of the chases go through rock, on purpose: rubble flies where they bore.
 - `test/bodies.test.ts`; `dev/bots/play.mjs` reports `solid`: how deep hunters and giants got into rock, and how often fish were inside each other.

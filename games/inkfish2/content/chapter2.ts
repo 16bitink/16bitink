@@ -19,7 +19,7 @@ export const CHAPTER_2: readonly LevelDef[] = [
     ],
     caves: [{ path: [[-5, -4.4], [9, -4.4]], r: 1.8 }, { path: [[1.6, -4], [1.4, 2.4]], r: 1.7 }, { path: [[16, -8], [17.5, -15], [26, -15.8]], r: 1.7 }],
     crystals: [], currents: [], walls: [{ x: 31, need: 1 }],
-    pearls: [[1.4, 2.6], [26.4, -15.8], [40, -0.5], [-29, 10.6]], predators: [{ x: 17, y: 1.5, size: 0.78 }],
+    pearls: [[1.4, 2.6], [26.4, -15.8], [40, -0.5], [-29, 10.6]], predators: [{ x: 17, y: 1.5, size: 0.95 }],
   },
   {
     id: 'c2-over-the-root', number: 12, name: 'Over the Root', biome: 'forest', goal: { kind: 'lanterns', at: [[-47, -2], [38, -2], [60, -2]] }, full: 4,
@@ -35,7 +35,7 @@ export const CHAPTER_2: readonly LevelDef[] = [
     caves: [{ path: [[-1, -8], [-2, -17], [-13, -19.5]], r: 1.8 }, { path: [[-14, -19.5], [-16, -19.5]], r: 3 }],
     crystals: [{ x: -1.8, y: -13.4, r: 1.8, need: 3 }], currents: [],
     walls: [{ x: -30, need: 1 }, { x: 27.6, need: 1 }, { x: 49, need: 1 }],
-    pearls: [[-57, 0], [-16, -20], [66, 0.5], [38, 11.2]], predators: [{ x: 8, y: -1.5, size: 0.85 }, { x: -50, y: -4.6, size: 0.9 }, { x: 60, y: 1, size: 1 }],
+    pearls: [[-57, 0], [-16, -20], [66, 0.5], [38, 11.2]], predators: [{ x: 8, y: -1.5, size: 0.95 }, { x: -50, y: -4.6, size: 0.95 }, { x: 60, y: 1, size: 1.25 }],
   },
   {
     id: 'c2-bubble-springs', number: 13, name: 'Bubble Springs', biome: 'forest', goal: { kind: 'rays', count: 5 }, full: 4,
@@ -51,7 +51,7 @@ export const CHAPTER_2: readonly LevelDef[] = [
     crystals: [{ x: 43.2, y: -17.4, r: 1.8, need: 3 }], currents: [],
     walls: [{ x: -17.6, need: 1 }, { x: 8, need: 1, spring: true }],
     springs: [{ x: -30, y: -10.5, half: 1.5 }, { x: 1.6, y: -12, half: 1.5 }, { x: 14.6, y: -13, half: 1.5 }, { x: 40, y: -13, half: 1.5 }],
-    pearls: [[-30, 14], [30, -23], [-53, -2], [-9, -9]], predators: [{ x: -9, y: -4, size: 0.85 }, { x: 28, y: 2, size: 1 }, { x: 47, y: -5, size: 0.95 }],
+    pearls: [[-30, 14], [30, -23], [-53, -2], [-9, -9]], predators: [{ x: -9, y: -4, size: 0.95 }, { x: 28, y: 2, size: 1.25 }, { x: 47, y: -5, size: 0.95 }],
   },
   ...CHAPTER_2B,
 ];

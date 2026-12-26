@@ -17,7 +17,7 @@ import { makeChart } from '../ui/chart';
 import { button, el, isTouch } from '../ui/dom';
 import { makeGuide } from '../ui/guide';
 import { makeHud } from '../ui/hud';
-import { showPause } from '../ui/panels';
+import { showLost, showPause } from '../ui/panels';
 import { keepApart } from './apart';
 import { drawIn, drift, gain, placePrey, seek } from './food';
 import { makeCold } from './cold';
@@ -50,6 +50,8 @@ export interface SessionEvents {
   finished(pearls: readonly number[]): void;
   /** Asks what to do next. `stay` closes the question and plays on. */
   ask(stay: () => void): void;
+  /** The last life is gone. */
+  lost(): void;
   map(): void;
   again(): void;
   /** The level is over for this visit, won or not. */
@@ -60,6 +62,9 @@ const SHOAL = 18;
 /** How fast the water rises, units a second. */
 const FLOOD_SPEED = 1.7;
 const RESUME_SAFE = 1;
+/** The last bite plays this long, at this part of the usual speed. */
+const LAST_BITE = 0.9;
+const LAST_BITE_SPEED = 0.35;
 /** Seconds until the Warm heart brings a life back. */
 const MEND = 25;
 const CALM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -186,17 +191,15 @@ export function createSession(stage: Stage, host: HTMLElement, def: LevelDef, ha
     world.safe = Math.max(world.safe, RESUME_SAFE);
   }
 
-  function home(): void {
-    you.root.position.set(level.start[0], level.start[1], 0);
-    you.v.set(0, 0);
-    world.air = world.flop = world.hopping = world.sliding = world.chill = 0;
-    world.iced = false;
-    world.points = pointsFor(world.step);
-    world.hearts = maxHearts(world);
-    world.safe = 3;
-    goal.reset?.(world);
-    for (const s of world.shoal) placePrey(world, s, 4, 17);
-    hud.say('Back to the start. You keep your size and abilities.', 4);
+  /** Seconds left of the last bite in slow motion, before the card. */
+  let ending: number | undefined;
+  function lose(): void {
+    ending ??= LAST_BITE;
+  }
+  function showEnd(): void {
+    session.paused = true;
+    on.lost();
+    showLost(ui, level, { step: world.step, goal: goal.label(world), finished: won }, { again: on.again, map: on.map });
   }
 
   function offer(): void {
@@ -329,21 +332,21 @@ export function createSession(stage: Stage, host: HTMLElement, def: LevelDef, ha
     for (const f of world.predators) {
       if (f.caught !== null) drawIn(world, f, dt);
       else {
-        hunt(world, f, dt, t, home);
+        hunt(world, f, dt, t, lose);
         if (f.away <= 0) seek(world, f);
       }
       sign(world, f, dt);
       pose(f, dt);
     }
-    for (const e of eels) e.step(world, dt, home);
-    icicles?.step(dt, t, home);
+    for (const e of eels) e.step(world, dt, lose);
+    icicles?.step(dt, t, lose);
     frost(dt, t);
-    cold?.(dt, home);
+    cold?.(dt, lose);
     heal(dt);
     flood(dt);
     flyers?.(dt, t);
     hintLeap(dt);
-    goal.step(world, dt, t, home);
+    goal.step(world, dt, t, lose);
     keepApart(world, goal.giant, dt);
     passBy?.(dt, t, stage.camera.position.y);
     you.root.visible = world.safe <= 0 || world.safe > 9 || world.grew > 0 || Math.sin(t * 28) > -0.5;
@@ -381,6 +384,12 @@ export function createSession(stage: Stage, host: HTMLElement, def: LevelDef, ha
   function frame(real: number, t: number): void {
     let dt = session.paused ? 0 : real;
     seconds += dt;
+    if (ending !== undefined && dt) {
+      if ((ending -= dt) <= 0) {
+        showEnd();
+        dt = 0;
+      } else dt *= LAST_BITE_SPEED;
+    }
     if (world.hold > 0) {
       world.hold -= dt;
       dt *= 0.12;
@@ -406,7 +415,7 @@ export function createSession(stage: Stage, host: HTMLElement, def: LevelDef, ha
       if (label !== lastLabel) refresh();
       lastLabel = label;
     }
-    if (session.paused) return;
+    if (session.paused || ending !== undefined) return;
     if (world.pending > 0 && world.hold <= 0 && world.grew <= 0) offer();
     else if (!won && !world.pending && isWon(world, goal)) {
       if (goal.label(world) !== lastLabel) refresh();

@@ -13,7 +13,7 @@ export const CHAPTER_3B: readonly LevelDef[] = [
     caves: [{ path: [[-8, -9], [-9, -19], [-2, -22]], r: 1.9 }, { path: [[1, -23], [6, -23]], r: 3.4 }, { path: [[48, -7], [49, -16], [42, -19.5]], r: 1.9 }, { path: [[37, -20], [40, -20]], r: 3.3 }],
     crystals: [{ x: -8.6, y: -14.4, r: 1.9, need: 3 }], currents: [], walls: [{ x: 14.8, need: 1 }],
     icicles: [[-24, -3], [-18, -3]],
-    pearls: [[7, -24], [36, -21], [58, -0.6], [-32, 11.2]], predators: [{ x: -30, y: -3.6, size: 0.85 }, { x: 3, y: -3, size: 0.95 }, { x: 34, y: -3.5, size: 1 }],
+    pearls: [[7, -24], [36, -21], [58, -0.6], [-32, 11.2]], predators: [{ x: -30, y: -3.6, size: 0.85 }, { x: 3, y: -3, size: 0.95 }, { x: 34, y: -3.5, size: 1.1 }],
   },
   {
     id: 'c3-cold-deep', number: 25, name: 'The Cold Deep', biome: 'ice', goal: { kind: 'cave', at: [19, -51.6] }, full: 4, cold: -14,
@@ -29,7 +29,7 @@ export const CHAPTER_3B: readonly LevelDef[] = [
     ],
     crystals: [{ x: 5.6, y: -50, r: 2.1, need: 4, exit: true }, { x: -20.6, y: -22.4, r: 1.9, need: 3 }], currents: [],
     vents: [[-9, -21], [2, -21], [19, -35.5], [-13, -47.5], [15.5, -51.6]], icicles: [[8.5, -35.5], [-6, -47.5]],
-    pearls: [[-29.4, -24], [35.6, -32.6], [46, -0.6], [8, 11.2]], predators: [{ x: -16, y: -3, size: 0.85 }, { x: 11, y: -3.4, size: 0.9 }, { x: -4, y: -20.4, size: 0.95 }, { x: 13, y: -34, size: 1.05 }],
+    pearls: [[-29.4, -24], [35.6, -32.6], [46, -0.6], [8, 11.2]], predators: [{ x: -16, y: -3, size: 0.85 }, { x: 11, y: -3.4, size: 0.9 }, { x: -4, y: -20.4, size: 0.95 }, { x: 13, y: -34, size: 1.1 }],
   },
   {
     id: 'c3-geyser-field', number: 26, name: 'Geyser Field', biome: 'ice', goal: { kind: 'rays', count: 5 }, full: 4,
@@ -42,7 +42,7 @@ export const CHAPTER_3B: readonly LevelDef[] = [
     caves: [{ path: [[-59, -4], [-42, -5]], r: 1.9 }, { path: [[24, -9], [25, -19], [18, -22]], r: 1.8 }, { path: [[12.6, -22.6], [16, -22.6]], r: 3.2 }],
     crystals: [{ x: 24.6, y: -14.6, r: 1.8, need: 3 }], currents: [], walls: [{ x: 0, need: 1, spring: true }],
     springs: [{ x: -32, y: -9, half: 1.5 }, { x: -7.4, y: -11, half: 1.5 }, { x: 6.4, y: -11, half: 1.5 }, { x: 41, y: -9, half: 1.5 }],
-    pearls: [[12, -23.4], [62, -1.2], [-18, -9.4], [-7.4, 14]], predators: [{ x: -22, y: -3.5, size: 0.85 }, { x: 14, y: -5, size: 0.95 }, { x: 34, y: -3.6, size: 1.05 }],
+    pearls: [[12, -23.4], [62, -1.2], [-18, -9.4], [-7.4, 14]], predators: [{ x: -22, y: -3.5, size: 0.85 }, { x: 14, y: -5, size: 0.95 }, { x: 34, y: -3.6, size: 1.1 }],
   },
   {
     id: 'c3-crystal-shelves', number: 27, name: 'Crystal Shelves', biome: 'ice', goal: { kind: 'crystals' }, full: 5,
@@ -59,7 +59,7 @@ export const CHAPTER_3B: readonly LevelDef[] = [
     crystals: [{ x: -50.6, y: -16, r: 2.1, need: 2 }, { x: 0, y: -16.6, r: 2.1, need: 3 }, { x: -8.6, y: -34, r: 2.1, need: 4 }, { x: 52, y: -15.6, r: 2.1, need: 4 }, { x: 43, y: -34, r: 2.1, need: 5 }], currents: [],
     walls: [{ x: -24.5, need: 1, wide: 9 }, { x: 25, need: 1, wide: 10 }], icicles: [[-12, -26], [40, -26]],
     pearls: [[-38, -24], [8.6, -40], [58.6, -40], [66, -1.6], [0, 11.4]],
-    predators: [{ x: -46, y: -5, size: 0.8 }, { x: 1, y: -5, size: 1 }, { x: 50, y: -5, size: 1.2 }, { x: -9, y: -26, size: 1.1 }, { x: 57, y: -38.6, size: 1.25 }],
+    predators: [{ x: -46, y: -5, size: 0.85 }, { x: 1, y: -5, size: 1 }, { x: 50, y: -5, size: 1.2 }, { x: -9, y: -26, size: 1.1 }, { x: 57, y: -38.6, size: 1.25 }],
   },
   {
     id: 'c3-great-thaw', number: 28, name: 'The Great Thaw', biome: 'ice', goal: { kind: 'lanterns', at: [[-45, -6], [-20, -21], [15, -7], [38, -21]] }, full: 4, day: 0.32,
@@ -74,7 +74,7 @@ export const CHAPTER_3B: readonly LevelDef[] = [
       { path: [[20, -8], [19, -18], [13, -21]], r: 1.8 }, { path: [[8, -21.5], [10, -21.5]], r: 3.1 },
     ],
     crystals: [{ x: 19.5, y: -13.6, r: 1.9, need: 3 }], currents: [], walls: [{ x: -30, need: 1 }, { x: 0, need: 1 }, { x: 30, need: 1 }],
-    pearls: [[7.6, -22.4], [-22.4, -22], [58, -2], [-42, 11.2]], predators: [{ x: -21, y: -4, size: 0.85 }, { x: 11, y: -2, size: 0.95 }, { x: 40, y: -4, size: 1 }],
+    pearls: [[7.6, -22.4], [-22.4, -22], [58, -2], [-42, 11.2]], predators: [{ x: -21, y: -4, size: 0.85 }, { x: 11, y: -2, size: 0.95 }, { x: 40, y: -4, size: 1.1 }],
   },
   {
     id: 'c3-breaking-ice', number: 29, name: 'Breaking Ice', biome: 'ice', goal: { kind: 'escape', at: [186, -3] }, full: 3,
@@ -97,6 +97,6 @@ export const CHAPTER_3B: readonly LevelDef[] = [
     ice: [{ from: -39, to: -28, need: 2 }, { from: -5.5, to: 5.5, need: 3 }, { from: 28, to: 39, need: 2 }],
     caves: [{ path: [[-59, -4], [-42, -5]], r: 1.9 }, { path: [[-28, -12], [-28, -20.5], [-19, -21.5]], r: 1.6 }, { path: [[28, -12], [28, -20.5], [19, -21.5]], r: 1.6 }],
     crystals: [], currents: [], icicles: [[-22.5, -2], [-19, -2], [-15.5, -2], [-12, -2], [12, -2], [15.5, -2], [19, -2], [22.5, -2]],
-    pearls: [[-19.4, -21.5], [19.4, -21.5], [-57, -4.6], [0, 11.2]], predators: [{ x: -28, y: 0, size: 0.8 }, { x: 28, y: 0, size: 0.85 }],
+    pearls: [[-19.4, -21.5], [19.4, -21.5], [-57, -4.6], [0, 11.2]], predators: [{ x: -28, y: 0, size: 0.85 }, { x: 28, y: 0, size: 0.85 }],
   },
 ];

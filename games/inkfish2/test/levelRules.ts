@@ -8,7 +8,7 @@ import { makeRoutes } from '../src/levels/route';
 import type { LevelDef, Point } from '../src/levels/types';
 import { fresh, POOLS, take, type Owned } from '../src/logic/evolve';
 import { FREEZE_TIME } from '../src/logic/cold';
-import { bodyRadius, sizeOf, swimSpeed } from '../src/logic/growth';
+import { bodyRadius, canEat, LOOKS_BIGGER, sizeOf, swimSpeed } from '../src/logic/growth';
 import { heightOf, leapSpeed, SPRING_LEAP } from '../src/logic/leap';
 import { ICICLE_LONG } from '../src/logic/icicle';
 import { clears } from './wallJump';
@@ -201,6 +201,12 @@ describe.each(levels.map((l) => [l.number, l.name, l] as const))('level %i %s', 
     for (const m of level.predators.filter((q) => q.marked && q.size >= sizeOf(level.full) * 0.9)) {
       const near = (level.icicles ?? []).filter(([x, y]) => Math.abs(x - m.x) < 8.5 && roofAbove(field, x, y) > m.y && floorBelow(field, x, y) < m.y);
       expect(near.length, `icicles over the marked fish at ${m.x},${m.y}`).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it('has no hunter that bites you while it looks smaller', () => {
+    for (const q of level.predators) for (let step = 1; step <= level.full; step++) {
+      if (!canEat(q.size, sizeOf(step), fresh())) expect(q.size / sizeOf(step), `hunter at ${q.x},${q.y} for size ${step}`).toBeGreaterThanOrEqual(LOOKS_BIGGER[level.biome ?? 'reef'] - 1e-9);
     }
   });
 

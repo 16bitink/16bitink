@@ -26,14 +26,12 @@ export interface Goal {
   /** What is left to do, for the screen. Empty when growing is all there is. */
   label(w: World): string;
   done(w: World): boolean;
-  step(w: World, dt: number, t: number, home: () => void): void;
+  step(w: World, dt: number, t: number, lose: () => void): void;
   /** Places to show on the small map. */
   marks(w: World): readonly Point[];
   /** What you could go for at your size, for the arrow. Empty when there is nothing but growing. */
   finds(w: World): readonly Find[];
   readonly giant?: Giant;
-  /** The player went back to the start. */
-  reset?(w: World): void;
 }
 
 const GOLD = '#ffd98a';
@@ -83,10 +81,6 @@ function fryGoal(place: Place, level: LevelDef, at: readonly Point[], frozen = f
     done: () => count('home') === fry.length,
     marks: () => (count('following') ? [coral.at] : []),
     finds: () => [...fry.filter((f) => f.state === 'lost' || f.state === 'ice').map((f) => find(level, 'fry', [f.x, f.y])), ...(count('following') ? [find(level, 'coral', coral.at)] : [])],
-    reset(w) {
-      trail.length = 0;
-      for (const f of fry) if (f.state === 'following') f.fish.root.position.copy(w.you.root.position);
-    },
     step(w, dt, t) {
       coral.step(dt, t);
       const p = w.you.root.position;
@@ -218,11 +212,10 @@ function caveGoal(place: Place, [x, y]: Point, giant?: Giant): Goal {
       if (!door) return [find(w.level, 'golden', [x, y])];
       return breaks(door, w.step, w.own) ? [find(w.level, 'golden', [door.x, door.y])] : [];
     },
-    reset: (w) => giant?.reset(w),
-    step(w, dt, t, home) {
+    step(w, dt, t, lose) {
       const open = exit(w) ? 0 : 1;
       lamp.power += (2.4 + open * 3 - lamp.power) * Math.min(1, dt * 3);
-      giant?.step(w, dt, t, home);
+      giant?.step(w, dt, t, lose);
       through ||= near(w, x, y, 1.2);
     },
   };
@@ -241,11 +234,10 @@ function hailbackGoal(giant: Giant, icicles: Icicles | undefined, hits: number, 
       const { x, y } = giant.fish.root.position;
       return giant.frozen ? [find(level, 'giant', [x, y])] : (icicles?.ready() ?? []).map((at) => find(level, 'icicle', at));
     },
-    reset: (w) => giant.reset(w),
-    step(w, dt, t, home) {
+    step(w, dt, t, lose) {
       if (!watched) icicles?.watch((x, y) => giant.strike?.(w, x, y) ?? false);
       watched = true;
-      giant.step(w, dt, t, home);
+      giant.step(w, dt, t, lose);
     },
   };
 }
@@ -298,8 +290,7 @@ export function makeGoal(place: Place, level: LevelDef, icicles?: Icicles): Goal
         done: () => giant.hits >= g.hits,
         marks: () => [],
         finds: (w) => (isFull(w) ? knots(w) : []),
-        reset: (w) => giant.reset(w),
-        step: (w, dt, t, home) => giant.step(w, dt, t, home),
+        step: (w, dt, t, lose) => giant.step(w, dt, t, lose),
       };
     }
   }

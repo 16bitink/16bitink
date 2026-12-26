@@ -28,5 +28,5 @@ export function missionOf(level: LevelDef, full: boolean): readonly MissionPart[
   }
 }
 
-/** This long without getting anywhere, and the arrow comes to help. */
-export const STUCK_AFTER = 60;
+/** A fish that still grows and gets nowhere for this long gets the arrow. At full size it is always there. */
+export const STUCK_AFTER = 20;

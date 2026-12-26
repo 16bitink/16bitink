@@ -16,7 +16,7 @@ export const ABILITIES: Readonly<Record<AbilityId, Ability>> = {
   speed: { name: 'Quick tail', text: 'Swim 12% faster.', kind: 'plain', max: 3 },
   life: { name: 'Thick scales', text: 'One more life, and all lives back now.', kind: 'plain', max: 2 },
   appetite: { name: 'Big appetite', text: 'Every meal grows you 25% more.', kind: 'plain', max: 2 },
-  jaws: { name: 'Strong jaws', text: 'Bite further, eat fish your own size and break crystal one size sooner.', kind: 'special', max: 2 },
+  jaws: { name: 'Strong jaws', text: 'Bite further, eat fish a bit bigger than you and break crystal one size sooner.', kind: 'special', max: 2 },
   fins: { name: 'Long fins', text: 'Push through strong currents and dash more often.', kind: 'special', max: 2 },
   glow: { name: 'Lantern skin', text: 'Light up dark caves. Small fish come closer to look.', kind: 'special', max: 2 },
   shock: { name: 'Shock skin', text: 'When something bites you, it is stunned for 4 seconds.', kind: 'special', max: 1 },

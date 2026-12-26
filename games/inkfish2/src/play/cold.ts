@@ -6,13 +6,13 @@ import { hurt, type World } from './world';
 const SNOW_REACH = 9;
 
 /** Deep water that freezes you slowly, with the frost that creeps in from the edge of the screen. */
-export function makeCold(w: World, ui: HTMLElement, from: number): (dt: number, home: () => void) => void {
+export function makeCold(w: World, ui: HTMLElement, from: number): (dt: number, lose: () => void) => void {
   const frost = el('div', 'frosted');
   ui.prepend(frost);
   const p = w.you.root.position;
   let told = false;
   let warned = false;
-  return (dt, home) => {
+  return (dt, lose) => {
     const deep = w.air <= 0 && p.y < from;
     const vent = w.place.vents.some(([x, y]) => Math.hypot(x - p.x, y - p.y) < WARM_REACH);
     const was = w.chill;
@@ -39,6 +39,6 @@ export function makeCold(w: World, ui: HTMLElement, from: number): (dt: number, 
     if (w.chill < 1 || w.safe > 0) return;
     w.chill = AFTER_BITE;
     w.say('Too cold!');
-    hurt(w, 0, home);
+    hurt(w, 0, lose);
   };
 }

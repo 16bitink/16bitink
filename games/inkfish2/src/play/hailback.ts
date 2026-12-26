@@ -69,7 +69,7 @@ export function makeHailback(place: Place, level: LevelDef, icicles: Icicles | u
     f.dir = Math.sign(line.x) || f.dir;
     if (left <= 0) go('charge');
   };
-  const charge = (w: World, dt: number, home: () => void): void => {
+  const charge = (w: World, dt: number, lose: () => void): void => {
     f.want = 1;
     f.v.copy(line).multiplyScalar(CHARGE_SPEED);
     q.x += f.v.x * dt;
@@ -78,7 +78,7 @@ export function makeHailback(place: Place, level: LevelDef, icicles: Icicles | u
     icicles?.shake(head, q.y, SHAKES);
     if (q.y > w.level.surface - 4) breakIce(w, head, 3);
     if (bites(w, f, 0.8)) {
-      bitten(w, f, home);
+      bitten(w, f, lose);
       if (mood === 'charge') go('circle');
     } else if (place.field.solid(head, q.y) < 0.4 || q.x < arena.left - 1 || q.x > arena.right + 1) {
       w.kick = Math.max(w.kick, 0.25);
@@ -133,12 +133,6 @@ export function makeHailback(place: Place, level: LevelDef, icicles: Icicles | u
     get frozen() {
       return mood === 'frozen';
     },
-    reset() {
-      if (mood === 'away' || mood === 'free') return;
-      const start = level.start[0];
-      q.set(Math.abs(arena.left - start) > Math.abs(arena.right - start) ? arena.left : arena.right, -6, 0);
-      go('circle', 5);
-    },
     /** An icicle fell on it. */
     strike(w, x, y) {
       if (mood !== 'charge' || Math.abs(x - q.x) > SIZE * LONG || Math.abs(y - q.y) > SIZE * TALL + 0.6) return false;
@@ -151,7 +145,7 @@ export function makeHailback(place: Place, level: LevelDef, icicles: Icicles | u
       w.say('Frozen! Dash into it!', 4);
       return true;
     },
-    step(w, dt, t, home) {
+    step(w, dt, t, lose) {
       left -= dt;
       const p = w.you.root.position;
       if (mood === 'away' && isFull(w) && !w.pending) {
@@ -164,7 +158,7 @@ export function makeHailback(place: Place, level: LevelDef, icicles: Icicles | u
       else if (f.lamp) f.lamp.power = 3;
       if (mood === 'circle') circle(w, dt, t);
       else if (mood === 'aim') aim(w);
-      else if (mood === 'charge') charge(w, dt, home);
+      else if (mood === 'charge') charge(w, dt, lose);
       else if (mood === 'dazed') {
         f.v.set(0, 0);
         if (left <= 0) go('circle');

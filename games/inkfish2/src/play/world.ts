@@ -113,20 +113,20 @@ export function setLamp(l: Lamp, power: number, halo: number): void {
   l.halo = halo;
 }
 
-/** You lose a life and are thrown aside. */
-export function hurt(w: World, away: number, home: () => void): void {
+/** You lose a life and are thrown aside. `lose` is called with the last one. */
+export function hurt(w: World, away: number, lose: () => void): void {
   w.you.v.set(away * 13, 3);
   w.safe = 1.8 + w.own.coat * COAT;
   w.hearts--;
   sound.play('hurt');
   w.hold = 0.07;
   w.kick = 0.22;
-  if (w.hearts <= 0) home();
+  if (w.hearts <= 0) lose();
   w.changed();
 }
 
 /** Something with teeth got you. */
-export function bitten(w: World, by: Fish, home: () => void): void {
+export function bitten(w: World, by: Fish, lose: () => void): void {
   const p = w.you.root.position;
   const m = mouthAt(by, new THREE.Vector3(), 0.95);
   by.chomp = by.flash = 1;
@@ -139,7 +139,7 @@ export function bitten(w: World, by: Fish, home: () => void): void {
     w.place.burst(p.x, p.y, '#ffe14b', 90, 11, 1.4);
     w.say('Shocked it!');
   }
-  hurt(w, away, home);
+  hurt(w, away, lose);
 }
 
 export const ABILITY_TINT: Readonly<Partial<Record<AbilityId, string>>> = { jaws: '#ff8a2a', fins: '#ff4be0', glow: '#5ff3ff', shock: '#ffe14b', heal: '#7dffb0', leap: '#ffd05a', skip: '#ff8ad0', dive: '#8fd8ff', cloak: '#7dff9a', horn: '#ffe6b8', slide: '#b8f4ff', freeze: '#8fdcff', regrow: '#ff9ab0' };
