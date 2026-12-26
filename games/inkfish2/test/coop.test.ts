@@ -8,7 +8,7 @@ import { finish, EMPTY, isOpen } from '../src/logic/save';
 import { makeKeeper, type Wire } from '../src/party/keeper';
 import { readToHost, readToPlayer, writeToHost, writeToPlayer, type ToPlayer } from '../src/party/messages';
 import { modeOf } from '../src/party/modes';
-import { MAX_PLAYERS, ROUND, stepFor, VERSION } from '../src/party/rules';
+import { GROW_AT, MAX_PLAYERS, ROUND, stepFor, VERSION } from '../src/party/rules';
 import { makeSea } from '../src/party/sea';
 
 const [PLATES, SMALL, BAIT] = COOP_LEVELS as [CoopLevel, CoopLevel, CoopLevel];
@@ -333,9 +333,9 @@ describe('a caught friend', () => {
 describe('growing as a team', () => {
   it('makes everybody bigger from what one eats, and never past the size of the level', () => {
     const { sea, of, run } = crew(quiet(PLATES));
-    sea.give(0, 30);
+    sea.give(0, 200);
     run(0.2);
-    expect([of(0).points, of(1).points]).toEqual([22, 22]);
+    expect([of(0).points, of(1).points]).toEqual([GROW_AT[4], GROW_AT[4]]);
     expect(stepFor(of(1).points)).toBe(PLATES.full);
   });
   it('asks more food of more players', () => {
@@ -452,7 +452,7 @@ describe('the end of a level', () => {
     [0, 1].forEach((id) => put(id, PLATES.exit as At));
     run(3);
     expect(view().open).toBe(false);
-    sea.give(0, 30);
+    sea.give(0, 200);
     put(1, [50, 3]);
     run(3);
     expect(view()).toMatchObject({ open: true, inside: 1 });
@@ -551,7 +551,7 @@ describe('a room for a team', () => {
     const [a, b] = [guest(keeper, 'Ana'), guest(keeper, 'Ben')];
     keeper.choose('together');
     keeper.start();
-    keeper.give(0, 30);
+    keeper.give(0, 200);
     let n = 0;
     for (let t = 0; t < 8000 && keeper.phase === 'play'; t += 40) {
       keeper.tick(t);
@@ -602,5 +602,44 @@ describe('the giant of the great light', () => {
     expect(c.view().keys.every(Boolean)).toBe(true);
     c.run(6);
     expect(chases(c)).toBe(false);
+  });
+});
+
+describe('hunters on a Sweet scent', () => {
+  const DEN = COOP_LEVELS[0]!;
+  /** A fish swims to the den and away again, as fast as a player does, and a friend turns up right at the mouth of a guard on its way. */
+  const lead = (sweet: boolean) => {
+    const c = crew({ ...DEN, crabs: [] });
+    c.sea.give(0, 200);
+    let [x, y]: At = [6, 3];
+    let bitten = false;
+    const swim = (to: At, friend: boolean): void => {
+      for (let n = 0; n < 400 && Math.hypot(to[0] - x, to[1] - y) > 0.05; n++) {
+        const d = Math.hypot(to[0] - x, to[1] - y);
+        const k = Math.min(1, 0.33 / d);
+        [x, y] = [x + (to[0] - x) * k, y + (to[1] - y) * k];
+        c.put(0, [x, y]);
+        const h = c.sea.view(0).hunters[0]!;
+        // Right at the mouth of the first one for a moment, again and again.
+        if (friend) c.put(1, n % 12 === 0 ? [h.x + Math.sign(h.vx || 1) * 3, h.y] : DEN.homes[1]!);
+        c.run(0.05);
+        const trapped = (id: number): boolean => (c.of(id) as unknown as { trap: number }).trap > 0;
+        bitten ||= trapped(1) && !trapped(0);
+      }
+    };
+    c.put(0, [x, y]);
+    c.run(5);
+    if (sweet) swim(giftOf(DEN, 'lure'), false);
+    for (const at of [[1, -11], [4, -17.5]] as const) swim(at as unknown as At, false);
+    for (const at of [[1, -11], [3, 0], [18, 4.9], [27, 3]] as const) swim(at as unknown as At, sweet);
+    return { bitten, guards: c.sea.view(0).hunters.slice(0, DEN.guards) };
+  };
+  it('all leave their den, and let the others pass', () => {
+    const { bitten, guards } = lead(true);
+    expect(bitten).toBe(false);
+    for (const h of guards) expect(h.y).toBeGreaterThan(-20);
+  });
+  it('stay at home without it', () => {
+    for (const h of lead(false).guards) expect(h.y).toBeLessThan(-20);
   });
 });

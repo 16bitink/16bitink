@@ -524,6 +524,16 @@ export const GAME_ENTRIES: Readonly<Record<string, readonly ChangelogEntry[]>> =
   inkfish2: [
     {
       date: "2026-12-27",
+      title: "Together: grow to full size in every level",
+      changes: [
+        "Every level for friends now asks the whole team to grow to full size, as well as solving the puzzle.",
+        "The hunters that guard a den are bigger, so they are a danger to a full-grown fish too.",
+        "Hunters that follow a Sweet scent leave everybody else alone, and they follow the trail farther from home.",
+        "The giant swims a little slower, and rests longer after a bite so you can free your friend.",
+      ],
+    },
+    {
+      date: "2026-12-27",
       title: "Together: ten levels only friends can pass",
       changes: [
         "A new way to play with friends: ten levels with a map of their own, for 2 to 6 players. Levels 1 to 3 are free, and 4 to 10 open when anyone in the room has the full game.",

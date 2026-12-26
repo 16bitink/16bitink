@@ -5,11 +5,15 @@ import { lean } from '../party/crowd';
 
 interface Chaser { x: number; y: number; vx: number; vy: number; dir: number; want: number; readonly home: { readonly x: number; readonly y: number } }
 /** Units a second. You swim 6.6. */
-const CHASES = 4.7;
+const CHASES = 4.3;
 const RETURNS = 3.2;
 const EASE = 4;
+/** On its way it slips round corners as if it were so much slimmer, or it would hang in the mouth of its own den. */
+export const SQUEEZES = 0.7;
+/** The rock pushes it out of the way, but never makes it faster than this many times its pace: it must not shoot out of a narrow den. */
+const SHOVED = 1.15;
 /** They go no farther from home than this. */
-const LEASH = 40;
+const LEASH = 56;
 /** This near to it they are home. */
 const AT_HOME = 3;
 
@@ -24,7 +28,14 @@ export function swimAfter(h: Chaser, to: { readonly x: number; readonly y: numbe
   h.vx += ((dx / far) * pace - h.vx) * Math.min(1, dt * EASE);
   h.vy += ((dy / far) * pace - h.vy) * Math.min(1, dt * EASE);
   h.want = bait ? Math.max(0, Math.min(1, 1 - (far - 2.6) / 3.3)) : 0;
+  const from = { x: h.x, y: h.y };
   h.x += h.vx * dt;
   h.y = Math.min(surface - 0.3 - size, h.y + h.vy * dt);
-  pushFishOut(field.solid, h, h.dir, lean(h), size);
+  pushFishOut(field.solid, h, h.dir, lean(h), size * SQUEEZES);
+  const went = Math.hypot(h.x - from.x, h.y - from.y);
+  const most = (bait ? CHASES : RETURNS) * SHOVED * dt;
+  if (went > most) {
+    h.x = from.x + ((h.x - from.x) * most) / went;
+    h.y = from.y + ((h.y - from.y) * most) / went;
+  }
 }

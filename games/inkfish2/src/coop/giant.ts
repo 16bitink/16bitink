@@ -15,11 +15,12 @@ const STICKS = 4;
 /** Out of sight for this long, and it goes home. */
 const FORGETS = 1.2;
 /** Units a second: after somebody, on the way home, and around its nest. You swim 6.6. */
-const HUNTS = 4.9;
+const HUNTS = 4.5;
 const HOME = 3.4;
 const IDLES = 1.4;
 const RISES = 3;
-const RESTS = 2.4;
+/** After a bite: long enough for a friend to come and pop the bubble. */
+const RESTS = 4.5;
 const UNDER_SKIN = 2.4;
 /** The mouth opens from this far. */
 const GAPES = 11;

@@ -174,13 +174,16 @@ const seen = (page, what, arg, ms = 25000) => page.waitForFunction(what, arg, { 
 const opens = (i, ms) => seen(ana, (k) => inkfish2.party.match.team.now.gates[k] === 1, i, ms);
 const has = (page, skill, ms = 5000) => seen(page, (k) => inkfish2.party.match.team.now.skills.some((s) => s.skill === k[0] && (s.by ?? s.id) === k[1]), [skill, all.indexOf(page)], ms);
 /** `who` leads the hunters out of their den to `out`, past `mouth`, and `thief` waits beside it and then goes in. */
-async function rob(who, thief, { mouth, out, wait, key, load }) {
+async function rob(who, thief, { mouth, out, wait, key, load, box }) {
   for (let turn = 1; turn <= 3; turn++) {
-    await both(go(who, mouth), go(thief, wait));
-    await who.waitForTimeout(900);
-    const lead = go(who, out);
-    await who.waitForTimeout(3600);
-    await go(thief, key, 9);
+    // First the friend is in its place; then the bait shows itself and is off as soon as they stir.
+    await go(thief, wait);
+    await go(who, mouth);
+    await who.waitForTimeout(300);
+    if (process.env.TRACE) thief.evaluate(() => { clearInterval(window.trace); let i = 0; window.trace = setInterval(() => { const m = inkfish2.party.match; const at = (p) => p.x.toFixed(0) + ',' + p.y.toFixed(0); if (m && i++ < 26) console.error('trace', at(m.world.you.root.position), m.trapped, 'guards', m.hunters.map((h) => at(h.fish.root.position) + (h.fish.root.visible ? '' : '?')).join(' '), 'friend', [...m.friends.values()].map((f) => at(f.fish.root.position)).join(' ')); }, 700); });
+    const lead = go(who, out, 12).then(() => tease(who, box, 40));
+    await who.waitForTimeout(5200);
+    await go(thief, key, 12);
     await lead;
     if (await seen(ana, (k) => inkfish2.party.match.team.now.loads[k].by !== null, load, 1500)) return true;
     console.log('     the den, try', turn + 1, JSON.stringify(await Promise.all([team(who), team(thief)]).then((l) => l.map((t) => [t.x, t.y, t.trapped, t.step]))));
@@ -191,10 +194,14 @@ async function rob(who, thief, { mouth, out, wait, key, load }) {
 }
 /** Somebody looks at the wall and says what it shows, the other touches the shells. */
 async function sing(reader, singer, door, shells) {
-  if (!await seen(reader, (k) => inkfish2.party.match.team.now.puzzles[k].order.length > 0, door, 6000)) return false;
-  const { order } = (await now(reader)).puzzles[door];
-  for (const i of order) await go(singer, shells[i]);
-  return opens(door, 6000);
+  for (let turn = 1; turn <= 3; turn++) {
+    if (!await seen(reader, (k) => inkfish2.party.match.team.now.puzzles[k].order.length > 0, door, 6000)) return false;
+    const { order } = (await now(reader)).puzzles[door];
+    for (const i of order) await go(singer, shells[i]);
+    if (await opens(door, 5000)) return true;
+    console.log('     the shells, try', turn + 1);
+  }
+  return false;
 }
 /** The sweet one keeps the hunters busy inside this part of the water: always off to where they are not. */
 const tease = (page, box, seconds) => page.evaluate(([[l, b, r, t], s]) => {
@@ -292,14 +299,15 @@ const PLAYS = {
     await both(go(ana, [6, -4]), go(ben, [-6, 3]));
     check('one of them smells sweet', await has(ana, 'lure'));
     await both(shot(ana, '1-skill'), shot(ben, '1-skill-friend'));
-    const got = rob(ana, ben, { mouth: [6, -23], out: [-6, 3], wait: [14, -9], key: [22, -29], load: 0 });
+    const got = rob(ana, ben, { mouth: [4, -17.5], out: [-34, -3], wait: [22, -9], key: [22, -29], load: 0, box: [-42, -9, -30, 4] });
     await ana.waitForTimeout(6500);
     await both(shot(ana, '1-chased'), shot(ben, '1-den'));
     check('the other fetches the pearl from the den', await got);
     await shot(ben, '1-carry');
     await go(ben, [33.5, -7]);
+    if (!await opens(1, 1500) && !(await team(ben)).trapped) await go(ben, [33.5, -7]);
     check('the pearl opens the second door', await opens(1));
-    await both(go(ana, [70, -2]), go(ben, [64, -5]));
+    await both(go(ana, [70, -2], 80), go(ben, [64, -5], 80));
     await ana.waitForTimeout(500);
     await both(shot(ana, '1-light'), shot(ben, '1-light-guest'));
     check('the light waits for everybody', (await now(ana)).open && !(await ana.$('.result')));
@@ -371,15 +379,25 @@ const PLAYS = {
     await both(shot(ana, '5-herd'), shot(ben, '5-herd-friend'));
     check('two drive the little ones home', await first);
     await full(ana);
+    go(ben, [6, 4]);
     await go(ana, [-4, 1]);
     check('one smells sweet', await has(ana, 'lure'));
-    await go(ana, [2, -1]);
-    await both(go(ben, [41, -9]), tease(ana, [24, -6, 44, 3], 100));
+    // Ana leads them out through the open door and keeps them busy there, Ben goes over the rock to the little ones.
+    await go(ana, [1, -7]);
+    await ana.waitForTimeout(700);
+    go(ana, [-44, -3], 14).then(() => tease(ana, [-76, -9, -40, 4], 120));
+    await ana.waitForTimeout(9000);
+    await go(ben, [14, 3]);
+    await go(ben, [41, -9]);
+    await ana.waitForTimeout(500);
     const second = herd(1, 3, 4, [-8, -12.9], [ben]);
     await ana.waitForTimeout(8000);
     await both(shot(ana, '5-herd2'), shot(ben, '5-herd2-friend'));
     check('and the others, past the hunters', await second);
-    await both(go(ana, [90, -2]), go(ben, [90, -1]));
+    // The chase may have left Ana against a rock: into open water first.
+    await ana.evaluate(() => clearInterval(window.swimmer));
+    await go(ana, [-44, -3], 6);
+    await both(go(ana, [90, -2], 100), go(ben, [90, -1], 100));
   },
   async 6() {
     await full(ana);
@@ -408,7 +426,7 @@ const PLAYS = {
     await full(ana);
     await go(ana, [-20, -8]);
     check('one smells sweet', await has(ana, 'lure'));
-    check('a pearl comes out of the den', await rob(ana, ben, { mouth: [-52.4, -23], out: [-28, 4], wait: [-64, -4], key: [-33, -31], load: 0 }));
+    check('a pearl comes out of the den', await rob(ana, ben, { mouth: [-54, -20], out: [-28, 4], wait: [-66, -4], key: [-33, -31], load: 0, box: [-38, -10, -14, 4] }));
     await go(ben, [0, -11.4]);
     check('and lies in the shell', await seen(ana, () => inkfish2.party.match.team.now.keys[0], null, 4000));
     await shot(ben, '7-shell');
@@ -582,6 +600,29 @@ for (const n of ONLY ? [ONLY] : IDS.map((_, i) => i + 1)) {
   await ana.waitForTimeout(1500);
   await both(shot(ana, `${n}-start`), shot(ben, `${n}-start-guest`));
   const from = Date.now();
+  // EAT=1: they grow by themselves first, as players do.
+  if (process.env.EAT) {
+    await both(...all.map((p) => p.evaluate(() => {
+      window.swimmer = setInterval(() => {
+        const m = inkfish2.party.match;
+        if (!m || m.trapped) return;
+        const p = m.world.you.root.position;
+        const foe = m.hunters.map((h) => h.fish.root).filter((o) => o.visible && Math.hypot(o.position.x - p.x, o.position.y - p.y) < 6)[0];
+        if (foe) return void m.steerTo(p.x + (p.x - foe.position.x) * 3, Math.min(5, p.y + (p.y - foe.position.y) * 3));
+        const meals = m.small.map((f) => f.fish).filter((f) => f.root.visible && f.size <= m.world.you.size).map((f) => f.root.position).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y)).slice(0, 4);
+        for (const f of meals) {
+          const way = window.pathTo(f.x, f.y, 0.7 * m.world.you.size * 0.8);
+          if (!way) continue;
+          const q = way[Math.min(way.length - 1, 4)];
+          return void m.steerTo(p.x + (q[0] - p.x) * 3, p.y + (q[1] - p.y) * 3);
+        }
+      }, 80);
+    })));
+    const size = (k) => seen(ana, (n) => inkfish2.party.match.world.step >= n, k, 150_000);
+    for (const k of [2, 3, 4, 5]) if (await size(k)) console.log(`     size ${k} after ${Math.round((Date.now() - from) / 1000)} s`);
+    await both(...all.map((p) => p.evaluate(() => clearInterval(window.swimmer))));
+    await finish();
+  }
   // Whenever they happen: somebody in a bubble, as both see it, and the giant close by.
   ana.waitForFunction(() => inkfish2.party.match?.trapped, null, { timeout: 200000 }).then(() => both(shot(ana, `${n}-caught`), shot(ben, `${n}-caught-friend`))).catch(() => undefined);
   if (n === 3) ana.waitForFunction(() => { const m = inkfish2.party.match; const g = m?.team.now?.giant; return g && g.after !== null && Math.hypot(g.x - m.world.you.root.position.x, g.y - m.world.you.root.position.y) < 9; }, null, { timeout: 200000, polling: 50 }).then(() => shot(ana, '3-near')).catch(() => undefined);

@@ -1,6 +1,6 @@
 /** The sea that all friends share. It runs only on the host's device, and has the last word on who ate what. No graphics and no network here. */
 import type { CoopLevel } from '../coop/levels';
-import { isAtHome, swimAfter, withinLeash } from '../coop/scent';
+import { isAtHome, SQUEEZES, swimAfter, withinLeash } from '../coop/scent';
 import { makeTeam, type Mate, type Team, type TeamNews } from '../coop/team';
 import { makeField, type Field } from '../levels/field';
 import { pushFishOut, pushOut } from '../levels/push';
@@ -29,6 +29,8 @@ const RANGE = 9;
 /** Seconds a hunter lingers where it lost a Sweet scent, and how long it tries to swim home. */
 const LOOKS_ROUND = 2.5;
 const TOO_LONG = 9;
+/** Guards go after each other from this near. */
+const PACK = 24;
 const PEARL_REACH = 0.8;
 /** Small fish never appear this close to a player. */
 const APART = 6;
@@ -59,7 +61,7 @@ const NO_FISH = { x: 0, y: 0, vx: 0, vy: 0 } as const;
 type Loose<T> = { -readonly [K in keyof T]: T[K] };
 interface Player extends Loose<Swimmer> { skill: Mate['skill']; rest: number; quiet: number; seq: number; /** Seconds since it last turned round. */ turned: number; /** When it was out of the round. */ outAt: number; /** Who bit its tail, and when. */ nips: readonly { readonly by: number; readonly at: number }[]; /** When it last bit a tail itself, and until when its own is left alone. */ nipAt: number; toughTill: number }
 interface Small extends Loose<Morsel> { readonly i: number; readonly size: number; dir: number; speed: number; bob: number }
-interface Hunter extends Loose<HunterAt> { readonly home: { readonly x: number; readonly y: number }; dir: number; back: number; shut: number; stun: number; /** On its way after a Sweet scent or home from it, and for how long it has smelled nothing. */ out: boolean; lost: number }
+interface Hunter extends Loose<HunterAt> { readonly home: { readonly x: number; readonly y: number }; dir: number; back: number; shut: number; stun: number; /** On its way after a Sweet scent or home from it, and for how long it has smelled nothing. */ out: boolean; lost: number; /** It has the scent itself, and does not only go after its mate. */ scents: boolean; /** Where it last smelled something. */ last: { readonly x: number; readonly y: number } | null }
 type News = Extract<ToPlayer, { k: 'ate' | 'bitten' | 'boost' | 'zap' | 'nip' | 'pinch' }> | TeamNews;
 
 export interface Sea {
@@ -110,6 +112,8 @@ export function makeSea(map: PartyMap, random: () => number = Math.random, first
   let bubbles: readonly Bubble[] = [];
   let bubbleIn = BUBBLE_EVERY / 2;
   let crown: number | null = null;
+  /** All the hunters of a map are of one size. */
+  const hunterSize = map.predators[0]?.size ?? HUNTER_SIZE;
   const team = mode.team ? makeTeam(map as CoopLevel, rock, () => [...players.values()] satisfies Mate[], (n) => void told.push(n), random) : undefined;
   /** For a team, shut doors are rock to everything that swims. */
   const field = team?.field ?? rock;
@@ -145,7 +149,7 @@ export function makeSea(map: PartyMap, random: () => number = Math.random, first
     f.turn++;
   };
   const prey = preySizes(map.size).map((size, i): Small => ({ ...NO_FISH, i, size, dir: 1, speed: 1, bob: random() * 6, turn: 0 }));
-  const hunters = map.predators.map(({ x, y }, i): Hunter => ({ ...NO_FISH, x, y, home: { x, y }, dir: i % 2 ? 1 : -1, turn: 0, away: false, want: 0, back: 0, shut: 0, stun: 0, out: false, lost: 0 }));
+  const hunters = map.predators.map(({ x, y }, i): Hunter => ({ ...NO_FISH, x, y, home: { x, y }, dir: i % 2 ? 1 : -1, turn: 0, away: false, want: 0, back: 0, shut: 0, stun: 0, out: false, lost: 0, scents: false, last: null }));
   for (const f of prey) place(f);
   /** Where the hunters were in the last messages. Every screen draws them from the same numbers. */
   const seenAt = hunters.map(() => makeTrack());
@@ -153,12 +157,14 @@ export function makeSea(map: PartyMap, random: () => number = Math.random, first
   /** Hunters bite what they reach on the victim's own screen, not here: news of both is on its way, and nobody likes to be eaten from afar. */
   function snap(p: Player, seen: number): void {
     const size = partySize(p.points);
-    if (!canBeBitten(p) || p.boost === 'cloak' || !bites(HUNTER_SIZE, size)) return;
+    if (!canBeBitten(p) || p.boost === 'cloak' || !bites(hunterSize, size)) return;
     const body = bodyOf(p, p.dir, lean(p), size);
     const t = clamp(seen, marked - LATE, marked + LATE);
     const h = hunters.find((o, i) => {
-      const at = o.away || o.shut > 0 || o.stun > 0 ? undefined : seenAt[i]!.at(t);
-      return at && reached(lipsOf(at, Math.abs(at.vx) > 0.2 ? Math.sign(at.vx) : o.dir, lean(at), HUNTER_SIZE, 0.95), body, HUNTER_SIZE);
+      // On a Sweet scent it wants nobody else, so the others can slip past.
+      const busy = o.out && o.lost < LOOKS_ROUND && p.skill !== 'lure';
+      const at = o.away || busy || o.shut > 0 || o.stun > 0 ? undefined : seenAt[i]!.at(t);
+      return at && reached(lipsOf(at, Math.abs(at.vx) > 0.2 ? Math.sign(at.vx) : o.dir, lean(at), hunterSize, 0.95), body, hunterSize);
     });
     if (!h) return;
     h.shut = 1.5;
@@ -232,17 +238,23 @@ export function makeSea(map: PartyMap, random: () => number = Math.random, first
   /** For the hunters of a team: after whoever smells sweet, and home again afterwards. Says whether it did. */
   function follows(h: Hunter, dt: number): boolean {
     if (!team || h.shut > 0) return false;
-    const bait = withinLeash(h) ? team.scentAt(h.x, h.y, (to) => sees(h, to)) : undefined;
+    const scent = withinLeash(h) ? team.scentAt(h.x, h.y, (to) => sees(h, to)) : undefined;
+    // Guards hunt together: where one goes, the other goes after it.
+    const mate = scent || !withinLeash(h) || hunters.indexOf(h) >= guards ? undefined : hunters.slice(0, guards).find((o) => o !== h && o.scents && !o.away && Math.hypot(o.x - h.x, o.y - h.y) < PACK && sees(h, o));
+    h.scents = scent !== undefined;
+    const bait = scent ?? mate;
     if (bait) {
       h.lost = 0;
       h.out = true;
-      swimAfter(h, bait, dt, field, map.surface, HUNTER_SIZE, true);
+      h.last = { x: bait.x, y: bait.y };
+      swimAfter(h, bait, dt, field, map.surface, hunterSize, true);
       return true;
     }
     if (!h.out) return false;
     h.lost += dt;
-    // It looks around for a moment before it goes home.
-    if (h.lost > LOOKS_ROUND) swimAfter(h, h.home, dt, field, map.surface, HUNTER_SIZE, false);
+    // It swims on to where the smell was and looks around for a moment, before it goes home.
+    if (h.lost <= LOOKS_ROUND && h.last && withinLeash(h)) swimAfter(h, h.last, dt, field, map.surface, hunterSize, false);
+    else if (h.lost > LOOKS_ROUND) swimAfter(h, h.home, dt, field, map.surface, hunterSize, false);
     if (isAtHome(h)) h.out = false;
     // The way back may be round a corner: once nobody sees it, it is home.
     else if (h.lost > TOO_LONG && alive().every((p) => Math.hypot(p.x - h.x, p.y - h.y) > APART && Math.hypot(p.x - h.home.x, p.y - h.home.y) > APART)) {
@@ -262,15 +274,15 @@ export function makeSea(map: PartyMap, random: () => number = Math.random, first
     if (h.stun > 0) return void (h.vx = h.vy = h.want = 0);
     if (follows(h, dt)) return;
     const hungry = event?.id === 'hunt' ? HUNGRY : { speed: 1, sight: event?.id === 'dark' ? 0.6 : 1 };
-    const mouth = { x: h.x + h.dir * HUNTER_SIZE * 1.75, y: h.y };
-    const meals = h.shut > 0 ? [] : [...players.values()].filter((p) => canBeBitten(p) && p.boost !== 'cloak' && bites(HUNTER_SIZE, partySize(p.points)));
+    const mouth = { x: h.x + h.dir * hunterSize * 1.75, y: h.y };
+    const meals = h.shut > 0 ? [] : [...players.values()].filter((p) => canBeBitten(p) && p.boost !== 'cloak' && bites(hunterSize, partySize(p.points)));
     const gapTo = (p: Player): number => Math.hypot(p.x - mouth.x, (p.y - mouth.y) * 1.5);
     const meal = meals.filter((p) => gapTo(p) < SIGHT * hungry.sight && sees(h, p)).sort((a, b) => gapTo(a) - gapTo(b))[0];
     h.want = 0;
     h.vx = h.dir * 1.1 * hungry.speed;
     h.vy = Math.sin(time * 0.6 + h.home.x) * 0.35 + (h.home.y - h.y) * 0.25;
     if (Math.abs(h.x - h.home.x) > RANGE && Math.sign(h.x - h.home.x) === h.dir) h.dir *= -1;
-    const blocked = field.solid(h.x + h.dir * HUNTER_SIZE * 2.1, h.y) < 0.4;
+    const blocked = field.solid(h.x + h.dir * hunterSize * 2.1, h.y) < 0.4;
     // It turns before rock, unless it is after somebody: then the rock stops it.
     if (blocked && !(meal && (meal.x - mouth.x) * h.dir >= 0)) h.dir = Math.sign(h.home.x - h.x) || -h.dir;
     else if (meal) {
@@ -284,8 +296,8 @@ export function makeSea(map: PartyMap, random: () => number = Math.random, first
       }
     }
     h.x += h.vx * dt;
-    h.y = Math.min(map.surface - 0.3 - HUNTER_SIZE, h.y + h.vy * dt);
-    pushFishOut(field.solid, h, h.dir, lean(h), HUNTER_SIZE);
+    h.y = Math.min(map.surface - 0.3 - hunterSize, h.y + h.vy * dt);
+    pushFishOut(field.solid, h, h.dir, lean(h), hunterSize);
   }
   function tendPearl(dt: number): void {
     if (!pearls.length) {
@@ -387,7 +399,8 @@ export function makeSea(map: PartyMap, random: () => number = Math.random, first
   const ranked = (a: Player, b: Player): number => (mode.lives ? b.lives - a.lives || b.outAt - a.outAt : 0) || b.points - a.points;
   const settle = (f: { x: number; y: number; vx: number; vy: number; dir: number }, size: number): void => {
     f.y = Math.min(f.y, map.surface - 0.6 - size);
-    if (size === HUNTER_SIZE) pushFishOut(field.solid, f, f.dir, lean(f), size);
+    // One on its way through a narrow den stays slim when somebody bumps into it, or the rock would shoot it out.
+    if (size === hunterSize) pushFishOut(field.solid, f, f.dir, lean(f), 'out' in f && f.out ? size * SQUEEZES : size);
     else pushOut(field.solid, f, 0, 0, 0.2 + size * 0.7);
   };
   /** Whether `p` may bite `q` now, or could a moment ago. */
@@ -438,7 +451,7 @@ export function makeSea(map: PartyMap, random: () => number = Math.random, first
         place(f);
       } else if (what === 'hunter') {
         const h = hunters[i];
-        if (!h || h.away || h.turn !== turn || !bites(size, HUNTER_SIZE) || !reaches(p, h, HUNTER_SIZE)) return;
+        if (!h || h.away || h.turn !== turn || !bites(size, hunterSize) || !reaches(p, h, hunterSize)) return;
         reward(p, HUNTER_WORTH);
         h.away = true;
         h.back = HUNTER_BACK;
@@ -460,7 +473,7 @@ export function makeSea(map: PartyMap, random: () => number = Math.random, first
       p.boost = null;
       const near = (f: { x: number; y: number }, size: number): boolean => Math.hypot(f.x - p.x, f.y - p.y) < FREEZE_REACH + size && sees(p, f);
       const hit = alive().filter((q) => q !== p && canBeBitten(q) && near(q, partySize(q.points)));
-      for (const f of [...hit, ...hunters.filter((h) => !h.away && near(h, HUNTER_SIZE))]) f.stun = CHILLED;
+      for (const f of [...hit, ...hunters.filter((h) => !h.away && near(h, hunterSize))]) f.stun = CHILLED;
       told.push({ k: 'zap', by: id, boost: 'freeze', x: p.x, y: p.y, hit: hit.map((q) => q.id) });
     },
     step(dt) {
@@ -479,7 +492,7 @@ export function makeSea(map: PartyMap, random: () => number = Math.random, first
       }
       for (const f of prey) drift(f, dt);
       for (const h of hunters) hunt(h, dt);
-      spread({ prey, hunters: hunters.filter((h) => !h.away), hunterSize: HUNTER_SIZE, players: alive().filter((p) => p.rest <= 0 && p.quiet < ASLEEP).map((p) => ({ ...p, size: partySize(p.points) })), settle });
+      spread({ prey, hunters: hunters.filter((h) => !h.away), hunterSize, players: alive().filter((p) => p.rest <= 0 && p.quiet < ASLEEP).map((p) => ({ ...p, size: partySize(p.points) })), settle });
       for (const p of alive()) tire(p);
       tendWild(dt);
       tidy(dt);

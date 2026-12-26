@@ -5,7 +5,7 @@ import type { FishId } from '../logic/evolve';
 import { sizeOf } from '../logic/growth';
 
 /** Goes up when an older game can no longer play with a newer one. */
-export const VERSION = 11;
+export const VERSION = 12;
 export const MAX_PLAYERS = 6;
 /** Seconds of one round. */
 export const ROUND = 240;
@@ -23,6 +23,7 @@ export const SAFE = 4;
 export const ASLEEP = 3;
 export const PEARL_EVERY = 20;
 export const HUNTER_BACK = 25;
+/** The usual hunter. A full-grown fish can eat it. */
 export const HUNTER_SIZE = 0.95;
 
 export const stepFor = (points: number): number => GROW_AT.reduce((step, at, i) => (points >= at ? i + 1 : step), 1);

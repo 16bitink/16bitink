@@ -33,7 +33,7 @@ import { canBite, modeOf, type Fighter, type ModeId } from './modes';
 import type { Bubble, PlayerCard, ToHost, ToPlayer } from './messages';
 import { nipLine, zapLine } from './lines';
 import { makeClock } from './motion';
-import { fishOf, FULL, GROW_AT, HUNTER_SIZE, paintOf, partySize, skinOf, stepFor } from './rules';
+import { fishOf, FULL, GROW_AT, paintOf, partySize, skinOf, stepFor } from './rules';
 import { BY_HUNTER, BY_NOBODY, preySizes } from './sea';
 import { makeHunters, makeSmallFish, type Shoal } from './shoal';
 import { keepSolid } from './solid';
@@ -102,7 +102,7 @@ export function createMatch(stage: Stage, host: HTMLElement, map: PartyMap, play
   const chart = makeChart(map, place.field, place.biome.chart, true);
   const hud = makePartyHud(ui, chart, { dash: () => press(), menu: on.menu, mic: on.voice.key }, level?.full);
   const small = makeSmallFish(place, preySizes(map.size));
-  const hunters = makeHunters(place, map.predators.length);
+  const hunters = makeHunters(place, map.predators.map((q) => q.size));
   const friends = makeFriends(place, ui);
   friends.seat(players, me.id, colors);
   const world: World = {
@@ -166,7 +166,7 @@ export function createMatch(stage: Stage, host: HTMLElement, map: PartyMap, play
       f.stun = cold ? CHILLED : SHOCKED;
       if (cold) extras.ice(f, CHILLED);
     }
-    if (cold) for (const { fish } of hunters.things) if (fish.root.visible && fish.root.position.distanceTo(at) < FREEZE_REACH + HUNTER_SIZE && sees(world, fish.root.position, at)) extras.ice(fish, CHILLED);
+    if (cold) for (const { fish } of hunters.things) if (fish.root.visible && fish.root.position.distanceTo(at) < FREEZE_REACH + fish.size && sees(world, fish.root.position, at)) extras.ice(fish, CHILLED);
     const line = zapLine(m, me.id, nameOf);
     if (line) hud.say(line);
   }

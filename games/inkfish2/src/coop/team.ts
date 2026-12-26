@@ -20,7 +20,7 @@ export const CAUGHT = 20;
 const SMELLS = 22;
 /** A drop of it stays behind this often, in seconds, and so many of them last. */
 const SCENT_EVERY = 0.4;
-const SCENT_LONG = 18;
+const SCENT_LONG = 45;
 /** How near a friend must come to free you. */
 const FREES = 1.5;
 /** Seconds nothing can catch you after that. */

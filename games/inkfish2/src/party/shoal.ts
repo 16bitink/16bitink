@@ -7,7 +7,6 @@ import { sign } from '../play/sign';
 import { setLamp, type World } from '../play/world';
 import type { HunterAt, Morsel } from './messages';
 import { makeTrack, type Track } from './motion';
-import { HUNTER_SIZE } from './rules';
 
 /** With no word from the host about your bite, the fish is back after this many seconds. */
 const DOUBT = 1.2;
@@ -121,11 +120,11 @@ export function makeSmallFish(place: Place, sizes: readonly number[]): Shoal {
     return thing(f, [0.8, 1]);
   }), place);
 }
-export function makeHunters(place: Place, count: number): Shoal {
+export function makeHunters(place: Place, sizes: readonly number[]): Shoal {
   const { hunter } = place.biome;
-  return makeShoal(Array.from({ length: count }, () => {
-    const f = makeFish(place.group, hunter, hunter, HUNTER_SIZE, '#ff5a1c');
-    f.lamp = place.lamp(0, 0, 0.9, '#ff5a1c', 1.9, haloOf(HUNTER_SIZE), { shine: 0.35, behind: 2.4 });
-    return thing(f, [1.9, haloOf(HUNTER_SIZE)]);
+  return makeShoal(sizes.map((size) => {
+    const f = makeFish(place.group, hunter, hunter, size, '#ff5a1c');
+    f.lamp = place.lamp(0, 0, 0.9, '#ff5a1c', 1.9, haloOf(size), { shine: 0.35, behind: 2.4 });
+    return thing(f, [1.9, haloOf(size)]);
   }), place);
 }

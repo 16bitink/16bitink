@@ -1,5 +1,6 @@
 /** The levels for two to six friends who help each other. Plain data. They open one after another, on a map of their own. */
 import type { PartyMap } from '../party/maps';
+import { HUNTER_SIZE } from '../party/rules';
 import type { Gate, Point } from '../levels/types';
 import type { HerdDef } from './herd';
 import type { WallDef } from './wall';
@@ -43,7 +44,10 @@ export interface CoopLevel extends PartyMap {
 const COMMON = {
   size: 'small', goal: { kind: 'grow' }, surface: 6.5, sky: 16, currents: [], biome: 'reef',
 } as const satisfies Partial<CoopLevel>;
-const hunters = (...at: readonly Point[]): CoopLevel['predators'] => at.map(([x, y]) => ({ x, y, size: 0.95 }));
+const hunters = (...at: readonly Point[]): CoopLevel['predators'] => at.map(([x, y]) => ({ x, y, size: HUNTER_SIZE }));
+/** So big that even a full-grown fish is a meal, or nobody would have to lead them away. */
+const GUARD_SIZE = 1.5;
+const guards = (...at: readonly Point[]): CoopLevel['predators'] => at.map(([x, y]) => ({ x, y, size: GUARD_SIZE }));
 
 /**
  * Cliffs split each level into bays. They rise higher than anybody can leap, so the only ways on are the ones that need two.
@@ -52,14 +56,14 @@ const hunters = (...at: readonly Point[]): CoopLevel['predators'] => at.map(([x,
 export const COOP_LEVELS: readonly CoopLevel[] = [
   {
     // A door for two, then a den: one friend smells sweet and leads the hunters away, the other fetches the pearl.
-    ...COMMON, id: 't-two-plates', number: 1, name: 'Two Plates', begin: 1, full: 3, few: 1, guards: 2,
+    ...COMMON, id: 't-two-plates', number: 1, name: 'Two Plates', begin: 1, full: 5, few: 0, guards: 2,
     brief: 'Two plates open the first door. The pearl for the second one lies in a den of hunters: one of you leads them away.', tip: 'One of you at each plate!',
     world: { left: -74, right: 80, bottom: -38, top: 9 }, weather: 'morning', start: [-62, 1],
     ground: [[-74, -6], [-60, -11], [-44, -15], [-30, -12], [-25, -11], [-20, 21], [-10, 21], [-5, -13], [10, -16], [27, -13], [32, 21], [42, 21], [47, -12], [62, -15], [80, -6]],
     masses: [[-47, 0.6, 5.4, 2], [-37, -6.6, 3.8, 1.5], [20, 1.6, 4.6, 1.8], [62, 1, 4.6, 1.8]],
-    caves: [{ path: [[-28, -7], [-2, -7]], r: 1.9 }, { path: [[-48, -14], [-53, -23], [-41, -27]], r: 1.9 }, { path: [[1, -13], [6, -25]], r: 2.7 }, { path: [[8, -28], [20, -28]], r: 4.3 }, { path: [[24, -7], [50, -7]], r: 1.9 }],
+    caves: [{ path: [[-28, -7], [-2, -7]], r: 1.9 }, { path: [[-48, -14], [-53, -23], [-41, -27]], r: 1.9 }, { path: [[1, -13], [6, -25]], r: 3.6 }, { path: [[8, -28], [20, -28]], r: 4.3 }, { path: [[24, -7], [50, -7]], r: 1.9 }],
     gates: [{ x: -15, y: -7, r: 2.2, plates: [[-64, -5.5], [-29, 2]] }, { x: 37, y: -7, r: 2.2, plates: [], key: [22, -29] }],
-    crystals: [], vents: [[-55, -13], [54, -14]], predators: hunters([11, -27.4], [17, -28.6], [58, -8], [-40, -10]),
+    crystals: [], vents: [[-55, -13], [54, -14]], predators: guards([9.5, -26.6], [12.5, -29]),
     crabs: [{ x: -40, y: -12, size: 0.4 }, { x: 68, y: -10, size: 0.66 }],
     pearls: [[-41, -27], [14, -30.6], [54, 10.2]], exit: [70, -2],
     gifts: [{ id: 'lure', at: [6, -4] }],
@@ -85,7 +89,7 @@ export const COOP_LEVELS: readonly CoopLevel[] = [
     homes: [[-68, 1], [-72, 3], [-64, 3.4], [-66, -4], [-72, -2], [-62, -1]],
   },
   {
-    ...COMMON, id: 't-the-bait', number: 3, name: 'The Bait', begin: 3, full: 4, few: 1,
+    ...COMMON, id: 't-the-bait', number: 3, name: 'The Bait', begin: 3, full: 5, few: 1,
     brief: 'The giant guards three shining pearls. Whoever smells sweet leads it away, the others take them.', tip: 'It only follows what it can see. Hide in the caves below!',
     world: { left: -86, right: 86, bottom: -40, top: 9 }, weather: 'storm', start: [-74, 0],
     ground: [[-86, -7], [-72, -12], [-60, -13], [-55, -12], [-50, 21], [-41, 21], [-36, -15], [-20, -20], [4, -23], [28, -20], [42, -15], [47, 21], [56, 21], [61, -12], [72, -14], [86, -7]],
@@ -100,7 +104,7 @@ export const COOP_LEVELS: readonly CoopLevel[] = [
     homes: [[-74, 0], [-78, 2.6], [-72, 3.6], [-76, -4], [-70, -5], [-64, -3]],
   },
   {
-    ...COMMON, id: 't-pass-the-light', number: 4, name: 'Pass the Light', paid: true, begin: 2, full: 4, few: 1,
+    ...COMMON, id: 't-pass-the-light', number: 4, name: 'Pass the Light', paid: true, begin: 2, full: 5, few: 1,
     brief: 'Light springs from the lamp to a fish, and on to the next. Find the places from where it goes round the rocks to the far lamp.', tip: 'Swim near the glowing lamp and look where the light goes!',
     world: { left: -92, right: 92, bottom: -38, top: 9 }, weather: 'night', start: [-82, 1],
     ground: [[-92, -6], [-76, -12], [-60, -15], [-49, -13], [-44, -12], [-39, 21], [-29, 21], [-24, -13], [-12, -17], [4, -18], [14, -13], [19, 21], [29, 21], [34, -13], [50, -17], [70, -14], [92, -6]],
@@ -114,14 +118,14 @@ export const COOP_LEVELS: readonly CoopLevel[] = [
     homes: [[-82, 1], [-86, 2.6], [-78, 3.4], [-84, -3], [-77, -1.5], [-73, 2]],
   },
   {
-    ...COMMON, id: 't-the-shy-ones', number: 5, name: 'The Shy Ones', paid: true, begin: 1, full: 3, few: 0, guards: 2,
-    brief: 'These little ones swim away from you. Drive them to their glowing coral, from two sides. They will not swim past hunters: lead those away first.', tip: 'Get behind them, then swim slowly towards the coral!',
+    ...COMMON, id: 't-the-shy-ones', number: 5, name: 'The Shy Ones', paid: true, begin: 1, full: 5, few: 0, guards: 2,
+    brief: 'These little ones swim away from you. Drive them to their glowing coral, from two sides. They will not swim past hunters: lead those away first, out through the open door.', tip: 'Get behind them, then swim slowly towards the coral!',
     world: { left: -84, right: 104, bottom: -34, top: 9 }, weather: 'sunset', start: [-74, 0],
     ground: [[-84, -7], [-70, -13], [-54, -16], [-39, -13], [-34, -12], [-29, 21], [-19, 21], [-14, -13], [0, -17], [14, -16], [30, -17], [44, -13], [49, 21], [59, 21], [64, -13], [82, -17], [94, -13], [104, -6]],
     masses: [[-50, 2.6, 4, 1.6], [14, -4.4, 5.4, 2.1], [78, -3, 5, 1.9]],
     caves: [{ path: [[-37, -8], [-11, -8]], r: 2 }, { path: [[41, -7], [67, -7]], r: 2 }, { path: [[-54, -14], [-59, -23], [-46, -27]], r: 1.9 }, { path: [[10, -14.5], [4, -23], [16, -27]], r: 1.9 }],
     gates: [{ x: -24, y: -8, r: 2.3, plates: [], herd: { at: [-56, -5], home: [-41, -11.7], count: 3 } }, { x: 54, y: -7, r: 2.3, plates: [], herd: { at: [33, -10], home: [-8, -12.9], count: 4 } }],
-    crystals: [], vents: [[-64, -13], [84, -15]], predators: hunters([5, -11.5], [12, -10.5], [84, -11]),
+    crystals: [], vents: [[-64, -13], [84, -15]], predators: guards([12, -11.5], [19, -10.5]),
     crabs: [{ x: -66, y: -12, size: 0.5 }, { x: 88, y: -12, size: 0.66 }],
     pearls: [[-46, -27], [16, -27], [70, 10.2]], exit: [90, -2],
     gifts: [{ id: 'lure', at: [-4, 1] }],
@@ -146,18 +150,18 @@ export const COOP_LEVELS: readonly CoopLevel[] = [
     homes: [[-72, 0], [-76, 2.6], [-68, 3.4], [-74, -4], [-67, -2], [-79, -1]],
   },
   {
-    ...COMMON, id: 't-bring-them-home', number: 7, name: 'Bring Them Home', paid: true, begin: 1, full: 3, few: 0, guards: 2,
+    ...COMMON, id: 't-bring-them-home', number: 7, name: 'Bring Them Home', paid: true, begin: 1, full: 5, few: 0, guards: 2,
     brief: 'Three shining pearls lie in three hiding places, and each needs another trick. Carry them into the big shell in the middle.', tip: 'Whoever is caught drops the pearl. A friend can pick it up!',
     world: { left: -76, right: 76, bottom: -46, top: 9 }, weather: 'storm', start: [-8, 1],
     ground: [[-76, -6], [-60, -14], [-40, -18], [-12, -16], [0, -19], [14, -16], [36, -18], [58, -14], [76, -6]],
     masses: [[-30, -2, 5.4, 2.1], [36, -4, 2.6, 6], [54, 1.6, 4, 1.6]],
     caves: [
-      { path: [[-58, -12], [-52, -25]], r: 2.7 }, { path: [[-49, -30], [-35, -30]], r: 4.3 }, { path: [[46, -28], [49, -28]], r: 3.2 },
+      { path: [[-58, -12], [-52, -25]], r: 3.6 }, { path: [[-49, -30], [-35, -30]], r: 4.3 }, { path: [[46, -28], [49, -28]], r: 3.2 },
       { path: [[17, -16], [21, -28], [14, -39], [-8, -39]], r: 2.1 }, { path: [[61, -11], [68, -20], [63, -27]], r: 1.8 },
     ],
     cracks: [{ path: [[42, -15.6], [45.4, -26]], r: 0.48 }],
     gates: [{ x: 4, y: -39, r: 2.4, plates: [], light: { from: [60, -6], to: [19.6, -23] } }],
-    crystals: [], shrinkers: [[29, -11], [45, -29.2]], vents: [[-30, -17], [30, -17]], predators: hunters([-46, -29.4], [-39, -30.4], [66, -7]),
+    crystals: [], shrinkers: [[29, -11], [45, -29.2]], vents: [[-30, -17], [30, -17]], predators: guards([-46, -29.4], [-39, -30.4]),
     crabs: [{ x: -26, y: -14, size: 0.5 }, { x: 52, y: -13, size: 0.66 }], pearls: [[14, 10.2], [-44, -32.8], [63, -27]],
     keys: [[-33, -31], [49.6, -28], [-8, -39]], shell: [0, -11.4], exit: [14, 1.4],
     gifts: [{ id: 'lure', at: [-20, -8] }, { id: 'mirror', at: [27, 3] }],
@@ -165,7 +169,7 @@ export const COOP_LEVELS: readonly CoopLevel[] = [
   },
   {
     // Two lanes, one over the other. What opens a door lies in the other lane.
-    ...COMMON, id: 't-two-ways', number: 8, name: 'Two Ways', paid: true, begin: 2, full: 3, few: 1,
+    ...COMMON, id: 't-two-ways', number: 8, name: 'Two Ways', paid: true, begin: 2, full: 5, few: 1,
     brief: 'One of you swims above, one below. What opens your door is always in the other way, so you go in turns.', tip: 'Split up! Stone breaker goes below.',
     world: { left: -100, right: 100, bottom: -42, top: 9 }, weather: 'night', start: [-84, 0],
     ground: [[-100, -6], [-90, -20], [-78, -25], [-64, -23], [-56, -9], [-30, -8.5], [-26, 21], [-14, 21], [-10, -8.5], [4, -9.5], [20, -8.5], [24, 21], [36, 21], [40, -8.5], [54, -9], [62, -23], [76, -25], [90, -20], [100, -6]],
@@ -186,7 +190,7 @@ export const COOP_LEVELS: readonly CoopLevel[] = [
     homes: [[-84, 0], [-88, 2.6], [-80, 3.4], [-86, -5], [-79, -4], [-73, 1]],
   },
   {
-    ...COMMON, id: 't-the-great-crash', number: 9, name: 'The Great Crash', paid: true, begin: 3, full: 4, few: 1,
+    ...COMMON, id: 't-the-great-crash', number: 9, name: 'The Great Crash', paid: true, begin: 3, full: 5, few: 1,
     brief: 'The pearls are locked in crystals that nobody can break. But the giant could, if somebody made it charge right into them.', tip: 'Smell sweet, wait behind a crystal, and dodge!',
     world: { left: -92, right: 64, bottom: -40, top: 9 }, weather: 'morning', start: [-80, 0],
     ground: [[-92, -7], [-78, -13], [-64, -14], [-59, -12], [-54, 21], [-44, 21], [-39, -15], [-24, -19], [4, -21], [32, -19], [48, -14], [64, -6]],
@@ -203,7 +207,7 @@ export const COOP_LEVELS: readonly CoopLevel[] = [
   },
   {
     // Everything of the chapter once more, one bay after the other.
-    ...COMMON, id: 't-the-great-light', number: 10, name: 'The Great Light', size: 'medium', paid: true, begin: 1, full: 3, few: 1,
+    ...COMMON, id: 't-the-great-light', number: 10, name: 'The Great Light', size: 'medium', paid: true, begin: 1, full: 5, few: 1,
     brief: 'All you have learned, in one long way. The great light waits at the end.', tip: 'Take your time. You have done all of this before!',
     world: { left: -132, right: 138, bottom: -42, top: 9 }, weather: 'sunset', start: [-122, 0],
     ground: [

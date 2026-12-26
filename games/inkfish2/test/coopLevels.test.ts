@@ -11,7 +11,7 @@ import { fresh } from '../src/logic/evolve';
 import { bodyRadius, sizeOf } from '../src/logic/growth';
 import { heightOf, leapSpeed } from '../src/logic/leap';
 import { MAPS } from '../src/party/maps';
-import { MAX_PLAYERS } from '../src/party/rules';
+import { bites, FULL, MAX_PLAYERS } from '../src/party/rules';
 
 const RAM = { ...fresh(), ram: 1 };
 const under = (l: CoopLevel, ps: readonly Point[]): Point[] => ps.filter(([, y]) => y < l.surface);
@@ -70,7 +70,11 @@ describe.each(COOP_LEVELS.map((l) => [l.name, l] as const))('together: %s', (_n,
     for (const { at: [x, y] } of level.gifts) for (const [hx, hy] of level.homes) expect(Math.hypot(x - hx, y - hy), `gift ${x},${y}`).toBeGreaterThan(2.5);
   });
   it('has dens whose hunters are bigger than anybody in the team', () => {
-    if (level.guards) expect(level.full).toBeLessThanOrEqual(3);
+    expect(level.full, 'everybody grows as big as they can').toBe(FULL);
+    // Guards that a full-grown fish need not fear would guard nothing.
+    if (level.guards) for (const q of level.predators) expect(bites(q.size, sizeOf(FULL))).toBe(true);
+    // And no others: near the way out they would hound whoever smells sweet.
+    if (level.guards) expect(level.predators.length).toBe(level.guards);
   });
   it('lets nobody leap over a cliff', () => {
     const top = level.surface - 0.5 + heightOf(leapSpeed(20, level.full)) + sizeOf(level.full);

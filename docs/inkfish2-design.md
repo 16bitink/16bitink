@@ -466,6 +466,8 @@ They lie in `coop/` and cannot be passed alone. Released as v1.2.0 on 2026-12-27
 | 9 The Great Crash | Make the giant charge into crystals nobody can break | Sweet scent, waiting behind a crystal |
 | 10 The Great Light | All of it in one long way | Mirror scales, Sweet scent |
 
+- **Full size everywhere (owner, 2026-12-27, v1.2.1):** besides its puzzle, every level needs the team to grow to size 5. A normal hunter (0.95) cannot bite size 4 or 5, so the guards of a den are bigger (`GUARD_SIZE` 1.5). Levels with guards have no other hunters.
+- **Sweet scent:** guards on a scent bite only the sweet fish, hunt together and follow the trail up to 56 units from home. They swim 4.3 a second, a player 6.6. In a den or tunnel they count as slimmer, or they would get stuck.
 - **Own look:** a level for friends is a pair of pearls in two colours, with its name under it. The map for one player shows the next one with its picture and the fish it wins, as a reason to invite somebody.
 - **Skills, not roles (owner):** no role is picked in a menu. Skills float in bubbles in the level. Each fish has one at a time, and a skill somebody has is gone for the others (with five or six players two may share it). To swap, stay at another one for 1.2 seconds; the old one goes back to where it was found.
 - **Forgiving:** the giant sees stars for 8 seconds after a crash. The little ones flee together and slide along rock and the surface, so they cannot be scattered or pinned. A held door never shuts on a bubbled friend. Whoever is left alone gets easier doors.
