@@ -96,6 +96,7 @@ Foundplay sends the best visitors of any source: in the two weeks to 2026-12-13 
 | InkBrick | `https://16bit.ink/play/inkbrick?via=foundplay` | InkBrick: Brick Breaker with a Daily Level | Find the weak spot, break into the shell, watch the ball go wild. Sea otter hero, daily level. 10 levels free, no ads. | Arcade, Puzzle | `promo/inkbrick-gameplay.mp4` (5 MB) |
 | InkTanks | `https://16bit.ink/play/inktanks?via=foundplay` | InkTanks: Pixel Tank War Campaign | Steal enemy tank parts mid-fight and rise from Private to General across 50 missions. 10 levels free, no ads. | Action, Shooter, Strategy | `promo/inktanks-gameplay.mp4` (9 MB) |
 | InkGecko | `https://16bit.ink/play/inkgecko?via=foundplay` | InkGecko: Pen-Drawn Marble Shooter | A gecko spits marbles to stop the line before the well. Match three, chain combos, ten gardens. 10 levels free, no ads. | Puzzle, Arcade | `promo/inkgecko-gameplay.mp4` (6 MB) |
+| **InkFish 2** (prepared 2026-12-26, submit first; Multiplayer: **yes**) | `https://16bit.ink/play/inkfish2?via=foundplay` | InkFish 2: Eat, Grow and Hunt Your Friends in a 3D Sea | Start tiny, eat, grow and bite your friends. Up to 6 in one glowing sea. 10 levels and 3 friend maps free, no ads. | Action, Arcade, Survival | `promo/inkfish2-gameplay.mp4` (19 s of a round with friends, filmed with `games/inkfish2/dev/bots/clip.mjs`) |
 
 One a day rather than all at once, as on itch.io: each listing gets its own moment on the new list. Update the "Listed:" note above as each goes live.
 

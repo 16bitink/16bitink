@@ -406,3 +406,15 @@ Up to 6 players in one sea, each on their own device. "Play with friends" is on 
 
 - None about the name: it is **InkFish 2: Glowing Sea** (owner, 2026-12-24). InkFish is the most played game, and the subtitle says it stands on its own.
 - The same levels in 3D, or new ones.
+
+## Promo videos
+
+- **Listing clip:** `OUT=<folder> node dev/bots/clip.mjs party` films a round of bots as the two best players see it, `… solo 1` films a level (after `pnpm build`). The cut for Foundplay is `promo/inkfish2-gameplay.mp4`.
+
+- `games/inkfish2/dev/promo` makes YouTube Shorts from the game's real 3D sea: 1080 × 1920, 30 fps, no source file of the game changed. First one: `foodchain3d` (2026-12-26), a test of how these graphics do on YouTube.
+- `node dev/promo/snap.mjs <dir> "short=foodchain3d" 0 5.5 audio` saves frames and the sound; `node dev/promo/record.mjs --only <part of name>` writes `promo/<name>.mp4`. Both need Chrome, ffmpeg and the graphics chip; they stop if Chrome falls back to software.
+- Every frame is a pure function of the loop time. So fish are posed by `actors.ts` instead of `pose()`, sparks come from `sparks.ts` instead of the game's pool, and `sea3d.ts` calls `place.update` with 0 seconds and sets by hand what the game eases (daylight, the far picture, the surface at night).
+- Place an eater with `byLips`: you give the spot where its lips are, and the bite lands there. A `gape` above 1 opens wider than in the game, up to about 1.7.
+- The game's mouth lining is a few flat sheets, fine from the side only. For close-ups `giveMaw` (`maw.ts`) swaps it for a closed cave that starts on the lips, and takes the flat fin sheet out of the head.
+- The clock of plankton and light ripples must jump back one loop somewhere: do it while the picture is dark (here inside the throat), never at the seam.
+- A new short is a folder with `beats`, `story`, `camera`, `words`, `audio` and `render`, plus one line in `main.ts` and one in `record.mjs`, and a test like `test/promoFoodChain3d.test.ts`.
