@@ -215,13 +215,33 @@ Arrows or W A S D swim, Space dashes, in the levels and with friends (`src/logic
 ### Jumping out of the water (all eight open levels, 2026-12-24)
 
 - No new button. Swim up, or hold up at the surface, to hop out. Dash at the surface to leap high, even when you swim level; a dash up to 0.25 s after a hop still counts. While Dash recharges it gives a small hop. Only swimming along the surface keeps you in (made easier 2026-12-24, the owner found it hard). Rules in `src/logic/leap.ts`.
-- Bigger fish leap higher. Nothing can bite you in the air. A fish that lands on rock hops to the nearest water by itself, in under 4 seconds from the widest island. Lost little ones leap after you. The giant never leaves the water.
-- Reasons to jump: sky rays (worth 3 meals, back after 9 seconds; 3 to 5 of them, by the width of the level), a pearl above the water, and getting away from a hunter.
+- Bigger fish leap higher. Hunters in the water cannot bite you in the air; the forest's Cloakjaw can (see below). A fish that lands on rock hops to the nearest water by itself, in under 4 seconds from the widest island. Lost little ones leap after you. The giant never leaves the water.
+- Reasons to jump: gentle flyers (worth 3 meals, back after 9 seconds; at least 3, more in a wide level), a pearl above the water, and getting away from a hunter.
 - A level gets a sky by setting `sky` in its data. Levels 7 and 9 are closed caves and stay without one.
 - Four skies, two levels each, never the same twice in a row: sunset (1, 5), morning with two suns (2, 6), night with the ringed planet (3, 8), storm (4, 10). A level names its `weather`; `src/engine/skies.ts` holds the picture and the colours it throws on rock and water. The feature of a sky must sit low on the horizon: only the lower half of the picture is seen.
 - Storm lightning is a second picture with the bolts, faded in for a moment. A high leap calls it, never more often than every 3 seconds, and it is off for players who ask for less motion.
 - The sea is drawn as if through the glass of a tank: sky above the waterline, water below, from any camera (`src/engine/sky.ts`).
 - The owner played level 1 and liked it (2026-12-24). Both ideas from then, a "High leap" card and lagoons behind a rock, are in chapter 2.
+
+### Animals over the water (owner, 2026-12-26)
+
+The owner's three points: the flyers were the same in every chapter, you could eat ones that looked bigger than you, and nothing hunted from the air.
+
+| Chapter | Gentle flyer | Hunter of the air | How it strikes | How you get away | Levels |
+|---|---|---|---|---|---|
+| Reef | Sky ray | Skyspear | Dives straight down, up to 3 deep | Swim aside, or go deeper | 4, 6, 8 |
+| Forest | Frillwing | Cloakjaw | Swoops in an arc, takes leapers and fish just under the surface | Go deeper, or move away from the spot | 12, 13, 16, 17 |
+| Ice | Frostwing | Skimmer | Drags its jaw along the surface | Dive under it, or leap over; ice shelters you | 22, 26, 27, 28 |
+
+- **Flyers follow the size rule.** Of every three, two are smaller than you right now and one is a meal after your next growth; that one has a red tinge (`src/logic/flyer.ts`). A flyer changes size only when it comes back or is out of sight.
+- **A strike is fair** (`src/logic/raider.ts`): it circles, warns for 1.15 s with a growl, flaring cracks and a glowing spot, and for the last 0.5 s the spot stays where it is. A ring of light marks both moments. Then 5 s of rest. It never strikes through rock or ice, and never reaches deep water.
+- It hunts small fish near the surface as well, so you can see how it strikes before it comes for you.
+- Its size is just under full size for its level: clearly bigger than you until then, a meal worth 5 once you are full grown.
+- Near the surface the camera shows more sky, so nothing comes from outside the picture.
+- Not in the first levels of a chapter, not in chases and boss fights, and not in 14 and 23, which are hard enough.
+- **Not flat** (owner, 2026-12-26): a photo on a sheet looked flat. Each animal now has a round body with the photo wrapped round it (`src/play/flierBodies.ts` holds its width from nose to tail), wings that bend, and light from the sky of the level (`src/play/wings.ts`). Close-ups: `dev/bots/wings.mjs`.
+- **Too big means solid** (owner, 2026-12-26): you bounce off a flyer you cannot eat, and off a hunter while it circles or warns; it sways. The body and the wing roots are solid, wing tips only brush past. On its back you slide off over the tail. A strike still goes through you: it bites. Rules in `src/logic/bump.ts`, `src/play/bump.ts`; the bot leaps into them from below, above and the front.
+- Pictures: `dev/art/fly`, cut by `prep.py`. No flyer may look like an insect: the first forest one did and was replaced. Bot: `dev/bots/flyers.mjs`.
 
 ### Fish and rock are solid (owner's bug report, 2026-12-24)
 
@@ -287,7 +307,7 @@ A flooded forest of giant trees: green water, bark and moss for rock, roots that
 | --- | --- | --- | --- |
 | 11 Green Door | Grow to size 3 | 3 | Leap over a root into a closed pool |
 | 12 Over the Root | Wake a flower in each of 3 closed pools | 4 | Three pools, a taller root |
-| 13 Bubble Springs | Catch 5 sky rays | 4 | Springs that throw you over the tallest root |
+| 13 Bubble Springs | Catch 5 frillwings | 4 | Springs that throw you over the tallest root |
 | 14 Eel Alley | Bring 4 little ones past the eel holes | 4 | Root eel: hides in a hole, its eyes glow before it strikes |
 | 15 The Hollow Tree | Swim down inside a trunk to the golden crystal | 4 | Eels in the walls of a dark shaft |
 | 16 Firefly Night | Wake 5 flowers | 4 | Darkness: only what you wake gives light |
@@ -318,7 +338,7 @@ A bright sea under ice, with an aurora over it. Ice is the new thing to play wit
 | 23 Falling Ice | Eat 3 marked fish that are too big for you | 4 | Lure them under icicles; a frozen fish can be eaten at any size |
 | 24 Frozen Friends | Bring 4 little ones to the glowing coral | 4 | They are locked in ice; dash into a block to free one |
 | 25 The Cold Deep | Break the golden crystal (size 4), enter the cave | 4 | Freezing water below, warm vents |
-| 26 Geyser Field | Catch 5 sky rays | 4 | Geysers throw you up through the ice |
+| 26 Geyser Field | Catch 5 frostwings | 4 | Geysers throw you up through the ice |
 | 27 Crystal Shelves | Break 5 crystals | 5 | Long slides between closed pools |
 | 28 The Great Thaw | Wake 4 ice stars | 4 | Each star melts the hard ice over the next sea |
 | 29 Breaking Ice | Escape the Hailback into the cave (size 3) | 3 | The ice breaks behind you |

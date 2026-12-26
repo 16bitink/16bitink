@@ -12,6 +12,7 @@ import { bodyRadius, canEat, LOOKS_BIGGER, sizeOf, swimSpeed } from '../src/logi
 import { heightOf, leapSpeed, SPRING_LEAP } from '../src/logic/leap';
 import { trackOf } from '../src/logic/crab';
 import { ICICLE_LONG } from '../src/logic/icicle';
+import { CRUISE, isOpen, raiderSize } from '../src/logic/raider';
 import { stings } from '../src/logic/sting';
 import { clears } from './wallJump';
 
@@ -231,6 +232,23 @@ describe.each(levels.map((l) => [l.number, l.name, l] as const))('level %i %s', 
       for (const [a, b] of [...targets(level).slice(0, -level.predators.length || undefined), ...level.crystals.map((c): Point => [c.x, c.y])]) expect(Math.hypot(a - x, b - y), `jellyfish on ${a},${b}`).toBeGreaterThan(4);
       for (const q of level.predators) for (let dx = -8.6; dx <= 8.6; dx += 0.5) for (const up of [-0.9, 0.9]) expect(stings(q.x + dx - x, q.y - y - up, 0.95, bodyRadius(q.size)), `hunter at ${q.x},${q.y} swims into ${x},${y}`).toBe(false);
     }
+  });
+
+  it('has hunters of the air with sky to circle in and water to strike, away from the start', () => {
+    const { kind } = biomeOf(level.biome).raider;
+    const size = raiderSize(level.full);
+    const open = (x: number, y: number): boolean => x > level.world.left + 2 && x < level.world.right - 2 && field.solid(x, y) > size * 0.6;
+    for (const x of level.raiders ?? []) {
+      expect(level.sky, 'a hunter of the air without a sky').toBeDefined();
+      expect(open(x, level.surface + CRUISE), `hunter of the air over ${x} in rock`).toBe(true);
+      expect(Math.abs(x - level.start[0]), 'a hunter of the air right over the start').toBeGreaterThan(14);
+      const spots = Array.from({ length: 29 }, (_, i): Point => [x - 14 + i, level.surface - 0.7]);
+      const struck = spots.filter((at) => ([1, -1] as const).some((dir) => isOpen(kind, at, dir, { surface: level.surface, open })));
+      expect(struck.length, `water it can strike around ${x}`).toBeGreaterThanOrEqual(6);
+    }
+    // Ice shelters what swims under it, so one of them needs open water from the first moment.
+    const free = (x: number): boolean => !(level.ice ?? []).some((s) => x > s.from && x < s.to);
+    if (level.raiders) expect(level.raiders.some((x) => Array.from({ length: 29 }, (_, i) => x - 14 + i).filter((at) => free(at) && field.solid(at, level.surface - 0.7) > size * 0.6).length >= 6), 'open water under a hunter of the air').toBe(true);
   });
 
   it('has springs in open water, with nothing in the way up', () => {

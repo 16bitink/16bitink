@@ -22,7 +22,7 @@ export const ABILITIES: Readonly<Record<AbilityId, Ability>> = {
   shock: { name: 'Shock skin', text: 'When something bites you, it is stunned for 4 seconds.', kind: 'special', max: 1 },
   heal: { name: 'Quick healer', text: 'Every 8 fish you eat give a life back.', kind: 'special', max: 1 },
   bubble: { name: 'Bubble tail', text: 'Your dash comes back much sooner.', kind: 'plain', max: 2 },
-  ray: { name: 'Sky hunter', text: 'Sky rays grow you more, and you catch them from further away.', kind: 'plain', max: 2 },
+  ray: { name: 'Sky hunter', text: 'Gentle flying animals grow you more, and you catch them from further away.', kind: 'plain', max: 2 },
   leap: { name: 'High leap', text: 'Jump much higher out of the water.', kind: 'special', max: 2 },
   skip: { name: 'Skipping stone', text: 'Dash in the air to jump once more.', kind: 'special', max: 1 },
   dive: { name: 'Splash dive', text: 'Land hard after a leap to stun the hunters nearby.', kind: 'special', max: 1 },

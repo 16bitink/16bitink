@@ -46,7 +46,7 @@ export const CHAPTER_2B: readonly LevelDef[] = [
     ],
     crystals: [{ x: 5.9, y: -14.6, r: 1.8, need: 3 }], currents: [], walls: [{ x: -14, need: 1 }, { x: 25.4, need: 1 }],
     eels: [{ x: -35, y: -15.5, toward: 0, reach: 3 }, { x: -7, y: -7, toward: 90 }, { x: 17, y: -23, toward: 180, reach: 3.6 }, { x: 36, y: -5, toward: 90 }],
-    pearls: [[-17.6, -21.6], [14, -21.6], [56, 0], [15, 11.2]], predators: [{ x: -2, y: 4, size: 0.95 }, { x: 34, y: 1, size: 1.25 }],
+    pearls: [[-17.6, -21.6], [14, -21.6], [56, 0], [15, 11.2]], raiders: [-34, 6], predators: [{ x: -2, y: 4, size: 0.95 }, { x: 34, y: 1, size: 1.25 }],
   },
   {
     id: 'c2-root-maze', number: 17, name: 'Root Maze', biome: 'forest', goal: { kind: 'crystals' }, full: 5,
@@ -66,7 +66,7 @@ export const CHAPTER_2B: readonly LevelDef[] = [
     crystals: [{ x: -44.6, y: -15, r: 2.1, need: 2 }, { x: -7, y: -15, r: 2.1, need: 3 }, { x: -13, y: -32, r: 2.1, need: 4 }, { x: 24, y: -15, r: 2.1, need: 4 }, { x: 51.5, y: -15, r: 2.1, need: 5 }], currents: [],
     walls: [{ x: -20, need: 1 }, { x: 9, need: 1 }, { x: 36, need: 1, spring: true }], springs: [{ x: 28.6, y: -11, half: 1.5 }, { x: 42.2, y: -12, half: 1.5 }],
     eels: [{ x: -26, y: -7, toward: 90 }, { x: -1, y: -7, toward: 90 }, { x: 17, y: -28, toward: 90, reach: 4 }, { x: 58, y: -4, toward: 120 }, { x: 2, y: -36, toward: -90, reach: 4.4 }],
-    pearls: [[-32, -23], [-17, -26], [3.6, -38], [41, -27.4], [28.6, 14]], predators: [{ x: -36, y: -5, size: 0.95 }, { x: 0, y: -4.6, size: 1 }, { x: 18, y: 1.6, size: 1.25 }, { x: 52, y: -4.6, size: 1.25 }],
+    pearls: [[-32, -23], [-17, -26], [3.6, -38], [41, -27.4], [28.6, 14]], raiders: [-6], predators: [{ x: -36, y: -5, size: 0.95 }, { x: 0, y: -4.6, size: 1 }, { x: 18, y: 1.6, size: 1.25 }, { x: 52, y: -4.6, size: 1.25 }],
   },
   {
     id: 'c2-the-flood', number: 18, name: 'The Flood', biome: 'forest', goal: { kind: 'lanterns', at: [[-4, -17], [29, -12], [-31, -8], [50, -5]] }, full: 4,

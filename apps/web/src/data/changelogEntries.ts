@@ -523,6 +523,18 @@ export const GAME_ENTRIES: Readonly<Record<string, readonly ChangelogEntry[]>> =
   ],
   inkfish2: [
     {
+      date: "2026-12-26",
+      title: "New animals in the sky",
+      changes: [
+        "Every chapter has its own flying animal to leap for: sky rays over the reef, frillwings over the forest and frostwings over the ice.",
+        "Added three hunters of the air: the Skyspear, the Cloakjaw and the Skimmer. A glowing spot shows where they will strike, and once you are fully grown you can eat them.",
+        "Flying animals that look bigger than you can't be eaten any more. Leap into one and you bounce off.",
+        "Added lantern crabs that walk and pinch, and stinging jellyfish.",
+        "The arrow to your goal is always on once you reach full size, and you can try again when you are out of lives.",
+        "Fixed the level map jumping up or down when you scrolled to its end.",
+      ],
+    },
+    {
       date: "2026-12-25",
       title: "Bigger maps and fairer bites",
       changes: [

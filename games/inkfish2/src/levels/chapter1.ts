@@ -63,7 +63,7 @@ export const CHAPTER_1: readonly LevelDef[] = [
     crystals: [{ x: 36.7, y: -16.5, r: 1.7, need: 3 }, { x: 64, y: -4.2, r: 1.9, need: 4, exit: true }],
     currents: [{ x0: -13, x1: 13, y: -1, half: 1.9, push: -10.5, need: 4 }, { x0: -13, x1: 13, y: -9.5, half: 1.9, push: 10.5, need: 4 }],
     pearls: [[0, 3.6], [-25, -21], [47, -20.5], [27, 11.2]],
-    predators: [{ x: -30, y: -6, size: 0.88 }, { x: 28, y: -7, size: 0.95 }, { x: 44, y: -2, size: 1.15 }],
+    raiders: [-14, 26], predators: [{ x: -30, y: -6, size: 0.88 }, { x: 28, y: -7, size: 0.95 }, { x: 44, y: -2, size: 1.15 }],
     stingers: [[-27, -9.2], [24, -10.2], [48, -5]],
   },
   {
@@ -96,7 +96,7 @@ export const CHAPTER_1: readonly LevelDef[] = [
     crystals: [{ x: -12.4, y: -17, r: 1.9, need: 3 }, { x: -4.6, y: -23.4, r: 1.9, need: 4 }],
     currents: [{ x0: 8, x1: 21, y: 1.4, half: 2.3, push: -10.5, need: 4 }],
     pearls: [[-20, -17.4], [-3.4, -29.6], [25.6, 1], [11.6, -30.4], [-15, 11.6]],
-    predators: [{ x: -50, y: -7, size: 0.88 }, { x: -4, y: -3, size: 0.72 }, { x: 39, y: -5, size: 1.2 }, { x: 44, y: -24, size: 1.55 }, { x: -5, y: -15.6, size: 0.95 }, { x: 23, y: -31, size: 1.5 }],
+    raiders: [-46, 34], predators: [{ x: -50, y: -7, size: 0.88 }, { x: -4, y: -3, size: 0.72 }, { x: 39, y: -5, size: 1.2 }, { x: 44, y: -24, size: 1.55 }, { x: -5, y: -15.6, size: 0.95 }, { x: 23, y: -31, size: 1.5 }],
     crabs: [{ x: -31, y: -6, size: 0.36 }, { x: 4, y: -6.5, size: 0.72 }, { x: -53, y: -13.5, size: 0.95 }, { x: 45, y: -31, size: 1.25 }], stingers: [[-46, -2.4], [33, -9.5], [39, -28]],
   },
   {
@@ -129,7 +129,7 @@ export const CHAPTER_1: readonly LevelDef[] = [
     cracks: [{ path: [[-2, -16], [-4, -28]], r: 0.5 }], vents: [[-41, -33], [30, -32], [-1, -41], [-12, -18]],
     crystals: [{ x: 13, y: -23.5, r: 1.7, need: 3 }], currents: [],
     pearls: [[-34, 4], [36, -30], [-1.4, -38], [-10, 11]],
-    predators: [{ x: 18, y: -3.4, size: 0.88 }, { x: 8, y: -16.6, size: 0.88 }, { x: -14, y: -28.4, size: 1.15 }, { x: 22, y: -30, size: 0.9 }],
+    raiders: [20], predators: [{ x: 18, y: -3.4, size: 0.88 }, { x: 8, y: -16.6, size: 0.88 }, { x: -14, y: -28.4, size: 1.15 }, { x: 22, y: -30, size: 0.9 }],
   },
   {
     id: 'c1-the-shadow', number: 9, name: 'The Shadow', goal: { kind: 'escape', at: [181, -10] }, full: 3,

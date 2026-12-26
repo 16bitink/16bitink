@@ -28,7 +28,7 @@ export const CHAPTER_3: readonly LevelDef[] = [
     caves: [{ path: [[0, -9], [-1, -18.5], [9, -21]], r: 1.8 }, { path: [[11, -21], [14, -21]], r: 3.1 }],
     crystals: [{ x: -0.6, y: -14.6, r: 1.8, need: 3 }], currents: [],
     walls: [{ x: -22.5, need: 1, wide: 9 }, { x: 24.5, need: 1, wide: 10 }],
-    pearls: [[13.6, -21.6], [61, 0.4], [1, 11.2]], predators: [{ x: -48, y: -4.6, size: 0.85 }, { x: 4, y: 1, size: 0.95 }, { x: 45, y: -4, size: 1.1 }],
+    pearls: [[13.6, -21.6], [61, 0.4], [1, 11.2]], raiders: [2, 46], predators: [{ x: -48, y: -4.6, size: 0.85 }, { x: 4, y: 1, size: 0.95 }, { x: 45, y: -4, size: 1.1 }],
   },
   {
     id: 'c3-falling-ice', number: 23, name: 'Falling Ice', biome: 'ice', goal: { kind: 'hunt' }, full: 4,

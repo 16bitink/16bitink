@@ -26,6 +26,7 @@ import { makeCrabs } from './crabs';
 import { makeControls } from './controls';
 import { makeEel } from './eel';
 import { makeFlyers } from './flyers';
+import { makeRaiders } from './raiders';
 import { makePasserBy } from './giant';
 import { isWon, makeGoal } from './goals';
 import { makeHelper } from './helper';
@@ -130,6 +131,9 @@ function makeSprings(place: Place, level: LevelDef): void {
   }
 }
 
+/** How much more sky you see just under the surface: what flies there, and what is about to strike. */
+const SKYWARD = 3.4;
+
 /** One visit to a level, from the first stroke to the win. */
 export function createSession(stage: Stage, host: HTMLElement, def: LevelDef, had: readonly number[], on: SessionEvents): Session {
   // Its water can rise while you play, so every visit has its own copy.
@@ -167,6 +171,7 @@ export function createSession(stage: Stage, host: HTMLElement, def: LevelDef, ha
   if (level.fromCave) place.lamp(level.start[0], level.start[1], 0.3, EXIT_COLOR, 2.6, 3.4, { shine: 0.4, behind: 1.5 });
   const passBy = goal.giant || level.surface > level.world.top ? undefined : makePasserBy(place);
   const flyers = level.sky === undefined ? undefined : makeFlyers(world);
+  const raiders = level.raiders && makeRaiders(world, level.raiders);
   /** The goal was met. It stays met. */
   let won = false;
 
@@ -298,7 +303,7 @@ export function createSession(stage: Stage, host: HTMLElement, def: LevelDef, ha
     const { innerWidth: w, innerHeight: h } = window;
     const { side, floor, up } = margins(eye.z, w, h);
     const wide = goal.giant ? 5 : 0;
-    const high = level.surface >= roof ? roof - 4 : level.sky === undefined ? 2.2 : level.surface + (world.air > 0 ? Math.max(2.5, p.y - level.surface - 2.5) : -2.7);
+    const high = level.surface >= roof ? roof - 4 : level.sky === undefined ? 2.2 : level.surface + (world.air > 0 ? Math.max(2.5, p.y - level.surface - 2.5) : -2.7 + SKYWARD * (1 - THREE.MathUtils.smoothstep(level.surface - p.y, 1, 4.5)));
     const clamp = THREE.MathUtils.clamp;
     eye.x += (clamp(p.x + you.v.x * 0.25, left + side, right - side) - eye.x) * k;
     eye.y += (clamp(p.y + you.v.y * 0.2 + 0.7, bottom + floor, high + up) - eye.y) * k;
@@ -353,6 +358,7 @@ export function createSession(stage: Stage, host: HTMLElement, def: LevelDef, ha
     heal(dt);
     flood(dt);
     flyers?.(dt, t);
+    raiders?.(dt, lose);
     hintLeap(dt);
     goal.step(world, dt, t, lose);
     keepApart(world, goal.giant, dt);

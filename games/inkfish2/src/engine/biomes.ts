@@ -1,5 +1,7 @@
 /** What makes one chapter's sea look and live differently from another's. Plain data, no graphics. */
 import type { FishId } from '../logic/evolve';
+import type { RaiderKind } from '../logic/raider';
+import type { FlierName } from '../play/flierBodies';
 import type { PreySkin, Shape } from './fish';
 
 type Rgb = readonly [number, number, number];
@@ -40,6 +42,9 @@ export interface Biome {
   /** The great beast of the chapter, and what it is called. */
   readonly giant: { readonly shape: Shape; readonly name: string; /** How far before a golden crystal it must stop. */ readonly stops: number; /** It eats its way through roots, slowly. */ readonly bores?: boolean; /** Ice over its head breaks. */ readonly rams?: boolean };
   readonly prey: { readonly shape: Shape; readonly skins: readonly [PreySkin, PreySkin, PreySkin] };
+  /** The gentle animal over the water, and the one that hunts from there. `wide` is the width of the picture for an animal of size 1, `bank` how far its back leans away from us. */
+  readonly flyer: { readonly picture: FlierName; readonly name: string; readonly many: string; readonly color: string; readonly wide: number; readonly bank: number };
+  readonly raider: { readonly picture: FlierName; readonly name: string; readonly kind: RaiderKind; /** Said when it first shows itself. */ readonly hint: string; readonly wide: number; readonly bank: number };
   /** The small map. */
   readonly chart: { readonly rock: Rgb; readonly water: Rgb };
 }
@@ -56,6 +61,8 @@ export const BIOMES: Readonly<Record<BiomeName, Biome>> = {
       shafts: ['#58c8ff', '#a06bff', '#4fe3ff', '#d25cff'], jellies: ['#ff5fd2', '#46d9ff', '#b07bff', '#46ffd0'], plankton: ['#35f2ff', '#ff4fd8', '#8d6bff', '#7dffb0', '#ffd56b'],
     },
     fish: 'ribbonfin', player: 'player', aura: '#5fd8ff', wake: ['#ff3fd0', '#35e8ff'], hunter: 'hunter', giant: { shape: 'reefback', name: 'giant', stops: 5 }, prey: { shape: 'prey', skins: ['prey', 'ember', 'rose'] },
+    flyer: { picture: 'ray', name: 'sky ray', many: 'sky rays', color: '#ffd05a', wide: 2.7, bank: 1.05 },
+    raider: { picture: 'skyspear', name: 'Skyspear', kind: 'plunge', hint: 'A Skyspear! It dives straight down on the glowing spot. Swim aside, or go deep.', wide: 4, bank: 1.05 },
     chart: { rock: [92, 82, 170], water: [38, 120, 235] },
   },
   forest: {
@@ -69,6 +76,8 @@ export const BIOMES: Readonly<Record<BiomeName, Biome>> = {
       shafts: ['#ffe08a', '#a8ffb0', '#fff0b0', '#7dffd0'], jellies: ['#ffd05a', '#6dffc0', '#ff8ad0', '#9ffcff'], plankton: ['#ffe27a', '#8dffb0', '#5fffe0', '#ff9ad8', '#fff6d0'],
     },
     fish: 'skipper', player: 'skipper', aura: '#ffe6a0', wake: ['#ffd05a', '#35e8ff'], hunter: 'barkjaw', giant: { shape: 'eel', name: 'Old Eel', stops: 16, bores: true }, prey: { shape: 'leaflet', skins: ['leaflet', 'iris', 'aqua'] },
+    flyer: { picture: 'frillwing', name: 'frillwing', many: 'frillwings', color: '#ffb46a', wide: 2.6, bank: 1.05 },
+    raider: { picture: 'cloakjaw', name: 'Cloakjaw', kind: 'swoop', hint: 'A Cloakjaw! It swoops on fish that leap or swim near the surface. Go deeper until it has passed.', wide: 4, bank: 1.05 },
     chart: { rock: [120, 92, 58], water: [22, 150, 124] },
   },
   ice: {
@@ -82,6 +91,8 @@ export const BIOMES: Readonly<Record<BiomeName, Biome>> = {
       shafts: ['#a8f0ff', '#7dffd8', '#d8b8ff', '#8fd0ff'], jellies: ['#7dffd8', '#ff9fd8', '#a8c8ff', '#d0a0ff'], plankton: ['#e8fbff', '#8ff0ff', '#7dffd0', '#ffb0e0', '#fff2b0'],
     },
     fish: 'icebreaker', player: 'icebreaker', aura: '#ffc0b0', wake: ['#ff5a7a', '#dff6ff'], hunter: 'frostjaw', giant: { shape: 'hailback', name: 'Hailback', stops: 17, bores: true, rams: true }, prey: { shape: 'flurry', skins: ['flurry', 'mint', 'lilac'] },
+    flyer: { picture: 'frostwing', name: 'frostwing', many: 'frostwings', color: '#e6b8ff', wide: 3.7, bank: 1.05 },
+    raider: { picture: 'skimmer', name: 'Skimmer', kind: 'skim', hint: 'A Skimmer! It drags its jaw along the water. Dive under it, or leap over.', wide: 4.2, bank: 1.05 },
     chart: { rock: [150, 190, 230], water: [24, 96, 190] },
   },
 };
@@ -90,5 +101,5 @@ export const biomeOf = (name: BiomeName = 'reef'): Biome => BIOMES[name];
 export const picturesOf = (name: BiomeName): readonly string[] => {
   const b = BIOMES[name];
   const both = [...b.plants, b.player, b.hunter, b.giant.shape, b.prey.shape];
-  return [...new Set([b.backdrop, b.rock.side, b.rock.top, ...both, ...both.map((n) => `${n}_n`), ...b.prey.skins])];
+  return [...new Set([b.backdrop, b.rock.side, b.rock.top, ...both, ...both.map((n) => `${n}_n`), ...b.prey.skins, b.flyer.picture, b.raider.picture])];
 };

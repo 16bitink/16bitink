@@ -537,7 +537,7 @@ export const GAMES: readonly CatalogGame[] = [
     style: 'glow',
     fonts: { googleCss: 'family=Figtree:wght@500;700;800', await: ['500 16px Figtree', '700 16px Figtree', '800 16px Figtree'] },
     released: '2026-12-25',
-    updated: '2026-12-25',
+    updated: '2026-12-26',
     size: { chapters: 5, ready: 3, levels: 30 },
     demo: '10 levels free',
     price: '$4.99',

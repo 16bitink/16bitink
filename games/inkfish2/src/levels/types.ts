@@ -148,6 +148,8 @@ export interface LevelDef extends Terrain {
   /** Icicles. Give a spot in the water: each hangs from the first rock above it. */
   readonly icicles?: readonly Point[];
   readonly crabs?: readonly CrabHome[];
+  /** Hunters of the air: around which spot along the water each one circles. Needs `sky`. */
+  readonly raiders?: readonly number[];
   /** Jellyfish that sting. They hang in your way, not behind it. */
   readonly stingers?: readonly Point[];
   /** Hidden extras. Found ones stay found. */

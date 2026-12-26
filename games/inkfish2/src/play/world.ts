@@ -61,7 +61,7 @@ export interface World {
   readonly leaptFrom: THREE.Vector2;
   /** The Skipping stone jump of this flight is used up. */
   skipped: boolean;
-  /** Sky rays caught in this visit. */
+  /** Gentle flying animals caught in this visit. */
   rays: number;
   step: number;
   points: number;

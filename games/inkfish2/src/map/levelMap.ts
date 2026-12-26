@@ -11,6 +11,7 @@ import { makePasserBy } from '../play/giant';
 import { button, el, soundButton } from '../ui/dom';
 import { pearlRow } from '../ui/panels';
 import { atlasOf } from './atlas';
+import { slopeAt } from './slope';
 
 export interface LevelMap {
   frame(real: number, t: number): void;
@@ -164,13 +165,7 @@ export function createLevelMap(stage: Stage, host: HTMLElement, chapter: Chapter
   canvas.addEventListener('wheel', wheel, { passive: true });
   window.addEventListener('keydown', key);
 
-  /** Height of the slope at a place along it. */
-  const heightAt = (x: number): number => {
-    const all = [...(BACK ? [BACK] : []), ...NODES, DOOR];
-    const i = Math.max(1, all.findIndex(([nx]) => nx >= x));
-    const [a, b] = [all[i - 1]!, all[i]!];
-    return a[1] + (b[1] - a[1]) * THREE.MathUtils.clamp((x - a[0]) / (b[0] - a[0]), 0, 1);
-  };
+  const way = [...(BACK ? [BACK] : []), ...NODES, DOOR];
   const v = new THREE.Vector3();
   /** Keeps a label over its spot in the sea, and out from under the title. */
   const pin = (tag: HTMLElement, [x, y]: Point): void => {
@@ -184,7 +179,7 @@ export function createLevelMap(stage: Stage, host: HTMLElement, chapter: Chapter
     tag.style.transform = `translate(${px}px, ${py}px) translate(-50%, -50%)`;
   };
 
-  let height = heightAt(pan);
+  let height = slopeAt(way, pan);
   function swim(dt: number, t: number): void {
     const to = besides(nodes[chosen]!.at);
     const p = you.root.position;
@@ -206,7 +201,7 @@ export function createLevelMap(stage: Stage, host: HTMLElement, chapter: Chapter
   return {
     frame(real, t) {
       pan += (goTo - pan) * Math.min(1, real * 4);
-      height += (heightAt(pan) - height) * Math.min(1, real * 4);
+      height += (slopeAt(way, pan) - height) * Math.min(1, real * 4);
       const tall = window.innerHeight > window.innerWidth;
       swim(real, t);
       passBy(real, t, height);

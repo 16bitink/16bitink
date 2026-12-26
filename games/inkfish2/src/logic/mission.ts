@@ -10,7 +10,7 @@ export interface MissionPart { readonly pic: FindPic; readonly text: string }
 export function missionOf(level: LevelDef, full: boolean): readonly MissionPart[] {
   const biome = level.biome ?? 'reef';
   const reef = biome === 'reef';
-  const { giant: { name: giant }, flower } = biomeOf(biome);
+  const { giant: { name: giant }, flower, flyer } = biomeOf(biome);
   const part = (kind: FindKind, text: string): MissionPart => ({ pic: `${kind}-${biome}`, text });
   const grow = full ? [] : [part('prey', `Eat small fish and grow to size ${level.full}`)];
   const g = level.goal;
@@ -20,7 +20,7 @@ export function missionOf(level: LevelDef, full: boolean): readonly MissionPart[
     case 'crystals': return [part('crystal', `Break ${level.crystals.length} crystals`), ...grow];
     case 'hunt': return level.icicles ? [part('icicle', 'Lure them under the icicles'), part('marked', 'Eat the marked fish while they are frozen'), ...grow] : [part('marked', 'Eat the marked fish'), ...grow];
     case 'lanterns': return [part('flower', `Touch ${g.at.length} sleeping ${flower.name}`), ...grow];
-    case 'rays': return [part('spring', 'Ride a bubble spring'), part('ray', `Catch ${g.count} sky rays`), ...grow];
+    case 'rays': return [part('spring', 'Ride a bubble spring'), part('ray', `Catch ${g.count} ${flyer.many}`), ...grow];
     case 'cave': return [part('golden', 'Break the golden crystal and swim in'), ...grow];
     case 'escape': return [part('giant', `Get away from the ${giant}`), part('golden', 'Break the golden crystal and hide'), ...grow];
     case 'giant': if (biome === 'ice') return [part('icicle', `Make the ${giant} charge under the icicles`), part('giant', `Dash into it while it is frozen, ${g.hits} times`), ...grow];

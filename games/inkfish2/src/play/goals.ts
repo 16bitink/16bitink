@@ -276,7 +276,7 @@ export function makeGoal(place: Place, level: LevelDef, icicles?: Icicles): Goal
     case 'fry': return fryGoal(place, level, g.at, g.frozen);
     case 'lanterns': return lanternGoal(place, level, g.at);
     case 'rays':
-      return { label: (w) => `Sky rays caught: ${Math.min(w.rays, g.count)} of ${g.count}`, done: (w) => w.rays >= g.count, marks: () => [], finds: () => (level.springs ?? []).map((s) => find(level, 'spring', [s.x, level.surface - 3])), step: nothing };
+      return { label: (w) => `${place.biome.flyer.many.replace(/^./, (c) => c.toUpperCase())} caught: ${Math.min(w.rays, g.count)} of ${g.count}`, done: (w) => w.rays >= g.count, marks: () => [], finds: () => (level.springs ?? []).map((s) => find(level, 'spring', [s.x, level.surface - 3])), step: nothing };
     case 'cave': return caveGoal(place, g.at);
     case 'escape': return caveGoal(place, g.at, makeChaser(place, level));
     case 'giant': {

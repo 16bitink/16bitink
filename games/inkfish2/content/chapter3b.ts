@@ -33,7 +33,7 @@ export const CHAPTER_3B: readonly LevelDef[] = [
   },
   {
     id: 'c3-geyser-field', number: 26, name: 'Geyser Field', biome: 'ice', goal: { kind: 'rays', count: 5 }, full: 4,
-    brief: 'Catch 5 sky rays and grow to size 4.', tip: 'Let a geyser carry you up: it shoots you right through ice you are big enough for.',
+    brief: 'Catch 5 frostwings and grow to size 4.', tip: 'Let a geyser carry you up: it shoots you right through ice you are big enough for.',
     world: { left: -66, right: 68, bottom: -32, top: 9 }, surface: 6.5, sky: 21, weather: 'halo', start: [-56, -4], fromCave: true,
     ground: [[-66, 11], [-52, 9], [-43, -8], [-30, -10], [-15, -12], [0, -10.5], [16, -12], [32, -10], [50, -8.5], [68, -3]],
     masses: [[21, 1.2, 3.8, 1.6], [57, 0.2, 3.6, 1.5]],
@@ -42,7 +42,7 @@ export const CHAPTER_3B: readonly LevelDef[] = [
     caves: [{ path: [[-59, -4], [-42, -5]], r: 1.9 }, { path: [[24, -9], [25, -19], [18, -22]], r: 1.8 }, { path: [[12.6, -22.6], [16, -22.6]], r: 3.2 }],
     crystals: [{ x: 24.6, y: -14.6, r: 1.8, need: 3 }], currents: [], walls: [{ x: 0, need: 1, spring: true }],
     springs: [{ x: -32, y: -9, half: 1.5 }, { x: -7.4, y: -11, half: 1.5 }, { x: 6.4, y: -11, half: 1.5 }, { x: 41, y: -9, half: 1.5 }],
-    pearls: [[12, -23.4], [62, -1.2], [-18, -9.4], [-7.4, 14]], predators: [{ x: -22, y: -3.5, size: 0.85 }, { x: 14, y: -5, size: 0.95 }, { x: 34, y: -3.6, size: 1.1 }],
+    pearls: [[12, -23.4], [62, -1.2], [-18, -9.4], [-7.4, 14]], raiders: [-16, 26], predators: [{ x: -22, y: -3.5, size: 0.85 }, { x: 14, y: -5, size: 0.95 }, { x: 34, y: -3.6, size: 1.1 }],
   },
   {
     id: 'c3-crystal-shelves', number: 27, name: 'Crystal Shelves', biome: 'ice', goal: { kind: 'crystals' }, full: 5,
@@ -59,7 +59,7 @@ export const CHAPTER_3B: readonly LevelDef[] = [
     crystals: [{ x: -50.6, y: -16, r: 2.1, need: 2 }, { x: 0, y: -16.6, r: 2.1, need: 3 }, { x: -8.6, y: -34, r: 2.1, need: 4 }, { x: 52, y: -15.6, r: 2.1, need: 4 }, { x: 43, y: -34, r: 2.1, need: 5 }], currents: [],
     walls: [{ x: -24.5, need: 1, wide: 9 }, { x: 25, need: 1, wide: 10 }], icicles: [[-12, -26], [40, -26]],
     pearls: [[-38, -24], [8.6, -40], [58.6, -40], [66, -1.6], [0, 11.4]],
-    predators: [{ x: -46, y: -5, size: 0.85 }, { x: 1, y: -5, size: 1 }, { x: 50, y: -5, size: 1.2 }, { x: -9, y: -26, size: 1.1 }, { x: 57, y: -38.6, size: 1.25 }],
+    raiders: [0, 48], predators: [{ x: -46, y: -5, size: 0.85 }, { x: 1, y: -5, size: 1 }, { x: 50, y: -5, size: 1.2 }, { x: -9, y: -26, size: 1.1 }, { x: 57, y: -38.6, size: 1.25 }],
   },
   {
     id: 'c3-great-thaw', number: 28, name: 'The Great Thaw', biome: 'ice', goal: { kind: 'lanterns', at: [[-45, -6], [-20, -21], [15, -7], [38, -21]] }, full: 4, day: 0.32,
@@ -74,7 +74,7 @@ export const CHAPTER_3B: readonly LevelDef[] = [
       { path: [[20, -8], [19, -18], [13, -21]], r: 1.8 }, { path: [[8, -21.5], [10, -21.5]], r: 3.1 },
     ],
     crystals: [{ x: 19.5, y: -13.6, r: 1.9, need: 3 }], currents: [], walls: [{ x: -30, need: 1 }, { x: 0, need: 1 }, { x: 30, need: 1 }],
-    pearls: [[7.6, -22.4], [-22.4, -22], [58, -2], [-42, 11.2]], predators: [{ x: -21, y: -4, size: 0.85 }, { x: 11, y: -2, size: 0.95 }, { x: 40, y: -4, size: 1.1 }],
+    pearls: [[7.6, -22.4], [-22.4, -22], [58, -2], [-42, 11.2]], raiders: [-38, 15], predators: [{ x: -21, y: -4, size: 0.85 }, { x: 11, y: -2, size: 0.95 }, { x: 40, y: -4, size: 1.1 }],
   },
   {
     id: 'c3-breaking-ice', number: 29, name: 'Breaking Ice', biome: 'ice', goal: { kind: 'escape', at: [186, -3] }, full: 3,

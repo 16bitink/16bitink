@@ -35,11 +35,11 @@ export const CHAPTER_2: readonly LevelDef[] = [
     caves: [{ path: [[-1, -8], [-2, -17], [-13, -19.5]], r: 1.8 }, { path: [[-14, -19.5], [-16, -19.5]], r: 3 }],
     crystals: [{ x: -1.8, y: -13.4, r: 1.8, need: 3 }], currents: [],
     walls: [{ x: -30, need: 1 }, { x: 27.6, need: 1 }, { x: 49, need: 1 }],
-    pearls: [[-57, 0], [-16, -20], [66, 0.5], [38, 11.2]], predators: [{ x: 8, y: -1.5, size: 0.95 }, { x: -50, y: -4.6, size: 0.95 }, { x: 60, y: 1, size: 1.25 }],
+    pearls: [[-57, 0], [-16, -20], [66, 0.5], [38, 11.2]], raiders: [8], predators: [{ x: 8, y: -1.5, size: 0.95 }, { x: -50, y: -4.6, size: 0.95 }, { x: 60, y: 1, size: 1.25 }],
   },
   {
     id: 'c2-bubble-springs', number: 13, name: 'Bubble Springs', biome: 'forest', goal: { kind: 'rays', count: 5 }, full: 4,
-    brief: 'Ride the bubble springs into the sky and catch 5 sky rays. Grow to size 4.', tip: 'A spring throws you higher than any leap, even over the tallest root.',
+    brief: 'Ride the bubble springs into the sky and catch 5 frillwings. Grow to size 4.', tip: 'A spring throws you higher than any leap, even over the tallest root.',
     world: { left: -58, right: 62, bottom: -29, top: 9 }, surface: 6.5, sky: 21, weather: 'canopy', start: [-46, -3],
     ground: [[-58, -6], [-42, -11], [-26, -9.5], [-10, -12.5], [4, -11], [16, -12.5], [30, -10], [44, -14], [62, -7]],
     masses: [[33, -2, 3.6, 1.5]],
@@ -51,7 +51,7 @@ export const CHAPTER_2: readonly LevelDef[] = [
     crystals: [{ x: 43.2, y: -17.4, r: 1.8, need: 3 }], currents: [],
     walls: [{ x: -17.6, need: 1 }, { x: 8, need: 1, spring: true }],
     springs: [{ x: -30, y: -10.5, half: 1.5 }, { x: 1.6, y: -12, half: 1.5 }, { x: 14.6, y: -13, half: 1.5 }, { x: 40, y: -13, half: 1.5 }],
-    pearls: [[-30, 14], [30, -23], [-53, -2], [-9, -9]], predators: [{ x: -9, y: -4, size: 0.95 }, { x: 28, y: 2, size: 1.25 }, { x: 47, y: -5, size: 0.95 }],
+    pearls: [[-30, 14], [30, -23], [-53, -2], [-9, -9]], raiders: [-4, 40], predators: [{ x: -9, y: -4, size: 0.95 }, { x: 28, y: 2, size: 1.25 }, { x: 47, y: -5, size: 0.95 }],
   },
   ...CHAPTER_2B,
 ];
