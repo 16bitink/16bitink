@@ -1,5 +1,4 @@
 /** What this device remembers about playing with friends: who you are, and the link that is yours. */
-import type { FishId } from '../logic/evolve';
 import { browserStore } from '../logic/save';
 import type { Mine } from '../net/room';
 import { isDevice, isPaint } from './messages';
@@ -25,12 +24,12 @@ function write(key: string, value: unknown): void {
   }
 }
 
-export interface Me { readonly name: string; readonly fish: string; readonly color?: number }
+export interface Me { readonly name: string; /** Against each other. */ readonly fish: string; /** In a team. Left out: the last one you won. */ readonly mate?: string; readonly color?: number }
 export function remembered(): Me {
   const d = read(PARTY_KEY);
-  return { name: typeof d['name'] === 'string' ? cleanName(d['name']) : '', fish: typeof d['fish'] === 'string' ? d['fish'] : '', ...(isPaint(d['color']) ? { color: d['color'] } : {}) };
+  return { name: typeof d['name'] === 'string' ? cleanName(d['name']) : '', fish: typeof d['fish'] === 'string' ? d['fish'] : '', ...(typeof d['mate'] === 'string' ? { mate: d['mate'] } : {}), ...(isPaint(d['color']) ? { color: d['color'] } : {}) };
 }
-export const remember = (me: { readonly name: string; readonly fish: FishId; readonly color?: number }): void => write(PARTY_KEY, me);
+export const remember = (me: Me): void => write(PARTY_KEY, me);
 
 export function myLink(): Mine | undefined {
   const { code, owner } = read(LINK_KEY);

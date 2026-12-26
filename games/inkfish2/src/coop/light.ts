@@ -1,0 +1,44 @@
+/** A light that springs from fish to fish. Runs on the host's device, which says when a door is won, and on every screen, which draws it. No graphics here. */
+
+/** From one to the next it reaches this far. */
+export const SPRINGS = 13;
+/** To and from a fish with Mirror scales. */
+export const MIRRORED = 24;
+/** Seconds the light has to hold before the door gives way. */
+const FILLS = 1.4;
+const STEP = 0.45;
+
+export interface Spot { readonly x: number; readonly y: number }
+export interface Shiner extends Spot { readonly id: number; readonly mirror?: boolean }
+export interface LightWay {
+  /** Every stretch of light, in the order it is reached. */
+  readonly links: readonly { readonly a: Spot; readonly b: Spot }[];
+  /** Who shines. */
+  readonly ids: readonly number[];
+  readonly done: boolean;
+}
+
+function sees(solid: (x: number, y: number) => number, a: Spot & { readonly mirror?: boolean }, b: Spot & { readonly mirror?: boolean }): boolean {
+  const l = Math.hypot(b.x - a.x, b.y - a.y);
+  if (l > (a.mirror || b.mirror ? MIRRORED : SPRINGS)) return false;
+  for (let d = STEP; d < l; d += STEP) if (solid(a.x + ((b.x - a.x) * d) / l, a.y + ((b.y - a.y) * d) / l) < 0.05) return false;
+  return true;
+}
+export function lightWay(solid: (x: number, y: number) => number, from: Spot, to: Spot, fishes: readonly Shiner[]): LightWay {
+  const links: { a: Spot; b: Spot }[] = [];
+  const reached: Shiner[] = [];
+  const queue: Spot[] = [from];
+  for (const at of queue) {
+    for (const f of fishes) {
+      if (reached.includes(f) || !sees(solid, at, f)) continue;
+      reached.push(f);
+      queue.push(f);
+      links.push({ a: at, b: f });
+    }
+  }
+  const last = reached.find((f) => sees(solid, f, to));
+  if (last) links.push({ a: last, b: to });
+  return { links, ids: reached.map((f) => f.id), done: last !== undefined };
+}
+/** How full the far lamp is after `dt`, from 0 to 1. A short break costs little. */
+export const fill = (was: number, dt: number, shines: boolean): number => Math.max(0, Math.min(1, was + (shines ? dt / FILLS : -dt / (FILLS * 2))));

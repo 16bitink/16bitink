@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { preview } from 'vite';
 import { SHOTS } from './open.mjs';
+import { choose, joinRoom, openRoom, start } from './room.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const MAP = process.env.MAP ?? 'Coral Bowl';
@@ -45,16 +46,10 @@ const points = (p) => p.evaluate(() => inkfish2.party.match.world.points);
 const wait = (p, f, arg, timeout = 12000) => p.waitForFunction(f, arg, { timeout }).then(() => true, () => false);
 
 const host = await visit();
-await host.fill('#party-name', 'Ana');
-await host.click('text=Open a room');
-await host.waitForSelector('.bigcode');
-const guest = await visit(`#room=${await host.textContent('.bigcode')}`);
-await guest.fill('#party-name', 'Ben');
-await guest.click('text=Join room');
-await guest.waitForSelector('.seats');
-if (MAP !== 'Coral Bowl') { await host.click('.mapline'); await host.click(`.seamap:has-text("${MAP}")`); }
-await host.click('.lobby >> text="Start"');
-for (const p of [host, guest]) await p.waitForFunction(() => inkfish2.party.match && !document.querySelector('.lobby'));
+const guest = await visit(`#room=${await openRoom(host, 'Ana', 'Hunger Games')}`);
+await joinRoom(guest, 'Ben');
+await choose(host, undefined, MAP);
+await start(host, [host, guest]);
 await host.waitForTimeout(4600); // past the first safe seconds
 
 // Both screens show the same animals at the same places.

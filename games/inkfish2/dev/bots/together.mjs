@@ -1,0 +1,614 @@
+// Two friends play the levels for a team from start to end, each in a browser of their own, and swim all the way: node dev/bots/together.mjs. Run `pnpm build` first.
+// LEVEL=2 plays only that one, and several run side by side. LAG=150 makes a slow connection, SIZE and TOUCH a phone.
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright-core';
+import { preview } from 'vite';
+import { SHOTS } from './open.mjs';
+import { COOP_IDS as IDS } from './levelIds.mjs';
+import { choose, codeOf, dressAs, toCrew } from './room.mjs';
+
+const ONLY = Number(process.env.LEVEL ?? 0);
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const server = await preview({ root, logLevel: 'error', preview: { port: 0, host: '127.0.0.1' } });
+const base = `http://127.0.0.1:${server.httpServer.address().port}/`;
+const browser = await chromium.launch({ timeout: 20000, channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding'] });
+const problems = [];
+let playing = false;
+const STOP = new Error('gave up');
+const check = (name, ok, more = '') => {
+  console.log(ok ? 'ok  ' : 'FAIL', name, more);
+  if (!ok) problems.push(name);
+  // Nothing after a broken step is worth waiting for.
+  if (!ok && ONLY && playing) setTimeout(async () => {
+    console.log(JSON.stringify(await Promise.all(all.map(team))));
+    await Promise.all(all.map((p, i) => shot(p, `${ONLY}-stopped-${i}`)));
+    await finish();
+  });
+  if (!ok && ONLY && playing) throw STOP;
+};
+async function finish() {
+  await Promise.race([browser.close(), new Promise((done) => setTimeout(done, 3000))]);
+  console.log(problems.length ? `PROBLEMS: ${problems.join(', ')}` : 'all ok');
+  process.exit(problems.length ? 1 : 0);
+}
+process.on('unhandledRejection', async (e) => {
+  if (e === STOP) return; console.log('STOPPED', String(e).slice(0, 700)); await Promise.all(all.map((p, i) => shot(p, `stopped-${i}`).catch(() => undefined))); process.exit(1); });
+setTimeout(() => { console.log('Out of time.'); process.exit(2); }, Number(process.env.SECONDS ?? 330) * 1000).unref();
+const [width, height] = (process.env.SIZE ?? '960x600').split('x').map(Number);
+const touch = process.env.TOUCH ? { hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : {};
+const shot = (page, name) => page.screenshot({ path: path.join(SHOTS, `together-${name}.png`) });
+const all = [];
+async function visit(hash = '', done = 0) {
+  const page = await (await browser.newContext({ viewport: { width, height }, ...touch })).newPage();
+  page.setDefaultTimeout(9000);
+  page.on('pageerror', (e) => problems.push(`page error ${e.message}`) && console.log('PAGE ERROR', e.message));
+  page.on('console', (m) => m.type() === 'error' && !m.text().includes('404') && console.log('CONSOLE', m.text().slice(0, 300)));
+  if (process.env.LAG) await page.addInitScript((lag) => {
+    const send = RTCDataChannel.prototype.send;
+    RTCDataChannel.prototype.send = function (text) {
+      const quick = !this.ordered;
+      if (quick && Math.random() < 0.1) return;
+      setTimeout(() => this.readyState === 'open' && send.call(this, text), quick ? lag * (0.67 + Math.random() * 0.66) : lag);
+    };
+  }, Number(process.env.LAG));
+  if (done) await page.addInitScript((ids) => localStorage.getItem('inkfish2:save') ?? localStorage.setItem('inkfish2:save', JSON.stringify({ version: 1, levels: Object.fromEntries(ids.map((id) => [id, { pearls: [] }])) })), IDS.slice(0, done));
+  // Every sound that starts is known by its length.
+  await page.addInitScript(() => {
+    window.heard = [];
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...a) { window.heard.push(this.buffer.duration); return start.apply(this, a); };
+  });
+  await page.goto(base + hash, { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => window.inkfish2, null, { timeout: 20000 });
+  // Finds its way through the water round rock and shut doors, and swims it with the same steering a player has.
+  await page.evaluate(() => {
+    const STEP = 0.5;
+    window.pathTo = (tx, ty, girth) => {
+      const { world: w } = inkfish2.party.match;
+      const p = w.you.root.position;
+      const free = (x, y) => y < w.level.surface - 0.9 && w.place.field.solid(x, y) > girth && w.doors.every((d) => d.broken || (d.ram && w.own.ram > 0) || Math.hypot(x - d.x, y - d.y) > d.r + girth);
+      const from = new Map([['0,0', null]]);
+      const queue = [[0, 0]];
+      for (let n = 0; n < queue.length && n < 60000; n++) {
+        const [i, j] = queue[n];
+        const [x, y] = [p.x + i * STEP, p.y + j * STEP];
+        if (Math.hypot(x - tx, y - ty) < 0.8) {
+          const way = [];
+          for (let k = `${i},${j}`; k; k = from.get(k)) way.unshift(k.split(',').map(Number).map((v, a) => (a ? p.y : p.x) + v * STEP));
+          return way;
+        }
+        for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+          const key = `${i + a},${j + b}`;
+          if (from.has(key) || !free(p.x + (i + a) * STEP, p.y + (j + b) * STEP)) continue;
+          from.set(key, `${i},${j}`);
+          queue.push([i + a, j + b]);
+        }
+      }
+      return undefined;
+    };
+    window.swimTo = (tx, ty, seconds = 45) => new Promise((done) => {
+      clearInterval(window.swimmer);
+      const until = performance.now() + seconds * 1000;
+      let way;
+      let again = 0;
+      window.swimmer = setInterval(() => {
+        const m = inkfish2.party.match;
+        if (!m || performance.now() > until) return console.error('swim ran out', JSON.stringify([m?.world.you.root.position, tx, ty, way?.length, way?.slice(0, 4), m?.trapped])), clearInterval(window.swimmer), done(false);
+        if (m.trapped) return void (way = undefined);
+        const p = m.world.you.root.position;
+        if (Math.hypot(p.x - tx, p.y - ty) < 1.1) {
+          m.steerTo(tx, ty);
+          return done(true);
+        }
+        if (!way || performance.now() > again) {
+          const own = 0.7 * m.world.you.size;
+          way = window.pathTo(tx, ty, own + 0.15) ?? window.pathTo(tx, ty, own * 0.8) ?? way;
+          again = performance.now() + 700;
+        }
+        if (!way) return;
+        const near = way.reduce((best, q, i) => (Math.hypot(q[0] - p.x, q[1] - p.y) < Math.hypot(way[best][0] - p.x, way[best][1] - p.y) ? i : best), 0);
+        const [x, y] = way[Math.min(way.length - 1, near + 3)];
+        // A little further on, so it swims at full speed.
+        const l = Math.hypot(x - p.x, y - p.y) || 1;
+        m.steerTo(p.x + ((x - p.x) / l) * 5, p.y + ((y - p.y) / l) * 5);
+      }, 40);
+    });
+  });
+  return page;
+}
+const team = (page) => page.evaluate(() => { const m = inkfish2.party.match; const { x, y } = m.world.you.root.position; return { x: +x.toFixed(1), y: +y.toFixed(1), step: m.world.step, trapped: m.trapped, ...m.team.now }; });
+const until = (page, test, ms = 25000) => page.waitForFunction(test, null, { timeout: ms }).then(() => true, () => false);
+/** It keeps to the spot after it has got there, until it is sent on. */
+const go = (page, [x, y], seconds = 45) => page.evaluate(([a, b, t]) => swimTo(a, b, t), [x, y, seconds]);
+const both = (a, b) => Promise.all([a, b]);
+const full = (page) => page.evaluate(() => inkfish2.party.link.keeper.give(0, 200));
+
+const skipped = ONLY ? ONLY - 1 : 0;
+const ana = await visit('', skipped);
+all.push(ana);
+await ana.evaluate(() => inkfish2.toMap());
+await ana.waitForTimeout(700);
+await shot(ana, 'map-alone');
+check('levels alone show what waits with a friend', await ana.isVisible('.teaser'), await ana.textContent('.teaser'));
+await toCrew(ana);
+await ana.waitForTimeout(1500);
+await shot(ana, 'map');
+check('no window covers the sea', (await ana.$$('.panel')).length === 0);
+check('the map for friends has its own levels', (await ana.$$('.node.pair')).length === IDS.length);
+check('only what you reached is open', (await ana.$$('.node.shut')).length === IDS.length - 1 - skipped);
+await ana.click('.seat.you');
+await ana.waitForTimeout(700);
+await shot(ana, 'you');
+const wonFishes = await ana.$$eval('.fish:not(:disabled)', (l) => l.length);
+check('fishes are won level by level', wonFishes === 1 + [1, 5, 10].filter((n) => n <= skipped).length, wonFishes);
+check('there is no role to pick', !(await ana.$('.role')));
+await ana.click('.topline >> text=Done');
+await dressAs(ana, 'Ana');
+await choose(ana, 'Hunger Games');
+await ana.waitForTimeout(900);
+await shot(ana, 'hunger');
+await choose(ana, 'Together');
+await ana.click('.stoprow >> text="Invite friends"');
+const code = await codeOf(ana);
+await ana.waitForTimeout(500);
+check('nobody starts alone', !(await ana.isVisible('.stoprow >> text="Start"')));
+await shot(ana, 'room-alone');
+const ben = await visit(`#room=${code}`);
+all.push(ben);
+await ben.waitForSelector('.crewcard');
+await ben.waitForTimeout(900);
+await shot(ben, 'invited');
+await dressAs(ben, 'Ben', { paint: '.paint:not(:disabled)[aria-pressed=false]' });
+await ben.click('.stoprow >> text="Join"');
+await ana.waitForSelector('.seat:has-text("Ben")');
+await ana.waitForTimeout(1800);
+await both(shot(ana, 'room'), shot(ben, 'room-guest'));
+await ana.click('.codechip');
+await ana.waitForTimeout(400);
+await shot(ana, 'room-side');
+await ana.click('.topline >> text=Done');
+
+const now = (page) => page.evaluate(() => inkfish2.party.match.team.now);
+const seen = (page, what, arg, ms = 25000) => page.waitForFunction(what, arg, { timeout: ms }).then(() => true, () => false);
+const opens = (i, ms) => seen(ana, (k) => inkfish2.party.match.team.now.gates[k] === 1, i, ms);
+const has = (page, skill, ms = 5000) => seen(page, (k) => inkfish2.party.match.team.now.skills.some((s) => s.skill === k[0] && (s.by ?? s.id) === k[1]), [skill, all.indexOf(page)], ms);
+/** `who` leads the hunters out of their den to `out`, past `mouth`, and `thief` waits beside it and then goes in. */
+async function rob(who, thief, { mouth, out, wait, key, load }) {
+  for (let turn = 1; turn <= 3; turn++) {
+    await both(go(who, mouth), go(thief, wait));
+    await who.waitForTimeout(900);
+    const lead = go(who, out);
+    await who.waitForTimeout(3600);
+    await go(thief, key, 9);
+    await lead;
+    if (await seen(ana, (k) => inkfish2.party.match.team.now.loads[k].by !== null, load, 1500)) return true;
+    console.log('     the den, try', turn + 1, JSON.stringify(await Promise.all([team(who), team(thief)]).then((l) => l.map((t) => [t.x, t.y, t.trapped, t.step]))));
+    await seen(thief, () => !inkfish2.party.match.trapped, null, 26000);
+    await seen(who, () => !inkfish2.party.match.trapped, null, 26000);
+  }
+  return false;
+}
+/** Somebody looks at the wall and says what it shows, the other touches the shells. */
+async function sing(reader, singer, door, shells) {
+  if (!await seen(reader, (k) => inkfish2.party.match.team.now.puzzles[k].order.length > 0, door, 6000)) return false;
+  const { order } = (await now(reader)).puzzles[door];
+  for (const i of order) await go(singer, shells[i]);
+  return opens(door, 6000);
+}
+/** The sweet one keeps the hunters busy inside this part of the water: always off to where they are not. */
+const tease = (page, box, seconds) => page.evaluate(([[l, b, r, t], s]) => {
+  clearInterval(window.swimmer);
+  const until = performance.now() + s * 1000;
+  let to;
+  window.swimmer = setInterval(() => {
+    const m = inkfish2.party.match;
+    if (!m || performance.now() > until) return clearInterval(window.swimmer);
+    if (m.trapped) return;
+    const p = m.world.you.root.position;
+    const foes = m.hunters.map((h) => h.fish.root).filter((o) => o.visible).map((o) => o.position);
+    const near = Math.min(99, ...foes.map((h) => Math.hypot(h.x - p.x, h.y - p.y)));
+    if (!to || Math.hypot(to[0] - p.x, to[1] - p.y) < 1.5 || near < 5) {
+      const spots = [];
+      for (let x = l; x <= r; x += 4) for (let y = b; y <= t; y += 3) if (m.world.place.field.solid(x, y) > 1.2) spots.push([x, y]);
+      // How close it comes to a hunter on the way there.
+      const risk = ([x, y]) => Math.min(...foes.map((h) => { const [dx, dy] = [x - p.x, y - p.y]; const k = Math.max(0.15, Math.min(1, ((h.x - p.x) * dx + (h.y - p.y) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(p.x + dx * k - h.x, p.y + dy * k - h.y); }), 14) + Math.hypot(x - p.x, y - p.y) * 0.08;
+      to = spots.reduce((best, q) => (risk(q) > risk(best) ? q : best));
+    }
+    if (near > 9) return void m.steerTo(p.x, p.y);
+    const way = window.pathTo(to[0], to[1], 0.7 * m.world.you.size + 0.15);
+    const q = way?.[Math.min(way.length - 1, 5)] ?? to;
+    m.steerTo(q[0] + (q[0] - p.x), q[1] + (q[1] - p.y));
+  }, 60);
+}, [box, seconds]);
+/** Both keep behind the little ones and drive them home. */
+async function herd(door, first, count, home, drivers = [ana, ben]) {
+  const drive = (page, k) => page.evaluate(([d, from, n, [hx, hy], me]) => new Promise((done) => {
+    clearInterval(window.swimmer);
+    const until = performance.now() + 110_000;
+    window.swimmer = setInterval(() => {
+      const m = inkfish2.party.match;
+      if (!m || m.team.now.gates[d] > 0 || performance.now() > until) return clearInterval(window.swimmer), done();
+      const lost = m.team.now.fry.slice(from, from + n).filter((f) => !f.home).sort((a, b) => Math.hypot(b.x - hx, b.y - hy) - Math.hypot(a.x - hx, a.y - hy));
+      if (!lost.length || m.trapped) return;
+      const mid = { x: lost.reduce((s, o) => s + o.x, 0) / lost.length, y: lost.reduce((s, o) => s + o.y, 0) / lost.length };
+      const f = me || Math.hypot(lost[0].x - mid.x, lost[0].y - mid.y) > 3 ? lost[me % lost.length] : mid;
+      const p = m.world.you.root.position;
+      const l = Math.hypot(f.x - hx, f.y - hy) || 1;
+      let [x, y] = [f.x + ((f.x - hx) / l) * 4.2, Math.min(5.3, f.y + ((f.y - hy) / l) * 4.2)];
+      // Not through them, but round them.
+      if (Math.hypot(p.x - hx, p.y - hy) < l && Math.hypot(p.x - f.x, p.y - f.y) < 7) y = p.y > f.y ? Math.min(5.3, f.y + 6.5) : f.y - 6.5;
+      const way = window.pathTo(x, y, 0.45);
+      const to = way?.[Math.min(way.length - 1, 4)] ?? [x, y];
+      m.steerTo(to[0], to[1]);
+    }, 60);
+  }), [door, first, count, home, k]);
+  await Promise.all(drivers.map((p, k) => drive(p, k)));
+  return opens(door, 4000);
+}
+/** The sweet one keeps a crystal between itself and the giant until one breaks: whichever is the best to hide behind. */
+const crash = (page, stars, ms = 45000) => page.evaluate(([all, t]) => new Promise((done) => {
+  clearInterval(window.swimmer);
+  const until = performance.now() + t;
+  const count = () => inkfish2.party.match?.team.now.broken.filter(Boolean).length;
+  const from = count();
+  window.swimmer = setInterval(() => {
+    const m = inkfish2.party.match;
+    if (!m || count() > from || performance.now() > until) return clearInterval(window.swimmer), done(count() > from);
+    if (m.trapped) return;
+    const g = m.team.now.giant;
+    const p = m.world.you.root.position;
+    // The place behind each crystal, seen from the giant, and how much sooner you are there than it is.
+    const spots = all.filter(([, , i]) => !m.team.now.broken[i]).map(([x, y]) => {
+      const side = g.x < x ? 1 : -1;
+      const at = [x + side * 5.6, y];
+      return { at, lead: Math.hypot(g.x - at[0], g.y - at[1]) - Math.hypot(p.x - at[0], p.y - at[1]) * 0.8 - Math.abs(g.x - x) * 0.3 };
+    }).sort((a, b) => b.lead - a.lead);
+    const gap = Math.hypot(g.x - p.x, g.y - p.y);
+    const open = spots[0];
+    // Its mouth is close and nothing between: off, up and past it.
+    const past = (open.at[0] - g.x) * (p.x - g.x) < 0 && Math.abs(p.x - g.x) < 14;
+    // The place is behind it: round it, above or below, whichever is wider.
+    const to = past ? [g.x + Math.sign(open.at[0] - g.x) * 5, g.y > -5 ? -15 : 4.6] : gap < 8 && Math.hypot(open.at[0] - p.x, open.at[1] - p.y) > 3 ? [p.x + (Math.sign(p.x - g.x) || 1) * 10, 3.5] : gap > 24 ? [g.x + Math.sign(p.x - g.x) * 16, 0] : open.at;
+    const way = window.pathTo(to[0], to[1], 0.7 * m.world.you.size + 0.15);
+    const q = way?.[Math.min(way.length - 1, 4)] ?? to;
+    const l = Math.hypot(q[0] - p.x, q[1] - p.y);
+    m.steerTo(l > 1 ? p.x + ((q[0] - p.x) / l) * 5 : q[0], l > 1 ? p.y + ((q[1] - p.y) / l) * 5 : q[1]);
+  }, 60);
+}), [stars, ms]);
+
+const PLAYS = {
+  async 1() {
+    await both(go(ana, [-64, -5.5]), go(ben, [-55, 1]));
+    await ana.waitForTimeout(500);
+    await shot(ana, '1-plate');
+    check('one plate alone opens nothing', (await now(ana)).gates[0] === 0 && (await now(ana)).plates[0]);
+    await go(ben, [-29, 2]);
+    check('two plates open the door', await opens(0));
+    const doors = await Promise.all(all.map((p) => p.evaluate(() => heard.filter((d) => Math.abs(d - 1.62) < 0.06).length)));
+    check('both hear it open, once', doors.join() === '1,1', doors.join());
+    await shot(ben, '1-door');
+    await full(ana);
+    await both(go(ana, [6, -4]), go(ben, [-6, 3]));
+    check('one of them smells sweet', await has(ana, 'lure'));
+    await both(shot(ana, '1-skill'), shot(ben, '1-skill-friend'));
+    const got = rob(ana, ben, { mouth: [6, -23], out: [-6, 3], wait: [14, -9], key: [22, -29], load: 0 });
+    await ana.waitForTimeout(6500);
+    await both(shot(ana, '1-chased'), shot(ben, '1-den'));
+    check('the other fetches the pearl from the den', await got);
+    await shot(ben, '1-carry');
+    await go(ben, [33.5, -7]);
+    check('the pearl opens the second door', await opens(1));
+    await both(go(ana, [70, -2]), go(ben, [64, -5]));
+    await ana.waitForTimeout(500);
+    await both(shot(ana, '1-light'), shot(ben, '1-light-guest'));
+    check('the light waits for everybody', (await now(ana)).open && !(await ana.$('.result')));
+    await go(ben, [70, -1]);
+  },
+  async 2() {
+    await go(ben, [-57, -5]);
+    check('a skill is found in the water', await has(ben, 'ram'));
+    await both(go(ana, [-49, -7.5]), go(ben, [-66, -20]));
+    check('one of them is tiny', (await team(ana)).step === 1 && (await team(ben)).step === 4);
+    await shot(ana, '2-tiny');
+    await both(go(ana, [-38.5, -26]), go(ben, [-61.4, -27.6]));
+    await shot(ana, '2-room');
+    check('the crystal is broken for both', (await now(ana)).broken[0] && (await now(ben)).broken[0]);
+    check('the first door opens', await opens(0));
+    await go(ana, [-42.6, -27.2]);
+    await both(go(ana, [17, 0.6]), go(ben, [0, -14]));
+    await go(ana, [54, 3.4]);
+    check('the tiny one has the pearl of the door', await seen(ana, () => inkfish2.party.match.team.now.loads[0].by === 0, null, 4000));
+    await shot(ana, '2-pearl');
+    await go(ana, [50, -4]);
+    await go(ana, [38.5, -9]);
+    check('the second door opens', await opens(1));
+    await full(ana);
+    await both(go(ana, [67, -4]), go(ben, [67, -3]));
+  },
+  async 3() {
+    await full(ana);
+    await go(ana, [-63, -8]);
+    check('the bait smells sweet', await has(ana, 'lure'));
+    await both(go(ana, [-28, -4]), go(ben, [-27, -25]));
+    // Once on purpose into its mouth, so there is somebody to free.
+    await ana.evaluate(() => { window.meet = setInterval(() => { const m = inkfish2.party.match; const g = m.team.now.giant; if (m.trapped) return clearInterval(window.meet); m.steerTo(g.x + g.dir * 4, g.y - 0.4); }, 50); });
+    check('the giant catches somebody', await until(ana, () => inkfish2.party.match.trapped, 25000));
+    const stuck = await team(ana);
+    await ana.waitForTimeout(400);
+    await both(shot(ana, '3-bubble'), shot(ben, '3-bubble-far'));
+    await go(ben, [stuck.x, stuck.y], 12);
+    check('a friend frees them', await until(ana, () => !inkfish2.party.match.trapped, 12000));
+    await go(ben, [-27, -25], 20);
+    await lure([48, -7.5], [-40, -7.7], [[-6, 3], [30, 3]]);
+    await steal([[-3, -19.6], [4, -20.6], [11, -19.8]], [-14, -29]);
+    await ben.waitForTimeout(9000);
+    await both(shot(ana, '3-bait'), shot(ben, '3-thief'));
+    await until(ana, () => inkfish2.party.match.team.now.keys.every(Boolean) || document.querySelector('.result'), 80_000);
+    const got = !(await ana.$('.result'));
+    if (got) check('they take every shining pearl', got, JSON.stringify((await now(ana)).keys));
+    await rest();
+    if (!got) return;
+    await both(go(ana, [72, 0], 70), go(ben, [72, -1], 70));
+  },
+  async 4() {
+    await both(go(ana, SPOTS.a[0]), go(ben, SPOTS.a[1]));
+    await ana.waitForTimeout(600);
+    await both(shot(ana, '4-light'), shot(ben, '4-light-friend'));
+    check('the light goes over both to the far lamp', await opens(0));
+    await go(ana, [-17, 1]);
+    check('one has Mirror scales', await has(ana, 'mirror'));
+    await both(go(ana, SPOTS.b[0]), go(ben, SPOTS.b[1]));
+    await ana.waitForTimeout(600);
+    await both(shot(ana, '4-mirror'), shot(ben, '4-mirror-friend'));
+    check('the second light goes round the rock', await opens(1));
+    await full(ana);
+    await both(go(ana, [78, -1]), go(ben, [78, 0]));
+  },
+  async 5() {
+    const first = herd(0, 0, 3, [-41, -11.7]);
+    await ana.waitForTimeout(3500);
+    await both(shot(ana, '5-herd'), shot(ben, '5-herd-friend'));
+    check('two drive the little ones home', await first);
+    await full(ana);
+    await go(ana, [-4, 1]);
+    check('one smells sweet', await has(ana, 'lure'));
+    await go(ana, [2, -1]);
+    await both(go(ben, [41, -9]), tease(ana, [24, -6, 44, 3], 100));
+    const second = herd(1, 3, 4, [-8, -12.9], [ben]);
+    await ana.waitForTimeout(8000);
+    await both(shot(ana, '5-herd2'), shot(ben, '5-herd2-friend'));
+    check('and the others, past the hunters', await second);
+    await both(go(ana, [90, -2]), go(ben, [90, -1]));
+  },
+  async 6() {
+    await full(ana);
+    await go(ana, [-66, -8]);
+    check('one breaks stone', await has(ana, 'ram'));
+    await both(go(ana, [-52, -27.4]), go(ben, [-55, -4]));
+    await ana.waitForTimeout(700);
+    await both(shot(ana, '6-wall'), shot(ben, '6-shells'));
+    check('the colours open the first door', await sing(ana, ben, 0, [[-59, 3], [-45, -8], [-40, 2]]));
+    await go(ben, [10, -12]);
+    await both(go(ben, [-7.4, -26.4]), go(ana, [6, 4]));
+    check('the tiny one looks at the second wall', await sing(ben, ana, 1, [[-7, 2], [3, -9], [22, 3], [28, -8]]));
+    await shot(ana, '6-door');
+    await go(ben, [-4.4, -28.2]);
+    await both(go(ana, [82, -6]), go(ben, [82, -8]));
+    await seen(ben, () => inkfish2.party.match.world.step === 5, null, 30000);
+    await go(ana, [86.4, -6.6], 5);
+    await ana.waitForTimeout(2500);
+    check('one alone does not break the great crystal', !(await now(ana)).broken[2]);
+    await shot(ana, '6-great');
+    await go(ben, [86.4, -7.4], 5);
+    check('two do', await seen(ana, () => inkfish2.party.match.team.now.broken[2], null, 6000));
+    await both(go(ana, [116, -2]), go(ben, [116, -1]));
+  },
+  async 7() {
+    await full(ana);
+    await go(ana, [-20, -8]);
+    check('one smells sweet', await has(ana, 'lure'));
+    check('a pearl comes out of the den', await rob(ana, ben, { mouth: [-52.4, -23], out: [-28, 4], wait: [-64, -4], key: [-33, -31], load: 0 }));
+    await go(ben, [0, -11.4]);
+    check('and lies in the shell', await seen(ana, () => inkfish2.party.match.team.now.keys[0], null, 4000));
+    await shot(ben, '7-shell');
+    await go(ben, [29, -11]);
+    await go(ben, [49.6, -28]);
+    await go(ben, [45, -29.2]);
+    await go(ben, [0, -11.4]);
+    check('the second comes through the crack', await seen(ana, () => inkfish2.party.match.team.now.keys[1], null, 4000));
+    await seen(ben, () => inkfish2.party.match.world.step === 3, null, 30000);
+    await go(ana, [27, 3]);
+    await ana.waitForTimeout(1600);
+    check('one has Mirror scales', await has(ana, 'mirror'));
+    await both(go(ana, SPOTS.c[0]), go(ben, SPOTS.c[1]));
+    await ana.waitForTimeout(500);
+    await both(shot(ana, '7-light'), shot(ben, '7-light-friend'));
+    check('the light opens the deep cave', await opens(0));
+    await go(ben, [-8, -39]);
+    await go(ben, [0, -11.4]);
+    check('all three are home', await seen(ana, () => inkfish2.party.match.team.now.keys.every(Boolean), null, 4000));
+    await both(go(ana, [14, 1.4]), go(ben, [14, 2.2]));
+  },
+  async 8() {
+    await full(ana);
+    await go(ben, [-80, -11]);
+    check('Stone breaker goes below', await has(ben, 'ram'));
+    await both(go(ana, [-37, 0.6]), go(ben, [-72, -17]));
+    await shot(ana, '8-wall');
+    check('above looks, below sings', await sing(ana, ben, 0, [[-68, -17], [-58, -20], [-46, -20]]));
+    await go(ben, [-12.5, -20]);
+    check('below looks, above sings', await sing(ben, ana, 1, [[-54, 2], [-43, -4], [-34, 3]]));
+    await go(ana, [6, 0]);
+    check('above holds the door below', await opens(2));
+    await shot(ben, '8-below');
+    await go(ben, [25, -20]);
+    check('below holds the door above', await opens(3));
+    await go(ana, [70, -6]);
+    check('it shuts behind them', await seen(ana, () => inkfish2.party.match.team.now.gates[2] === 0, null, 5000));
+    await shot(ana, '8-hold');
+    await go(ben, [88, -2]);
+    await go(ana, [88, -1]);
+  },
+  async 9() {
+    await full(ana);
+    await go(ana, [-68, -8.6]);
+    check('the bait smells sweet', await has(ana, 'lure'));
+    const stars = [[-19, -9], [5, -10.5], [28, -8]];
+    await both(go(ana, [-36, -7]), go(ben, [-31, -24]));
+    for (let i = 0; i < 3; i++) {
+      const before = (await now(ana)).broken;
+      const broke = crash(ana, stars.map((p, k) => [...p, k]), 45000);
+      if (!i) ana.waitForTimeout(5000).then(() => shot(ana, '9-charge'));
+      check(`the giant breaks crystal ${i + 1}`, await broke);
+      await shot(ana, `9-crash-${i}`);
+      const k = (await now(ana)).broken.findIndex((b, n) => b && !before[n]);
+      // Ben swims there while it sees stars.
+      await Promise.race([go(ana, stars[k], 6), go(ben, stars[k], 6)]);
+      check(`and one of them has its pearl`, await seen(ana, (n) => inkfish2.party.match.team.now.keys[n], k, 3000));
+      go(ben, [4, -34], 20);
+      await ana.waitForTimeout(400);
+    }
+    await lure([-46, -7.5], [48, 0], [[-10, 3], [30, 3]]);
+    await steal(stars, [4, -34]);
+    await until(ana, () => inkfish2.party.match.team.now.keys.every(Boolean) || document.querySelector('.result'), 70_000);
+    check('they have every pearl', (await now(ana)).keys.every(Boolean), JSON.stringify((await now(ana)).keys));
+    await rest();
+    await both(go(ana, [-82, -1], 70), go(ben, [-82, 0], 70));
+  },
+  async 10() {
+    await full(ana);
+    await go(ana, [-114, 3]);
+    check('one has Mirror scales', await has(ana, 'mirror'));
+    await both(go(ana, SPOTS.d[0]), go(ben, SPOTS.d[1]));
+    await ana.waitForTimeout(500);
+    await shot(ana, '10-light');
+    check('the light opens the first door', await opens(0));
+    await both(go(ana, [-50, 0]), go(ben, [-50, -8]));
+    const home = herd(1, 0, 3, [-71, -12.8]);
+    await ana.waitForTimeout(3000);
+    await shot(ana, '10-herd');
+    check('the little ones open the second', await home);
+    // Whoever came by it first.
+    const sweet = await has(ben, 'lure', 100) ? ben : ana;
+    const thief = sweet === ana ? ben : ana;
+    if (sweet === ana) await go(ana, [-68, -5]);
+    await ana.waitForTimeout(1600);
+    check('one smells sweet', await has(sweet, 'lure'));
+    await both(go(sweet, [-30, -7.8]), go(thief, [-21, -26]));
+    check('the giant breaks the crystal', await crash(sweet, [[22, -12, 0]], 60000));
+    await shot(ana, '10-crash');
+    // Its pearl goes home while the giant sees stars.
+    await go(sweet, [22, -12], 6);
+    await go(sweet, [76, -7], 20);
+    check('the freed pearl is home', await seen(ana, () => inkfish2.party.match.team.now.keys[1], null, 3000));
+    // The giant is kept on the left, and the pearls lie on the right.
+    await lure([-16, 2], [-34, -7.7], [[-25, -3]], sweet, [76, -7]);
+    await carry([[29, -17], [22, -12]], [76, -7], [30, -29], thief);
+    await until(ana, () => inkfish2.party.match.team.now.keys.every(Boolean) || document.querySelector('.result'), 140_000);
+    check('both pearls are in the shell', (await now(ana)).keys.every(Boolean), JSON.stringify((await now(ana)).keys));
+    await rest();
+    await both(go(ana, [94.6, -6.7], 60), go(ben, [94.6, -7.4], 60));
+    check('they break the great crystal together', await seen(ana, () => inkfish2.party.match.team.now.broken[1], null, 9000));
+    await both(go(ana, [122, -1]), go(ben, [122, 0]));
+  },
+};
+/** Places from where the light goes on, found by trying them all. */
+const SPOTS = {
+  a: [[-69, -8], [-59, -10]],
+  b: [[-9, -2], [-17, -23]],
+  c: [[39.6, -11], [18.6, -12]],
+  d: [[-110, -22], [-101, -6]],
+};
+/** Ana keeps ahead of the giant's mouth and hides at one end and the other. */
+const lure = (right, left, over, who = ana, shell = null) => who.evaluate(([r, l, way, home, mine]) => {
+  window.lures = true;
+  const ready = () => window.lures && inkfish2.party.match;
+  (async () => {
+    while (ready()) {
+      // With a pearl in its mouth it takes that home first.
+      if (home && inkfish2.party.match.team.now.loads.some((l) => l.by === mine)) await swimTo(...home, 30);
+      const stuck = [...inkfish2.party.match.bubbles][0];
+      if (home && stuck) await swimTo(stuck.x, stuck.y, 12);
+      for (const p of way) await swimTo(...p, 20);
+      await swimTo(...r, 20);
+      await new Promise((d) => setTimeout(d, 5000));
+      for (const p of [...way].reverse()) if (ready()) await swimTo(...p, 20);
+      if (ready()) await swimTo(...l, 20);
+      await new Promise((d) => setTimeout(d, 5000));
+    }
+  })();
+}, [right, left, over, shell, all.indexOf(who)]);
+/** Ben waits in a cave until a pearl is loose. */
+const steal = (keys, cave) => ben.evaluate(([all, hide]) => {
+  window.takes = true;
+  (async () => {
+    while (window.takes && inkfish2.party.match) {
+      await new Promise((r) => setTimeout(r, 150));
+      const m = inkfish2.party.match;
+      if (!m || m.trapped) continue;
+      const { now } = m.team;
+      const p = m.world.you.root.position;
+      const i = all.findIndex(([x, y], k) => !now.keys[k] && Math.hypot(now.giant.x - x, now.giant.y - y) > 15 && now.after !== 1);
+      if (i >= 0) await swimTo(...all[i], 5);
+      else if (Math.hypot(now.giant.x - p.x, now.giant.y - p.y) < 13) await swimTo(...hide, 4);
+    }
+  })();
+}, [keys, cave]);
+/** The same, and takes each of them to the shell. */
+const carry = (keys, shell, cave, who = ben) => who.evaluate(([all, home, hide, mine]) => {
+  window.takes = true;
+  (async () => {
+    while (window.takes && inkfish2.party.match) {
+      await new Promise((r) => setTimeout(r, 150));
+      const m = inkfish2.party.match;
+      if (!m || m.trapped) continue;
+      const { now } = m.team;
+      const p = m.world.you.root.position;
+      if (now.loads.some((l) => l.by === mine)) { await swimTo(...home, 12); continue; }
+      // Nobody leaves a friend in a bubble.
+      const stuck = [...m.bubbles][0];
+      if (stuck && Math.hypot(now.giant.x - stuck.x, now.giant.y - stuck.y) > 7) { await swimTo(stuck.x, stuck.y, 6); continue; }
+      const i = all.findIndex((_, k) => !now.keys[k] && now.loads[k].by === null && Math.hypot(now.giant.x - now.loads[k].x, now.giant.y - now.loads[k].y) > (now.broken[0] && k === 1 || now.loads[k].y > -15 ? 8 : 15));
+      if (i >= 0) await swimTo(now.loads[i].x, now.loads[i].y, 5);
+      else if (Math.hypot(now.giant.x - p.x, now.giant.y - p.y) < 13) await swimTo(...hide, 4);
+    }
+  })();
+}, [keys, shell, cave, all.indexOf(who)]);
+const rest = () => Promise.all(all.map((p) => p.evaluate(() => { window.lures = window.takes = false; })));
+for (const n of ONLY ? [ONLY] : IDS.map((_, i) => i + 1)) {
+  await ana.click(n === (ONLY || 1) ? '.stoprow >> text="Start"' : 'button:has-text("Next level")');
+  for (const p of all) await p.waitForFunction((k) => inkfish2.party.match?.world.level.number === k && inkfish2.party.match.team.now && !document.querySelector('.result'), n, { timeout: 20000 });
+  await ana.waitForTimeout(1500);
+  await both(shot(ana, `${n}-start`), shot(ben, `${n}-start-guest`));
+  const from = Date.now();
+  // Whenever they happen: somebody in a bubble, as both see it, and the giant close by.
+  ana.waitForFunction(() => inkfish2.party.match?.trapped, null, { timeout: 200000 }).then(() => both(shot(ana, `${n}-caught`), shot(ben, `${n}-caught-friend`))).catch(() => undefined);
+  if (n === 3) ana.waitForFunction(() => { const m = inkfish2.party.match; const g = m?.team.now?.giant; return g && g.after !== null && Math.hypot(g.x - m.world.you.root.position.x, g.y - m.world.you.root.position.y) < 9; }, null, { timeout: 200000, polling: 50 }).then(() => shot(ana, '3-near')).catch(() => undefined);
+  let won = '';
+  for (let turn = 1; turn <= 4; turn++) {
+    playing = true;
+    await PLAYS[n]().catch((e) => (e === STOP ? new Promise(() => undefined) : Promise.reject(e)));
+    playing = false;
+    won = await ana.waitForSelector('.result h2', { timeout: 30000 }).then((e) => e.textContent(), () => 'no end');
+    if (won !== 'Everybody was caught' || turn === 4) break;
+    console.log('     everybody was caught, try', turn + 1);
+    await shot(ana, `${n}-lost`);
+    await both(...all.map((p) => p.evaluate(() => { clearInterval(window.swimmer); clearInterval(window.meet); })));
+    await ana.click('text=Try again');
+    for (const p of all) await p.waitForFunction(() => inkfish2.party.match?.team.now && !document.querySelector('.result'), null, { timeout: 20000 });
+    await ana.waitForTimeout(4000);
+  }
+  check(`level ${n} is won`, won === 'You made it together!', `${won} ${Math.round((Date.now() - from) / 1000)} s, frames ${await ana.evaluate(() => Math.round(inkfish2.stage.fps()))}`);
+  if (won === 'no end') console.log(JSON.stringify(await Promise.all(all.map(team))));
+  await ben.waitForSelector('.result h2');
+  await both(shot(ana, `${n}-end`), shot(ben, `${n}-end-guest`));
+  check('both keep it', (await Promise.all(all.map((p) => p.evaluate((id) => id in inkfish2.save().levels, IDS[n - 1])))).every(Boolean));
+}
+check('nothing at the end leads out of the room', !(await ben.$('.result button:has-text("Leave")')));
+await ben.click('.result button:has-text("Back to the map")');
+await ben.waitForSelector('.crewcard');
+check('the way back keeps the room', await ben.isVisible('.codechip') && (await ben.$$('.seat')).length === 2 && await ana.evaluate(() => inkfish2.party.link.keeper.count) === 2);
+await ben.waitForTimeout(900);
+await shot(ben, 'map-after');
+await finish();

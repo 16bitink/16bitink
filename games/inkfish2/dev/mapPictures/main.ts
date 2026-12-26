@@ -3,6 +3,7 @@
  * The camera stands far away, so nothing leans, and the picture is made of small pieces: rock is lit by the eight nearest lamps and by a sun that covers only what is near.
  */
 import * as THREE from 'three';
+import { COOP_LEVELS } from '../../src/coop/levels';
 import { loadAssets, loadBiome } from '../../src/engine/assets';
 import { createPlace } from '../../src/engine/place';
 import { createStage } from '../../src/engine/stage';
@@ -23,7 +24,8 @@ const { camera, renderer, scene } = stage;
 function shoot(map: PartyMap): string {
   const place = createPlace(stage, map, 41);
   const wide = map.world.right - map.world.left - SIDE * 2;
-  const high = wide / ASPECT[map.size];
+  // Never deeper than the sea itself: under it there is only an empty blue strip.
+  const high = Math.min(wide / ASPECT[map.size], TOP - map.world.bottom);
   const [cx, cy] = [(map.world.left + map.world.right) / 2, TOP - high / 2];
   const [nx, ny] = [Math.ceil(wide / PIECE), Math.ceil(high / PIECE)];
   const out = document.createElement('canvas');
@@ -60,5 +62,6 @@ function shoot(map: PartyMap): string {
   g.putImageData(picture, 0, 0);
   return out.toDataURL('image/png');
 }
+const ALL: readonly PartyMap[] = [...MAPS, ...COOP_LEVELS];
 const ready = loadAssets().then(() => Promise.all((['forest', 'ice'] as const).map(loadBiome)));
-Object.assign(window, { mapPictures: { ready, ids: MAPS.map((m) => m.id), shoot: (id: string) => shoot(MAPS.find((m) => m.id === id)!) } });
+Object.assign(window, { mapPictures: { ready, ids: ALL.map((m) => m.id), shoot: (id: string) => shoot(ALL.find((m) => m.id === id)!) } });

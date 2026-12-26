@@ -1,6 +1,7 @@
 /** Runs a room on the host's device: who is in it, when a round starts and ends, and the shared sea. Knows nothing about WebRTC. */
-import { readToHost, writeToPlayer, type Phase, type PlayerCard, type ToHost, type ToPlayer } from './messages';
-import { FIRST_MAP, isOpen, mapOf, type PartyMap } from './maps';
+import { readToHost, writeToPlayer, type TeamEnd, type Phase, type PlayerCard, type ToHost, type ToPlayer } from './messages';
+import { COOP_LEVELS, coopOf, coopOpen } from '../coop/levels';
+import { FIRST_MAP, isOpen, mapOf, MAPS, type PartyMap } from './maps';
 import { ALONE_MODE, DEFAULT_MODE, modeOf, type ModeId } from './modes';
 import { cleanName, freePaint, MAX_PLAYERS, VERSION } from './rules';
 import { makeSea, type Sea } from './sea';
@@ -54,7 +55,10 @@ const TURNS_IN = 1500;
 interface Seat { readonly wire: Wire; card?: PlayerCard; who?: string | undefined; /** Those it does not want to hear. */ readonly mutes: Set<number>; /** Its microphone, as it last said. */ mic: boolean; turns: number; turned: number; talk: number; since: number }
 
 export function makeKeeper(mapId = FIRST_MAP.id, random: () => number = Math.random): Keeper {
-  let wish = mapOf(mapId) ?? FIRST_MAP;
+  let wish = MAPS.find((m) => m.id === mapId) ?? FIRST_MAP;
+  /** The level for friends the host picked. */
+  let level = COOP_LEVELS[0]!;
+  let end: TeamEnd | null = null;
   /** Where this round is. It stays, also when the one with the full game leaves. */
   let here = wish;
   const seats = new Set<Seat>();
@@ -65,7 +69,7 @@ export function makeKeeper(mapId = FIRST_MAP.id, random: () => number = Math.ran
   const removed = new Set<string>();
   let sea: Sea | undefined;
   let round = 0;
-  /** The lives of those who left this round, by device. */
+  /** The lives of those who left this round, by device, or by place in the room. */
   const left = new Map<string, number>();
   let nextId = 0;
   let result: Extract<ToPlayer, { k: 'room' }>['result'] = [];
@@ -76,15 +80,19 @@ export function makeKeeper(mapId = FIRST_MAP.id, random: () => number = Math.ran
   let talks = '';
 
   const seated = (): Seat[] => [...seats].filter((s) => s.card);
+  /** Those who play when a round starts. The others are in a level of their own. */
+  const present = (): Seat[] => seated().filter((s) => !s.card!.away);
   const cards = (): PlayerCard[] => seated().map((s) => s.card!);
   /** The map the host picked, while somebody here has the full game or it is a free one. */
-  const chosen = (): PartyMap => (isOpen(wish, cards().some((c) => c.full)) ? wish : FIRST_MAP);
-  function tellAll(m: ToPlayer, sure: boolean): void {
+  const chosen = (): PartyMap => (modeOf(mode).team ? (isOpenTogether(level.number) ? level : COOP_LEVELS[0]!) : isOpen(wish, cards().some((c) => c.full)) ? wish : FIRST_MAP);
+  /** Whoever got furthest opens the levels for everybody in the room. */
+  const isOpenTogether = (n: number): boolean => coopOpen(COOP_LEVELS[n - 1]!, Math.max(0, ...cards().map((c) => c.coop)), cards().some((c) => c.full));
+  function tellAll(m: ToPlayer, sure: boolean, to = seated()): void {
     const text = writeToPlayer(m);
-    for (const s of seated()) s.wire.send(text, sure);
+    for (const s of to) s.wire.send(text, sure);
   }
   function tellRoom(): void {
-    for (const s of seated()) s.wire.send(writeToPlayer({ k: 'room', you: s.card!.id, phase, map: (phase === 'lobby' ? chosen() : here).id, mode: phase === 'lobby' ? mode : kind, players: cards(), round, result }), true);
+    for (const s of seated()) s.wire.send(writeToPlayer({ k: 'room', you: s.card!.id, phase, map: (phase === 'lobby' ? chosen() : here).id, mode: phase === 'lobby' ? mode : kind, players: cards(), round, result, end }), true);
   }
   function turnAway(s: Seat, why: 'full' | 'version' | 'removed'): void {
     s.wire.send(writeToPlayer({ k: 'bye', why }), true);
@@ -92,10 +100,21 @@ export function makeKeeper(mapId = FIRST_MAP.id, random: () => number = Math.ran
     // A moment for the message to get there.
     setTimeout(() => s.wire.close(), 500);
   }
+  const keyOf = (s: Seat): string => s.who ?? `#${s.card!.id}`;
+  function outOfSea(s: Seat): void {
+    const lives = sea?.leave(s.card!.id);
+    if (lives !== undefined) left.set(keyOf(s), lives);
+  }
+  /** Nobody swims there any more: the round is over, and nobody has won it. */
+  function endEmpty(): void {
+    if (phase !== 'play' || present().length) return;
+    sea = undefined;
+    phase = 'lobby';
+  }
   function drop(s: Seat): void {
     if (!seats.delete(s) || !s.card) return;
-    const lives = sea?.leave(s.card.id);
-    if (s.who && lives !== undefined) left.set(s.who, lives);
+    outOfSea(s);
+    endEmpty();
     tellRoom();
   }
   /** Two friends may type the same name. */
@@ -120,9 +139,9 @@ export function makeKeeper(mapId = FIRST_MAP.id, random: () => number = Math.ran
       if (m.v !== VERSION) return turnAway(s, 'version');
       if (m.who && removed.has(m.who)) return turnAway(s, 'removed');
       if (seated().length >= MAX_PLAYERS) return turnAway(s, 'full');
-      s.card = { id: nextId++, name: ownName(m.name), fish: m.fish, color: freePaint(m.color, cards().map((c) => c.color), random), mic: false, full: m.full === true };
+      s.card = { id: nextId++, name: ownName(m.name), fish: m.fish, color: freePaint(m.color, cards().map((c) => c.color), random), mic: false, full: m.full === true, coop: m.coop ?? 0 };
       s.who = m.who;
-      if (phase === 'play') sea?.join(s.card.id, s.who ? left.get(s.who) : undefined);
+      if (phase === 'play') sea?.join(s.card.id, left.get(keyOf(s)));
       return tellRoom();
     }
     if (!s.card) return;
@@ -134,9 +153,23 @@ export function makeKeeper(mapId = FIRST_MAP.id, random: () => number = Math.ran
       if (phase === 'play' || s.card.fish === m.fish) return;
       s.card = { ...s.card, fish: m.fish };
       tellRoom();
+    } else if (m.k === 'name') {
+      if (phase === 'play' || s.card.name === m.name) return;
+      // Its own old name does not count as taken.
+      s.card = { ...s.card, name: '' };
+      s.card = { ...s.card, name: ownName(m.name) };
+      tellRoom();
     } else if (m.k === 'color') {
       if (phase === 'play' || cards().some((c) => c.color === m.color)) return;
       s.card = { ...s.card, color: m.color };
+      tellRoom();
+    } else if (m.k === 'away') {
+      if ((s.card.away ?? false) === m.on) return;
+      s.card = { ...s.card, away: m.on };
+      if (m.on) {
+        outOfSea(s);
+        endEmpty();
+      } else if (phase === 'play') sea?.join(id, left.get(keyOf(s)));
       tellRoom();
     } else if (m.k === 'mic') {
       s.mic = m.on;
@@ -154,6 +187,10 @@ export function makeKeeper(mapId = FIRST_MAP.id, random: () => number = Math.ran
     const names = new Map(cards().map((c) => [c.id, c.name]));
     result = sea!.scores().flatMap(({ id, points, place }) => (names.has(id) ? [{ id, points, place, name: names.get(id)! }] : []));
     phase = 'end';
+    const { team, time } = sea!;
+    end = team ? { won: team.result === 'won', seconds: Math.round(time), pearls: team.view.pearls.flatMap((on, i) => (on ? [i] : [])) } : null;
+    // Everybody who was there has finished it, not only the host.
+    if (end?.won) for (const s of present()) s.card = { ...s.card!, coop: Math.max(s.card!.coop, here.number) };
     sea = undefined;
     tellRoom();
   }
@@ -189,14 +226,16 @@ export function makeKeeper(mapId = FIRST_MAP.id, random: () => number = Math.ran
       return seated().length;
     },
     start() {
-      if (phase === 'play') return;
+      const alone = present().length < 2;
+      if (phase === 'play' || (alone && modeOf(mode).team)) return;
       round++;
-      kind = seated().length > 1 ? mode : ALONE_MODE;
+      kind = alone ? ALONE_MODE : mode;
       left.clear();
       here = chosen();
       sea = makeSea(here, random, round * LIVES, modeOf(kind));
-      for (const c of cards()) sea.join(c.id);
+      for (const s of present()) sea.join(s.card!.id);
       result = [];
+      end = null;
       phase = 'play';
       tellRoom();
     },
@@ -206,6 +245,12 @@ export function makeKeeper(mapId = FIRST_MAP.id, random: () => number = Math.ran
       tellRoom();
     },
     goTo(id) {
+      const to = coopOf(id);
+      if (to) {
+        if (phase === 'play' || to === level || !isOpenTogether(to.number)) return;
+        level = to;
+        return tellRoom();
+      }
       const next = mapOf(id);
       if (!next || phase === 'play' || next === chosen() || !isOpen(next, cards().some((c) => c.full))) return;
       wish = next;
@@ -244,14 +289,14 @@ export function makeKeeper(mapId = FIRST_MAP.id, random: () => number = Math.ran
       for (const s of seated()) if (s.card!.mic !== s.mic && now - s.turned > TURNS_IN) turnMic(s);
       if (phase !== 'play' || !sea || passed > MAX_PAUSE) return;
       for (let rest = passed; rest > 0; rest -= MAX_STEP) sea.step(Math.min(rest, MAX_STEP));
-      for (const m of sea.news()) tellAll(m, true);
+      for (const m of sea.news()) tellAll(m, true, present());
       if (sea.left <= 0) return finish();
       if (now - sent < EVERY - 5) return;
       sent = now;
       sea.mark(now);
       const view = sea.view(now);
       half = half ? 0 : 1;
-      tellAll({ ...view, half, prey: view.prey.filter((_, i) => i % 2 === half), flyers: half ? null : view.flyers, crabs: half ? view.crabs : null }, false);
+      tellAll({ ...view, half, prey: view.prey.filter((_, i) => i % 2 === half), flyers: half ? null : view.flyers, crabs: half ? view.crabs : null }, false, present());
     },
     close() {
       tellAll({ k: 'bye', why: 'left' }, true);

@@ -1,5 +1,5 @@
 /** The picture of a map: the whole sea, photographed in the game itself by dev/bots/mapPictures.mjs. */
-import { ASPECT, type PartyMap } from './maps';
+import { ASPECT, mapOf, type PartyMap } from './maps';
 
 const FILES: Readonly<Record<string, string>> = import.meta.glob<string>('../art/maps/*.webp', { eager: true, query: '?url', import: 'default' });
 const WIDE = 640;
@@ -14,3 +14,4 @@ export function mapPicture(map: PartyMap): HTMLImageElement {
   img.src = mapPictureUrl(map) ?? '';
   return img;
 }
+export const mapPictureOf = (id: string): HTMLImageElement => mapPicture(mapOf(id)!);

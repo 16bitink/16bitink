@@ -1,3 +1,4 @@
+import { COOP_LEVELS } from '../coop/levels';
 import type { LevelDef, Point } from '../levels/types';
 
 export type MapSize = 'small' | 'medium' | 'large';
@@ -146,4 +147,5 @@ export const FIRST_MAP: PartyMap = MAPS[0]!;
 /** `full`: somebody in the room has the full game. */
 export const isOpen = (map: PartyMap, full: boolean): boolean => full || !map.paid;
 export const mapsFor = (full: boolean): readonly PartyMap[] => MAPS.filter((m) => isOpen(m, full));
-export const mapOf = (id: string): PartyMap | undefined => MAPS.find((m) => m.id === id);
+/** A map to compete on, or a level to pass together. */
+export const mapOf = (id: string): PartyMap | undefined => MAPS.find((m) => m.id === id) ?? COOP_LEVELS.find((m) => m.id === id);

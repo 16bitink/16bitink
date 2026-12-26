@@ -160,3 +160,22 @@ export function makeSpring(parent: THREE.Object3D, x: number, y: number, half: n
   parent.add(m);
   return m;
 }
+
+/** A clear bubble with a bright skin. `full` fills it with a soft light of its colour. */
+export function makeBubble(parent: THREE.Object3D, r: number, color: string, full = 0): THREE.Mesh {
+  const m = new THREE.Mesh(
+    new THREE.PlaneGeometry(r * 2, r * 2),
+    new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, uniforms: { ...shared, uC: { value: new THREE.Color(color) }, uFull: { value: full } },
+      vertexShader: 'varying vec2 vU; void main(){ vU=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+      fragmentShader: `uniform vec3 uC; uniform float uTime,uFull; varying vec2 vU; void main(){
+        float a=atan(vU.y,vU.x); float l=length(vU)*(1.03+.025*sin(a*3.+uTime*2.2)); if(l>1.) discard;
+        float rim=smoothstep(.7,.95,l)*(1.-smoothstep(.96,1.,l)); float glint=smoothstep(.2,.0,length(vU-vec2(-.42,.55)))*.85+smoothstep(.1,.0,length(vU-vec2(.5,-.5)))*.4;
+        vec3 film=.6+.4*cos(6.28*(l*.8+a*.16+vec3(0.,.33,.67))+uTime*.5); float core=uFull*exp(-l*l*3.)*(.8+.2*sin(uTime*3.));
+        vec3 c=mix(uC,film,.3)*rim*1.5+uC*(.16+core)+vec3(glint); gl_FragColor=vec4(c,max(max(.1+.45*uFull,rim),glint)*(1.-smoothstep(.97,1.,l)));${OUT}}`,
+    }),
+  );
+  m.renderOrder = 4;
+  parent.add(m);
+  return m;
+}

@@ -1,4 +1,4 @@
-"""Turns the raw ElevenLabs takes into the files the game plays. Usage: python3 prep.py RAW_DIR
+"""Turns the raw ElevenLabs takes into the files the game plays. Usage: python3 prep.py RAW_DIR [NAME]. With NAME only that file is made.
 Effects: silence cut from the front, so they answer at once, and all brought to one loudness.
 Loops: the end is laid over the beginning, a whole number of bars long, with a little extra sound on both sides
 so what the mp3 encoder adds there is never heard (see PAD in src/audio/sound.ts)."""
@@ -11,9 +11,12 @@ import numpy as np
 SR = 44100
 PAD = 0.2
 RAW = Path(sys.argv[1])
+ONLY = sys.argv[2] if len(sys.argv) > 2 else None
 OUT = Path(__file__).resolve().parents[2] / 'src/audio'
 SFX = {'bite1': 'bite1', 'bite2': 'bite2', 'bite3': 'bite3', 'chomp': 'chomp2', 'dash': 'dash', 'hurt': 'hurt', 'leap': 'leap', 'dive': 'dive', 'pearl': 'pearl',
        'grow': 'grow', 'shatter': 'shatter', 'knock': 'knock', 'thunder': 'thunder1', 'fry': 'fry', 'lantern': 'lantern', 'growl': 'growl', 'charge': 'charge', 'win': 'win', 'tap': 'tap2'}
+# One sound of two takes. name: ((raw file, start in seconds, loudness), ...)
+MIXES = {'door': (('door-stone', 0, 0.075), ('door-chime', 0.12, 0.2))}
 # name: (raw file, start, length, overlap), seconds. Music lengths are whole bars at 60, 60 and 90 beats a minute.
 LOOPS = {'open': ('calm-open', 4, 76, 4), 'deep': ('calm-deep', 5, 80, 4), 'chase': ('calm-chase', 2, 80, 8 / 3)}
 BEDS = {'water': 'bed-water', 'air': 'bed-air'}
@@ -36,14 +39,26 @@ def loudness(a: np.ndarray, window: float) -> np.ndarray:
     return np.sqrt((c[n:] - c[:-n]) / n)
 
 
-def effect(name: str, raw: str) -> None:
+def cut(raw: str) -> np.ndarray:
     a = read(raw, 1)
     level = np.abs(a[:, 0]) / np.abs(a).max()
-    a = a[max(0, np.flatnonzero(level > 0.05)[0] - 90): np.flatnonzero(level > 0.012)[-1] + int(0.12 * SR)].copy()
+    a = a[max(0, np.flatnonzero(level > 0.05)[0] - 90): np.flatnonzero(level > 0.012)[-1] + int(0.12 * SR)]
+    return a.copy()
+
+
+def effect(name: str, a: np.ndarray) -> None:
     a *= min(0.2 / loudness(a, min(0.1, len(a) / SR / 2)).max(), 0.92 / np.abs(a).max())
     end = min(len(a), int(0.15 * SR))
     a[-end:] *= np.linspace(1, 0, end)[:, None]
     write(OUT / 'sfx' / f'{name}.mp3', a, '64k')
+
+
+def mix(parts: tuple[tuple[str, float, float], ...]) -> np.ndarray:
+    takes = [(int(at * SR), a * level / loudness(a, 0.1).max()) for raw, at, level in parts for a in [cut(raw)]]
+    out = np.zeros((max(at + len(a) for at, a in takes), 1))
+    for at, a in takes:
+        out[at: at + len(a)] += a
+    return out
 
 
 def pad(a: np.ndarray) -> np.ndarray:
@@ -78,10 +93,16 @@ def music(name: str, raw: str, start: float, length: float, over: float) -> None
     write(OUT / 'music' / f'{name}.mp3', pad(out), '80k')
 
 
-for name, raw in SFX.items():
-    effect(name, raw)
-for name, args in LOOPS.items():
+def wanted(names: dict) -> list:
+    return [(name, value) for name, value in names.items() if ONLY in (None, name)]
+
+
+for name, raw in wanted(SFX):
+    effect(name, cut(raw))
+for name, parts in wanted(MIXES):
+    effect(name, mix(parts))
+for name, args in wanted(LOOPS):
     music(name, *args)
-for name, raw in BEDS.items():
+for name, raw in wanted(BEDS):
     a = read(raw, 1)
     write(OUT / 'music' / f'{name}.mp3', pad(a * min(0.08 / np.sqrt((a**2).mean()), 0.95 / np.abs(a).max())), '56k')

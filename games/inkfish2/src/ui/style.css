@@ -126,6 +126,10 @@ button:disabled { cursor: default; }
 .maphead::before { content: ''; position: absolute; z-index: -1; inset: -60px -90px -46px -70px; background: radial-gradient(closest-side, #05042ed9 30%, #05042e00); pointer-events: none; }
 .maphead h1 { font-size: 36px; }
 .maphead .count { color: var(--gold); }
+/* Alone or with friends: two maps, one switch. */
+.mapturn { display: flex; width: max-content; margin-top: 10px; padding: 4px; gap: 4px; border-radius: 28px; background: #05042ec0; border: 1.5px solid #5fe3ff73; pointer-events: auto; text-shadow: none; }
+.mapturn button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: none; box-shadow: none; font-size: 16px; }
+.mapturn [aria-pressed=true] { background: #2546a8; box-shadow: 0 0 0 2px #fff; }
 .node { position: fixed; left: 0; top: 0; width: 64px; height: 64px; padding: 0; border: 0; border-radius: 50%; background: none; font-size: 26px; font-weight: 800; text-shadow: 0 1px 3px #05042e, 0 0 12px #05042e; }
 .node:hover { background: #ffffff1f; }
 .node.next { font-size: 30px; }
@@ -154,6 +158,8 @@ button:disabled { cursor: default; }
   .pips { justify-content: flex-start; margin-top: 2px; padding-top: 2px; }
   .panel h2 { font-size: 28px; }
   .maphead h1 { font-size: 28px; }
+  /* Beside the buttons there is only room for one above the other. */
+  .mapturn { flex-direction: column; }
   .mapcard { gap: 12px; padding: 14px 16px; }
 }
 @media (max-height: 460px) {

@@ -2,15 +2,18 @@ import type { GameHost, LevelRef, OfferPlace } from '@16bitink/game-sdk';
 import { sound } from './audio/sound';
 import { hasBiome, loadAssets, loadBiome } from './engine/assets';
 import { createStage, type Stage } from './engine/stage';
+import { COOP_LEVELS } from './coop/levels';
 import { chapterOf, CHAPTERS, installPaid, LEVELS, type Chapter } from './levels/chapters';
 import { readPaid } from './levels/paid';
 import type { LevelDef } from './levels/types';
 import { makeAccount } from './logic/account';
 import { browserStore, finish, isDone, loadSave, nextLevel, pearlsOf, storeSave, useStore } from './logic/save';
-import { createLevelMap, type LevelMap } from './map/levelMap';
+import { createLevelMap, type LevelMap, type Teaser } from './map/levelMap';
+import type { CrewMap } from './party/crewMap';
 import type { Match } from './party/match';
 import { createParty, invitedTo, type Party } from './party/party';
-import { openFishes } from './party/rules';
+import { mapPictureOf } from './party/mapPicture';
+import { FISHES, openFishes } from './party/rules';
 import { createSession, type Session } from './play/session';
 import { button, el } from './ui/dom';
 import { blockPinchZoom } from './ui/noZoom';
@@ -22,7 +25,7 @@ import './party/style.css';
 const MAX_FRAME = 0.05;
 /** How long the graphics may stay away before the player is asked to reload. */
 const PICTURE_WAIT = 6000;
-type Screen = LevelMap | Session | Match;
+type Screen = LevelMap | Session | Match | CrewMap;
 
 /** What the dev page and its bots may touch. The site only gets `destroy`. */
 export interface Game {
@@ -31,6 +34,8 @@ export interface Game {
   screen(): Screen | undefined;
   play(n: number): void;
   toMap(n?: number): void;
+  /** The map of the levels for friends. */
+  toFriends(): void;
   openAll(): void;
   save(): ReturnType<typeof loadSave>;
   frame(ms: number): void;
@@ -114,7 +119,10 @@ async function run(root: HTMLElement, host: GameHost, over: () => boolean, onEnd
     return note;
   };
 
+  /** The offer is on the screen. */
+  let offering = false;
   function offer(where: OfferPlace, then: () => void = () => undefined): void {
+    offering = true;
     host.track?.({ type: 'offer_view', where });
     const close = showOffer(root, { price: host.price, signedIn: host.signedIn === true }, {
       buy() {
@@ -122,6 +130,7 @@ async function run(root: HTMLElement, host: GameHost, over: () => boolean, onEnd
         host.onBuy(where);
       },
       close() {
+        offering = false;
         close();
         then();
       },
@@ -171,15 +180,23 @@ async function run(root: HTMLElement, host: GameHost, over: () => boolean, onEnd
       setTimeout(() => sorry.remove(), 5000);
     });
   };
+  const coopDone = (): number => (allOpen ? COOP_LEVELS.length : Math.max(0, ...COOP_LEVELS.filter((l) => isDone(save, l.id)).map((l) => l.number)));
+  /** The next level for friends, shown beside the levels alone. */
+  const teaser = (): Teaser | undefined => {
+    const level = COOP_LEVELS[coopDone()];
+    const prize = level && FISHES.find((f) => f.together === level.number)?.name;
+    return level && { name: level.name, picture: mapPictureOf(level.id), ...(prize ? { prize } : {}) };
+  };
   const toMap = (chapter: Chapter): void => enter(chapter, () => {
     sound.track('open');
     sound.surface(false);
     sound.hush(false);
-    swap(() => createLevelMap(stage, root, chapter, save, allOpen, {
+    swap(() => createLevelMap(stage, root, chapter, save, allOpen, party.link ? undefined : teaser(), {
       play,
       go: toMap,
       friends: () => party.open(),
       exit() {
+        if (!party.mayExit()) return;
         account.flush();
         host.onExit();
       },
@@ -187,6 +204,7 @@ async function run(root: HTMLElement, host: GameHost, over: () => boolean, onEnd
       ...(host.unlocked ? { retry: retryPaid } : {}),
       ...(host.signedIn === false && host.onSignIn && Object.keys(save.levels).length ? { signIn: () => host.onSignIn!() } : {}),
     }));
+    party.beside(root.querySelector('.maphead')!, false);
   });
   function play(level: LevelDef): void {
     enter(chapterOf(level.id), () => begin(level));
@@ -228,11 +246,27 @@ async function run(root: HTMLElement, host: GameHost, over: () => boolean, onEnd
       host.track?.({ type: 'level_start', ...refOf(level) });
       return session;
     });
+    party.beside(root.querySelector('.play .info')!, true);
   }
 
   const homeMap = (): void => toMap(chapterOf(nextLevel(save, LEVELS.map((l) => l.id))));
   const party = createParty({
-    stage, host: root, home: homeMap,
+    stage, host: root,
+    save: () => save,
+    alone: homeMap,
+    held: () => offering,
+    stay: () => stopWaiting?.(),
+    exit() {
+      account.flush();
+      host.onExit();
+    },
+    coop: coopDone,
+    finished(level, pearls) {
+      save = finish(save, level, pearls);
+      storeSave(store, save);
+      account.changed();
+      account.flush();
+    },
     owner: host.unlocked || allOpen,
     ...(canBuy ? { offer: () => offer('map') } : {}),
     openFishes: () => openFishes((n) => allOpen || (LEVELS[n - 1] !== undefined && isDone(save, LEVELS[n - 1]!.id)), host.unlocked),
@@ -244,19 +278,14 @@ async function run(root: HTMLElement, host: GameHost, over: () => boolean, onEnd
   onEnd(party.quit);
 
   const invited = invitedTo(location.hash);
-  if (invited) {
-    homeMap();
-    party.open(invited);
-  }
+  if (invited) party.open(invited);
   // A new player goes straight into level 1: there is nothing to choose on the map yet.
   else if (Object.keys(save.levels).length === 0) play(LEVELS[0]!);
   else homeMap();
   // The same page may be asked to open another invitation.
   const invite = (): void => {
     const code = invitedTo(location.hash);
-    if (!code || party.link) return;
-    homeMap();
-    party.open(code);
+    if (code) party.open(code);
   };
   window.addEventListener('hashchange', invite);
   onEnd(() => window.removeEventListener('hashchange', invite));
@@ -287,6 +316,7 @@ async function run(root: HTMLElement, host: GameHost, over: () => boolean, onEnd
     screen: () => screen,
     play: (n) => play(LEVELS[n - 1]!),
     toMap: (n = 1) => toMap(CHAPTERS[n - 1]!),
+    toFriends: () => party.open(),
     openAll() {
       allOpen = true;
       homeMap();

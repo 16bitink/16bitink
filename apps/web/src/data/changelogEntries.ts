@@ -523,6 +523,18 @@ export const GAME_ENTRIES: Readonly<Record<string, readonly ChangelogEntry[]>> =
   ],
   inkfish2: [
     {
+      date: "2026-12-27",
+      title: "Together: ten levels only friends can pass",
+      changes: [
+        "A new way to play with friends: ten levels with a map of their own, for 2 to 6 players. Levels 1 to 3 are free, and 4 to 10 open when anyone in the room has the full game.",
+        "Every level is a puzzle. Lead the hunters out of their den while a friend takes the pearl, bend a beam of light from fish to fish, herd shy little fish home, and trick a giant into smashing crystals for you.",
+        "Three skills float in the levels: Sweet scent, Mirror scales and Stone breaker. Whoever takes one can open a way for the others.",
+        "A caught friend waits in a bubble until you pop it. Together you win the Skipper, the Icebreaker and the Gildfin to play with.",
+        "Choosing how to play with friends is simpler: modes, maps and your fish are all on one screen, and the room stays open while you look at the single-player map.",
+        "Doors make a sound when they open.",
+      ],
+    },
+    {
       date: "2026-12-26",
       title: "Bigger seas to play with friends",
       changes: [

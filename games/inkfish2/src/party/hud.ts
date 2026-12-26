@@ -4,18 +4,22 @@ import { dashButton } from '../ui/dashButton';
 import type { Chart } from '../ui/chart';
 import type { Vec } from '../logic/joystick';
 import { iconOf } from '../ui/cards';
+import { skillOf, type SkillId } from '../coop/skills';
 import { boostOf, type BoostId } from './boosts';
 import { eventOf, type EventId } from './events';
 import { button, el, heart } from '../ui/dom';
 import { speechSign, type Speech } from './voice';
 import { FULL, GROW_AT, stepFor } from './rules';
 
-export interface Rank { readonly id: number; readonly name: string; readonly color: string; readonly points: number; readonly you: boolean; /** Wears the crown. */ readonly crown: boolean; /** Lives left, in a mode where you can be out. */ readonly lives?: number; readonly speech: Speech }
+export interface Rank { readonly id: number; readonly name: string; readonly color: string; readonly points: number; readonly you: boolean; /** Wears the crown. */ readonly crown: boolean; /** Lives left, in a mode where you can be out. */ readonly lives?: number; /** Stands where the points would be. */ readonly note?: string; readonly speech: Speech }
 export interface PartyHud {
-  show(ranks: readonly Rank[], left: number): void;
+  /** A team has one bar for all, and lines that say what is still to do. */
+  show(ranks: readonly Rank[], left: number, team?: { readonly food: number; readonly goals: readonly string[] }): void;
   say(text: string, seconds?: number): void;
   /** The power-up you hold, and for how long. */
   boost(id: BoostId | null, seconds: number): void;
+  /** The skill you found in a level for a team. It stays yours. */
+  skill(id: SkillId | null): void;
   /** What happens to the whole sea now. */
   event(now: { readonly id: EventId; readonly left: number } | null): void;
   /** You are out and only watch: the big button goes to the next fish. */
@@ -30,17 +34,18 @@ function crownSign(): HTMLElement {
   i.setAttribute('aria-label', 'Leader');
   return i;
 }
-const TOP = GROW_AT[FULL - 1]!;
 export const clockText = (s: number): string => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
-export function makePartyHud(host: HTMLElement, chart: Chart, on: { dash(): void; menu(): void; /** The microphone's button. */ readonly mic: HTMLElement }): PartyHud {
+export function makePartyHud(host: HTMLElement, chart: Chart, on: { dash(): void; menu(): void; /** The microphone's button. */ readonly mic: HTMLElement }, full = FULL): PartyHud {
+  const TOP = GROW_AT[full - 1]!;
   const info = el('div', 'info');
   const time = el('div', 'clock');
-  const bar = growthBar(GROW_AT.slice(1, -1).map((p) => p / TOP));
+  const bar = growthBar(GROW_AT.slice(1, full - 1).map((p) => p / TOP));
   const list = el('ol', 'ranks');
   const happening = el('div', 'happening');
   happening.hidden = true;
-  info.append(time, happening, bar.root, list);
+  const todo = el('ul', 'todo');
+  info.append(time, happening, bar.root, todo, list);
   const held = el('div', 'boost');
   held.hidden = true;
   const icon = el('img');
@@ -65,19 +70,20 @@ export function makePartyHud(host: HTMLElement, chart: Chart, on: { dash(): void
   let shown = '';
   return {
     dispose: map.dispose,
-    show(ranks, left) {
-      const now = JSON.stringify([ranks, left]);
+    show(ranks, left, team) {
+      const now = JSON.stringify([ranks, Math.floor(left), team]);
       if (now === shown) return;
       shown = now;
       time.textContent = clockText(left);
-      time.classList.toggle('last', left <= 20);
-      const points = ranks.find((r) => r.you)?.points ?? 0;
-      bar.show(points / TOP, stepFor(points), FULL);
+      time.classList.toggle('last', !team && left <= 20);
+      todo.replaceChildren(...(team?.goals ?? []).map((g) => el('li', '', g)));
+      const points = team?.food ?? ranks.find((r) => r.you)?.points ?? 0;
+      bar.show(points / TOP, stepFor(points), full);
       list.replaceChildren(...ranks.map((r) => {
         const li = el('li', `${r.you ? 'you' : ''}${r.lives === 0 ? ' out' : ''}`);
         const dot = el('i');
         dot.style.background = r.color;
-        const score = el('b', '', r.lives === undefined ? String(r.points) : r.lives ? '' : 'Out');
+        const score = el('b', '', r.note !== undefined ? r.note : r.lives === undefined ? String(r.points) : r.lives ? '' : 'Out');
         if (r.lives) {
           score.setAttribute('role', 'img');
           score.setAttribute('aria-label', r.lives === 1 ? '1 life' : `${r.lives} lives`);
@@ -100,6 +106,18 @@ export function makePartyHud(host: HTMLElement, chart: Chart, on: { dash(): void
       held.style.setProperty('--left', `${Math.min(100, (seconds / lasts) * 100)}%`);
       held.setAttribute('aria-label', name);
       words.textContent = String(Math.ceil(seconds));
+    },
+    skill(id) {
+      if ((held.dataset['skill'] ?? null) === id) return;
+      held.hidden = !id;
+      if (!id) return void delete held.dataset['skill'];
+      const { name, color } = skillOf(id);
+      held.dataset['skill'] = id;
+      icon.src = iconOf(skillOf(id).icon);
+      held.style.setProperty('--boost', color);
+      held.style.setProperty('--left', '100%');
+      held.setAttribute('aria-label', name);
+      words.textContent = name;
     },
     event(now) {
       const text = now ? `${eventOf(now.id).name} ${Math.ceil(now.left)}` : '';

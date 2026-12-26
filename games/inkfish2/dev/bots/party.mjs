@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { preview } from 'vite';
 import { SHOTS } from './open.mjs';
+import { choose, dressAs, openRoom, toCrew } from './room.mjs';
 
 const N = Number(process.env.PLAYERS ?? 3);
 const SECONDS = Number(process.env.SECONDS ?? 40);
@@ -87,23 +88,21 @@ const eat = (page) => page.evaluate(() => {
 
 const host = await visit();
 await shot(host, 'map');
-await host.click('text=Play with friends');
-await shot(host, 'door');
-await host.fill('#party-name', 'Ana');
-await host.click('text=Open a room');
-await host.waitForSelector('.bigcode');
-const code = await host.textContent('.bigcode');
+await toCrew(host);
+await shot(host, 'crew');
+const code = await openRoom(host, 'Ana', 'Hunger Games');
 check('a room opens', /^[A-Z2-9]{5}$/.test(code), code);
 await shot(host, 'room-alone');
 check('somebody alone can swim while they wait', await host.isVisible('text=Swim while you wait'));
+await host.click('.codechip');
 check('the link row is there for its owner', await host.isVisible('text=This link works for 3 days'));
+await host.click('.topline >> text=Done');
 
 const friends = [];
 for (let i = 1; i < N; i++) {
   const page = await visit(i % 2 ? `#room=${code}` : '');
   if (i % 2 === 0) {
     await page.evaluate(() => inkfish2.party.open());
-    await page.fill('.friends .code', code.toLowerCase());
   }
   if (i === 1) await shot(page, 'invited');
   // OWNED=1: the first two friends have finished chapters 1 and 2 and come as the other two fishes.
@@ -113,34 +112,47 @@ for (let i = 1; i < N; i++) {
     await page.waitForFunction(() => window.inkfish2, null, { timeout: 20000 });
     if (i === 2) {
       await page.evaluate(() => inkfish2.party.open());
-      await page.fill('.friends .code', code);
     }
-    await page.click(`.fish:has-text("${i === 1 ? 'Skipper' : 'Icebreaker'}")`);
   }
-  await page.fill('#party-name', `Ben ${i}`);
+  await dressAs(page, `Ben ${i}`);
   const from = Date.now();
-  await page.click(i % 2 ? `text=Join room` : 'text="Join"');
-  await page.waitForSelector('.seats', { timeout: 30000 }).catch(async () => console.log('note:', await page.textContent('.note')));
-  check(`friend ${i} joins ${i % 2 ? 'by link' : 'by code'}`, await page.isVisible('.seats'), `${Date.now() - from} ms`);
+  if (i % 2 === 0) {
+    await page.click('text=Got a code?');
+    await page.fill('.codebox .code', 'ab');
+    await page.click('.codebox >> text="Join"');
+    check('a short code is explained in the window', /5 letters/.test(await page.textContent('.codebox .note')));
+    await shot(page, 'code');
+    await page.press('.codebox .code', 'Escape');
+    check('Escape closes the window', !(await page.$('.codebox')));
+    await page.click('text=Got a code?');
+    await page.fill('.codebox .code', code.toLowerCase());
+  }
+  await page.click(i % 2 ? '.stoprow >> text="Join"' : '.codebox >> text="Join"');
+  await page.waitForSelector('.codechip', { timeout: 30000 }).catch(async () => console.log('note:', await page.textContent('.note')));
+  check(`friend ${i} joins ${i % 2 ? 'by link' : 'by code'}`, await page.isVisible('.codechip'), `${Date.now() - from} ms`);
   friends.push(page);
+  if (process.env.OWNED && i < 3) await dressAs(page, `Ben ${i}`, { fish: i === 1 ? 'Skipper' : 'Icebreaker' });
 }
+await host.waitForTimeout(1500);
 await shot(host, 'room');
 await shot(friends[0], 'room-guest');
 if (process.env.MODE === 'hunger') {
-  await friends[0].waitForFunction(() => document.querySelector('.modename').textContent.startsWith('Hunger Games'));
+  await friends[0].waitForFunction(() => document.querySelector('.stoprow .sub').textContent.startsWith('Hunger Games'));
   check('friends see the mode', true);
   // Another colour: everybody sees it, and nobody else can take it.
+  await Promise.all([host, friends[0]].map((p) => p.click('.seat.you')));
   await host.click('.paint:not(:disabled)[aria-pressed=false]');
   const picked = await host.getAttribute('.paint[aria-pressed=true]', 'aria-label');
   await friends[0].waitForSelector(`.paint[aria-label="${picked}, taken"]`).then(() => check('the host changes colour', true, picked), () => check('the host changes colour', false, picked));
   await host.waitForTimeout(300);
   await Promise.all([shot(host, 'mode'), shot(friends[0], 'mode-guest')]);
+  await Promise.all([host, friends[0]].map((p) => p.click('.topline >> text=Done')));
 } else {
-  await host.click('text="Feast"');
-  await friends[0].waitForFunction(() => document.querySelector('.modename').textContent.startsWith('Feast'));
+  await choose(host, 'Feast');
+  await friends[0].waitForFunction(() => document.querySelector('.stoprow .sub').textContent.startsWith('Feast'));
   check('friends see the mode', true);
 }
-await host.click('text="Start"');
+await host.click('.stoprow >> text="Start"');
 const all = [host, ...friends];
 for (const p of all) await p.waitForFunction(() => inkfish2.party.match, null, { timeout: 20000 });
 // Everybody side by side, to compare their colours.
@@ -214,7 +226,7 @@ await host.evaluate(() => inkfish2.stage.renderer.setAnimationLoop(inkfish2.fram
 
 const late = await visit(`#room=${code}`);
 if (N < 6) {
-  await late.click('text=Join room');
+  await late.click('.stoprow >> text="Join"');
   await late.waitForFunction(() => inkfish2.party.match, null, { timeout: 30000 });
   check('a late friend comes in during the round', true);
   await late.waitForTimeout(800);
@@ -225,7 +237,7 @@ if (N < 6) {
   const gone = await host.waitForFunction((n) => inkfish2.party.match.friends.size === n, N - 1, { timeout: process.env.LAG ? 30000 : 5000 }).then(() => true, () => false);
   check('a friend who closes the page is gone', gone, `${Date.now() - left} ms`);
 } else {
-  await late.click('text=Join room');
+  await late.click('.stoprow >> text="Join"');
   await late.waitForSelector('.note.bad');
   check('the seventh is turned away', (await late.textContent('.note')).includes('full'));
   await late.close();
@@ -246,9 +258,9 @@ await friends[0].waitForFunction(() => inkfish2.party.match && !inkfish2.party.m
 check('another round starts', true);
 await host.evaluate(() => inkfish2.party.link.keeper.hurry(1));
 await host.waitForSelector('.result');
-await host.click('text=Back to the room');
-await friends[0].waitForSelector('.seats');
-check('and back to the room', true);
+await host.click('text=Choose another map');
+await friends[0].waitForSelector('.crewcard');
+check('and back to the map for friends', true);
 await host.close();
 await friends[0].waitForSelector('.note.bad', { timeout: 20000 });
 check('guests are told when the host goes', (await friends[0].textContent('.note')).length > 5, await friends[0].textContent('.note'));

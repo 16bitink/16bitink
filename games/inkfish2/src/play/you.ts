@@ -117,6 +117,7 @@ function current(w: World, you: Fish): number {
   return pushOn(c, w.step, w.own);
 }
 
+const PUSH_HINT = 'It cracks a little! Two of you must push it at the same time.';
 function doors(w: World, you: Fish, r: number): void {
   const p = you.root.position;
   for (const c of w.doors) {
@@ -127,7 +128,7 @@ function doors(w: World, you: Fish, r: number): void {
     const d = Math.hypot(dx, dy) || 0.01;
     const reach = c.r + r;
     if (d > reach) continue;
-    if (breaks(c, w.step, w.own)) {
+    if (!c.pair && breaks(c, w.step, w.own)) {
       smash(w, c);
       you.chomp = you.flash = 1;
       w.say(c.exit ? 'The cave is open! Swim in.' : 'Crystal broken!');
@@ -141,7 +142,15 @@ function doors(w: World, you: Fish, r: number): void {
     w.place.burst(w.lips.x, w.lips.y, c.color, 10, 3);
     if (c.look === 'block') continue;
     if (c.look === 'gate') {
-      w.say('A stone door. Touch its glowing plates to open it.');
+      w.say(c.hint ?? 'A stone door. Touch its glowing plates to open it.');
+      continue;
+    }
+    if (c.pair && breaks(c, w.step, w.own)) {
+      w.say(PUSH_HINT);
+      continue;
+    }
+    if (c.ram) {
+      w.say('Too hard. Only a fish with Stone breaker can break it.');
       continue;
     }
     const how = howToBreak(w, c.need);

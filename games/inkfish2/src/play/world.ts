@@ -21,7 +21,7 @@ const WAKE = 0.3;
 
 export interface Prey extends Fish { readonly skin: string; nerve: Nerve; aside: Aside }
 export interface Predator extends Fish { readonly home: { readonly x: number; readonly y: number }; readonly marked: boolean; away: number; eaten: boolean; /** Seconds left in a block of ice. */ frozen: number; /** Only for stone hunters that sleep. */ statue?: Statue; /** Its glow when it is awake. */ awake?: number }
-export interface Door { readonly x: number; readonly y: number; readonly r: number; readonly need: number; readonly exit?: true; readonly look: 'crystal' | 'knot' | 'gate' | 'block'; /** Rolls a stone door aside, from 0 to 1. */ readonly roll?: (k: number) => void; readonly color: string; readonly mesh: THREE.Object3D; readonly hit: { value: number }; readonly lamp: Lamp; broken: boolean }
+export interface Door { readonly x: number; readonly y: number; readonly r: number; readonly need: number; readonly exit?: true; readonly look: 'crystal' | 'knot' | 'gate' | 'block'; /** Two friends have to push it at the same time: the host says when it breaks. */ readonly pair?: true; /** Only Stone breaker breaks it. */ readonly ram?: true; /** Said to whoever bumps into it. */ readonly hint?: string; /** Rolls a stone door aside, from 0 to 1. */ readonly roll?: (k: number) => void; readonly color: string; readonly mesh: THREE.Object3D; readonly hit: { value: number }; readonly lamp: Lamp; broken: boolean }
 export interface PearlThing { readonly x: number; readonly y: number; readonly mesh: THREE.Mesh; readonly lamp: Lamp; taken: boolean }
 
 /** Everything the rules read and change while a level is being played. */

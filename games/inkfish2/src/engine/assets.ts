@@ -102,6 +102,11 @@ export function loadBiome(name: BiomeName): Promise<void> {
   return load;
 }
 
+/** Fetches a few pictures of another chapter. */
+export async function loadPictures(names: readonly string[]): Promise<void> {
+  await Promise.all(names.filter((n) => !textures.has(n)).map((n) => loadTexture(n, TEX[n]!)));
+}
+
 /** Everything chapter 1 needs. `progress` hears how much is here, from 0 to 1. */
 export async function loadAssets(progress: (done: number) => void = () => undefined): Promise<void> {
   const later = new Set(Object.values(LATER).flat());

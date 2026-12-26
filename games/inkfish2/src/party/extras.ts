@@ -4,16 +4,14 @@ import type { Fish } from '../engine/fish';
 import type { Lamp } from '../engine/glow';
 import { makeShell } from '../engine/ice';
 import type { Place } from '../engine/place';
-import { shared } from '../engine/sea';
 import { makePearl } from '../engine/things';
 import { setLamp } from '../play/world';
-import { iconOf } from '../ui/cards';
 import { el } from '../ui/dom';
 import { boostOf, BOOSTS, type BoostId } from './boosts';
+import { iconPicture, makeIconBubble } from './iconBubble';
 import type { Bubble, PearlAt } from './messages';
 
 const GOLD = '#ffd98a';
-const BUBBLE_WIDE = 2.3;
 
 export interface Extras {
   bubbles(all: readonly Bubble[]): void;
@@ -29,28 +27,8 @@ export interface Extras {
 }
 interface Floating { readonly mesh: THREE.Mesh; readonly lamp: Lamp; at: { readonly x: number; readonly y: number } | undefined }
 
-function bubbleMaterial(): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, uniforms: { ...shared, uC: { value: new THREE.Color() }, uIcon: { value: null } },
-    vertexShader: 'varying vec2 vU; void main(){ vU=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-    fragmentShader: `uniform sampler2D uIcon; uniform vec3 uC; uniform float uTime; varying vec2 vU; void main(){
-      float l=length(vU); if(l>1.) discard;
-      float rim=smoothstep(.72,.95,l)*(1.-smoothstep(.96,1.,l));
-      float glint=smoothstep(.2,.0,length(vU-vec2(-.42,.55)))*.8;
-      vec4 i=texture2D(uIcon,clamp(vU*.68+.5,0.,1.)); i.a*=step(abs(vU.x),.73)*step(abs(vU.y),.73);
-      vec3 c=mix(uC*.22,i.rgb*1.15,i.a)+uC*rim*(1.2+.3*sin(uTime*3.))+vec3(glint);
-      gl_FragColor=vec4(c,max(max(.38*(1.-smoothstep(.95,1.,l)),i.a),max(rim,glint)));
-      #include <colorspace_fragment>
-    }`,
-  });
-}
-
 export function makeExtras(place: Place, ui: HTMLElement): Extras {
-  const icons = new Map<BoostId, THREE.Texture>(BOOSTS.map((b) => {
-    const t = new THREE.TextureLoader().load(iconOf(b.id));
-    t.colorSpace = THREE.SRGBColorSpace;
-    return [b.id, t];
-  }));
+  const icons = new Map<BoostId, THREE.Texture>(BOOSTS.map((b) => [b.id, iconPicture(b.id)]));
   const bubbles: Floating[] = [];
   const golden: Floating[] = [];
   let pearlsAt: readonly PearlAt[] = [];
@@ -66,12 +44,6 @@ export function makeExtras(place: Place, ui: HTMLElement): Extras {
     setLamp(f.lamp, at ? glow[0] : 0, at ? glow[1] : 0);
     return f;
   }
-  const makeBubble = (): THREE.Mesh => {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(BUBBLE_WIDE, BUBBLE_WIDE), bubbleMaterial());
-    m.renderOrder = 3;
-    place.group.add(m);
-    return m;
-  };
   const shells = new Map<Fish, { readonly mesh: THREE.Mesh; left: number }>();
   const mine = el('i', 'crown yours');
   mine.hidden = true;
@@ -89,7 +61,7 @@ export function makeExtras(place: Place, ui: HTMLElement): Extras {
       for (let i = 0; i < Math.max(all.length, bubbles.length); i++) {
         const b = all[i];
         const color = b ? boostOf(b.boost).color : '#ffffff';
-        const { uniforms } = put(bubbles, i, makeBubble, b, color, [2.4, 2.6]).mesh.material as THREE.ShaderMaterial;
+        const { uniforms } = put(bubbles, i, () => makeIconBubble(place.group), b, color, [2.4, 2.6]).mesh.material as THREE.ShaderMaterial;
         if (!b) continue;
         uniforms['uC']!.value.set(color);
         uniforms['uIcon']!.value = icons.get(b.boost);

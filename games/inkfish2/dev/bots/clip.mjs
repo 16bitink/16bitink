@@ -7,6 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { preview } from 'vite';
+import { choose, joinRoom, openRoom, start } from './room.mjs';
 
 const { OUT, MODE = 'Feast', MAP } = process.env;
 if (!OUT) throw new Error('OUT names the folder for the pictures');
@@ -79,24 +80,17 @@ async function film(page, dir) {
 async function party() {
   const host = await visit(1280, 720);
   await host.evaluate(() => inkfish2.toMap());
-  await host.click('text=Play with friends');
-  await host.fill('#party-name', NAMES[0]);
-  await host.click('text=Open a room');
-  await host.waitForSelector('.bigcode');
-  const code = await host.textContent('.bigcode');
+  const code = await openRoom(host, NAMES[0], MODE);
   const all = [host];
   for (let i = 1; i < N; i++) {
     const page = await visit(1280, 720, `#room=${code}`);
-    await page.fill('#party-name', NAMES[i]);
-    await page.click('text=Join room');
-    await page.waitForSelector('.seats', { timeout: 30000 });
+    await joinRoom(page, NAMES[i]);
     all.push(page);
   }
-  await host.click(`text="${MODE}"`);
-  if (MAP) await host.click(`text="${MAP}"`);
+  if (MAP) await choose(host, undefined, MAP);
   await host.waitForTimeout(500);
   await host.screenshot({ path: path.join(OUT, 'room.png') });
-  await host.click('text="Start"');
+  await start(host);
   for (const p of all) await p.waitForFunction(() => inkfish2.party.match, null, { timeout: 20000 });
   await host.waitForTimeout(4300);
   await Promise.all(all.map((p, i) => p.evaluate((k) => {

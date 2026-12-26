@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { preview } from 'vite';
 import { SHOTS } from './open.mjs';
+import { joinRoom, openRoom, start } from './room.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const server = await preview({ root, logLevel: 'error', preview: { port: 0, host: '127.0.0.1' } });
@@ -27,16 +28,10 @@ async function visit(hash = '') {
 }
 const shot = (page, name) => page.screenshot({ path: path.join(SHOTS, `eaten-${name}.png`) });
 const host = await visit();
-await host.click('text=Play with friends');
-await host.fill('#party-name', 'Ana');
-await host.click('text=Open a room');
-const code = await (await host.waitForSelector('.bigcode')).textContent();
+const code = await openRoom(host, 'Ana', 'Feast');
 const guest = await visit(`#room=${code}`);
-await guest.fill('#party-name', 'Ben');
-await guest.click('text=Join room');
-await guest.waitForSelector('.seats');
-await host.click('text="Feast"');
-await host.click('text="Start"');
+await joinRoom(guest, 'Ben');
+await start(host, [host, guest]);
 for (const p of [host, guest]) await p.waitForFunction(() => inkfish2.party.match);
 await guest.waitForTimeout(4600);
 

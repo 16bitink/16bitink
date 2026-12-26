@@ -105,13 +105,10 @@ function makePlates(w: World): (dt: number) => void {
       setLamp(b.lamp, 3, 2.8);
       place.burst(b.x, b.y, GOLD, 60, 6, 1.2);
       place.ring(b.x, b.y, GOLD, 3.4);
-      sound.play('lantern');
       const left = buttons.filter((o) => o.door === b.door && !o.on).length;
+      sound.play(left ? 'lantern' : 'door');
       w.say(left ? (left === 1 ? 'One more plate for this door.' : `${left} more plates for this door.`) : 'A stone door rolls open!');
-      if (!left) {
-        rolling.set(b.door, 0);
-        sound.play('growl', { pitch: 0.55, gain: 0.5 });
-      }
+      if (!left) rolling.set(b.door, 0);
       w.changed();
     }
     for (const [door, at] of rolling) {

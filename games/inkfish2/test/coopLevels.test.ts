@@ -1,0 +1,165 @@
+import { describe, expect, it } from 'vitest';
+import { makeHerd } from '../src/coop/herd';
+import { COOP_LEVELS, type CoopGate, type CoopLevel } from '../src/coop/levels';
+import { lightWay, type Shiner } from '../src/coop/light';
+import { GIANT_ONLY } from '../src/coop/locks';
+import { LEVELS } from '../src/levels/chapters';
+import { floorBelow, makeField } from '../src/levels/field';
+import { makeReach } from '../src/levels/reach';
+import type { Point } from '../src/levels/types';
+import { fresh } from '../src/logic/evolve';
+import { bodyRadius, sizeOf } from '../src/logic/growth';
+import { heightOf, leapSpeed } from '../src/logic/leap';
+import { MAPS } from '../src/party/maps';
+import { MAX_PLAYERS } from '../src/party/rules';
+
+const RAM = { ...fresh(), ram: 1 };
+const under = (l: CoopLevel, ps: readonly Point[]): Point[] => ps.filter(([, y]) => y < l.surface);
+/** What somebody has to get to before this door opens. */
+const needs = ({ plates, light, wall, herd, key }: CoopGate): Point[] => [...plates, ...(light ? [light.from, light.to] : []), ...(wall ? [wall.at, ...wall.shells] : []), ...(herd ? [herd.at, herd.home] : []), ...(key ? [key] : [])];
+/** The level with these doors shut for good, and no other door. The giant's crystals count as broken: they are tested by themselves. */
+const shutOnly = (l: CoopLevel, shut: (g: CoopGate, i: number) => boolean): CoopLevel => ({ ...l, crystals: l.crystals.filter((c) => c.need <= GIANT_ONLY), gates: (l.gates ?? []).filter(shut).map((g) => ({ ...g, plates: [[l.world.left + 0.2, l.world.bottom + 0.2] as Point] })) });
+const ways = (l: CoopLevel): ((p: Point) => boolean) => {
+  const reach = makeReach(l);
+  const all = [reach.flood(l.start, l.begin, RAM), reach.flood(l.start, l.full, RAM), ...(l.shrinkers ? [reach.flood(l.start, 1, fresh())] : [])];
+  return (p) => all.some((can) => can(p));
+};
+
+describe.each(COOP_LEVELS.map((l) => [l.name, l] as const))('together: %s', (_n, level) => {
+  const field = makeField(level);
+  const gates = level.gates ?? [];
+  const wanted = [level.exit, ...(level.keys ?? []), ...(level.shell ? [level.shell] : []), ...(level.shrinkers ?? []), ...gates.flatMap(needs), ...level.gifts.map((g) => g.at)];
+
+  it('has everything in open water, and a roomy start for each player', () => {
+    expect(level.homes.length).toBeGreaterThanOrEqual(MAX_PLAYERS);
+    for (const h of level.homes) expect(field.solid(...h), `home ${h}`).toBeGreaterThan(1.3);
+    for (const p of [...wanted, ...under(level, level.pearls)]) expect(field.solid(...p), `${p}`).toBeGreaterThan(0.9);
+    for (const q of level.predators) expect(field.solid(q.x, q.y), `hunter ${q.x},${q.y}`).toBeGreaterThan(1.2);
+    for (const c of level.crabs ?? []) expect(field.solid(c.x, c.y), `crab ${c.x},${c.y}`).toBeGreaterThan(0.4);
+    expect(field.solid(...level.exit)).toBeGreaterThan(3);
+  });
+  it('can be finished by a big fish and a tiny one', () => {
+    const can = ways(shutOnly(level, () => false));
+    for (const p of [level.exit, ...(level.keys ?? []), ...under(level, level.pearls)]) expect(can(p), `${p}`).toBe(true);
+    expect(makeReach(shutOnly(level, () => false)).flood(level.start, level.full, fresh(), 1.05)(level.exit)).toBe(true);
+  });
+  it('has doors that cannot be passed by, with all they need in reach while they are shut', () => {
+    for (const [i, g] of gates.entries()) {
+      // Two doors that open for each other from two lanes: those before both are open.
+      const can = ways(shutOnly(level, (_, k) => k >= i && !(k > i && gates[k]!.hold)));
+      if (!g.hold) for (const p of needs(g)) expect(can(p), `door ${i} needs ${p}`).toBe(true);
+      else expect(needs(g).some((p) => ways(shutOnly(level, (_, k) => k === i))(p)), `door ${i}`).toBe(true);
+    }
+    const last = ways(shutOnly(level, () => true));
+    if (gates.length) expect([level.exit, ...(level.keys ?? [])].some((p) => !last(p))).toBe(true);
+  });
+  it('never traps anybody behind a door that shuts again', () => {
+    for (const g of gates.filter((o) => o.hold)) {
+      const gaps = g.plates.map(([x, y]) => Math.hypot(x - g.x, y - g.y));
+      expect(Math.min(...gaps), 'a plate right behind it').toBeLessThan(9);
+      expect(Math.max(...gaps), 'too far to rush through alone').toBeGreaterThan(18);
+    }
+    for (const g of gates.filter((o) => o.plates.length > 1 && !o.hold)) expect(Math.hypot(g.plates[0]![0] - g.plates[1]![0], g.plates[0]![1] - g.plates[1]![1])).toBeGreaterThan(20);
+  });
+  it('only has skills that unlock something', () => {
+    const has = (id: string): boolean => level.gifts.some((g) => g.id === id);
+    expect(new Set(level.gifts.map((g) => g.id)).size).toBe(level.gifts.length);
+    expect(has('ram')).toBe(level.crystals.some((c) => c.ram));
+    expect(has('lure')).toBe(level.giant !== undefined || (level.guards ?? 0) > 0);
+    if (has('mirror')) expect(gates.some((g) => g.light)).toBe(true);
+    for (const { at: [x, y] } of level.gifts) for (const [hx, hy] of level.homes) expect(Math.hypot(x - hx, y - hy), `gift ${x},${y}`).toBeGreaterThan(2.5);
+  });
+  it('has dens whose hunters are bigger than anybody in the team', () => {
+    if (level.guards) expect(level.full).toBeLessThanOrEqual(3);
+  });
+  it('lets nobody leap over a cliff', () => {
+    const top = level.surface - 0.5 + heightOf(leapSpeed(20, level.full)) + sizeOf(level.full);
+    for (const g of gates.filter((o) => !field.buried(o.x, o.y) || field.solid(o.x, 8) < 0)) expect(field.solid(g.x, Math.min(top, 16))).toBeLessThan(-1);
+  });
+  it('has pearls in the air that a leap reaches, and tells its own ids from all others', () => {
+    for (const [x, y] of level.pearls.filter(([, up]) => up >= level.surface)) {
+      expect(y).toBeLessThan(level.surface - 0.5 + heightOf(leapSpeed(12, level.full)));
+      for (let d = 0; d < 5; d++) expect(field.solid(x, level.surface - d), `run-up under ${x}`).toBeGreaterThan(bodyRadius(sizeOf(level.full)));
+      expect(field.solid(x, y)).toBeGreaterThan(1);
+    }
+    expect([...MAPS, ...LEVELS, ...COOP_LEVELS].filter((l) => l.id === level.id || l.name === level.name).length).toBe(1);
+  });
+  it('has cracks for the tiny only, and a tiny bubble on both sides of each', () => {
+    const big = makeReach({ ...shutOnly(level, () => true), cracks: [], crystals: [] });
+    for (const c of level.cracks ?? []) {
+      const [a, b] = [c.path[0]!, c.path.at(-1)!];
+      const [x, y] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      expect(field.solid(x, y)).toBeGreaterThan(bodyRadius(sizeOf(1)) + 0.05);
+      // Those who begin as small as that need no bubble yet.
+      expect(field.solid(x, y)).toBeLessThan(bodyRadius(sizeOf(Math.max(3, level.begin))));
+      for (const end of [a, b]) {
+        const can = big.flood(end, level.full, fresh());
+        expect(level.shrinkers!.some((s) => can(s)), `no way back into the crack at ${end}`).toBe(true);
+      }
+    }
+  });
+  it('gives the giant room to swim, and the players caves it cannot see into', () => {
+    if (!level.giant) return;
+    const { nest: [nx, ny], left, right } = level.giant;
+    expect(field.solid(nx, ny)).toBeGreaterThan(4);
+    const locked = (x: number, y: number): boolean => level.crystals.some((c) => c.need > GIANT_ONLY && Math.hypot(c.x - x, c.y - y) < 1);
+    for (const [x, y] of level.keys!) if (!locked(x, y)) expect(Math.hypot(x - nx, y - ny), 'pearls lie at its nest, or in its sight where they are carried away').toBeLessThan(level.shell ? 21 : 11);
+    const holes = level.caves.filter((c) => c.path.some(([x, y]) => x > left && x < right && field.buried(x, y)));
+    expect(holes.length).toBeGreaterThanOrEqual(2);
+    for (let x = left + 5; x < right - 5; x += 3) expect(level.surface - floorBelow(field, x, 0), `depth at ${x}`).toBeGreaterThan(12);
+  });
+
+  const lights = gates.flatMap((g, i) => (g.light ? [{ i, light: g.light }] : []));
+  it.each(lights)('has a light at door $i that two can pass on, and never one', ({ i, light }) => {
+    const can = makeReach(shutOnly(level, (_, k) => k >= i)).flood(level.start, level.full, RAM);
+    const spots: Point[] = [];
+    for (let x = Math.min(light.from[0], light.to[0]) - 14; x <= Math.max(light.from[0], light.to[0]) + 14; x += 1) for (let y = level.world.bottom + 1; y < level.surface - 0.5; y += 1) if (field.solid(x, y) > bodyRadius(sizeOf(level.full)) + 0.1 && can([x, y])) spots.push([x, y]);
+    const [from, to] = [light.from, light.to].map(([x, y]) => ({ x, y })) as [{ x: number; y: number }, { x: number; y: number }];
+    const solid = (x: number, y: number): number => gates.reduce((d, g, k) => (k >= i ? Math.min(d, Math.hypot(x - g.x, y - g.y) - g.r) : d), field.solid(x, y));
+    const mirrors = level.gifts.some((g) => g.id === 'mirror') && (level.id !== 't-pass-the-light' || i > 0);
+    const works = (fishes: Shiner[]): boolean => lightWay(solid, from, to, fishes).done;
+    const at = ([x, y]: Point, id: number, mirror = false): Shiner => ({ id, x, y, mirror });
+    expect(spots.some((s) => works([at(s, 0, mirrors)])), 'one alone').toBe(false);
+    const lit = (mirror: boolean): Point[] => spots.filter((s) => lightWay(solid, from, { x: 1e4, y: 0 }, [at(s, 0, mirror)]).links.length > 0);
+    const seen = (mirror: boolean): Point[] => spots.filter((s) => lightWay(solid, to, { x: 1e4, y: 0 }, [at(s, 0, mirror)]).links.length > 0);
+    const pairs = (a: boolean, b: boolean): number => {
+      const [first, second] = [lit(a), seen(b)];
+      return first.reduce((n, s) => n + (second.some((q) => works([at(s, 0, a), at(q, 1, b)])) ? 1 : 0), 0);
+    };
+    const plain = pairs(false, false);
+    // Where there are Mirror scales, somebody has to wear them. Otherwise two of any kind do.
+    if (mirrors) {
+      expect(plain, 'possible without Mirror scales').toBe(0);
+      expect(pairs(true, false) + pairs(false, true)).toBeGreaterThan(5);
+    } else expect(plain).toBeGreaterThan(8);
+  });
+  const herds = gates.flatMap((g, i) => (g.herd ? [{ i, herd: g.herd }] : []));
+  it.each(herds)('has little ones at door $i that two friends can drive home', ({ i, herd }) => {
+    const solid = (x: number, y: number): number => gates.reduce((d, g, k) => (k >= i ? Math.min(d, Math.hypot(x - g.x, y - g.y) - g.r) : d), field.solid(x, y));
+    const h = makeHerd(herd, { solid }, level.surface);
+    expect(Math.abs(herd.home[1] - floorBelow(field, herd.home[0], herd.home[1]) - 1.35), 'home lies in its coral').toBeLessThan(1.2);
+    const away = Math.sign(herd.at[0] - herd.home[0]);
+    const friends = [{ x: herd.at[0] + away * 8, y: 0 }, { x: herd.at[0] + away * 8, y: -8 }];
+    let t = 0;
+    for (; t < 150 && !h.done; t += 0.05) {
+      const lost = h.fry.filter((f) => !f.home);
+      friends.forEach((p, k) => {
+        // Each keeps behind one of them, seen from home, and swims slowly.
+        const f = [...lost].sort((a, b) => Math.hypot(b.x - herd.home[0], b.y - herd.home[1]) - Math.hypot(a.x - herd.home[0], a.y - herd.home[1]))[k % lost.length]!;
+        const d = Math.hypot(f.x - herd.home[0], f.y - herd.home[1]) || 1;
+        const to = { x: f.x + ((f.x - herd.home[0]) / d) * 3.2, y: f.y + ((f.y - herd.home[1]) / d) * 3.2 };
+        const l = Math.hypot(to.x - p.x, to.y - p.y) || 1;
+        const step = Math.min(l, 5 * 0.05);
+        p.x += ((to.x - p.x) / l) * step;
+        p.y = Math.min(level.surface - 1, p.y + ((to.y - p.y) / l) * step);
+      });
+      h.step(0.05, t, friends);
+      for (const f of h.fry) expect(field.solid(f.x, f.y)).toBeGreaterThan(0.1);
+    }
+    expect(h.in, `after ${Math.round(t)} s`).toBe(herd.count);
+  });
+  it.each(herds.filter(({ i }) => level.guards && i > 0))('has hunters in the way of the little ones at door $i', ({ herd }) => {
+    const between = level.predators.slice(0, level.guards).filter((q) => q.x > Math.min(herd.at[0], herd.home[0]) + 4 && q.x < Math.max(herd.at[0], herd.home[0]) - 4);
+    expect(between.length).toBe(level.guards);
+  });
+});

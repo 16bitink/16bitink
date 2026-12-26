@@ -1,5 +1,6 @@
 // The free part and what follows it: locked chapters, the offer, the stats, and closing the game. SIZE=844x390 TOUCH=1 for a phone.
 import { open } from './open.mjs';
+import { choose, toCrew } from './room.mjs';
 const ok = (what, yes, more = '') => { console.log(yes ? 'ok  ' : 'FAIL', what, yes ? '' : JSON.stringify(more)); if (!yes) process.exitCode = 1; };
 const size = process.env.SIZE ?? 'wide';
 const { page, shot, close } = await open();
@@ -30,14 +31,14 @@ await page.evaluate(() => inkfish2.toMap());
 let seen = await events();
 ok('a visit that is not won counts as quit', seen.some((e) => e.type === 'level_end' && e.result === 'quit' && e.n === 10 && /^size 1\//.test(e.progress)), seen);
 ok('each showing of the offer is counted once', seen.filter((e) => e.type === 'offer_view').length === 1, seen);
-await page.locator('.withfriends').click(); await page.waitForTimeout(300); await shot(`shop-friends-${size}`);
-ok('the other fishes are part of the full game', (await text('.fish span')).join() === 'In the full game,In the full game', await text('.fish span'));
+await toCrew(page); await choose(page, 'Hunger Games'); await page.click('.seat.you'); await page.waitForTimeout(300); await shot(`shop-friends-${size}`);
+ok('the other fishes are part of the full game', (await text('.fish span')).join() === 'In the full game,In the full game,In the full game', await text('.fish span'));
 
 await go('?free&noshop', 10); await right(); await shot(`shop-noshop-${size}`);
 ok('where nothing may be sold there is no offer and no price', (await page.locator('.door.go').count()) === 0 && !/\$|Unlock/.test(await page.evaluate(() => document.body.innerText)));
 
 await go('', 10);
-ok('an owner has 30 levels and starts where they were', (await page.evaluate(() => inkfish2.levels.length)) === 30);
+ok('an owner has 40 levels and starts where they were', (await page.evaluate(() => inkfish2.levels.length)) === 40);
 await page.waitForFunction(() => /Drowned Forest/.test(document.querySelector('.maphead')?.textContent ?? ''), null, { timeout: 15000 });
 await shot(`shop-owner-${size}`);
 ok('no testing button is left', (await page.locator('.test').count()) === 0 && !/testing/.test(await page.evaluate(() => document.body.innerText)));

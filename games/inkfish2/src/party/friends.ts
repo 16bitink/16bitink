@@ -14,7 +14,7 @@ import { bites, fishOf, partySize, skinOf } from './rules';
 
 /** A caught player goes into the mouth slower than a small fish, so everybody sees it. */
 export const PULL = 0.4;
-export interface Friend { readonly card: PlayerCard; readonly color: string; readonly fish: Fish; readonly track: Track; readonly tag: HTMLElement; readonly lamp: Lamp; points: number; safe: boolean; life: number; lives: number; inAir: boolean; boost: BoostId | null; /** Whose mouth it goes into right now. */ taken: Fish | undefined; /** Under a Leaf cloak and too far away to see. */ hidden: boolean; /** Next to the name: what it holds. */ readonly held: HTMLImageElement; readonly crown: HTMLElement }
+export interface Friend { readonly card: PlayerCard; readonly color: string; readonly fish: Fish; readonly track: Track; readonly tag: HTMLElement; readonly lamp: Lamp; points: number; safe: boolean; /** Seconds left in a bubble. */ trap: number; life: number; lives: number; inAir: boolean; boost: BoostId | null; /** Whose mouth it goes into right now. */ taken: Fish | undefined; /** Under a Leaf cloak and too far away to see. */ hidden: boolean; /** Next to the name: what it holds. */ readonly held: HTMLImageElement; readonly crown: HTMLElement }
 
 export interface Friends {
   readonly all: ReadonlyMap<number, Friend>;
@@ -26,7 +26,7 @@ export interface Friends {
   take(f: Friend, by: Fish): void;
   step(dt: number, t: number, show: number, you: Fish | undefined): void;
   /** Names over the fishes, once the camera has moved. The sign next to a name tells what it is to you. */
-  pin(camera: THREE.Camera, you: Fish | undefined, now: { readonly crown: number | null; readonly dark: boolean }): void;
+  pin(camera: THREE.Camera, you: Fish | undefined, now: { readonly crown: number | null; readonly dark: boolean; /** Nobody here eats anybody. */ readonly team: boolean }): void;
 }
 
 export function makeFriends(place: Place, ui: HTMLElement): Friends {
@@ -65,7 +65,7 @@ export function makeFriends(place: Place, ui: HTMLElement): Friends {
         crown.hidden = true;
         tag.append(held, crown);
         ui.prepend(tag);
-        all.set(card.id, { card, color, fish, track: makeTrack(), tag, lamp: lampOf(color), points: 0, safe: false, life: 0, lives: 1, inAir: false, boost: null, taken: undefined, hidden: false, held, crown });
+        all.set(card.id, { card, color, fish, track: makeTrack(), tag, lamp: lampOf(color), points: 0, safe: false, trap: 0, life: 0, lives: 1, inAir: false, boost: null, taken: undefined, hidden: false, held, crown });
       }
     },
     hear(s, t) {
@@ -80,6 +80,7 @@ export function makeFriends(place: Place, ui: HTMLElement): Friends {
       f.track.push(t, s);
       f.points = s.points;
       f.safe = s.safe;
+      f.trap = s.trap;
       f.life = Math.max(f.life, s.life);
       f.fish.size = partySize(s.points);
       f.fish.dir = s.dir;
@@ -122,7 +123,7 @@ export function makeFriends(place: Place, ui: HTMLElement): Friends {
         fish.v.set(at.vx, at.vy);
         pose(fish, dt);
         f.hidden = f.boost === 'cloak' && you !== undefined && p.distanceTo(you.root.position) > CLOAK_SEEN + fish.size + you.size;
-        fish.root.visible = !f.hidden && (!f.safe || Math.sin(t * 28) > -0.5);
+        fish.root.visible = !f.hidden && (!f.safe || f.trap > 0 || Math.sin(t * 28) > -0.5);
         if (f.hidden) {
           lamp.power = lamp.halo = 0;
           continue;
@@ -138,15 +139,15 @@ export function makeFriends(place: Place, ui: HTMLElement): Friends {
         if (wet && Math.random() < dt * fish.v.length() * 4) place.spark(p.x - fish.dir * fish.shown * 1.7, p.y + (Math.random() - 0.5) * 0.6 * fish.shown, 0, -at.vx * 0.1, Math.random() - 0.5, lamp.color.getStyle(), 0.07 + Math.random() * 0.1, 0.6 + Math.random() * 0.6);
       }
     },
-    pin(camera, you, { crown, dark }) {
-      for (const { card, fish, tag, track, hidden, taken, crown: worn } of all.values()) {
+    pin(camera, you, { crown, dark, team }) {
+      for (const { trap, card, fish, tag, track, hidden, taken, crown: worn } of all.values()) {
         const p = fish.root.position;
         v.set(p.x, p.y + fish.shown * 0.95 + 0.15, 0).project(camera);
         worn.hidden = card.id !== crown;
         const seen = !hidden && !taken && !(dark && you) && track.at(Infinity) !== undefined && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05;
         tag.style.visibility = seen ? 'visible' : 'hidden';
         const { size } = fish;
-        tag.dataset['is'] = !you ? '' : bites(size, you.size) ? 'bigger' : bites(you.size, size) ? 'smaller' : 'same';
+        tag.dataset['is'] = trap > 0 ? 'caught' : !you || team ? '' : bites(size, you.size) ? 'bigger' : bites(you.size, size) ? 'smaller' : 'same';
         if (seen) tag.style.transform = `translate(${((v.x + 1) / 2) * window.innerWidth}px, ${((1 - v.y) / 2) * window.innerHeight}px) translate(-50%, -100%)`;
       }
     },

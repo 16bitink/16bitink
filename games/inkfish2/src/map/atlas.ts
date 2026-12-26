@@ -100,5 +100,27 @@ function city(count: number): Atlas {
   };
 }
 
+/** The sea for friends: a sheltered lagoon with an island at its near end, and low sills between the pearls. */
+export function lagoon(count: number): Atlas {
+  const WIDE = 7.4;
+  const nodes = Array.from({ length: count }, (_, i): Point => [i * WIDE, 0.6 - i * 0.12 + Math.sin(i * 2.3) * 0.6]);
+  const door: Point = [count * WIDE, 0.6 - count * 0.12];
+  const end = door[0] + 16;
+  const sills = nodes.slice(1).flatMap(([x, y], i): Point[] => (i % 2 ? [] : [[x - WIDE * 0.68, y - 6.4], [x - WIDE * 0.5, y - 4], [x - WIDE * 0.32, y - 6.4]]));
+  const floor = [...nodes.map(([x, y]): Point => [x, y - 6]), ...sills].sort((a, b) => a[0] - b[0]);
+  return {
+    nodes, door,
+    terrain: {
+      weather: 'sunset',
+      world: { left: -26, right: end, bottom: -27, top: 9 },
+      surface: 6.5,
+      ground: [[-26, 9], [-17, 8], [-12, -1], [-7, -5.4], ...floor, [door[0] + 1, door[1] - 5], [door[0] + 6, 7], [end, 9]],
+      masses: [],
+      caves: [],
+      vents: [[-6, -6], [18, -7], [40, -8]],
+    },
+  };
+}
+
 const ATLASES = [reef, forest, ice, city] as const;
 export const atlasOf = (chapter: number, count: number): Atlas => (ATLASES[chapter - 1] ?? reef)(count);

@@ -175,6 +175,7 @@ The game is now a package, `games/inkfish2` (`@16bitink/inkfish2`, port 5204). T
 - Three music loops: `open` (day levels and the map), `deep` (caves and night), `chase` (level 9, and level 10 once the giant comes). Under water the music and thunder are muffled; a leap opens the sound up and swaps the water bed for wind.
 - One switch, "Sound on/off", in the pause menu and on the map. Saved apart from progress, in `inkfish2:sound`.
 - Everything is generated with ElevenLabs (flow "InkFish 2 sound"). `dev/audio/prep.py` trims, levels and loops the raw takes. The music is fetched only when needed, about 1 MB a track.
+- **A stone door opens** with its own sound, `door`: three warm rising notes over rolling stone, so everybody in the room hears that it was right (owner, 2026-12-26). The plates before the last one hum (`lantern`).
 - **The music calms** (owner's rule, 2026-12-24): high notes made the owner nervous, so all three tracks were made again from low pads, soft bass and low piano, slower and without bells, glass, harp or arpeggios. Almost nothing sounds above 1,000 Hz. Even the chase flows instead of pressing.
 - The mix was set by measuring (`dev/bots/mix.mjs`), not by ear.
 
@@ -394,7 +395,7 @@ The owner played level 19 and found that the giant turned too fast for its size,
 
 ## Play with friends (first version, 2026-12-24)
 
-Up to 6 players in one sea, each on their own device. "Play with friends" is on the level map. One player opens a room and sends the link or the 5-character code.
+Up to 6 players in one sea, each on their own device. The Multiplayer side of the level map leads there. One player opens a room and sends the link or the 5-character code.
 
 - **Modes:** the host picks one in the room (`src/party/modes.ts`).
 - **A new room starts with Hunger Games** (owner's wish); the host can switch to Feast.
@@ -414,7 +415,7 @@ Up to 6 players in one sea, each on their own device. "Play with friends" is on 
 - **Coming in during a round:** you go straight in. In Hunger Games you play if you come in the first 25 seconds, later you watch until the next round. In Feast you can always play. Who leaves a round and comes back has the lives they had left: the host knows the device by a random name kept in the browser (`inkfish2:device`), which only the host gets.
 - **Signs:** ▲ after a friend's name means bigger than you, ▼ means a meal, nothing means the same size.
 - **Fishes:** Ribbonfin for everybody, Skipper after level 10, Icebreaker after level 20, Gildfin after level 30. All swim the same, so a fish from a paid chapter gives no advantage. Each player gets a random colour out of eleven that nobody else in the room has, and can pick another free one in the room (owner's wish); a colour you picked is remembered. Seven bright colours, plus Blue, Teal, Lime and Plum (the owner missed a proper dark blue). A colour darker than half light also makes the fish darker and richer: without that, blue looked lavender under water. Deep colours have a lighter shade for names, dots and lamps (`light` in `PAINTS`). Tried and left out: dark red (too close to Red) and midnight blue (hard to see, unfair in Hunger Games). `node dev/bots/paints.mjs 1 11 21` photographs every colour in the real sea (dev server on 5204). A colour turns every hue of the fish together and pulls the near ones closer to it, so stripes, fins and eyes keep their contrast (`src/engine/dye.ts`); a flat tint made the fish one single colour, which the owner disliked.
-- **Never paused:** the menu only covers your screen. The host may look at another tab. If the host leaves, the room closes.
+- **Never paused:** the menu only covers your screen. The host may look at another tab. Leaving the round leads to the map and keeps you in the room; the round goes on, also without the host, and ends when nobody is left in it. If the host leaves the room, it closes.
 
 ### Network
 
@@ -433,6 +434,46 @@ Up to 6 players in one sea, each on their own device. "Play with friends" is on 
 1. **Big One:** one player is a giant, the others hide in the crack and the coral; whoever is caught becomes a giant too. Uses the map's hiding places.
 2. **Pearl Run:** two teams bring golden pearls to their own coral; a bite makes you drop yours.
 3. **Together against the giant:** all six against the boss of chapter 1, luring it into crystals.
+
+### The Multiplayer screen (owner, 2026-12-26)
+
+"For some reason the rest of interactions are in modal." So there are no windows before a round any more:
+
+- The map has one switch: Single player | Multiplayer. Multiplayer is a map of its own (`party/crewMap.ts`), a lagoon where the whole crew swims.
+- Levels for a team are pearls along the slope, because they come one after the other. The maps for Hunger Games and Feast have no order (owner), so they lie side by side as equal pictures, in a frame for each size: Small, Medium, Large (`party/mapBoard.ts`), and the crew waits under them. A map of the full game keeps its bright picture and has a small gold lock. The host taps, the others see what is picked.
+- One panel at the bottom (`party/crewPanel.ts`): the crew, the mode, what is picked, and one main button. The microphone button is on it too, beside the room's code. It turns over for your own fish (name, fish, colour) and for the room (voices, link, removing somebody, leaving).
+- "Invite friends" opens the room quietly and shares the link. An invite link leads to the same screen with one Join button.
+- **Single player keeps the room (owner, 2026-12-26):** you go back to your own levels without leaving. A bar in the corner (`party/roomBar.ts`) shows the room, says who comes in, has the microphone, and leads back. On the map a starting round takes you along. In a level it only calls you, and you go when you want (two taps, as the level ends). The crew sees "in a level" beside your name, and rounds go on without you. Only "Leave the room" (on the room's side of the panel), Exit and closing the page take you out. The end of a round and the pause menu never do: the owner pressed "Leave" there to leave the level and lost the party.
+- "Got a code?" opens a small window to type it (`party/codeBox.ts`; owner's wish). Besides it, only the pause menu, the end of a round and the offer lie over the sea.
+- `party/crewView.ts` decides what the panel says and what its buttons do. It is plain data with tests.
+
+### Together: levels for friends (chapter 1, ten levels, 2026-12-27)
+
+They lie in `coop/` and cannot be passed alone. Released as v1.2.0 on 2026-12-27. Levels 1 to 3 are free, 4 to 10 come with the full game.
+
+**Owner's rule: real puzzles, not just levers, and every skill in a level unlocks something in it.**
+
+| Level | What friends do | Skill and what it unlocks |
+|---|---|---|
+| 1 Two Plates | A plate each, then a pearl from a den of hunters | Sweet scent leads the hunters out while a friend goes in |
+| 2 Small and Big | A tiny one goes through cracks, a big one clears the way | Stone breaker breaks the crystal that shuts the tiny one's cave |
+| 3 The Bait | Pearls round a giant that never leaves them | Sweet scent makes the giant follow one friend |
+| 4 Pass the Light | Bend a beam from fish to fish to a far lamp | Mirror scales carry it twice as far |
+| 5 The Shy Ones | Drive little fish home from two sides | Sweet scent: they will not swim past hunters |
+| 6 The Painted Wall | One sees the order of colours, the other touches the shells | Stone breaker, then a crystal two must push together |
+| 7 Bring Them Home | Three pearls in three hiding places, carried to a shell | Sweet scent for the den, Mirror scales for the deep cave |
+| 8 Two Ways | Two lanes that open each other's doors | Stone breaker opens the way below |
+| 9 The Great Crash | Make the giant charge into crystals nobody can break | Sweet scent, waiting behind a crystal |
+| 10 The Great Light | All of it in one long way | Mirror scales, Sweet scent |
+
+- **Own look:** a level for friends is a pair of pearls in two colours, with its name under it. The map for one player shows the next one with its picture and the fish it wins, as a reason to invite somebody.
+- **Skills, not roles (owner):** no role is picked in a menu. Skills float in bubbles in the level. Each fish has one at a time, and a skill somebody has is gone for the others (with five or six players two may share it). To swap, stay at another one for 1.2 seconds; the old one goes back to where it was found.
+- **Forgiving:** the giant sees stars for 8 seconds after a crash. The little ones flee together and slide along rock and the surface, so they cannot be scattered or pinned. A held door never shuts on a bubbled friend. Whoever is left alone gets easier doors.
+- **Fishes by progress (owner):** the colour is free to choose. Skipper is won with level 1, Icebreaker with 5, Gildfin with 10. They count for each player alone, and apart from the fishes of the other modes.
+- The team grows together. A caught fish waits in a bubble until a friend pops it; the level is lost only when all are caught at once.
+- The code: `locks.ts` (doors and crystals), `light.ts`, `wall.ts`, `herd.ts`, `carry.ts` (pearls), `scent.ts` (hunters that follow), `giant.ts`, `puzzleScene.ts` (what you see of them).
+- **The giant of level 10** calms down once both pearls are in the shell, so the way to the light is free.
+- Checks: `test/coop.test.ts`, `test/coopLevels.test.ts`, `test/crewView.test.ts`, and `dev/bots/together.mjs` (two browsers play the levels by swimming; `dev/bots/many.sh 1 4 5` plays several at once). After changing a level, run `dev/bots/mapPictures.mjs` with its id.
 
 ### Links that stay open (owner's idea, 2026-12-24)
 

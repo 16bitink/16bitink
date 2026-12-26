@@ -256,13 +256,13 @@ describe('messages', () => {
     expect(back.swimmers[0]!.x).toBeCloseTo(view.swimmers[0]!.x, 1);
     const me = { k: 'me', n: 3, life: 1, x: 1.25, y: -2.5, vx: 0.5, vy: 0, dir: -1, seen: 0 } as const;
     expect(readToHost(writeToHost(me))).toEqual(me);
-    const room: ToPlayer = { k: 'room', you: 0, phase: 'lobby', map: MAP.id, mode: 'hunger', players: [{ id: 0, name: 'Coral', fish: 'skipper', color: 6, mic: true, full: true }], round: 0, result: [] };
+    const room: ToPlayer = { k: 'room', you: 0, phase: 'lobby', map: MAP.id, mode: 'hunger', players: [{ id: 0, name: 'Coral', fish: 'skipper', color: 6, mic: true, full: true, coop: 0 }], round: 0, result: [], end: null };
     expect(readToPlayer(writeToPlayer(room))).toEqual(room);
   });
   it('are dropped when anything in them is wrong', () => {
     const bad = [undefined, 5, '', '{', 'null', '[]', '{"k":"me"}', '{"k":"me","m":[1,2,3]}', '{"k":"me","m":[0,0,1e8,0,0,0,1]}', '{"k":"me","m":[0,0,null,0,0,0,1]}', '{"k":"bite","what":"all","i":0,"turn":0}', '{"k":"bite","what":"prey","i":-1,"turn":0}', '{"k":"hello","v":1,"name":"A","fish":"shark"}', '{"k":"fish","fish":"__proto__"}', `{"k":"hello","v":1,"fish":"ribbonfin","name":"${'x'.repeat(500)}"}`];
     for (const m of bad) expect(readToHost(m), String(m)).toBeUndefined();
-    const sea = '{"k":"sea","t":1,"l":1,"s":[],"o":null,"f":[],"a":[],"g":null,"h":[],"p":[],"b":[],"c":null,"e":null}';
+    const sea = '{"k":"sea","t":1,"l":1,"s":[],"o":null,"f":[],"a":[],"g":null,"h":[],"p":[],"b":[],"c":null,"e":null,"w":null}';
     expect(readToPlayer(sea)).toBeTruthy();
     for (const m of [sea.replace('"f":[]', '"f":[[1]]'), sea.replace('"f":[]', '"f":null'), sea.replace('"o":null', '"o":3'), sea.replace('"a":[]', '"a":[[0,0,9,0,0]]'), sea.replace('"g":null', '"g":[[0,0,0]]'), sea.replace(',"g":null', ''), '{"k":"pinch","id":1}', sea.replace('"t":1', '"t":"1"'), sea.replace('"p":[]', '"p":[[0,1e9,0]]'), sea.replace('"p":[]', `"p":[${Array(9).fill('[0,0,0]')}]`), sea.replace('"b":[]', '"b":[[0,0,99]]'), sea.replace('"b":[]', '"b":null'), sea.replace('"c":null', '"c":-1'), sea.replace('"e":null', '"e":[9,5]'), sea.replace('"e":null', '"e":[0,999]'), sea.replace(',"e":null', ''), '{"k":"boost","id":1,"boost":"hook","x":0,"y":0}', '{"k":"zap","by":1,"boost":"speed","x":0,"y":0,"hit":[]}', '{"k":"zap","by":1,"boost":"freeze","x":0,"y":0,"hit":["a"]}', '{"k":"nip","id":1,"by":2}', sea.replace('"s":[]', `"s":[${Array(7).fill('[0,0,0,0,0,1,0,0,0,1,0,0,0]')}]`), '{"k":"room","you":0,"phase":"play","map":"nowhere","mode":"feast","players":[],"round":0,"result":[]}', `{"k":"room","you":0,"phase":"play","map":"${MAP.id}","mode":"feast","players":[{"id":0,"name":"<img>","fish":"ribbonfin","color":0}],"round":0,"result":[]}`]) expect(readToPlayer(m), m).toBeUndefined();
   });
@@ -386,6 +386,50 @@ describe('a room', () => {
     expect(a.room()!.result.map((r) => r.name).sort()).toEqual(['Ana', 'Cy']);
     keeper.start();
     expect(a.room()).toMatchObject({ phase: 'play', round: 2 });
+  });
+  it('keeps the place of somebody in a level of their own, and plays without them until they come back', () => {
+    const keeper = makeKeeper(MAP.id, seeded(5));
+    const [a, b, c] = [guest(keeper, 'Ana'), guest(keeper, 'Ben'), guest(keeper, 'Cy')];
+    const seas = (g: typeof a) => g.got.filter((m) => m.k === 'sea');
+    let now = 0;
+    const run = (s: number): void => {
+      for (let i = 0; i < s * 30; i++) keeper.tick((now += 1000 / 30));
+    };
+    c.say({ k: 'away', on: true });
+    expect(a.room()!.players.map((p) => p.away === true)).toEqual([false, false, true]);
+    keeper.start();
+    run(1);
+    expect(seas(a).at(-1)!.swimmers.length).toBe(2);
+    expect(seas(c).length).toBe(0);
+    c.say({ k: 'away', on: false });
+    run(1);
+    expect(seas(c).at(-1)!.swimmers.length).toBe(3);
+    b.say({ k: 'away', on: true });
+    run(1);
+    expect(seas(a).at(-1)!.swimmers.length).toBe(2);
+    expect(b.room()!.players.length).toBe(3);
+    expect(readToHost('{"k":"away","on":1}')).toBeUndefined();
+  });
+  it('goes on when the host leaves the round, and ends when nobody is left in it', () => {
+    const keeper = makeKeeper();
+    const [a, b] = [guest(keeper, 'Ana'), guest(keeper, 'Ben')];
+    keeper.start();
+    a.say({ k: 'away', on: true });
+    expect(b.room()).toMatchObject({ phase: 'play', round: 1 });
+    b.say({ k: 'away', on: true });
+    expect(b.room()).toMatchObject({ phase: 'lobby', result: [] });
+    expect(b.room()!.players.length).toBe(2);
+  });
+  it('does not start a level for a team when only one is there', () => {
+    const keeper = makeKeeper();
+    const [a, b] = [guest(keeper, 'Ana'), guest(keeper, 'Ben')];
+    keeper.choose('together');
+    b.say({ k: 'away', on: true });
+    keeper.start();
+    expect(a.room()!.phase).toBe('lobby');
+    b.say({ k: 'away', on: false });
+    keeper.start();
+    expect(a.room()!.phase).toBe('play');
   });
   it('is not confused by news from the last round that comes late', () => {
     const keeper = makeKeeper(MAP.id, seeded(4));

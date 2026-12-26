@@ -1,4 +1,7 @@
 /** The sea that all friends share. It runs only on the host's device, and has the last word on who ate what. No graphics and no network here. */
+import type { CoopLevel } from '../coop/levels';
+import { isAtHome, swimAfter, withinLeash } from '../coop/scent';
+import { makeTeam, type Mate, type Team, type TeamNews } from '../coop/team';
 import { makeField, type Field } from '../levels/field';
 import { pushFishOut, pushOut } from '../levels/push';
 import { bodyOf, lipsOf, reached } from '../logic/bodies';
@@ -23,6 +26,9 @@ export function preySizes(size: MapSize): readonly number[] {
 const SLACK = 3.2;
 const SIGHT = 7;
 const RANGE = 9;
+/** Seconds a hunter lingers where it lost a Sweet scent, and how long it tries to swim home. */
+const LOOKS_ROUND = 2.5;
+const TOO_LONG = 9;
 const PEARL_REACH = 0.8;
 /** Small fish never appear this close to a player. */
 const APART = 6;
@@ -51,10 +57,10 @@ export const BY_NOBODY = -2;
 const NO_FISH = { x: 0, y: 0, vx: 0, vy: 0 } as const;
 
 type Loose<T> = { -readonly [K in keyof T]: T[K] };
-interface Player extends Loose<Swimmer> { rest: number; quiet: number; seq: number; /** Seconds since it last turned round. */ turned: number; /** When it was out of the round. */ outAt: number; /** Who bit its tail, and when. */ nips: readonly { readonly by: number; readonly at: number }[]; /** When it last bit a tail itself, and until when its own is left alone. */ nipAt: number; toughTill: number }
+interface Player extends Loose<Swimmer> { skill: Mate['skill']; rest: number; quiet: number; seq: number; /** Seconds since it last turned round. */ turned: number; /** When it was out of the round. */ outAt: number; /** Who bit its tail, and when. */ nips: readonly { readonly by: number; readonly at: number }[]; /** When it last bit a tail itself, and until when its own is left alone. */ nipAt: number; toughTill: number }
 interface Small extends Loose<Morsel> { readonly i: number; readonly size: number; dir: number; speed: number; bob: number }
-interface Hunter extends Loose<HunterAt> { readonly home: { readonly x: number; readonly y: number }; dir: number; back: number; shut: number; stun: number }
-type News = Extract<ToPlayer, { k: 'ate' | 'bitten' | 'boost' | 'zap' | 'nip' | 'pinch' }>;
+interface Hunter extends Loose<HunterAt> { readonly home: { readonly x: number; readonly y: number }; dir: number; back: number; shut: number; stun: number; /** On its way after a Sweet scent or home from it, and for how long it has smelled nothing. */ out: boolean; lost: number }
+type News = Extract<ToPlayer, { k: 'ate' | 'bitten' | 'boost' | 'zap' | 'nip' | 'pinch' }> | TeamNews;
 
 export interface Sea {
   readonly field: Field;
@@ -77,6 +83,10 @@ export interface Sea {
   /** Best first. A tie shares a place. */
   scores(): readonly { readonly id: number; readonly points: number; readonly place: number }[];
   readonly left: number;
+  /** Set when friends play a level together. */
+  readonly team: Team | undefined;
+  /** Seconds since the start. */
+  readonly time: number;
   hurry(seconds: number): void;
   /** Jumps ahead in the round. For the bots in dev/. */
   skip(seconds: number): void;
@@ -86,7 +96,7 @@ export interface Sea {
 
 /** `firstLife` differs from round to round, so what was sent in the last one cannot count in this one. */
 export function makeSea(map: PartyMap, random: () => number = Math.random, firstLife = 0, mode: Mode = modeOf('feast')): Sea {
-  const field = makeField(map);
+  const rock = makeField(map);
   const { left: west, right: east, bottom } = map.world;
   const players = new Map<number, Player>();
   let told: News[] = [];
@@ -100,7 +110,10 @@ export function makeSea(map: PartyMap, random: () => number = Math.random, first
   let bubbles: readonly Bubble[] = [];
   let bubbleIn = BUBBLE_EVERY / 2;
   let crown: number | null = null;
-  const plan = planEvents(random);
+  const team = mode.team ? makeTeam(map as CoopLevel, rock, () => [...players.values()] satisfies Mate[], (n) => void told.push(n), random) : undefined;
+  /** For a team, shut doors are rock to everything that swims. */
+  const field = team?.field ?? rock;
+  const plan = mode.team ? [] : planEvents(random);
   let event: Planned | undefined;
   /** Where the food is in a feeding frenzy. */
   let feast: { readonly x: number; readonly y: number } | undefined;
@@ -132,7 +145,7 @@ export function makeSea(map: PartyMap, random: () => number = Math.random, first
     f.turn++;
   };
   const prey = preySizes(map.size).map((size, i): Small => ({ ...NO_FISH, i, size, dir: 1, speed: 1, bob: random() * 6, turn: 0 }));
-  const hunters = map.predators.map(({ x, y }, i): Hunter => ({ ...NO_FISH, x, y, home: { x, y }, dir: i % 2 ? 1 : -1, turn: 0, away: false, want: 0, back: 0, shut: 0, stun: 0 }));
+  const hunters = map.predators.map(({ x, y }, i): Hunter => ({ ...NO_FISH, x, y, home: { x, y }, dir: i % 2 ? 1 : -1, turn: 0, away: false, want: 0, back: 0, shut: 0, stun: 0, out: false, lost: 0 }));
   for (const f of prey) place(f);
   /** Where the hunters were in the last messages. Every screen draws them from the same numbers. */
   const seenAt = hunters.map(() => makeTrack());
@@ -149,7 +162,8 @@ export function makeSea(map: PartyMap, random: () => number = Math.random, first
     });
     if (!h) return;
     h.shut = 1.5;
-    if (!shocks(p, h)) sendHome(p, BY_HUNTER);
+    if (team) team.bite(p);
+    else if (!shocks(p, h)) sendHome(p, BY_HUNTER);
   }
 
   /** The home farthest from every fish that could bite you. */
@@ -159,7 +173,7 @@ export function makeSea(map: PartyMap, random: () => number = Math.random, first
     const [x, y] = map.homes.reduce((best, h) => (gap(h) > gap(best) ? h : best));
     return { x, y };
   }
-  const canBeBitten = (p: Player): boolean => p.lives > 0 && p.rest <= 0 && p.quiet < ASLEEP && p.y < map.surface + 0.2;
+  const canBeBitten = (p: Player): boolean => p.lives > 0 && p.trap <= 0 && p.rest <= 0 && p.quiet < ASLEEP && p.y < map.surface + 0.2;
   function sendHome(p: Player, by: number): void {
     p.points = afterBite(p.points);
     p.life++;
@@ -212,7 +226,32 @@ export function makeSea(map: PartyMap, random: () => number = Math.random, first
     for (let i = 1; i < 6; i++) if (field.solid(a.x + ((b.x - a.x) * i) / 6, a.y + ((b.y - a.y) * i) / 6) < 0.1) return false;
     return true;
   };
+  /** Two or three friends meet fewer hunters than six. */
+  const guards = team ? ((map as CoopLevel).guards ?? 0) : 0;
+  const comes = (h: Hunter): boolean => !team || players.size > 3 || hunters.indexOf(h) < guards + (map as CoopLevel).few;
+  /** For the hunters of a team: after whoever smells sweet, and home again afterwards. Says whether it did. */
+  function follows(h: Hunter, dt: number): boolean {
+    if (!team || h.shut > 0) return false;
+    const bait = withinLeash(h) ? team.scentAt(h.x, h.y, (to) => sees(h, to)) : undefined;
+    if (bait) {
+      h.lost = 0;
+      h.out = true;
+      swimAfter(h, bait, dt, field, map.surface, HUNTER_SIZE, true);
+      return true;
+    }
+    if (!h.out) return false;
+    h.lost += dt;
+    // It looks around for a moment before it goes home.
+    if (h.lost > LOOKS_ROUND) swimAfter(h, h.home, dt, field, map.surface, HUNTER_SIZE, false);
+    if (isAtHome(h)) h.out = false;
+    // The way back may be round a corner: once nobody sees it, it is home.
+    else if (h.lost > TOO_LONG && alive().every((p) => Math.hypot(p.x - h.x, p.y - h.y) > APART && Math.hypot(p.x - h.home.x, p.y - h.home.y) > APART)) {
+      Object.assign(h, { ...h.home, out: false, away: true, back: 0.5 });
+    }
+    return true;
+  }
   function hunt(h: Hunter, dt: number): void {
+    if (!comes(h)) return void (h.away = true);
     if (h.away) {
       if ((h.back -= dt) > 0) return;
       h.away = false;
@@ -221,6 +260,7 @@ export function makeSea(map: PartyMap, random: () => number = Math.random, first
     h.shut = Math.max(0, h.shut - dt);
     h.stun = Math.max(0, h.stun - dt);
     if (h.stun > 0) return void (h.vx = h.vy = h.want = 0);
+    if (follows(h, dt)) return;
     const hungry = event?.id === 'hunt' ? HUNGRY : { speed: 1, sight: event?.id === 'dark' ? 0.6 : 1 };
     const mouth = { x: h.x + h.dir * HUNTER_SIZE * 1.75, y: h.y };
     const meals = h.shut > 0 ? [] : [...players.values()].filter((p) => canBeBitten(p) && p.boost !== 'cloak' && bites(HUNTER_SIZE, partySize(p.points)));
@@ -304,7 +344,8 @@ export function makeSea(map: PartyMap, random: () => number = Math.random, first
   function pinch(id: number, i: number): void {
     const p = players.get(id)!;
     if (shocks(p, wild.crabs[i]!)) return;
-    p.points = afterBite(p.points);
+    // A team grows together, so one crab does not cost it anything but a moment.
+    if (!team) p.points = afterBite(p.points);
     p.rest = SPARE;
     p.safe = true;
     told.push({ k: 'pinch', id, i });
@@ -314,12 +355,17 @@ export function makeSea(map: PartyMap, random: () => number = Math.random, first
     const open = all.filter((p) => canBeBitten(p) && p.boost !== 'cloak').map((p) => ({ id: p.id, x: p.x, y: p.y, size: partySize(p.points) }));
     wild.step(dt, time, all, open, pinch);
   }
+  /** For yourself, or for the whole team. */
+  function reward(p: Player, worth: number): void {
+    if (team) team.eat(worth);
+    else p.points += worth;
+  }
   /** A bite at a crab or a flying animal. */
   function claimWild(p: Player, what: 'crab' | 'flyer', i: number, turn: number): void {
     const f = what === 'crab' ? wild.crabs[i] : wild.flyers[i];
     const up = what === 'crab' && f ? CRAB_MIDDLE * f.size : 0;
     if (!f || f.away || f.turn !== turn || !isMeal(f.size, partySize(p.points)) || !reaches(p, { x: f.x, y: f.y + up }, f.size)) return;
-    p.points += what === 'crab' ? CRAB_WORTH : FLYER_WORTH;
+    reward(p, what === 'crab' ? CRAB_WORTH : FLYER_WORTH);
     wild.eat(f);
     told.push({ k: 'ate', by: p.id, what, i, turn });
   }
@@ -354,7 +400,7 @@ export function makeSea(map: PartyMap, random: () => number = Math.random, first
   return {
     field,
     join(id, atMost = Infinity) {
-      players.set(id, { ...NO_FISH, ...homeFor(id), boost: null, boostFor: 0, stun: 0, nips: [], nipAt: -9, toughTill: 0, id, dir: 1, points: 0, safe: true, life: firstLife, rest: SAFE, quiet: 0, seq: -1, turned: 9, outAt: -1, lives: !mode.lives ? 1 : time > TOO_LATE ? 0 : Math.min(mode.lives, atMost) });
+      players.set(id, { ...NO_FISH, ...(team?.homeFor(id) ?? homeFor(id)), skill: null, trap: 0, tiny: 0, boost: null, boostFor: 0, stun: 0, nips: [], nipAt: -9, toughTill: 0, id, dir: 1, points: 0, safe: true, life: firstLife, rest: SAFE, quiet: 0, seq: -1, turned: 9, outAt: -1, lives: !mode.lives ? 1 : time > TOO_LATE ? 0 : Math.min(mode.lives, atMost) });
       const p = players.get(id)!;
       told.push({ k: 'bitten', id, by: id, x: p.x, y: p.y, life: firstLife, lives: p.lives });
     },
@@ -369,6 +415,8 @@ export function makeSea(map: PartyMap, random: () => number = Math.random, first
       if (!p || p.lives <= 0 || m.life !== p.life || m.n <= p.seq) return;
       p.seq = m.n;
       p.quiet = 0;
+      // In a bubble you stay where it is.
+      if (p.trap > 0) return;
       p.x = clamp(m.x, west, east);
       p.y = clamp(m.y, bottom, map.sky ?? map.surface);
       p.vx = m.vx;
@@ -376,27 +424,28 @@ export function makeSea(map: PartyMap, random: () => number = Math.random, first
       if (m.dir !== p.dir) p.turned = 0;
       p.dir = m.dir;
       snap(p, m.seen);
+      team?.snap(p, m.seen);
     },
     claim(id, what, i, turn) {
       const p = players.get(id);
-      if (!p || p.lives <= 0 || p.quiet >= ASLEEP || p.stun > 0) return;
+      if (!p || p.lives <= 0 || p.quiet >= ASLEEP || p.stun > 0 || p.trap > 0) return;
       const size = partySize(p.points);
       if (what === 'prey') {
         const f = prey[i];
         if (!f || f.turn !== turn || !isMeal(f.size, size) || !reaches(p, f, f.size)) return;
-        p.points += preyWorth(f.size) * (event?.id === 'frenzy' ? FRENZY_WORTH : 1);
+        reward(p, preyWorth(f.size) * (event?.id === 'frenzy' ? FRENZY_WORTH : 1));
         told.push({ k: 'ate', by: id, what, i, turn });
         place(f);
       } else if (what === 'hunter') {
         const h = hunters[i];
         if (!h || h.away || h.turn !== turn || !bites(size, HUNTER_SIZE) || !reaches(p, h, HUNTER_SIZE)) return;
-        p.points += HUNTER_WORTH;
+        reward(p, HUNTER_WORTH);
         h.away = true;
         h.back = HUNTER_BACK;
         h.turn++;
         told.push({ k: 'ate', by: id, what, i, turn });
       } else if (what !== 'friend') claimWild(p, what, i, turn);
-      else {
+      else if (!team) {
         const q = players.get(i);
         if (!q || q === p || q.life !== turn || p.rest > 0 || !canBeBitten(q) || !reaches(p, q, partySize(q.points))) return;
         if (!mayBite(p, q)) return nip(p, q);
@@ -417,7 +466,8 @@ export function makeSea(map: PartyMap, random: () => number = Math.random, first
     step(dt) {
       time += dt;
       tendEvent();
-      left = Math.max(0, left - dt);
+      // A team has all the time it wants.
+      left = team ? (team.over ? 0 : ROUND) : Math.max(0, left - dt);
       for (const p of players.values()) {
         p.rest = Math.max(0, p.rest - dt);
         p.quiet += dt;
@@ -433,6 +483,7 @@ export function makeSea(map: PartyMap, random: () => number = Math.random, first
       for (const p of alive()) tire(p);
       tendWild(dt);
       tidy(dt);
+      if (team) return team.step(dt, time, hunters.filter((h) => !h.away));
       settleRound(dt);
       tendPearl(dt);
       tendBubbles(dt);
@@ -445,9 +496,10 @@ export function makeSea(map: PartyMap, random: () => number = Math.random, first
     },
     mark(t) {
       marked = t;
+      team?.mark(t);
       hunters.forEach((h, i) => (h.away ? seenAt[i]!.clear() : seenAt[i]!.push(t, { x: h.x, y: h.y, vx: h.vx, vy: h.vy })));
     },
-    view: (t) => ({ k: 'sea', t, left, swimmers: [...players.values()], half: null, prey, flyers: wild.flyers, crabs: wild.crabs, hunters, pearls, bubbles, crown, event: event ? { id: event.id, left: event.at + EVENT_LASTS - time } : null }),
+    view: (t) => ({ k: 'sea', t, left: team ? Math.min(3600, time) : left, swimmers: [...players.values()], half: null, prey, flyers: wild.flyers, crabs: wild.crabs, hunters, pearls, bubbles, crown, event: event ? { id: event.id, left: event.at + EVENT_LASTS - time } : null, team: team?.view ?? null }),
     scores() {
       const all = [...players.values()].sort(ranked);
       return all.map((p) => ({ id: p.id, points: p.points, place: all.findIndex((q) => ranked(q, p) === 0) + 1 }));
@@ -458,9 +510,14 @@ export function makeSea(map: PartyMap, random: () => number = Math.random, first
     },
     give(id, points) {
       const p = players.get(id);
-      if (p) p.points = points;
+      if (team) team.give(points);
+      else if (p) p.points = points;
     },
     hurry: (seconds) => void (left = Math.min(left, seconds)),
+    team,
+    get time() {
+      return time;
+    },
     get left() {
       return left;
     },

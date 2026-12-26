@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { preview } from 'vite';
 import { SHOTS } from './open.mjs';
+import { joinRoom, openRoom, start } from './room.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const server = await preview({ root, logLevel: 'error', preview: { port: 0, host: '127.0.0.1' } });
@@ -54,15 +55,12 @@ async function heard(pages, ms = 2300) {
 }
 const LOUD = 0.0005;
 const host = await visit();
-await host.click('text=Play with friends');
-await host.fill('#party-name', 'Ana');
-await host.click('text=Open a room');
-await host.waitForSelector('.bigcode');
-const code = await host.textContent('.bigcode');
-const join = async (name, mic) => { const p = await visit(`#room=${code}`, mic); await p.fill('#party-name', name); await p.click('text=Join room'); await p.waitForSelector('.seats', { timeout: 25000 }); return p; };
+const code = await openRoom(host, 'Ana', 'Hunger Games');
+const join = async (name, mic) => { const p = await visit(`#room=${code}`, mic); await joinRoom(p, name); return p; };
 const [ben, cy] = await Promise.all([join('Ben'), join('Cy', process.env.BLOCK ? false : true)]);
 const all = [host, ben, cy];
 await host.waitForFunction(() => document.querySelectorAll('.seats img').length === 3);
+for (const p of all.slice(1)) await p.click('.codechip');
 check('nobody is asked for a microphone before pressing', (await Promise.all(all.map((p) => p.evaluate(() => mics.length)))).every((n) => n === 0));
 let e = await heard(all, 1000);
 check('it is silent at first', e.every((v) => v < LOUD), JSON.stringify(e));
@@ -83,11 +81,13 @@ if (process.env.BLOCK) {
   check('a blocked microphone is explained', /blocks/.test(await cy.textContent('.voices .note')), await cy.textContent('.voices .note'));
   await shot(cy, 'blocked');
 }
+await host.click('.codechip');
 await host.click('.micro');
 await host.waitForTimeout(900);
 e = await heard(all);
 check('both hear the host', e[1] > LOUD && e[2] > LOUD, JSON.stringify(e));
-await host.click('text="Start"');
+await host.click('.topline >> text=Done');
+await start(host);
 for (const p of all) await p.waitForFunction(() => inkfish2.party.match, null, { timeout: 20000 });
 const seen = await cy.waitForSelector('.ranks .speech.talks', { timeout: 6000 }).then(() => true, () => false);
 check('the ranking shows who talks', seen);
@@ -117,7 +117,9 @@ await host.waitForTimeout(500);
 e = await heard([host], 1500);
 check('voices off is silent', e[0] < LOUD, JSON.stringify(e));
 console.log('frames', JSON.stringify(await Promise.all(all.map((p) => p.evaluate(() => Math.round(inkfish2.stage.fps()))))));
-await host.click('.paused >> text="Leave"');
-await ben.waitForSelector('.entry');
+await host.click('.paused >> text="Leave the round"');
+await host.click('.codechip');
+await host.click('text="Leave the room"');
+await ben.waitForSelector('.note.bad');
 check('leaving the room turns the microphone off', await ben.evaluate(() => mics.every((s) => s.getTracks().every((t) => t.readyState === 'ended'))));
 await finish();

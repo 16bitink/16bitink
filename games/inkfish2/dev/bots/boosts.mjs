@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { preview } from 'vite';
 import { SHOTS } from './open.mjs';
+import { joinRoom, openRoom, start } from './room.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const server = await preview({ root, logLevel: 'error', preview: { port: 0, host: '127.0.0.1' } });
@@ -35,22 +36,16 @@ const shot = (page, name) => page.screenshot({ path: path.join(SHOTS, `boosts-${
 const host = await visit();
 // The bot chooses the next power-up: 0.1 is the first of five, 0.9 the last. The room keeps the dice it opened with.
 await host.evaluate(() => { const real = Math.random; window.pick = undefined; Math.random = () => window.pick ?? real(); });
-await host.click('text=Play with friends');
-await host.fill('#party-name', 'Ana');
-await host.click('text=Open a room');
-const code = await (await host.waitForSelector('.bigcode')).textContent();
+const code = await openRoom(host, 'Ana', 'Feast');
 const guests = [];
 for (const name of ['Ben', 'Cy']) {
   const page = await visit(`#room=${code}`);
-  await page.fill('#party-name', name);
-  await page.click('text=Join room');
-  await page.waitForSelector('.seats');
+  await joinRoom(page, name);
   guests.push(page);
 }
 const [ben, cy] = guests;
 const all = [host, ben, cy];
-await host.click('text="Feast"');
-await host.click('text="Start"');
+await start(host);
 await host.waitForFunction(() => inkfish2.party.match);
 await host.evaluate(() => { window.pick = 2.5 / 5; });
 for (const p of all) {

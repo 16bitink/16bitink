@@ -1,7 +1,7 @@
 /** The ways to play a round with friends. Plain data and small rules, shared by the host's sea and every screen. */
 import { bites } from './rules';
 
-export type ModeId = 'hunger' | 'feast';
+export type ModeId = 'hunger' | 'feast' | 'together';
 export interface Mode {
   readonly id: ModeId;
   readonly name: string;
@@ -14,10 +14,13 @@ export interface Mode {
   readonly behind: boolean;
   /** Points for biting a friend. */
   readonly worth: number;
+  /** Everybody helps each other through a level. Nobody bites a friend. */
+  readonly team?: true;
 }
 export const MODES: readonly Mode[] = [
   { id: 'hunger', name: 'Hunger Games', brief: 'The last fish wins. Three lives each. Bigger eats smaller; same size, bite from behind.', hint: 'Same size? Bite from behind!', lives: 3, behind: true, worth: 8 },
   { id: 'feast', name: 'Feast', brief: 'Most points after 4 minutes wins. Bitten? You come back a size smaller.', hint: 'Eat fish smaller than you!', lives: 0, behind: false, worth: 4 },
+  { id: 'together', name: 'Together', brief: 'Help each other through a level.', hint: 'Stay close and help each other!', lives: 0, behind: false, worth: 0, team: true },
 ];
 /** What a new room starts with. */
 export const DEFAULT_MODE: ModeId = 'hunger';
@@ -30,4 +33,4 @@ export interface Fighter { readonly x: number; readonly dir: number; readonly si
 /** Whether `a` sits behind `b` and both look the same way. `slack` forgives news that is a little old. */
 export const fromBehind = (a: Fighter, b: Fighter, slack = 0): boolean => a.dir === b.dir && (b.x - a.x) * a.dir > b.size * 0.4 - slack;
 export const canBite = (mode: Mode, a: Fighter, b: Fighter, slack = 0): boolean =>
-  bites(a.size, b.size) || (mode.behind && Math.abs(a.size - b.size) < 0.01 && fromBehind(a, b, slack));
+  !mode.team && (bites(a.size, b.size) || (mode.behind && Math.abs(a.size - b.size) < 0.01 && fromBehind(a, b, slack)));

@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { preview } from 'vite';
 import { SHOTS } from './open.mjs';
+import { choose, codeOf, joinRoom, openRoom, start } from './room.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const server = await preview({ root, logLevel: 'error', preview: { port: 0, host: '127.0.0.1' } });
@@ -30,36 +31,29 @@ const visit = async (query, hash = '') => {
 const shot = (page, name) => page.screenshot({ path: path.join(SHOTS, `maps-${name}-${tag}.png`) });
 
 const host = await visit('?free');
-await host.fill('#party-name', 'Ana');
-await host.click('text=Open a room');
-await host.waitForSelector('.bigcode');
-await shot(host, 'lobby');
-await host.click('.mapline');
-await host.waitForTimeout(500); // it fades in
+await openRoom(host, 'Ana', 'Hunger Games');
+await host.waitForTimeout(900); // it swims there
 await shot(host, 'locked');
-check('without the full game only small maps open', (await host.locator('.seamap:not(:disabled)').count()) === 3 && (await host.locator('.seamap:disabled').count()) === 4);
+check('without the full game only small maps open', (await host.locator('.seamap:not(.shut)').count()) === 3 && (await host.locator('.seamap.shut').count()) === 4);
+await host.locator('.seamap.shut').first().evaluate((b) => b.click());
+await host.waitForTimeout(900);
+await shot(host, 'shut');
 await host.click('text=See the full game');
 await host.waitForSelector('.offer');
 await shot(host, 'offer');
 await host.click('text=Not now');
 if (process.env.LOCKED) await done();
-// A friend who has it opens them all, while the picker is on the screen.
-const friend = await visit('', `#room=${await host.textContent('.bigcode')}`);
-await friend.fill('#party-name', 'Ben');
-await friend.click('text=Join room');
-await friend.waitForSelector('.seats');
-await host.waitForFunction(() => !document.querySelector('.seamap:disabled'));
-check('a friend with the full game opens every map', (await host.textContent('.mappick .tip')).includes('Ben has'));
+// A friend who has it opens them all, while the maps are on the screen.
+const friend = await visit('', `#room=${await codeOf(host)}`);
+await joinRoom(friend, 'Ben');
+check('a friend with the full game opens every map', await host.waitForFunction(() => !document.querySelector('.seamap.shut')).then(() => true, () => false));
 await shot(host, 'open');
 const names = await host.locator('.seamap b').allTextContents();
-await host.click('.mappick >> text=Back');
 for (const [i, name] of names.entries()) {
-  await host.click('.mapline');
-  await host.click(`.seamap:has-text("${name}")`);
-  await friend.waitForFunction((n) => document.querySelector('.modename').textContent.includes(n), name);
+  await choose(host, undefined, name);
+  await friend.waitForFunction((n) => document.querySelector('.stoprow h2').textContent === n, name);
   if (!i) await shot(friend, 'guest');
-  await host.click('.lobby >> text="Start"');
-  for (const p of [host, friend]) await p.waitForFunction(() => inkfish2.party.match && !document.querySelector('.lobby'));
+  await start(host, [host, friend]);
   const same = await friend.evaluate(() => inkfish2.party.match.world.level.name);
   await host.waitForTimeout(1600);
   // One at the edge, one in the middle.
@@ -69,7 +63,7 @@ for (const [i, name] of names.entries()) {
   check(name, same === name && fps.every((f) => f > 40), `fps ${fps}`);
   await Promise.all([shot(host, `${i + 1}-side`), shot(friend, `${i + 1}-middle`)]);
   await host.evaluate(() => inkfish2.party.link.keeper.hurry(0.2));
-  await host.click('.result >> text=Back to the room');
-  await host.waitForSelector('.lobby');
+  await host.click('.result >> text=Choose another map');
+  for (const p of [host, friend]) await p.waitForSelector('.crewcard');
 }
 await done();

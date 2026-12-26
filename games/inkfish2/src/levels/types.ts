@@ -82,6 +82,10 @@ export interface Crystal {
   readonly need: number;
   /** Seals the cave that leads out of the level. Golden, so it is easy to tell apart. */
   readonly exit?: true;
+  /** In a level for friends: too hard for one, two have to push it at the same time. */
+  readonly pair?: true;
+  /** In a level for friends: only Stone breaker breaks it, at any size. */
+  readonly ram?: true;
 }
 
 /** Water that pushes sideways, too strong to swim against below size `need` without Long fins. */
