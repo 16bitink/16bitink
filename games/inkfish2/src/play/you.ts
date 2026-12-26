@@ -13,6 +13,8 @@ const DASH_SPEED = 11;
 const DRIVE = 0.25;
 /** How near a hunter must be for the Cold burst. */
 const BURST_REACH = 4.5;
+/** How long the Fast wake lasts. */
+const SURGE = 2;
 /** Crystals this hard are not for you at any size. */
 const NEVER = 9;
 const AIR_STEERING = 1.2;
@@ -100,6 +102,7 @@ export function dash(w: World): void {
   you.v.x += (l > 0.01 ? w.wish.x / l : you.dir) * speed;
   you.v.y = leaps ? Math.max(you.v.y, 0) + speed : you.v.y + (l > 0.01 ? w.wish.y / l : 0) * speed;
   if (w.own.freeze) coldBurst(w);
+  if (w.own.surge) w.surge = SURGE;
   you.flash = Math.max(you.flash, 0.5);
   w.place.burst(you.root.position.x, you.root.position.y, '#46d9ff', 14, 3);
   sound.play('dash');
@@ -136,6 +139,11 @@ function doors(w: World, you: Fish, r: number): void {
     c.hit.value = 0.6;
     sound.play('knock');
     w.place.burst(w.lips.x, w.lips.y, c.color, 10, 3);
+    if (c.look === 'block') continue;
+    if (c.look === 'gate') {
+      w.say('A stone door. Touch its glowing plates to open it.');
+      continue;
+    }
     const how = howToBreak(w, c.need);
     w.say(c.need > NEVER ? 'Far too hard for you. Something bigger could break it.' : c.exit ? `The way out is behind this crystal. ${how}` : `Too hard. ${how}`);
   }

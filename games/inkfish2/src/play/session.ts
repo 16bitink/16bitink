@@ -3,6 +3,7 @@ import { sound } from '../audio/sound';
 import { makeFish, mouthAt, pose, PREY_COLORS } from '../engine/fish';
 import { createPlace, type Place } from '../engine/place';
 import type { Stage } from '../engine/stage';
+import { makeStoneDoor } from '../engine/stone';
 import { makeCrystal, makeCrystalStar, makeKnot, makePearl, makeSpring } from '../engine/things';
 import { floorBelow } from '../levels/field';
 import type { LevelDef, Point } from '../levels/types';
@@ -10,7 +11,8 @@ import { IN_PLACE } from '../logic/aside';
 import { CALM as UNAFRAID } from '../logic/flee';
 import { ABILITIES, deal, fresh, take, type AbilityId } from '../logic/evolve';
 import { margins, standAt } from '../logic/view';
-import { pointsFor, sizeOf, swimSpeed } from '../logic/growth';
+import { pointsFor, sizeOf } from '../logic/growth';
+import { SLEEPING } from '../logic/statue';
 import { LIMP } from '../logic/sting';
 import { missionOf } from '../logic/mission';
 import { showCards } from '../ui/cards';
@@ -27,6 +29,7 @@ import { makeControls } from './controls';
 import { makeEel } from './eel';
 import { makeFlyers } from './flyers';
 import { makeRaiders } from './raiders';
+import { makeSecrets } from './secrets';
 import { makePasserBy } from './giant';
 import { isWon, makeGoal } from './goals';
 import { makeHelper } from './helper';
@@ -35,7 +38,8 @@ import { makeFrost, makeIcicles } from './icicles';
 import { haloOf, hunt } from './predators';
 import { sign } from './sign';
 import { makeStingers } from './stingers';
-import { ABILITY_TINT, HEARTS, isFull, maxHearts, setLamp, type Door, type PearlThing, type Predator, type Prey, type World } from './world';
+import { makeBlockDoors } from './warden';
+import { ABILITY_TINT, HEARTS, isFull, maxHearts, setLamp, speedOf, type Door, type PearlThing, type Predator, type Prey, type World } from './world';
 import { canDash, dash, dashCharge, swimYou } from './you';
 
 export interface Session {
@@ -73,6 +77,7 @@ const LAST_BITE_SPEED = 0.35;
 const MEND = 25;
 const CALM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const EXIT_COLOR = '#ffab14';
+const GATE_COLOR = '#5ff0e0';
 const KNOT_COLOR = '#ff9a2a';
 const CRYSTAL_COLORS = ['#46e6ff', '#ff5fc8', '#a58bff', '#6dffc0'] as const;
 
@@ -87,6 +92,17 @@ function makeDoors(place: Place, level: LevelDef): Door[] {
     const upright = free(c.x, c.y - reach) || free(c.x, c.y + reach);
     const made = knot ? makeKnot(place.group, c, place.biome.rock.side, color, place.rnd) : sideways && upright && c.need > 9 ? makeCrystalStar(place.group, c, color, place.rnd) : makeCrystal(place.group, c, sideways, color, place.rnd);
     return { ...c, color, look: knot ? 'knot' : 'crystal', mesh: made.mesh, hit: made.hit, lamp: place.lamp(c.x, c.y, 0.8, color, 2.6, 2.8, { shine: 0.5 }), broken: false };
+  });
+}
+/** Round stone doors. Each rolls into the thicker rock beside its passage. */
+function makeGates(place: Place, level: LevelDef): Door[] {
+  const { solid } = place.field;
+  return (level.gates ?? []).map(({ x, y, r }): Door => {
+    const across = Math.max(solid(x - r * 1.5, y), solid(x + r * 1.5, y)) > Math.max(solid(x, y - r * 1.5), solid(x, y + r * 1.5));
+    const deep = r * 2.2;
+    const [ux, uy] = across ? [0, solid(x, y + deep) < solid(x, y - deep) ? 1 : -1] : [solid(x + deep, y) < solid(x - deep, y) ? 1 : -1, 0];
+    const { root, hit, roll } = makeStoneDoor(place.group, x, y, r, ux, uy);
+    return { x, y, r, need: Infinity, look: 'gate', color: GATE_COLOR, mesh: root, hit, roll, lamp: place.lamp(x, y, 1.4, GATE_COLOR, 1.6, 1.8, { shine: 0.4 }), broken: false };
   });
 }
 function makePearls(place: Place, level: LevelDef, had: readonly number[]): PearlThing[] {
@@ -107,7 +123,7 @@ function makePredators(place: Place, level: LevelDef): Predator[] {
     f.bob = i * 2;
     f.lamp = place.lamp(d.x, d.y, 0.9, color, 1.9, haloOf(d.size) * (d.marked ? 1.4 : 1), { shine: d.marked ? 0.8 : 0.35, behind: 2.4 });
     if (d.marked) f.mark.value.set('#ff5fd8');
-    return Object.assign(f, { home: { x: d.x, y: d.y }, marked: d.marked ?? false, away: 0, eaten: false, frozen: 0 });
+    return Object.assign(f, { home: { x: d.x, y: d.y }, marked: d.marked ?? false, away: 0, eaten: false, frozen: 0, ...(d.asleep ? { statue: SLEEPING } : {}) });
   });
 }
 function makeShoal(place: Place): Prey[] {
@@ -153,7 +169,8 @@ export function createSession(stage: Stage, host: HTMLElement, def: LevelDef, ha
   const eels = place.field.holes.filter((h) => !h.eel.old).map((h) => makeEel(place, h));
   const world: World = {
     level, eels: eels.map((e) => e.fish), rising: 0, place, you, yourLamp: place.lamp(0, 0, 0, place.biome.aura, 2, 2, { always: true, shine: 0.45, behind: 2.3 }),
-    shoal: makeShoal(place), predators: makePredators(place, level), doors: makeDoors(place, level), pearls: makePearls(place, level, had),
+    shoal: makeShoal(place), predators: makePredators(place, level), doors: [...makeDoors(place, level), ...makeGates(place, level), ...makeBlockDoors(place, level)], pearls: makePearls(place, level, had),
+    found: new Set(), plates: [], mirror: 0, surge: 0,
     lips: new THREE.Vector3(), wish: new THREE.Vector2(), pinned: 0, progress: 0, headway: 0, was: new THREE.Vector2(...level.start), steering: false, air: 0, ice: piecesOf(level), chill: 0, iced: false, sliding: 0, flop: 0, pushing: 0, hopping: 0, leaptFrom: new THREE.Vector2(...level.start), skipped: false, rays: 0, step: 1, points: 0, hearts: HEARTS, own: fresh(), eaten: 0,
     safe: 0, dash: 0, grew: 0, pending: 0, hold: 0, kick: 0, say: hud.say, changed: () => refresh(),
   };
@@ -165,6 +182,7 @@ export function createSession(stage: Stage, host: HTMLElement, def: LevelDef, ha
   const icicles = level.icicles ? makeIcicles(world) : undefined;
   const frost = makeFrost(world);
   const goal = makeGoal(place, level, icicles);
+  const secrets = level.secrets || level.gates ? makeSecrets(world) : undefined;
   const crabs = level.crabs && makeCrabs(world, level.crabs);
   const stingers = level.stingers && makeStingers(world, level.stingers);
   const cold = level.cold === undefined ? undefined : makeCold(world, ui, level.cold);
@@ -327,7 +345,7 @@ export function createSession(stage: Stage, host: HTMLElement, def: LevelDef, ha
   }
 
   function live(dt: number, t: number): void {
-    controls.read(world.wish, you.root.position, swimSpeed(world.own));
+    controls.read(world.wish, you.root.position, speedOf(world));
     if (you.stun > 0) world.wish.multiplyScalar(LIMP);
     swimYou(world, dt);
     mouthAt(you, world.lips);
@@ -354,6 +372,7 @@ export function createSession(stage: Stage, host: HTMLElement, def: LevelDef, ha
     crabs?.(dt, lose);
     stingers?.(dt, t);
     icicles?.step(dt, t, lose);
+    secrets?.step(dt);
     frost(dt, t);
     cold?.(dt, lose);
     heal(dt);
@@ -412,6 +431,8 @@ export function createSession(stage: Stage, host: HTMLElement, def: LevelDef, ha
     world.kick = Math.max(0, world.kick - real * 0.7);
     world.safe = Math.max(0, world.safe - dt);
     world.dash = Math.max(0, world.dash - dt);
+    world.surge = Math.max(0, world.surge - dt);
+    world.mirror = Math.max(0, world.mirror - dt);
     world.grew = Math.max(0, world.grew - dt);
     if (dt) live(dt, t);
     if (dt) helper.step(dt, !won);
@@ -424,8 +445,8 @@ export function createSession(stage: Stage, host: HTMLElement, def: LevelDef, ha
     if ((chartIn -= real) <= 0) {
       chartIn = 0.15;
       const spots = world.pearls.filter((p) => !p.taken).map((p) => ({ at: [p.x, p.y] as Point, color: '#fff0c8' }));
-      const shut = world.doors.filter((d) => !d.broken).map((d) => ({ at: [d.x, d.y] as Point, color: d.color }));
-      chart.draw([you.root.position.x, you.root.position.y], goal.marks(world), [...spots, ...shut, ...(cold ? place.vents.map((at) => ({ at, color: '#ff9a3a' })) : [])]);
+      const shut = world.doors.filter((d) => !d.broken && d.look !== 'block').map((d) => ({ at: [d.x, d.y] as Point, color: d.color }));
+      chart.draw([you.root.position.x, you.root.position.y], [...goal.marks(world), ...(secrets?.heard() ?? [])], [...spots, ...shut, ...(cold ? place.vents.map((at) => ({ at, color: '#ff9a3a' })) : [])]);
       const label = goal.label(world);
       if (label !== lastLabel) refresh();
       lastLabel = label;

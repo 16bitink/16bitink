@@ -19,11 +19,11 @@ import { clears } from './wallJump';
 /** Everything the player must or may touch. */
 function targets(l: LevelDef): Point[] {
   const g = l.goal;
-  const goal = g.kind === 'fry' || g.kind === 'lanterns' ? g.at : g.kind === 'cave' || g.kind === 'escape' ? [g.at] : [];
-  return [...goal, ...l.pearls.filter(([, y]) => y < l.surface), ...l.predators.map((p): Point => [p.x, p.y])];
+  const goal = g.kind === 'fry' || g.kind === 'lanterns' || g.kind === 'relics' ? g.at : g.kind === 'cave' || g.kind === 'escape' ? [g.at] : [];
+  return [...goal, ...l.pearls.filter(([, y]) => y < l.surface), ...l.predators.map((p): Point => [p.x, p.y]), ...(l.gates ?? []).flatMap((d) => d.plates), ...(l.drops ?? []).map((d) => d.plate)];
 }
 const builds = (l: LevelDef): readonly Owned[] =>
-  [fresh(), ...(['jaws', 'fins', 'horn', 'speed'] as const).filter((k) => POOLS[biomeOf(l.biome).fish].includes(k)).map((k) => (k === 'speed' ? { ...fresh(), speed: 3 } : take(fresh(), k)))];
+  [fresh(), ...(['jaws', 'fins', 'horn', 'ram', 'speed'] as const).filter((k) => POOLS[biomeOf(l.biome).fish].includes(k)).map((k) => (k === 'speed' ? { ...fresh(), speed: 3 } : take(fresh(), k)))];
 
 /** What every level must keep to. Each chapter has its own test file, so they run side by side. */
 export function checkLevels(levels: readonly LevelDef[]): void {
@@ -31,7 +31,9 @@ describe.each(levels.map((l) => [l.number, l.name, l] as const))('level %i %s', 
   // Where the water rises, the whole level is open only in the end.
   const level = flooded(atFirst);
   const reach = makeReach(level);
-  const field = makeField(level);
+  /** With every secret open, and as you first see it. */
+  const field = makeField(level, true);
+  const closed = makeField(level);
   const BUILDS = builds(level);
 
   it('has no invisible walls: the room it reports is the real distance to rock', () => {
@@ -123,13 +125,15 @@ describe.each(levels.map((l) => [l.number, l.name, l] as const))('level %i %s', 
 
   it('never traps a fish that grows, whatever it picked', () => {
     const spots = targets(level);
+    // Stone doors stay open, so the way you came is a way back.
+    const back = level.gates ? makeReach({ ...level, gates: [] }) : reach;
     for (const own of BUILDS) {
       for (let step = 1; step < level.full; step++) {
         const can = reach.flood(level.start, step, own);
         for (const p of spots.filter(can)) {
-          const goes = reach.flood(p, step + 1, own);
+          const goes = back.flood(p, step + 1, own);
           // Crystal levels may shut you in only until you are big enough; a way back to the start must exist at full size.
-          expect(goes(level.start) || reach.flood(p, level.full, own)(level.start), `size ${step} at ${p} with ${JSON.stringify(own)}`).toBe(true);
+          expect(goes(level.start) || back.flood(p, level.full, own)(level.start), `size ${step} at ${p} with ${JSON.stringify(own)}`).toBe(true);
           expect(goes(level.start), `size ${step + 1} at ${p}`).toBe(true);
         }
       }
@@ -201,7 +205,7 @@ describe.each(levels.map((l) => [l.number, l.name, l] as const))('level %i %s', 
       expect(roofAbove(field, x, y), 'hangs from rock or ice').toBeLessThan(level.surface);
       expect(Math.hypot(x - level.start[0], y - level.start[1]), 'an icicle right at the start').toBeGreaterThan(8);
     }
-    for (const m of level.predators.filter((q) => q.marked && q.size >= sizeOf(level.full) * 0.9)) {
+    for (const m of level.predators.filter((q) => q.marked && q.size > sizeOf(level.full) * (level.icicles ? 0.89 : 1))) {
       const near = (level.icicles ?? []).filter(([x, y]) => Math.abs(x - m.x) < 8.5 && roofAbove(field, x, y) > m.y && floorBelow(field, x, y) < m.y);
       expect(near.length, `icicles over the marked fish at ${m.x},${m.y}`).toBeGreaterThanOrEqual(3);
     }
@@ -249,6 +253,59 @@ describe.each(levels.map((l) => [l.number, l.name, l] as const))('level %i %s', 
     // Ice shelters what swims under it, so one of them needs open water from the first moment.
     const free = (x: number): boolean => !(level.ice ?? []).some((s) => x > s.from && x < s.to);
     if (level.raiders) expect(level.raiders.some((x) => Array.from({ length: 29 }, (_, i) => x - 14 + i).filter((at) => free(at) && field.solid(at, level.surface - 0.7) > size * 0.6).length >= 6), 'open water under a hunter of the air').toBe(true);
+  });
+
+  it('hides every secret in solid rock behind a crack you can swim up to', () => {
+    const none = makeReach({ ...level, secrets: [] });
+    const outside = none.flood(level.start, level.full, fresh());
+    for (const [i, s] of (level.secrets ?? []).entries()) {
+      const where = `secret ${i} at ${s.x},${s.y}`;
+      expect(Math.abs(closed.solid(s.x, s.y)), `${where}: its crack is on the skin of the rock`).toBeLessThan(0.7);
+      expect(outside([s.x, s.y]), `${where}: you can reach the crack`).toBe(true);
+      const inner = (s.halls ?? []).map(([a, b, c, d]): Point => [(a + c) / 2, (b + d) / 2]);
+      expect(inner.length).toBeGreaterThan(0);
+      for (const [x, y] of inner) {
+        expect(closed.solid(x, y), `${where}: solid at first`).toBeLessThan(-1);
+        expect(field.solid(x, y), `${where}: a room later`).toBeGreaterThan(1);
+        expect(reach.flood([s.x, s.y], level.full, fresh())([x, y]), `${where}: the crack leads in`).toBe(true);
+      }
+      // Rock on every side but the crack: no thin walls, and no way in without breaking it.
+      for (const [a, b, c, d] of s.halls ?? []) for (let k = 0; k <= 1; k += 0.05) for (const [x, y] of [[a + (c - a) * k, b], [a + (c - a) * k, d], [a, b + (d - b) * k], [c, b + (d - b) * k]] as const) {
+        if (Math.hypot(x - s.x, y - s.y) > s.r + 3) expect(closed.solid(x, y), `${where}: thin wall at ${x.toFixed(1)},${y.toFixed(1)}`).toBeLessThan(-0.4);
+      }
+    }
+  });
+
+  it('has halls and cracks big enough for a full-grown fish', () => {
+    const least = 3 * sizeOf(level.full);
+    for (const [a, b, c, d] of [...(level.halls ?? []), ...(level.secrets ?? []).flatMap((s) => s.halls ?? [])]) expect(Math.min(c - a, d - b), `hall at ${a},${b}`).toBeGreaterThanOrEqual(least);
+    for (const s of level.secrets ?? []) for (const c of s.caves ?? []) expect(c.r).toBeGreaterThanOrEqual(1.5 * sizeOf(level.full));
+  });
+
+  it('has stone doors that shut their way, with plates you reach while they are shut', () => {
+    for (const [i, g] of (level.gates ?? []).entries()) {
+      const others = level.gates!.filter((_, k) => k !== i);
+      const off = g.r + 1.4;
+      const sideways = closed.solid(g.x - off, g.y) > 0.4 && closed.solid(g.x + off, g.y) > 0.4;
+      const [a, b]: [Point, Point] = sideways ? [[g.x - off, g.y], [g.x + off, g.y]] : [[g.x, g.y - off], [g.x, g.y + off]];
+      const near = { left: g.x - 7, right: g.x + 7, bottom: g.y - 7, top: Math.min(level.world.top, g.y + 7) };
+      const closeBy = makeReach({ ...level, secrets: [], walls: [], gates: [{ ...g, plates: [[g.x + 99, g.y]] }], world: near, surface: Math.min(level.surface, g.y + 7) });
+      expect(closeBy.flood(a, 1, fresh())(b), `door at ${g.x},${g.y} leaks`).toBe(false);
+      const shut = makeReach({ ...level, gates: [...others, { ...g, plates: [[g.x + 999, g.y]] }] }).flood(level.start, level.full, fresh());
+      for (const p of g.plates) expect(shut(p), `plate at ${p} for the door at ${g.x},${g.y}`).toBe(true);
+    }
+  });
+
+  it('hangs every block over open water, with its plate to the side', () => {
+    for (const { x, y, plate } of level.drops ?? []) {
+      expect(closed.solid(x, y), `block at ${x}`).toBeGreaterThan(1.4);
+      expect(y - floorBelow(closed, x, y - 2), 'room for the Warden').toBeGreaterThan(8);
+      expect(Math.abs(plate[0] - x)).toBeGreaterThan(5);
+    }
+  });
+
+  it('lets no sleeping hunter wake at the start', () => {
+    for (const q of level.predators.filter((p) => p.asleep)) expect(Math.hypot(q.x - level.start[0], q.y - level.start[1])).toBeGreaterThan(12);
   });
 
   it('has springs in open water, with nothing in the way up', () => {

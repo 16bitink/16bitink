@@ -10,14 +10,14 @@ const sent = (): unknown => JSON.parse(JSON.stringify(INKFISH2_PAID_LEVELS));
 describe('the paid chapters', () => {
   afterAll(() => installPaid(INKFISH2_PAID_LEVELS));
   it('arrive unharmed from the site', () => expect(readPaid(sent())).toEqual(INKFISH2_PAID_LEVELS));
-  it('are 20 levels in two chapters', () => {
+  it('are 30 levels in three chapters', () => {
     installPaid(readPaid(sent()));
-    expect(CHAPTERS.map((c) => c.levels.length)).toEqual([10, 10, 10]);
-    expect(LEVELS.map((l) => l.number)).toEqual(Array.from({ length: 30 }, (_, i) => i + 1));
+    expect(CHAPTERS.map((c) => c.levels.length)).toEqual([10, 10, 10, 10]);
+    expect(LEVELS.map((l) => l.number)).toEqual(Array.from({ length: 40 }, (_, i) => i + 1));
   });
   it('are not there for somebody without the game', () => {
     installPaid([]);
-    expect(CHAPTERS.map((c) => c.levels.length)).toEqual([10, 0, 0]);
+    expect(CHAPTERS.map((c) => c.levels.length)).toEqual([10, 0, 0, 0]);
     expect(LEVELS).toHaveLength(10);
   });
   it('are refused when something is wrong with them', () => {

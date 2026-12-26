@@ -2,7 +2,7 @@ import { BIOMES, type BiomeName } from '../engine/biomes';
 import { LONG } from './chapters';
 import type { Goal, LevelDef } from './types';
 
-const GOALS: ReadonlySet<string> = new Set<Goal['kind']>(['grow', 'crystals', 'hunt', 'fry', 'lanterns', 'rays', 'cave', 'escape', 'giant']);
+const GOALS: ReadonlySet<string> = new Set<Goal['kind']>(['grow', 'crystals', 'hunt', 'fry', 'lanterns', 'relics', 'rays', 'cave', 'escape', 'giant']);
 const LISTS = ['ground', 'masses', 'caves', 'crystals', 'currents', 'pearls', 'predators'] as const;
 const WORDS = ['id', 'name', 'brief', 'tip'] as const;
 type Loose = Readonly<Record<string, unknown>>;

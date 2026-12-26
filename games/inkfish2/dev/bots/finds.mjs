@@ -11,6 +11,8 @@ const PICS = {
   'fry-forest': [14, 'at0', 1.7], 'coral-forest': [14, 'coral', 5.5], 'golden-forest': [15, 'exit', 6], 'crystal-forest': [17, 'door0', 5], 'giant-forest': [20, 'eel', 8], 'knot-forest': [20, 'knot', 6],
   'prey-ice': [21, 'prey', 1.9], 'flower-ice': [22, 'flower', 4.4], 'marked-ice': [23, 'marked', 5.4], 'icicle-ice': [23, 'icicle', 4.2],
   'fry-ice': [24, 'block', 2.9], 'coral-ice': [24, 'coral', 5.5], 'golden-ice': [25, 'exit', 6], 'spring-ice': [26, 'spring', 7], 'ray-ice': [26, 'ray', 1.7], 'crystal-ice': [27, 'door0', 5], 'giant-ice': [30, 'giant', 15],
+  'prey-city': [31, 'prey', 1.9], 'flower-city': [32, 'flower', 4.4], 'marked-city': [33, 'marked', 4.6], 'fry-city': [34, 'at0', 1.7], 'coral-city': [34, 'coral', 5.5], 'relic-city': [35, 'relic', 3], 'crack-city': [35, 'crack', 5],
+  'golden-city': [36, 'exit', 6], 'crystal-city': [37, 'door0', 5], 'spring-city': [38, 'spring', 7], 'ray-city': [38, 'ray', 1.7], 'plate-city': [40, 'plate', 4], 'giant-city': [40, 'giant', 15],
 };
 const only = process.argv.slice(2);
 for (const [name, [n, what, wide]] of Object.entries(PICS)) {
@@ -35,7 +37,10 @@ for (const [name, [n, what, wide]] of Object.entries(PICS)) {
     if (what === 'prey') { run(200); const q = w.shoal[0]; q.size = 0.3; q.shown = 0.3; q.root.position.set(L.start[0] + 3, L.start[1] + 1, 0); q.dir = 1; run(40); look = () => [q.root.position.x, q.root.position.y]; for (const o of w.shoal) if (o !== q) o.root.visible = false; }
     if (what === 'ray') { run(60); const out = []; w.place.group.traverse((o) => { if (o.userData.flyer === 'meal') out.push(o); else if (o.userData.flyer) o.traverse((m) => { if (m.isMesh) m.visible = false; }); }); const q = out.sort((a, b) => Math.abs(a.position.x) - Math.abs(b.position.x))[0]; stay(q.position.x, L.surface - 2); run(30); q.traverse((o) => { if (o.material?.uniforms?.uFlap) o.material.uniforms.uFlap.value = 0.6; }); look = () => [q.position.x, q.position.y]; }
     if (what === 'icicle') { const [x, y] = L.icicles[1]; let top = y; while (f.solid(x, top) > 0) top += 0.1; look = () => [x, top - 1.2]; stay(x + 6, y - 3); run(40); }
-    if (what === 'giant') { w.step = 4; w.you.size = 1; w.points = 90; run(60 * 5); let b; w.place.group.traverse((o) => { if (o.isGroup && o.visible && o.scale.x > 2.3 && o.scale.x < 3.4 && Math.abs(o.position.z) < 0.1) b = o.position; }); look = () => [b.x, b.y]; }
+    if (what === 'giant') { w.step = 4; w.you.size = 1; w.points = 90; run(60 * 5); let b; w.place.group.traverse((o) => { if (o.isGroup && o.visible && o.children[0]?.isGroup && o.position.y < L.surface && !o.userData.flyer && o.scale.x > 2.3 && o.scale.x < 3.4 && Math.abs(o.position.z) < 0.1) b = o.position; }); look = () => [b.x, b.y]; }
+    if (what === 'relic') { const [x, y] = L.goal.at[3]; look = () => [x, y]; stay(x - 5, y); run(50); }
+    if (what === 'crack') { const c = L.secrets[1]; look = () => [c.x + 0.6, c.y]; stay(c.x + 5, c.y); run(90); }
+    if (what === 'plate') { const [x, y] = L.drops[1].plate; look = () => [x, y]; w.step = 4; stay(x, y + 5); run(90); }
     if (what === 'knot') { const d = w.doors[1]; look = () => [d.x, d.y]; stay(d.x + 5, d.y + 3); run(40); }
     if (what === 'eel') { w.step = 4; w.you.size = 1; w.points = 1e4; w.pending = false; let b; for (let i = 0; i < 1500 && !b; i++) { stay(-6, -7); run(1); w.place.group.traverse((o) => { if (o.isGroup && o.visible && o.scale.y > 3 && o.scale.y < 3.4 && Math.abs(o.position.z) < 0.5) b = o; }); } for (let i = 0; i < 100; i++) { stay(-6, -7); run(1); } const h = w.place.field.holes.filter((h) => h.eel.old).sort((p, q) => Math.hypot(p.x - b.position.x, p.y - b.position.y) - Math.hypot(q.x - b.position.x, q.y - b.position.y))[0]; const l = Math.hypot(-6 - h.x, -7 - h.y); look = () => [h.x + (-6 - h.x) / l * 1.8, h.y + (-7 - h.y) / l * 1.8]; }
     you.visible = false;

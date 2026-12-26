@@ -524,6 +524,18 @@ export const GAME_ENTRIES: Readonly<Record<string, readonly ChangelogEntry[]>> =
   inkfish2: [
     {
       date: "2026-12-26",
+      title: "Chapter 4: The Sunken City",
+      changes: [
+        "Ten new levels, 31 to 40, in the ruins of a city under the sea. They are the biggest maps so far, with more caves than ever. Owners of the full game get them at no extra cost.",
+        "Every level has hidden rooms. Look for light that leaks out of a cracked wall, and dash into it.",
+        "Touch glowing plates to roll stone doors away. Some statues are not statues: their eyes light up before they hunt you.",
+        "You play the Gildfin, with six new abilities. At the end you meet the Warden, the guardian of the city.",
+        "The giants that chase you are heavier now: they take time to turn, and cannot bite while they do.",
+        "When you hide in a side cave, the giant loses you and backs off, so you can get out again with your pearl.",
+      ],
+    },
+    {
+      date: "2026-12-26",
       title: "Giants that dig",
       changes: [
         "In The Chase and Breaking Ice the giant no longer passes through walls. It digs its way, and the hole stays: you can swim through it, and it shows on the small map.",

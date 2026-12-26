@@ -17,7 +17,7 @@ function setup(step: number, giant = false) {
   root.position.set(level.start[0], level.start[1], 0);
   const said: string[] = [];
   const world = {
-    level, step, own: fresh(), doors: [], ice: [], air: 0, rising: 0, grew: 0, pending: 0,
+    level, step, own: fresh(), doors: [], plates: [], ice: [], air: 0, rising: 0, grew: 0, pending: 0,
     place: { field: makeField(level) }, you: { root, shown: 1 }, say: (text: string) => said.push(text),
   } as unknown as World;
   const at = level.goal.kind === 'fry' ? level.goal.at[0]! : level.start;

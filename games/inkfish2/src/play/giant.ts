@@ -3,6 +3,7 @@ import { sound } from '../audio/sound';
 import { makeFish, mouthAt, pose, type Fish } from '../engine/fish';
 import type { Place } from '../engine/place';
 import { drills, snoutAt } from '../logic/bore';
+import { SETTING_OUT, STANDS_BACK, steer } from '../logic/chase';
 import { follow, laneThrough } from '../levels/lane';
 import type { LevelDef } from '../levels/types';
 import { breakIce } from './ice';
@@ -85,6 +86,10 @@ export function makeChaser(place: Place, level: LevelDef): Giant {
   let growl = 0;
   let rubble = 0;
   let inside = false;
+  let run = SETTING_OUT;
+  let lost = false;
+  /** The bottom of the open way. Frozen shelves that rise out of it are walls to bore through. */
+  const deepest = level.start[1] - 4;
   /** Nothing of it is ever inside rock: the rock goes, and the hole stays. */
   function dig(w: World, boring: boolean, dt: number): void {
     const seen = Math.abs(w.you.root.position.x - f.root.position.x) < HEARD;
@@ -111,19 +116,33 @@ export function makeChaser(place: Place, level: LevelDef): Giant {
       const q = f.root.position;
       const p = w.you.root.position;
       wait -= dt;
-      const dx = p.x - q.x;
+      const { field } = place;
+      // In a side cave you are out of its sight: it backs off and waits where it came from, so the way out stays open.
+      const hidden = p.x < last && field.buried(p.x, p.y) && (level.roof !== undefined || p.y < deepest);
+      if (hidden && !lost && wait <= 0) w.say('It lost you! It waits behind you now.', 3.5);
+      lost = hidden;
+      const goal = hidden ? { x: Math.max(level.world.left + 7, p.x - STANDS_BACK), y: level.start[1] } : p;
+      const dx = goal.x - q.x;
       const far = Math.abs(dx);
       const boring = bores === true && place.field.solid(...snoutAt(q, f.dir, f.inner.rotation.z, f.size)) < 0;
-      const pace = (wait > 0 || f.shut > 0 || f.stun > 0 ? 0.3 : far > 19 ? 6.2 : 3.7) * (boring ? BORING : 1);
+      const rests = wait > 0 || f.shut > 0 || f.stun > 0;
+      const pace = (rests ? 0.3 : hidden ? Math.min(5, far) : far > 19 ? 6.2 : 3.7) * (boring ? BORING : 1);
       // You are over or under its body, where it cannot bite: it moves off, so you are never held against the rock.
       const beside = !bores && far < f.size * 1.5 && Math.abs(p.y - q.y) < f.size * 1.2;
-      if (far > 2) f.dir = Math.sign(dx);
-      if (way && !(far < SNAP && sees(w, q, p))) {
-        const [x, y] = way.next(q, p);
+      if (way && (hidden || !(far < SNAP && sees(w, q, p)))) {
+        const [x, y] = way.next(q, goal);
         const d = Math.hypot(x - q.x, y - q.y);
-        if (Math.abs(x - q.x) > 0.5) f.dir = Math.sign(x - q.x);
-        f.v.set((x - q.x) / (d || 1), (y - q.y) / (d || 1)).multiplyScalar(Math.min(pace, d * 4));
-      } else f.v.set(f.dir * pace, THREE.MathUtils.clamp((p.y - q.y) * 0.7, -2.2, 2.2) * (pace > 1 ? 1 : 0.1));
+        run = steer(run, dt, dx, pace);
+        f.v.set((x - q.x) / (d || 1), (y - q.y) / (d || 1)).multiplyScalar(Math.min(Math.abs(run.vx), d * 4));
+      } else {
+        run = steer(run, dt, dx, pace);
+        // A digger keeps to the open way. It never comes down through the seabed after you.
+        const up = Math.max(goal.y, bores ? Math.min(field.bed(q.x), deepest) + f.size * 0.8 : -Infinity);
+        const rise = THREE.MathUtils.clamp((up - q.y) * 0.7, -2.2, 2.2) * (pace > 1 ? Math.min(1, Math.abs(run.vx) / 2) : 0.1); // no diving while it brakes, or its nose goes into the seabed
+        f.v.set(run.vx, f.v.y + (rise - f.v.y) * Math.min(1, dt * 3));
+      }
+      f.dir = run.dir;
+      f.facing = run.facing;
       if (beside) f.v.y = -Math.sign(p.y - q.y) * 1.6;
       q.x = Math.min(last, q.x + f.v.x * dt);
       q.y = Math.min(w.level.surface - UNDER_SKIN, q.y + f.v.y * dt);
@@ -136,7 +155,7 @@ export function makeChaser(place: Place, level: LevelDef): Giant {
         sound.play('growl');
       }
       f.want = boring ? 0.5 + Math.sin(t * 16) * 0.5 : pace > 1 ? 1 - THREE.MathUtils.smoothstep(far, 7, 15) + Math.sin(t * 3) * 0.05 : 0;
-      if (pace > 1 && bites(w, f, 1.1)) {
+      if (!rests && run.turning <= 0 && !hidden && bites(w, f, 1.1)) {
         bitten(w, f, lose);
         w.you.v.x = 15;
         f.shut = 2.4;

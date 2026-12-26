@@ -1,7 +1,7 @@
 /** Evolution: at every growth stage the player picks one of three random cards. Each fish has its own pool. */
-export type AbilityId = 'speed' | 'life' | 'appetite' | 'jaws' | 'fins' | 'glow' | 'shock' | 'heal' | 'bubble' | 'ray' | 'leap' | 'skip' | 'dive' | 'cloak' | 'horn' | 'slide' | 'freeze' | 'regrow' | 'coat' | 'drive';
+export type AbilityId = 'speed' | 'life' | 'appetite' | 'jaws' | 'fins' | 'glow' | 'shock' | 'heal' | 'bubble' | 'ray' | 'leap' | 'skip' | 'dive' | 'cloak' | 'horn' | 'slide' | 'freeze' | 'regrow' | 'coat' | 'drive' | 'ram' | 'echo' | 'hush' | 'mirror' | 'gulp' | 'surge';
 export type Owned = Readonly<Record<AbilityId, number>>;
-export type FishId = 'ribbonfin' | 'skipper' | 'icebreaker';
+export type FishId = 'ribbonfin' | 'skipper' | 'icebreaker' | 'gildfin';
 
 export interface Ability {
   readonly name: string;
@@ -33,12 +33,19 @@ export const ABILITIES: Readonly<Record<AbilityId, Ability>> = {
   regrow: { name: 'Warm heart', text: 'A lost life grows back every 25 seconds, and cold water bites later.', kind: 'special', max: 1 },
   coat: { name: 'Winter coat', text: 'After a bite, nothing can hurt you for 1.5 seconds longer.', kind: 'plain', max: 2 },
   drive: { name: 'Long dash', text: 'Your dash carries you 25% further.', kind: 'plain', max: 2 },
+  ram: { name: 'Stone breaker', text: 'Break crystal one size sooner.', kind: 'special', max: 2 },
+  echo: { name: 'Echo sense', text: 'Cracked walls ring when you come near, and the map shows them.', kind: 'special', max: 1 },
+  hush: { name: 'Quiet fins', text: 'Stone hunters keep sleeping until you almost touch them.', kind: 'special', max: 1 },
+  mirror: { name: 'Mirror scales', text: 'A bite bounces off you, once every 20 seconds.', kind: 'special', max: 1 },
+  gulp: { name: 'Big gulp', text: 'Catch small fish from further away.', kind: 'plain', max: 2 },
+  surge: { name: 'Fast wake', text: 'After a dash you swim much faster for 2 seconds.', kind: 'plain', max: 2 },
 };
 
 export const POOLS: Readonly<Record<FishId, readonly AbilityId[]>> = {
   ribbonfin: ['speed', 'life', 'appetite', 'jaws', 'fins', 'glow', 'shock', 'heal'],
   skipper: ['life', 'bubble', 'ray', 'leap', 'skip', 'dive', 'cloak'],
   icebreaker: ['life', 'coat', 'drive', 'horn', 'slide', 'freeze', 'regrow'],
+  gildfin: ['life', 'gulp', 'surge', 'ram', 'echo', 'hush', 'mirror'],
 };
 
 /** Every growth stage offers exactly this many cards, never fewer. */

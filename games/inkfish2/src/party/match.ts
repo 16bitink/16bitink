@@ -96,7 +96,7 @@ export function createMatch(stage: Stage, host: HTMLElement, map: PartyMap, play
   friends.seat(players, me.id, colors);
   const world: World = {
     level: map, eels: [], rising: 0, place, you, yourLamp: place.lamp(0, 0, 0, mine, 2, 2, { always: true, shine: 0.45, behind: 2.3 }),
-    shoal: [], predators: [], doors: [], pearls: [], lips: new THREE.Vector3(), wish: new THREE.Vector2(), pinned: 0, progress: 0, headway: 0, was: new THREE.Vector2(...map.start), steering: false, air: 0, ice: [], chill: 0,
+    shoal: [], predators: [], doors: [], pearls: [], found: new Set(), plates: [], mirror: 0, surge: 0, lips: new THREE.Vector3(), wish: new THREE.Vector2(), pinned: 0, progress: 0, headway: 0, was: new THREE.Vector2(...map.start), steering: false, air: 0, ice: [], chill: 0,
     iced: false, sliding: 0, flop: 0, pushing: 0, hopping: 0, leaptFrom: new THREE.Vector2(...map.start), skipped: false, rays: 0, step: 1, points: 0, hearts: 1, own: fresh(), eaten: 0,
     safe: 0, dash: 0, grew: 0, pending: 0, hold: 0, kick: 0, say: hud.say, changed: () => undefined,
   };

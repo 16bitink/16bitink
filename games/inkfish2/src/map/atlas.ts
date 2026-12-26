@@ -1,4 +1,4 @@
-import type { Point, Terrain } from '../levels/types';
+import type { Block, Point, Terrain } from '../levels/types';
 
 /** The sea a chapter's level map is drawn in, with a place for every level along one slope. */
 export interface Atlas {
@@ -75,5 +75,30 @@ function ice(count: number): Atlas {
   };
 }
 
-const ATLASES = [reef, forest, ice] as const;
+/** Chapter 4: down the great street of the city, past its towers and through its gate. */
+function city(count: number): Atlas {
+  const back: Point = [-9, 0.6];
+  const nodes = Array.from({ length: count }, (_, i): Point => [i * GAP, 1.6 - i * 1.05 + Math.sin(i * 1.9) * 1.4]);
+  const door: Point = [count * GAP + 3, 1.6 - count * 1.05 - 0.6];
+  const end = door[0] + 20;
+  // Towers stand between the pearls of the street, some whole and some broken.
+  const towers = nodes.slice(1).flatMap(([x, y], i): Block[] => (i % 2 ? [] : [[x - 4.4, y - 14, x - 2.2, y - 2.6 - (i % 3) * 0.6]]));
+  // Bridges from tower to tower, high over the way.
+  const bridges = nodes.flatMap(([x, y], i): Block[] => (i % 3 === 1 ? [[x - 3, y + 4.2, x + 5, y + 5.4]] : []));
+  return {
+    nodes, door, back,
+    terrain: {
+      biome: 'city',
+      rough: 0.2,
+      world: { left: -30, right: end, bottom: -28, top: 9 },
+      surface: 6.5,
+      ground: [[-30, -2], [back[0], back[1] - 5], ...nodes.map(([x, y]): Point => [x, y - 5.6]), [door[0], door[1] - 5], [end, door[1] - 3]],
+      masses: [],
+      blocks: [[-30, -20, -16, 12], ...towers, ...bridges, [door[0] + 5, door[1] - 12, end, door[1] + 9]],
+      caves: [{ path: [[back[0] - 10, back[1]], [back[0] + 3, back[1]]], r: 3.2 }, { path: [[door[0] - 4, door[1]], [door[0] + 14, door[1]]], r: 3.4 }],
+    },
+  };
+}
+
+const ATLASES = [reef, forest, ice, city] as const;
 export const atlasOf = (chapter: number, count: number): Atlas => (ATLASES[chapter - 1] ?? reef)(count);

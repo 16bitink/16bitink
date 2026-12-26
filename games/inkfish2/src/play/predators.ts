@@ -1,7 +1,9 @@
 import * as THREE from 'three';
+import { sound } from '../audio/sound';
 import { mouthAt } from '../engine/fish';
 import { bodyOf, reached } from '../logic/bodies';
 import { noticed } from '../logic/growth';
+import { stepStatue, type Statue } from '../logic/statue';
 import { edible } from './food';
 import { ceilingAt } from './ice';
 import { bitten, crystalAt, keepOut, sees, setLamp, type Predator, type World } from './world';
@@ -23,9 +25,39 @@ function waiting(f: Predator, dt: number): boolean {
   return true;
 }
 
+const STONE_GLOW = 0.12;
+/** A stone hunter sleeps, warns, or wakes. True while it swims like any other. */
+function stirs(w: World, f: Predator, was: Statue, dt: number): boolean {
+  const q = f.root.position;
+  const p = w.you.root.position;
+  const gap = Math.hypot(p.x - q.x, p.y - q.y) - f.size;
+  const home = Math.hypot(q.x - f.home.x, q.y - f.home.y) < 1.2;
+  const now = f.stun > 0 ? was : stepStatue(was, dt, { gap, home, own: w.own, seen: w.steering && w.air <= 0 && !edible(w, f) && sees(w, q, p) });
+  f.statue = now;
+  const wakes = now.mood === 'rouse' && was.mood === 'asleep';
+  if (wakes) {
+    sound.play('growl', { pitch: 1.3, gain: 0.6 });
+    w.place.burst(q.x, q.y, '#8f8678', 40, 4, 1.2);
+  }
+  f.awake ??= f.base;
+  const awake = f.awake;
+  f.base += ((now.mood === 'asleep' ? awake * STONE_GLOW : awake) - f.base) * Math.min(1, dt * 5);
+  if (f.lamp) setLamp(f.lamp, now.mood === 'asleep' ? 0.25 : 1.9, haloOf(f.size) * (now.mood === 'asleep' ? 0.5 : 1));
+  if (now.mood === 'awake') return true;
+  if (now.mood === 'rouse') {
+    f.flash = 1;
+    f.dir = Math.sign(p.x - q.x) || f.dir;
+  }
+  f.v.set(0, 0);
+  // Stone does not wag its tail: only a trace of movement tells it from a real statue.
+  f.swim.phase.value -= dt * 3.2;
+  return false;
+}
+
 /** Predators keep to their own waters, gape and lunge when you cross in front, and lose you behind rock. */
 export function hunt(w: World, f: Predator, dt: number, t: number, lose: () => void): void {
   if (waiting(f, dt)) return;
+  if (f.statue && !stirs(w, f, f.statue, dt)) return;
   const { you } = w;
   const q = f.root.position;
   const p = you.root.position;

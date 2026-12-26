@@ -44,7 +44,7 @@ def cut(im, flood):
     a = np.asarray(e.filter(ImageFilter.GaussianBlur(.8)), dtype=np.float64)/255
     return bleed(rgb, a), a
 rgba = lambda rgb, a: Image.fromarray(np.dstack([np.clip(rgb,0,255), a*255]).astype(np.uint8))
-def fish(job):
+def fish(job, first='flurry', forms=FORMS):
     yy0, xx0 = np.mgrid[:H, :W]
     im = Image.open(f'{P}/{job}.png').convert('RGB').resize((W, H), Image.LANCZOS); rgb, a = cut(im, True)
     if job == 'frostjaw':  # white paper showing between the teeth
@@ -54,9 +54,9 @@ def fish(job):
     mid, half = (top+bot)/2, (bot-top)/2; inside = (xs >= s[0,0]) & (xs <= s[-1,0]+6)
     q = np.clip(1-((ys-mid)/half)**2, 0, 1); z = np.where(inside, half*fat*np.sqrt(q), 0)*np.clip((xs-s[0,0])/50, 0, 1)
     save(rgba(rgb, a), job); save(normals(gauss(z, 1.5), gauss(rgb.mean(-1), .7), .035), job+'_n', 90)
-    if job == 'flurry':
+    if job == first:
         hsv = np.asarray(Image.fromarray(np.clip(rgb,0,255).astype(np.uint8)).convert('HSV')).astype(int)
-        for name, turn in FORMS:
+        for name, turn in forms:
             h = hsv.copy(); h[...,0] = (h[...,0] + turn) % 256
             save(rgba(np.asarray(Image.frombytes('HSV', (W, H), h.astype(np.uint8).tobytes()).convert('RGB'), dtype=float), a), name)
     U = W/4; rows = []  # body for Sculta: 2 units = 512 px, x forward, z up
@@ -65,27 +65,28 @@ def fish(job):
         rows.append(tuple(round(v, 4) for v in ((x-W/2)/U, h/U, h*fat/U, (H/2-m)/U)))
     t = ', '.join(f'({x}, ell({h},{w},{c}))' for x,h,w,c in rows)
     open(f'{MOD}/{job}.sculta','w').write(f'# {job}: body stations measured from the photo by prep.py (x forward, z up).\ndef ell(h, w, up) = [(-up - h*cos(2*pi*i/24), w*sin(2*pi*i/24)) for i in range(24)]\nbody = loft([{t}]) | rot(0,90,0) | smooth(80)\n')
-def plants():
+def plants(names=('plume','lace','bell','star'), split=350, thin='lace'):
     im = Image.open(f'{P}/plants.png').convert('RGB')
-    for i, n in enumerate(('plume','lace','bell','star')):  # the lower row starts a little above the middle
-        c = im.crop((i%2*640, i//2*350, i%2*640+640, 720 if i > 1 else 349)); rgb, a = cut(c, False)
+    for i, n in enumerate(names):  # the lower row starts a little above the middle
+        c = im.crop((i%2*640, i//2*split, i%2*640+640, 720 if i > 1 else split-1)); rgb, a = cut(c, False)
         yy, xx = np.where(a > .5); b = (max(xx.min()-4,0), max(yy.min()-4,0), min(xx.max()+4,640), min(yy.max()+1,c.height))
         rgb, a = [v[b[1]:b[3], b[0]:b[2]] for v in (rgb, a)]; img = rgba(rgb, a).resize((512, 384), Image.LANCZOS)
-        A = np.asarray(img, dtype=float); z = gauss(A[...,3]/255, 26)*(20 if n == 'lace' else 60)
+        A = np.asarray(img, dtype=float); z = gauss(A[...,3]/255, 26)*(20 if n == thin else 60)
         save(img, n); save(normals(z, A[...,:3].mean(-1), .05), n+'_n', 88); print(n, round((b[2]-b[0])/(b[3]-b[1]), 3))
-def tiles():
-    for n in ('ice','frost'):
+def tiles(names=('ice','frost')):
+    for n in names:
         a = np.asarray(Image.open(f'{P}/{n}.png').convert('RGB').resize((720,720), Image.LANCZOS), dtype=float); m = 100
         for ax in (0, 1):
             a = np.moveaxis(a, ax, 0); t = np.linspace(0,1,m)[:,None,None]; a = np.moveaxis(np.concatenate([a[:m]*t + a[-m:]*(1-t), a[m:-m]]), 0, ax)
         save(Image.fromarray(a.astype(np.uint8)).resize((512,512), Image.LANCZOS), n, 84)
-def views():
-    for n in ('frozen','sky_aurora','sky_halo','sky_comet','sky_snowstorm'): save(Image.open(f'{P}/{n}.png').convert('RGB'), n, 88)
-def icons():
-    im = Image.open(f'{P}/icons3.png').convert('RGB'); w, h = im.width/3, im.height/2
-    for i, n in enumerate(('horn','slide','freeze','regrow','coat','drive')):
+def views(names=('frozen','sky_aurora','sky_halo','sky_comet','sky_snowstorm')):
+    for n in names: save(Image.open(f'{P}/{n}.png').convert('RGB'), n, 88)
+def icons(sheet='icons3', names=('horn','slide','freeze','regrow','coat','drive')):
+    im = Image.open(f'{P}/{sheet}.png').convert('RGB'); w, h = im.width/3, im.height/2
+    for i, n in enumerate(names):
         c = np.asarray(im.crop((int(i%3*w), int(i//3*h), int(i%3*w+w), int(i//3*h+h))), dtype=float)
         a = np.clip((c.max(-1)-8)/110, 0, 1); yy, xx = np.where(a > .2); cx, cy = (xx.min()+xx.max())/2, (yy.min()+yy.max())/2
         r = max(np.ptp(xx), np.ptp(yy))/2+8; rgb = np.clip(c/np.maximum(a, .05)[..., None], 0, 255)
         save(rgba(rgb, a).crop((int(cx-r), int(cy-r), int(cx+r), int(cy+r))).resize((192,192), Image.LANCZOS), 'icon_'+n, 88)
-for j in JOBS: fish(j) if j in FISH else globals()[j]()
+if __name__ == '__main__':
+    for j in JOBS: fish(j) if j in FISH else globals()[j]()

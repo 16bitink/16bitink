@@ -6,9 +6,9 @@ import { cutMouth, makeInside, type Cut, type MouthId } from './jaw';
 import { seaMaterial, type Val } from './sea';
 
 /** Each one has a model, a picture and a normal map under its own name. */
-export type Shape = MouthId | 'prey' | 'leaflet' | 'flurry';
-export type PreySkin = 'prey' | 'ember' | 'rose' | 'leaflet' | 'iris' | 'aqua' | 'flurry' | 'mint' | 'lilac';
-export const PREY_COLORS: Readonly<Record<PreySkin, string>> = { prey: '#a8ff3c', ember: '#ff8a2a', rose: '#ff4be0', leaflet: '#ff5a9e', iris: '#b07bff', aqua: '#5ff0ff', flurry: '#ffe04a', mint: '#5fffa8', lilac: '#b46aff' };
+export type Shape = MouthId | 'prey' | 'leaflet' | 'flurry' | 'amber';
+export type PreySkin = 'prey' | 'ember' | 'rose' | 'leaflet' | 'iris' | 'aqua' | 'flurry' | 'mint' | 'lilac' | 'amber' | 'jade' | 'azure';
+export const PREY_COLORS: Readonly<Record<PreySkin, string>> = { prey: '#a8ff3c', ember: '#ff8a2a', rose: '#ff4be0', leaflet: '#ff5a9e', iris: '#b07bff', aqua: '#5ff0ff', flurry: '#ffe04a', mint: '#5fffa8', lilac: '#b46aff', amber: '#ffa02a', jade: '#3cffb0', azure: '#5a8aff' };
 /** How bright the markings are, how strongly nearby lamps light the skin, and whether the mouth opens. */
 interface Species { readonly glow: number; readonly near: number; readonly bites: boolean; /** How much a long body snakes. */ readonly wave?: number; /** A flat forehead: the photo folds back over the front, or it would smear there. */ readonly blunt?: number }
 const SPECIES: Readonly<Record<Shape, Species>> = {
@@ -17,6 +17,8 @@ const SPECIES: Readonly<Record<Shape, Species>> = {
   hailback: { glow: 1.6, near: 0.5, bites: true, blunt: 0.09 },
   reefback: { glow: 1.7, near: 0.6, bites: true, blunt: 0.1 },
   icebreaker: { glow: 0.35, near: 0.2, bites: true }, frostjaw: { glow: 2.6, near: 0.7, bites: true }, flurry: { glow: 0.3, near: 0.28, bites: false },
+  gildfin: { glow: 0.55, near: 0.22, bites: true }, wardjaw: { glow: 2.4, near: 0.7, bites: true, blunt: 0.09 }, amber: { glow: 0.3, near: 0.28, bites: false },
+  warden: { glow: 1.7, near: 0.55, bites: true, blunt: 0.09 },
 };
 const canBite = (kind: Shape): kind is MouthId => SPECIES[kind].bites;
 
@@ -42,6 +44,8 @@ export interface Fish {
   shown: number;
   yaw: number;
   dir: number;
+  /** Where its body turns to, when that is ahead of `dir`: something huge comes round before its mouth does. */
+  facing?: number;
   /** How far it wants its mouth open this frame, 0 to 1. */
   want: number;
   shut: number;
@@ -130,6 +134,8 @@ export function point(f: Fish, ux: number, uy: number): void {
 }
 
 /** Turning, tail beat, jaws and glow. Mouths open fast, shut faster, and stay shut for a moment after a bite. */
+/** How fast a fish comes round. The heavier it is, the longer it takes. */
+const TURNS = 7;
 export function pose(f: Fish, dt: number): void {
   const ease = (rate: number): number => Math.min(1, dt * rate);
   f.shut = Math.max(0, f.shut - dt);
@@ -137,7 +143,7 @@ export function pose(f: Fish, dt: number): void {
   f.gape.value += (open - f.gape.value) * ease(open > f.gape.value ? 15 : 38);
   f.want = 0;
   const speed = f.v.length();
-  f.yaw += ((f.dir > 0 ? -0.22 : Math.PI + 0.22) - f.yaw) * ease(7);
+  f.yaw += (((f.facing ?? f.dir) > 0 ? -0.22 : Math.PI + 0.22) - f.yaw) * ease(TURNS / Math.min(3, Math.max(1, f.size)));
   f.shown += (f.size - f.shown) * ease(5);
   f.chomp = Math.max(0, f.chomp - dt * 4);
   f.stun = Math.max(0, f.stun - dt);

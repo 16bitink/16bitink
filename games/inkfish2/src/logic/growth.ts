@@ -10,7 +10,9 @@ export const pointsFor = (step: number): number => POINTS[step - 1]!;
 
 /** How much room a fish needs on each side. */
 export const bodyRadius = (size: number): number => size * 0.7;
-export const breaks = (door: Pick<Crystal, 'need'>, step: number, own: Owned): boolean => step + own.jaws + own.horn >= door.need;
+/** How many sizes sooner your cards let you break crystal. */
+export const force = (own: Owned): number => own.jaws + own.horn + own.ram;
+export const breaks = (door: Pick<Crystal, 'need'>, step: number, own: Owned): boolean => step + force(own) >= door.need;
 /** What is left of a current's push for this fish. */
 export const pushOn = (c: Current, step: number, own: Owned): number => c.push * (step >= c.need ? 0.4 : 1) * Math.max(0.12, 1 - own.fins * 0.5);
 export const swimSpeed = (own: Owned): number => 6.6 * (1 + own.speed * 0.12);
@@ -24,4 +26,4 @@ export const canEat = (prey: number, you: number, own: Owned): boolean => prey <
  * A hunter that can bite you must look bigger than you: at least this many times your size.
  * Hunters have slimmer fins than you, so at the same size they look smaller, most of all in the forest.
  */
-export const LOOKS_BIGGER: Readonly<Record<BiomeName, number>> = { reef: 1.15, forest: 1.25, ice: 1.1 };
+export const LOOKS_BIGGER: Readonly<Record<BiomeName, number>> = { reef: 1.15, forest: 1.25, ice: 1.1, city: 1.1 };

@@ -1,10 +1,11 @@
 /** The numbers of a round with friends. Plain data, shared by the host's sea and every screen. */
+import type { BiomeName } from '../engine/biomes';
 import type { Shape } from '../engine/fish';
 import type { FishId } from '../logic/evolve';
 import { sizeOf } from '../logic/growth';
 
 /** Goes up when an older game can no longer play with a newer one. */
-export const VERSION = 8;
+export const VERSION = 9;
 export const MAX_PLAYERS = 6;
 /** Seconds of one round. */
 export const ROUND = 240;
@@ -48,11 +49,12 @@ export function freePaint(wish: number | undefined, taken: readonly number[], ra
   return free[Math.min(free.length - 1, Math.floor(random() * free.length))] ?? 0;
 }
 
-export interface PartyFish { readonly id: FishId; readonly name: string; readonly shape: Shape; readonly biome: 'reef' | 'forest' | 'ice'; /** The level that opens it. None for the first, which everybody has. */ readonly after?: number }
+export interface PartyFish { readonly id: FishId; readonly name: string; readonly shape: Shape; readonly biome: BiomeName; /** The level that opens it. None for the first, which everybody has. */ readonly after?: number }
 export const FISHES: readonly PartyFish[] = [
   { id: 'ribbonfin', name: 'Ribbonfin', shape: 'player', biome: 'reef' },
   { id: 'skipper', name: 'Skipper', shape: 'skipper', biome: 'forest', after: 10 },
   { id: 'icebreaker', name: 'Icebreaker', shape: 'icebreaker', biome: 'ice', after: 20 },
+  { id: 'gildfin', name: 'Gildfin', shape: 'gildfin', biome: 'city', after: 30 },
 ];
 export const fishOf = (id: FishId): PartyFish => FISHES.find((f) => f.id === id)!;
 

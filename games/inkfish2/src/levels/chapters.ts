@@ -17,6 +17,7 @@ const FREE: readonly Chapter[] = [
   { number: 1, name: 'The Glowing Reef', biome: 'reef', levels: CHAPTER_1 },
   { number: 2, name: 'The Drowned Forest', biome: 'forest', levels: [] },
   { number: 3, name: 'The Frozen Sea', biome: 'ice', levels: [] },
+  { number: 4, name: 'The Sunken City', biome: 'city', levels: [] },
 ];
 export let CHAPTERS: readonly Chapter[] = FREE;
 /** All levels that are here, in the order they open. Level n is at n - 1. */

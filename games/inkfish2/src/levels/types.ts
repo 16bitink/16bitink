@@ -27,6 +27,34 @@ export interface Wall {
   readonly spring?: true;
 }
 
+/** Straight-edged stone of a city: its left, bottom, right and top edge. */
+export type Block = readonly [left: number, bottom: number, right: number, top: number];
+
+/** Rooms nobody can see: solid rock with a crack in it, until a dash into the crack opens them. No goal of a level ever hides here without a hint. */
+export interface Secret {
+  /** The crack, on the skin of the rock. */
+  readonly x: number;
+  readonly y: number;
+  readonly r: number;
+  readonly halls?: readonly Block[];
+  readonly caves?: readonly Tunnel[];
+}
+
+/** A round stone door. It rolls away when all its plates glow, and stays open. */
+export interface Gate {
+  readonly x: number;
+  readonly y: number;
+  readonly r: number;
+  readonly plates: readonly Point[];
+}
+
+/** A heavy block over the arena of the Warden. The plate loosens it for a while, and it falls on whatever big swims below. */
+export interface Drop {
+  readonly x: number;
+  readonly y: number;
+  readonly plate: Point;
+}
+
 /** A column of bubbles that carries you up and throws you out of the water. */
 export interface Spring {
   readonly x: number;
@@ -73,6 +101,8 @@ export interface Predator {
   readonly size: number;
   /** Marked prey of a hunt level. */
   readonly marked?: boolean;
+  /** Stands still like a statue until you come close. */
+  readonly asleep?: true;
 }
 
 /** A lantern crab. Give a spot in the water: it walks the seabed below. */
@@ -89,6 +119,7 @@ export type Goal =
   | { readonly kind: 'hunt' }
   | { readonly kind: 'fry'; readonly at: readonly Point[]; /** Each one sits in a block of ice that a dash breaks. */ readonly frozen?: true }
   | { readonly kind: 'lanterns'; readonly at: readonly Point[] }
+  | { readonly kind: 'relics'; readonly at: readonly Point[] }
   | { readonly kind: 'rays'; readonly count: number }
   | { readonly kind: 'cave'; readonly at: Point }
   | { readonly kind: 'escape'; readonly at: Point }
@@ -109,6 +140,15 @@ export interface Terrain {
   /** Rock masses: x, y, half width, half height. */
   readonly masses: readonly (readonly [number, number, number, number])[];
   readonly roots?: readonly Root[];
+  /** Walls and towers of a city. Caves and halls cut through them. */
+  readonly blocks?: readonly Block[];
+  /** Rooms with straight walls, cut out of the rock. */
+  readonly halls?: readonly Block[];
+  /** Stone that stands inside halls and caves: pillars, steps, walls between rooms. */
+  readonly pillars?: readonly Block[];
+  /** How rough the rock is: 1 when not set, near 0 for worked stone. */
+  readonly rough?: number;
+  readonly secrets?: readonly Secret[];
   readonly caves: readonly Tunnel[];
   /** Narrow ways only a small fish fits. */
   readonly cracks?: readonly Tunnel[];
@@ -123,6 +163,8 @@ export interface Terrain {
   readonly sky?: number;
   /** Which sky. Sunset when not set. */
   readonly weather?: SkyName;
+  /** Light that never goes out, however deep or walled in: old lamps still burn in the halls. 0 to 1, 0 when not set. */
+  readonly lit?: number;
   /** Daylight, 0 to 1. */
   readonly day?: number;
 }
@@ -145,6 +187,8 @@ export interface LevelDef extends Terrain {
   readonly crystals: readonly Crystal[];
   readonly currents: readonly Current[];
   readonly walls?: readonly Wall[];
+  readonly gates?: readonly Gate[];
+  readonly drops?: readonly Drop[];
   /** Icicles. Give a spot in the water: each hangs from the first rock above it. */
   readonly icicles?: readonly Point[];
   readonly crabs?: readonly CrabHome[];

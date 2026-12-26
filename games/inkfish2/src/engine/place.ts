@@ -37,7 +37,9 @@ export interface Place {
   splash(x: number, power: number): void;
   /** Breaks a hole through the rock that stays. False when there was no rock. Only in places made with `mayBreak`, where the giant can dig. */
   dig(x: number, y: number, r: number): boolean;
-  /** Holes dug so far. */
+  /** Takes away the wall in front of a secret's rooms, and lets things grow in them. */
+  openSecret(i: number): void;
+  /** Holes dug and secrets opened so far. */
   holes: number;
   /** Hears of every hole, for the small map. */
   onDig?: (x: number, r: number) => void;
@@ -47,7 +49,7 @@ export interface Place {
   dispose(): void;
 }
 
-const MAX_LAMPS = 420;
+const MAX_LAMPS = 640;
 interface PlantLook { readonly shape: readonly [aspect: number, depth: number]; readonly glow: number; readonly light: readonly [string, number]; readonly sway?: number }
 export const PLANT_LOOK: Readonly<Record<Plant, PlantLook>> = {
   finger: { shape: [1.31, 0.4], glow: 1.5, light: ['#25e6ff', 0.75] },
@@ -62,6 +64,10 @@ export const PLANT_LOOK: Readonly<Record<Plant, PlantLook>> = {
   lace: { shape: [1.65, 0.14], glow: 0.5, light: ['#d07bff', 0.5], sway: 1 },
   bell: { shape: [1.43, 0.35], glow: 1.3, light: ['#5fffcf', 0.7], sway: 0.8 },
   star: { shape: [1.59, 0.45], glow: 0.6, light: ['#ff7ab0', 0.7] },
+  tubes: { shape: [0.63 * 1.5, 0.35], glow: 1.1, light: ['#35f0ff', 0.8] },
+  goldfan: { shape: [1.19, 0.12], glow: 0.45, light: ['#ffcf4a', 0.6], sway: 1.2 },
+  lamps: { shape: [0.81 * 1.5, 0.35], glow: 1.3, light: ['#c07bff', 0.75], sway: 0.6 },
+  lotus: { shape: [1.5, 0.45], glow: 0.6, light: ['#ffb05a', 0.6] },
 };
 const DROPS = ['#ffffff', '#8fe9ff', '#ff9fe0'] as const;
 
@@ -104,17 +110,19 @@ function scatter(parent: THREE.Object3D, geo: THREE.BufferGeometry, material: TH
 type Uproot = (x: number, y: number, r: number) => void;
 const GONE = new THREE.Matrix4().makeScale(0, 0, 0);
 
-function plantLedges(p: Place): Uproot {
+interface Box { readonly left: number; readonly right: number; readonly bottom: number; readonly top: number }
+/** Plants on every ledge, or on those inside `within`. */
+function plantLedges(p: Place, within?: Box, fits: (x: number, y: number) => boolean = () => true): Uproot {
   const { field, terrain, rnd } = p;
-  const { left, right, bottom } = terrain.world;
-  const top = Math.min(highestWater(terrain) - 2, terrain.world.top);
+  const { left, right, bottom } = within ?? { ...terrain.world, left: terrain.world.left + 3, right: terrain.world.right - 3 };
+  const top = Math.min(highestWater(terrain) - 2, terrain.world.top, within?.top ?? Infinity);
   const beds = p.biome.plants.map((kind) => ({ kind, spots: [] as Spot[], lit: [] as (Lamp | undefined)[] }));
   // Where vents keep you alive, nothing may hide them.
   const byVent = (x: number, y: number): boolean => terrain.cold !== undefined && (terrain.vents ?? []).some(([vx, vy]) => Math.abs(vx - x) < 2.2 && Math.abs(vy - y) < 6);
   let n = 0;
-  for (let x = left + 3; x < right - 3; x += 0.75) {
+  for (let x = left; x < right; x += 0.75) {
     for (let y = bottom + 1; y < top; y += 0.2) {
-      if (field.solid(x, y) >= 0 || field.solid(x, y + 0.2) < 0) continue;
+      if (field.solid(x, y) >= 0 || field.solid(x, y + 0.2) < 0 || !fits(x, y + 0.8)) continue;
       const room = field.solid(x, y + 1.1);
       const steep = Math.abs(field.solid(x + 0.4, y + 0.1) - field.solid(x - 0.4, y + 0.1)) >= 0.62;
       if (room <= 0.6 || steep || byVent(x, y) || rnd() > (field.daylight(x, y + 0.5) < 0.25 ? 0.4 : 0.66)) continue;
@@ -247,8 +255,8 @@ export function createPlace(stage: Stage, terrain: Terrain, seed: number, mayBre
   };
   const ice = terrain.ice ? makeIce(group, chunksOf(terrain.ice), terrain.surface, biome.rock) : undefined;
   const vents: Point[] = [];
-  const place: Place = { ...(ice ? { ice } : {}), vents, group, field, terrain, biome, rnd, day, lamp, spark: sparks.add, burst, ring: ring.show, splash, dig: () => false, holes: 0, strike: () => sky?.strike(), update: () => undefined, dispose: () => undefined };
-  const rock = makeRock(group, terrain, field, biome.rock, breaks);
+  const place: Place = { ...(ice ? { ice } : {}), vents, group, field, terrain, biome, rnd, day, lamp, spark: sparks.add, burst, ring: ring.show, splash, dig: () => false, openSecret: () => undefined, holes: 0, strike: () => sky?.strike(), update: () => undefined, dispose: () => undefined };
+  const rock = makeRock(group, terrain, field, biome.rock, breaks || (terrain.secrets?.length ?? 0) > 0);
   const surface = terrain.surface < terrain.world.top ? makeSurface(group, terrain) : undefined;
   if (surface) {
     makeShafts(group, shaftsFor(place));
@@ -264,6 +272,16 @@ export function createPlace(stage: Stage, terrain: Terrain, seed: number, mayBre
       return true;
     };
   }
+  place.openSecret = (i) => {
+    const at = field.open(i);
+    if (!at) return;
+    const { x, y, reach } = at;
+    rock.dug(x, y, reach);
+    uproot(x, y, reach);
+    plantLedges(place, { left: x - reach, right: x + reach, bottom: y - reach, top: y + reach }, (px, py) => field.secretAt(px, py) === i);
+    place.holes++;
+    place.onDig?.(x, reach);
+  };
   const hot = placeVents(place);
   vents.push(...hot.map((v): Point => [v.x, v.y]));
   const moveJellies = makeJellies(group, placeJellies(place));

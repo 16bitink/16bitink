@@ -1,5 +1,5 @@
 import { distanceField } from './distance';
-import type { Current, EelHole, Point, Root, Spring, Terrain, Tunnel } from './types';
+import type { Block, Current, EelHole, Point, Root, Secret, Spring, Terrain, Tunnel } from './types';
 
 const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v));
 
@@ -40,8 +40,25 @@ function toRoot({ path, r, tip = r }: Root, x: number, y: number): number {
   return best;
 }
 
+/** Distance to a block of stone: below 0 is inside. */
+export function toBlock([left, bottom, right, top]: Block, x: number, y: number): number {
+  const dx = Math.max(left - x, x - right);
+  const dy = Math.max(bottom - y, y - top);
+  return Math.hypot(Math.max(0, dx), Math.max(0, dy)) + Math.min(0, Math.max(dx, dy));
+}
+
+/** The middle of a secret's rooms, and how far they reach from there. */
+function spanOf({ halls = [], caves = [] }: Secret): { readonly x: number; readonly y: number; readonly reach: number } {
+  const boxes = [...halls, ...caves.flatMap((c) => c.path.map(([x, y]): Block => [x - c.r, y - c.r, x + c.r, y + c.r]))];
+  const [left, bottom] = [Math.min(...boxes.map((b) => b[0])), Math.min(...boxes.map((b) => b[1]))];
+  const [right, top] = [Math.max(...boxes.map((b) => b[2])), Math.max(...boxes.map((b) => b[3]))];
+  return { x: (left + right) / 2, y: (bottom + top) / 2, reach: Math.max(right - left, top - bottom) / 2 + 1 };
+}
+
 /** How softly caves run into each other. A hard join leaves a dip in the distance that feels like a wall in open water. */
 const JOIN = 1.4;
+/** Halls keep their corners. */
+const HALL_JOIN = 0.5;
 /** The larger of two values, rounded where they are nearly equal. */
 const blend = (a: number, b: number, soft: number): number => {
   const k = soft ? Math.max(0, soft - Math.abs(a - b)) / soft : 0;
@@ -76,30 +93,52 @@ export interface Field {
   solid(x: number, y: number): number;
   /** Something breaks a hole of this radius through the rock. False when there was no rock. The edge of the world stays shut. */
   dig(x: number, y: number, r: number): boolean;
+  /** Opens the rooms of secret number `i`. False when they were open. Returns where the rock went. */
+  open(i: number): { readonly x: number; readonly y: number; readonly reach: number } | undefined;
+  /** The secret whose rooms hold this point, or -1. */
+  secretAt(x: number, y: number): number;
   /** The rock before any cave is cut: the wall behind the caves, and how much daylight gets in. */
   uncut(x: number, y: number): number;
+  /** Under the seabed or over the roof: in a side cave, out of the open water. */
+  buried(x: number, y: number): boolean;
+  /** Height of the seabed line, whatever stands on it. */
+  bed(x: number): number;
   /** 0 to 1. Fades with depth, and quickly inside caves. */
   daylight(x: number, y: number): number;
 }
 
-export function makeField(t: Terrain): Field {
+/** With `opened`, every secret is open from the start. */
+export function makeField(t: Terrain, opened = false): Field {
   const { left, right, bottom, top } = t.world;
   const edge = (line: readonly Point[], x: number, y: number): number =>
     (y - lineAt(line, x)) / Math.hypot(1, lineAt(line, x + 0.5) - lineAt(line, x - 0.5));
+  const bumps = t.rough ?? 1;
   const uncut = (x: number, y: number): number => {
     let d = edge(t.ground, x, y);
     if (t.roof) d = Math.min(d, -edge(t.roof, x, y));
     for (const [mx, my, w, h] of t.masses) d = Math.min(d, (Math.hypot((x - mx) / w, (y - my) / h) - 1) * Math.min(w, h));
     for (const root of t.roots ?? []) d = Math.min(d, toRoot(root, x, y));
-    return Math.min(d, x - left - 2, right - 2 - x) + rough(x, y);
+    for (const b of t.blocks ?? []) d = Math.min(d, toBlock(b, x, y));
+    return Math.min(d, x - left - 2, right - 2 - x) + rough(x, y) * bumps;
   };
   const cut = (d: number, tunnel: Tunnel, x: number, y: number, noise: number, soft: number): number =>
     blend(d, tunnel.r - toPath(tunnel.path, x, y) + noise, soft);
+  /** The water in the rooms of a secret, once they are open. */
+  const room = (s: Secret, x: number, y: number): number => {
+    const noise = rough(x * 1.3, y * 1.3) * 0.45 * bumps;
+    let d = -Infinity;
+    for (const c of s.caves ?? []) d = cut(d, c, x, y, noise, 0);
+    for (const b of s.halls ?? []) d = Math.max(d, noise - toBlock(b, x, y));
+    return d;
+  };
   const carved = (x: number, y: number): number => {
     let d = uncut(x, y);
-    const noise = rough(x * 1.3, y * 1.3) * 0.45;
+    const noise = rough(x * 1.3, y * 1.3) * 0.45 * bumps;
     for (const c of t.caves) d = cut(d, c, x, y, noise, JOIN);
+    for (const b of t.halls ?? []) d = blend(d, noise - toBlock(b, x, y), HALL_JOIN);
     for (const c of t.cracks ?? []) d = cut(d, c, x, y, 0, 0);
+    if (opened) for (const s of t.secrets ?? []) d = Math.max(d, room(s, x, y));
+    for (const b of t.pillars ?? []) d = Math.min(d, toBlock(b, x, y) + noise);
     return d;
   };
   const holes = (t.eels ?? []).map((eel): Hole => {
@@ -126,9 +165,17 @@ export function makeField(t: Terrain): Field {
     const hole = (x: number, y: number): number => Math.min(kept(x, y), r - Math.hypot(x - hx, y - hy) + rough(x * 1.3, y * 1.3) * RAGGED, x - left - EDGE, right - EDGE - x, y - bottom - EDGE);
     return rock.carve(hole, hx, hy, r + RAGGED);
   };
+  const open: Field['open'] = (i) => {
+    const s = t.secrets?.[i];
+    if (!s) return undefined;
+    const span = spanOf(s);
+    return rock.carve((x, y) => room(s, x, y), span.x, span.y, span.reach) ? span : undefined;
+  };
   const daylight = (x: number, y: number): number =>
-    clamp(1.05 - (t.surface - y) / 46, 0.1, 1) * Math.exp(Math.min(0, uncut(x, y) + 0.4) / 2.6);
-  return { solid, dig, uncut, daylight, holes };
+    Math.max(t.lit ?? 0, clamp(1.05 - (t.surface - y) / 46, 0.1, 1) * Math.exp(Math.min(0, uncut(x, y) + 0.4) / 2.6));
+  const secretAt = (x: number, y: number): number => (t.secrets ?? []).findIndex((s) => room(s, x, y) > 0);
+  const buried = (x: number, y: number): boolean => y < lineAt(t.ground, x) - 0.5 || (t.roof !== undefined && y > lineAt(t.roof, x) + 0.5);
+  return { solid, dig, buried, bed: (x) => lineAt(t.ground, x), open, secretAt, uncut, daylight, holes };
 }
 
 /** Drops a point to the first rock below it. */

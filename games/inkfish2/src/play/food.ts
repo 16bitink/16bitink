@@ -97,7 +97,7 @@ export function seek(w: World, f: Morsel): void {
   // Lying on ice, you cannot reach what swims under it.
   if (!w.steering || w.iced || (q.x - p.x) * you.dir <= -0.3 * you.size || !edible(w, f)) return;
   const gap = Math.hypot(q.x - lips.x, q.y - lips.y);
-  const reach = you.size * (1 + w.own.jaws * 0.35);
+  const reach = you.size * (1 + w.own.jaws * 0.35 + (isPredator(f as Morsel) ? 0 : w.own.gulp * 0.4));
   you.want = Math.max(you.want, 1 - THREE.MathUtils.smoothstep(gap, 1.1 * reach + f.size, 3.6 * reach + f.size));
   if (gap > reach * 0.95 + f.size * 1.5 || you.shut > 0) return;
   f.caught = 0;
@@ -164,7 +164,7 @@ function swallow(w: World, f: Prey | Predator): void {
   f.root.position.set(f.home.x, f.home.y, 0);
   f.root.visible = false;
   if (f.lamp) setLamp(f.lamp, 0, 0);
-  w.say(f.marked ? 'One ember fish down!' : 'You ate a predator!');
+  w.say(f.statue ? 'One stone hunter down!' : f.marked ? 'One marked fish down!' : 'You ate a predator!');
   gain(w, 5);
 }
 

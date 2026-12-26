@@ -5,8 +5,8 @@ import type { FlierName } from '../play/flierBodies';
 import type { PreySkin, Shape } from './fish';
 
 type Rgb = readonly [number, number, number];
-export type BiomeName = 'reef' | 'forest' | 'ice';
-export type Plant = 'finger' | 'fan' | 'trumpet' | 'dome' | 'fern' | 'kelp' | 'pitcher' | 'lily' | 'plume' | 'lace' | 'bell' | 'star';
+export type BiomeName = 'reef' | 'forest' | 'ice' | 'city';
+export type Plant = 'finger' | 'fan' | 'trumpet' | 'dome' | 'fern' | 'kelp' | 'pitcher' | 'lily' | 'plume' | 'lace' | 'bell' | 'star' | 'tubes' | 'goldfan' | 'lamps' | 'lotus';
 
 export interface Biome {
   /** Picture far behind everything. */
@@ -94,6 +94,21 @@ export const BIOMES: Readonly<Record<BiomeName, Biome>> = {
     flyer: { picture: 'frostwing', name: 'frostwing', many: 'frostwings', color: '#e6b8ff', wide: 3.7, bank: 1.05 },
     raider: { picture: 'skimmer', name: 'Skimmer', kind: 'skim', hint: 'A Skimmer! It drags its jaw along the water. Dive under it, or leap over.', wide: 4.2, bank: 1.05 },
     chart: { rock: [150, 190, 230], water: [24, 96, 190] },
+  },
+  city: {
+    backdrop: 'city',
+    rock: { side: 'masonry', top: 'mosaic', tint: '#e6dcc4', behind: '#a4c4d4' },
+    plants: ['tubes', 'goldfan', 'lamps', 'lotus'],
+    flower: { plant: 'lotus', name: 'lotus lamps', count: 'Lotus lamps lit', one: 'A lotus lamp opens!', all: 'Every lotus lamp is lit!', shine: 1.2 },
+    light: {
+      fog: '#0c4f86', sun: [1.1, 0.94, 0.66], low: [0.12, 0.12, 0.36], high: [0.26, 0.56, 0.72],
+      under: [[0.05, 0.28, 0.5], [0.3, 0.8, 0.85], [0.75, 0.6, 0.35]], over: [0.04, 0.2, 0.36], fade: [0.052, 0.034, 0.026],
+      shafts: ['#ffe0a0', '#8ff0ff', '#ffd07a', '#b8a0ff'], jellies: ['#ffc85a', '#46ffe0', '#c08bff', '#7ad0ff'], plankton: ['#ffd98a', '#5ffff0', '#c0a0ff', '#8ff0ff', '#fff2c0'],
+    },
+    fish: 'gildfin', player: 'gildfin', aura: '#8dffd0', wake: ['#ffd05a', '#46ffd0'], hunter: 'wardjaw', giant: { shape: 'warden', name: 'Warden', stops: 17, bores: true }, prey: { shape: 'amber', skins: ['amber', 'jade', 'azure'] },
+    flyer: { picture: 'kitefin', name: 'kitefin', many: 'kitefins', color: '#5fffe0', wide: 3, bank: 1.05 },
+    raider: { picture: 'stonewing', name: 'Stonewing', kind: 'slash', hint: 'A Stonewing! It cuts down through the water at a slant. Swim deep, or get out of its line.', wide: 4.4, bank: 1.05 },
+    chart: { rock: [176, 158, 120], water: [20, 120, 150] },
   },
 };
 export const biomeOf = (name: BiomeName = 'reef'): Biome => BIOMES[name];

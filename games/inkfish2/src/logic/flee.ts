@@ -1,4 +1,5 @@
 /** Small fish dart away when you come close, tire, and rest. Plain numbers, so a test can check them. */
+import type { BiomeName } from '../engine/biomes';
 import type { Owned } from './evolve';
 import { noticed } from './growth';
 
@@ -16,12 +17,14 @@ export interface Temper {
   readonly burst: number;
   readonly breath: number;
 }
-export const TEMPERS: Readonly<Record<'reef' | 'forest' | 'ice', Temper>> = {
+export const TEMPERS: Readonly<Record<BiomeName, Temper>> = {
   reef: { notice: 1.8, speed: 3.6, burst: 0.7, breath: 3 },
   // Leaf fish wait until you are close, then shoot off.
   forest: { notice: 1.3, speed: 4.4, burst: 0.5, breath: 3 },
   // Snowflake fish see you early and glide for long.
   ice: { notice: 2, speed: 3.1, burst: 0.9, breath: 3.2 },
+  // Amber fish dart in short hops from pillar to pillar.
+  city: { notice: 1.6, speed: 4, burst: 0.55, breath: 3.1 },
 };
 
 /** The mouth's reach, for size 1. */

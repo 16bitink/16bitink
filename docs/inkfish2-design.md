@@ -358,6 +358,40 @@ A bright sea under ice, with an aurora over it. Ice is the new thing to play wit
 - **Wide walls:** `wide` on a wall is half the length of the shelf on top of it. `walls.mjs` leaps at these too.
 - Clear ice around a frozen hunter uses no picture, because every chapter makes it and chapter 3's pictures load later.
 
+## Chapter 4: The Sunken City (levels 31 to 40, built 2026-12-26)
+
+The ruins of a lost city: streets and towers above, halls and vaults two or three floors deep below. The owner asked for bigger maps and more secrets and caves than chapter 3. The maps are over 1.5 times as big, with more than twice the rooms, and every level has 3 to 5 secret rooms (`test/chapter4.test.ts` checks all three).
+
+| Level | Goal | Full size | New here |
+| --- | --- | --- | --- |
+| 31 The Sunken Gate | Grow to size 3 | 3 | Plates, stone doors, cracked walls |
+| 32 City of Lamps | Wake 5 lotus lamps | 4 | Three quarters, each with its own halls |
+| 33 The Stone Hunters | Eat 4 marked statues | 4 | Statues that wake |
+| 34 Lost Below | Bring 5 little ones to the coral | 4 | You start in the middle of the map |
+| 35 The Treasure Halls | Find 5 golden treasures | 4 | A palace with two floors; 2 treasures and most pearls behind cracked walls |
+| 36 The Flooded Tunnels | Break the golden crystal, enter the cave | 4 | Three floors, tunnels with currents |
+| 37 Eight Crystals | Break 8 crystals | 5 | The biggest map |
+| 38 Kites over the City | Catch 6 kitefins | 4 | Springs between towers |
+| 39 The Warden Wakes | Escape into the cave (size 3) | 3 | It breaks through every tower |
+| 40 The Warden | Drop a stone on its back 3 times | 4 | Boss |
+
+- **Fishes:** the Gildfin (you), the Wardjaw (hunter), and amber fish in three colours (prey). Kitefins and the Stonewing fly above. Sources in `dev/art/city` and `dev/art/fly`.
+- **Cards:** Stone breaker (`ram`, breaks crystal one size sooner), Echo sense (`echo`, shows cracks on the small map), Quiet fins (`hush`), Mirror scales (`mirror`, throws a bite back), Big gulp (`gulp`), Fast wake (`surge`), and Thick scales. Names and numbers are in `src/logic/evolve.ts`.
+- **City stone:** `blocks` are walls and towers, `halls` are square rooms, `pillars` stand inside them. `rough` near 0 makes worked stone. `lit` is light that never goes out: without it the halls were too dark to see a hunter.
+- **Secrets** (`secrets`): solid rock until a dash into the crack opens the room for good. A dash counts for 0.8 seconds after it slows down, so you need not judge the distance. The rules in `test/levelRules.ts` check that the room is hidden, that the crack is reachable and leads in, and that no wall is thin. A goal may lie in a secret; the arrow then points at the crack.
+- **Stone doors** (`gates`): open for good when all their plates glow. When the goal lies behind one, the arrow points at a plate.
+- **Statues** (`asleep` on a predator): wake at 5 units in plain sight, warn for 1.1 seconds, and go back to sleep at home. Rules in `src/logic/statue.ts`.
+- **The Warden** (`src/play/warden.ts`): charges like the Hailback (shared code in `charger.ts`). A plate loosens the block above for 12 seconds, and it falls by itself when the Warden is below, so it is never a test of timing. It is not killed: it goes back to sleep.
+- **Obelisks** end in a point. A round top on an upright pillar can look vulgar.
+
+## How giants chase (changed 2026-12-26)
+
+The owner played level 19 and found that the giant turned too fast for its size, and that there was no escape when it dug down above a pearl cave. Rules in `src/logic/chase.ts`:
+
+- It gathers speed, needs 0.45 seconds to notice that you are behind it and 1.4 seconds to turn, and cannot bite in a turn. Every big fish also turns its body more slowly (`TURNS` in `fish.ts`).
+- It never digs below the line of the seabed.
+- In a side cave you are out of its sight. It backs off to 15 units behind you and waits, so the way out is always open.
+
 ## Play with friends (first version, 2026-12-24)
 
 Up to 6 players in one sea, each on their own device. "Play with friends" is on the level map. One player opens a room and sends the link or the 5-character code.
@@ -377,7 +411,7 @@ Up to 6 players in one sea, each on their own device. "Play with friends" is on 
 - **Events (owner's wish):** three of four in every round, at about 0:35, 1:35 and 2:35, 18 seconds each: Feeding frenzy (all food in one place, worth double), Lights out (dark, no names, no friends on the map), Pearl rain (5 pearls), Hungry hunters (faster, see further). `src/party/events.ts`.
 - **Coming in during a round:** you go straight in. In Hunger Games you play if you come in the first 25 seconds, later you watch until the next round. In Feast you can always play. Who leaves a round and comes back has the lives they had left: the host knows the device by a random name kept in the browser (`inkfish2:device`), which only the host gets.
 - **Signs:** ▲ after a friend's name means bigger than you, ▼ means a meal, nothing means the same size.
-- **Fishes:** Ribbonfin for everybody, Skipper after level 10, Icebreaker after level 20. All swim the same, so a fish from a paid chapter gives no advantage. Each player gets a random colour out of eleven that nobody else in the room has, and can pick another free one in the room (owner's wish); a colour you picked is remembered. Seven bright colours, plus Blue, Teal, Lime and Plum (the owner missed a proper dark blue). A colour darker than half light also makes the fish darker and richer: without that, blue looked lavender under water. Deep colours have a lighter shade for names, dots and lamps (`light` in `PAINTS`). Tried and left out: dark red (too close to Red) and midnight blue (hard to see, unfair in Hunger Games). `node dev/bots/paints.mjs 1 11 21` photographs every colour in the real sea (dev server on 5204). A colour turns every hue of the fish together and pulls the near ones closer to it, so stripes, fins and eyes keep their contrast (`src/engine/dye.ts`); a flat tint made the fish one single colour, which the owner disliked.
+- **Fishes:** Ribbonfin for everybody, Skipper after level 10, Icebreaker after level 20, Gildfin after level 30. All swim the same, so a fish from a paid chapter gives no advantage. Each player gets a random colour out of eleven that nobody else in the room has, and can pick another free one in the room (owner's wish); a colour you picked is remembered. Seven bright colours, plus Blue, Teal, Lime and Plum (the owner missed a proper dark blue). A colour darker than half light also makes the fish darker and richer: without that, blue looked lavender under water. Deep colours have a lighter shade for names, dots and lamps (`light` in `PAINTS`). Tried and left out: dark red (too close to Red) and midnight blue (hard to see, unfair in Hunger Games). `node dev/bots/paints.mjs 1 11 21` photographs every colour in the real sea (dev server on 5204). A colour turns every hue of the fish together and pulls the near ones closer to it, so stripes, fins and eyes keep their contrast (`src/engine/dye.ts`); a flat tint made the fish one single colour, which the owner disliked.
 - **Never paused:** the menu only covers your screen. The host may look at another tab. If the host leaves, the room closes.
 
 ### Network
@@ -436,7 +470,7 @@ Up to 6 players in one sea, each on their own device. "Play with friends" is on 
 
 1. Owner plays levels 14 to 20 (are the eels fair, and is the Old Eel clear without help?) and 21 to 30 (is luring under an icicle clear, does sliding feel good, is the freezing water fair, is it clear how to beat the Hailback?).
 2. Try it on a mid-range Android phone and an iPhone.
-3. Chapters 4 and 5, each with its own biome, skills and fishes.
+3. Chapter 5, with its own biome, skills and fishes.
 
 ## Open decisions
 

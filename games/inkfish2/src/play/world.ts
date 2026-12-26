@@ -8,15 +8,20 @@ import type { LevelDef } from '../levels/types';
 import type { IcePiece } from './ice';
 import type { Aside } from '../logic/aside';
 import type { Nerve } from '../logic/flee';
-import { POOLS, type AbilityId, type Owned } from '../logic/evolve';
+import type { Statue } from '../logic/statue';
+import { ABILITIES, POOLS, type AbilityId, type Owned } from '../logic/evolve';
+import { force, swimSpeed } from '../logic/growth';
 
 export const HEARTS = 3;
 /** What each Winter coat adds to the time nothing can bite you after a bite, in seconds. */
 const COAT = 1.5;
+export const MIRROR_EVERY = 20;
+/** What each Fast wake adds to your speed after a dash. */
+const WAKE = 0.3;
 
 export interface Prey extends Fish { readonly skin: string; nerve: Nerve; aside: Aside }
-export interface Predator extends Fish { readonly home: { readonly x: number; readonly y: number }; readonly marked: boolean; away: number; eaten: boolean; /** Seconds left in a block of ice. */ frozen: number }
-export interface Door { readonly x: number; readonly y: number; readonly r: number; readonly need: number; readonly exit?: true; readonly look: 'crystal' | 'knot'; readonly color: string; readonly mesh: THREE.Mesh; readonly hit: { value: number }; readonly lamp: Lamp; broken: boolean }
+export interface Predator extends Fish { readonly home: { readonly x: number; readonly y: number }; readonly marked: boolean; away: number; eaten: boolean; /** Seconds left in a block of ice. */ frozen: number; /** Only for stone hunters that sleep. */ statue?: Statue; /** Its glow when it is awake. */ awake?: number }
+export interface Door { readonly x: number; readonly y: number; readonly r: number; readonly need: number; readonly exit?: true; readonly look: 'crystal' | 'knot' | 'gate' | 'block'; /** Rolls a stone door aside, from 0 to 1. */ readonly roll?: (k: number) => void; readonly color: string; readonly mesh: THREE.Object3D; readonly hit: { value: number }; readonly lamp: Lamp; broken: boolean }
 export interface PearlThing { readonly x: number; readonly y: number; readonly mesh: THREE.Mesh; readonly lamp: Lamp; taken: boolean }
 
 /** Everything the rules read and change while a level is being played. */
@@ -31,6 +36,13 @@ export interface World {
   readonly eels: readonly Fish[];
   readonly doors: readonly Door[];
   readonly pearls: readonly PearlThing[];
+  /** Secrets opened on this visit. */
+  readonly found: Set<number>;
+  /** The glowing plates of the stone doors. */
+  readonly plates: { readonly x: number; readonly y: number; readonly on: boolean }[];
+  /** Seconds until Mirror scales can turn away a bite again, and seconds left of the Fast wake. */
+  mirror: number;
+  surge: number;
   /** Where your lips are this frame. */
   readonly lips: THREE.Vector3;
   /** Where the player wants to go, in units a second. */
@@ -84,6 +96,7 @@ export interface World {
   changed(): void;
 }
 
+export const speedOf = (w: World): number => swimSpeed(w.own) * (w.surge > 0 ? 1 + w.own.surge * WAKE : 1);
 export const maxHearts = (w: World): number => HEARTS + w.own.life;
 export const isFull = (w: World): boolean => w.step >= w.level.full;
 export const freeWater = (w: World, x: number, y: number, r: number): boolean =>
@@ -115,6 +128,15 @@ export function setLamp(l: Lamp, power: number, halo: number): void {
 
 /** You lose a life and are thrown aside. `lose` is called with the last one. */
 export function hurt(w: World, away: number, lose: () => void): void {
+  if (w.own.mirror && w.mirror <= 0) {
+    w.mirror = MIRROR_EVERY;
+    w.safe = 1.3;
+    w.you.v.set(away * 9, 2);
+    w.you.flash = 1;
+    w.place.burst(w.you.root.position.x, w.you.root.position.y, '#f0fbff', 80, 10, 1.3);
+    sound.play('knock', { pitch: 1.5 });
+    return w.say('It bounced off your scales!');
+  }
   w.you.v.set(away * 13, 3);
   w.safe = 1.8 + w.own.coat * COAT;
   w.hearts--;
@@ -142,9 +164,11 @@ export function bitten(w: World, by: Fish, lose: () => void): void {
   hurt(w, away, lose);
 }
 
-export const ABILITY_TINT: Readonly<Partial<Record<AbilityId, string>>> = { jaws: '#ff8a2a', fins: '#ff4be0', glow: '#5ff3ff', shock: '#ffe14b', heal: '#7dffb0', leap: '#ffd05a', skip: '#ff8ad0', dive: '#8fd8ff', cloak: '#7dff9a', horn: '#ffe6b8', slide: '#b8f4ff', freeze: '#8fdcff', regrow: '#ff9ab0' };
+export const ABILITY_TINT: Readonly<Partial<Record<AbilityId, string>>> = { jaws: '#ff8a2a', fins: '#ff4be0', glow: '#5ff3ff', shock: '#ffe14b', heal: '#7dffb0', leap: '#ffd05a', skip: '#ff8ad0', dive: '#8fd8ff', cloak: '#7dff9a', horn: '#ffe6b8', slide: '#b8f4ff', freeze: '#8fdcff', regrow: '#ff9ab0', ram: '#ffd08a', echo: '#8df0ff', hush: '#b8a8ff', mirror: '#f0f8ff' };
+/** The cards that break crystal sooner. */
+const BREAKERS = ['jaws', 'horn', 'ram'] as const;
 /** What to do about ice or crystal that is still too hard, counting the cards you have. */
 export const howToBreak = (w: World, need: number): string =>
-  `Grow to size ${need - w.own.jaws - w.own.horn}${canFind(w, 'jaws') ? ', or find Strong jaws' : canFind(w, 'horn') ? ', or find Ice horn' : ''}.`;
+  `Grow to size ${need - force(w.own)}${BREAKERS.filter((id) => canFind(w, id)).map((id) => `, or find ${ABILITIES[id].name}`).join('')}.`;
 /** Whether this chapter's fish can ever have an ability, so no hint names one it cannot find. */
 export const canFind = (w: World, id: AbilityId): boolean => POOLS[w.place.biome.fish].includes(id);

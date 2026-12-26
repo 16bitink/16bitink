@@ -38,8 +38,8 @@ describe('a place in the sky', () => {
 describe('animals over each sea', () => {
   it('are different in every chapter, and hunt in a different way', () => {
     const all = Object.values(BIOMES);
-    for (const what of ['picture', 'name'] as const) expect(new Set(all.flatMap((b) => [b.flyer[what], b.raider[what]])).size).toBe(6);
-    expect(new Set(all.map((b) => b.raider.kind)).size).toBe(3);
+    for (const what of ['picture', 'name'] as const) expect(new Set(all.flatMap((b) => [b.flyer[what], b.raider[what]])).size).toBe(8);
+    expect(new Set(all.map((b) => b.raider.kind)).size).toBe(4);
   });
   it('load with their own chapter', () => {
     for (const [name, b] of Object.entries(BIOMES)) expect(picturesOf(name as keyof typeof BIOMES)).toEqual(expect.arrayContaining([b.flyer.picture, b.raider.picture]));

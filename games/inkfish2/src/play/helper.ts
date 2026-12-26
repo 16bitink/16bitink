@@ -29,6 +29,9 @@ export interface Helper {
 export function makeHelper(w: World, goal: Goal, guide: Guide): Helper {
   let routes: Routes | undefined;
   let way: ((from: Point) => Way | undefined) | undefined;
+  /** The way to the plates of doors still shut, for when the goal lies behind one. */
+  let toPlates: ((from: Point) => Way | undefined) | undefined;
+  let plates: readonly Find[] = [];
   let finds: readonly Find[] = [];
   let known = '';
   let water = w.level.surface;
@@ -60,15 +63,18 @@ export function makeHelper(w: World, goal: Goal, guide: Guide): Helper {
     }
     water = w.level.surface;
     lid = lids();
-    const key = JSON.stringify([w.step, water, lid, holes, w.own, shut.length, finds.map((f) => f.at.map((v) => Math.round(v / 2)))]);
+    plates = w.plates.filter((p) => !p.on).map((p) => ({ at: [p.x, p.y], pic: `plate-${w.level.biome ?? 'reef'}` }));
+    const key = JSON.stringify([w.step, plates.length, water, lid, holes, w.own, shut.length, finds.map((f) => f.at.map((v) => Math.round(v / 2)))]);
     if (key !== known) {
       known = key;
       routes ??= makeRoutes({ ...w.level, ice: w.level.ice?.filter((s) => !s.thaw || w.ice.some((c) => c.thaw === s.thaw)) }, w.place.field);
       way = finds.length ? routes.to(finds.map((f) => f.at), w.step, w.own, shut) : undefined;
+      toPlates = plates.length && finds.length ? routes.to(plates.map((f) => f.at), w.step, w.own, shut) : undefined;
     }
     const p = w.you.root.position;
-    const now = way?.([p.x, p.y]);
-    const find = now && finds[now.target];
+    const straight = way?.([p.x, p.y]);
+    const now = straight ?? toPlates?.([p.x, p.y]);
+    const find = now && (straight ? finds : plates)[now.target];
     if (!find || now.left < ARRIVED) {
       shown = undefined;
       return;

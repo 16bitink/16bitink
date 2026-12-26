@@ -4,18 +4,20 @@ import { makeFish, pose, type Fish } from '../engine/fish';
 import type { Lamp } from '../engine/glow';
 import { makeShell } from '../engine/ice';
 import { PLANT_LOOK, plantMaterial, relief, type Place } from '../engine/place';
+import { makeRelic } from '../engine/stone';
 import { floorBelow } from '../levels/field';
 import type { LevelDef, Point } from '../levels/types';
-import { breaks } from '../logic/growth';
+import { breaks, force } from '../logic/growth';
 import { SMASH_UP } from '../logic/ice';
 import type { FindKind, FindPic } from '../logic/mission';
 import { makeCoralHome } from './coral';
-import { edible } from './food';
+import { edible, gain } from './food';
 import { makeBoss, makeChaser, type Giant } from './giant';
 import { shatter } from './ice';
 import type { Icicles } from './icicles';
 import { makeHailback } from './hailback';
 import { makeOldEel } from './oldEel';
+import { makeWarden, type Warden } from './warden';
 import { isFull, type Door, type World } from './world';
 
 /** Something to go to now, with the picture that shows it. */
@@ -35,10 +37,12 @@ export interface Goal {
 }
 
 const GOLD = '#ffd98a';
+/** What a treasure is worth in growth. */
+const TREASURE = 5;
 /** Icicles this near a marked fish's home can hit it. */
 const LURE = 12;
 const find = (level: LevelDef, kind: FindKind, at: Point): Find => ({ at, pic: `${kind}-${level.biome ?? 'reef'}` });
-const knots = (w: World): Find[] => w.doors.filter((d) => !d.broken).map((d) => find(w.level, d.look, [d.x, d.y]));
+const knots = (w: World): Find[] => w.doors.filter((d) => !d.broken).map((d) => find(w.level, d.look === 'knot' ? 'knot' : 'crystal', [d.x, d.y]));
 const crystals = (w: World): Find[] => w.doors.filter((d) => !d.broken && !d.exit && breaks(d, w.step, w.own)).map((d) => find(w.level, 'crystal', [d.x, d.y]));
 const near = (w: World, x: number, y: number, r: number): boolean => Math.hypot(w.you.root.position.x - x, w.you.root.position.y - y) < r + w.you.size;
 
@@ -204,7 +208,7 @@ function caveGoal(place: Place, [x, y]: Point, giant?: Giant): Goal {
   let through = false;
   return {
     ...(giant ? { giant } : {}),
-    label: (w) => (!exit(w) ? 'Swim into the cave' : isFull(w) ? 'Break the golden crystal' : `Grow to size ${exit(w)!.need - w.own.jaws - w.own.horn} to break the golden crystal`),
+    label: (w) => (!exit(w) ? 'Swim into the cave' : isFull(w) ? 'Break the golden crystal' : `Grow to size ${exit(w)!.need - force(w.own)} to break the golden crystal`),
     done: () => through,
     marks: (w) => [exit(w) ? [exit(w)!.x, exit(w)!.y] : [x, y]],
     finds: (w) => {
@@ -242,6 +246,48 @@ function hailbackGoal(giant: Giant, icicles: Icicles | undefined, hits: number, 
   };
 }
 
+/** Touch a plate, then lead the Warden under the loose block. */
+function wardenGoal(giant: Warden, hits: number, level: LevelDef): Goal {
+  return {
+    giant,
+    label: (w) => (isFull(w) ? `Blocks dropped on the Warden: ${giant.hits} of ${hits}` : 'The Warden wakes when you are full size'),
+    done: () => giant.hits >= hits,
+    marks: () => giant.ready(),
+    finds: (w) => (isFull(w) ? giant.ready().map((at) => find(level, 'plate', at)) : []),
+    step: (w, dt, t, lose) => giant.step(w, dt, t, lose),
+  };
+}
+
+/** Golden treasures. Some lie in rooms behind cracked walls: then the way leads to the crack. */
+function relicGoal(place: Place, level: LevelDef, at: readonly Point[]): Goal {
+  const relics = at.map(([x, y], i) => ({ x, y, mesh: makeRelic(place.group, x, y, i), lamp: place.lamp(x, y, 0.8, GOLD, 2.2, 2.2, { behind: 1.3, shine: 0.6 }), secret: place.field.secretAt(x, y), taken: false }));
+  const left = (): typeof relics => relics.filter((r) => !r.taken);
+  return {
+    label: () => `Golden treasures: ${relics.length - left().length} of ${relics.length}`,
+    done: () => !left().length,
+    marks: (w) => left().filter((r) => r.secret < 0 || w.found.has(r.secret)).map((r): Point => [r.x, r.y]),
+    finds: (w) => left().map((r) => {
+      const wall = r.secret < 0 || w.found.has(r.secret) ? undefined : level.secrets![r.secret]!;
+      return wall ? find(level, 'crack', [wall.x, wall.y]) : find(level, 'relic', [r.x, r.y]);
+    }),
+    step(w, _dt, t) {
+      for (const r of left()) {
+        r.mesh.position.y = r.y + Math.sin(t * 1.3 + r.x) * 0.14;
+        r.mesh.rotation.y = Math.sin(t * 0.8 + r.y) * 0.5;
+        if (!near(w, r.x, r.y, 0.9)) continue;
+        r.taken = true;
+        r.mesh.visible = false;
+        r.lamp.power = r.lamp.halo = 0;
+        w.you.flash = 1;
+        place.burst(r.x, r.y, GOLD, 100, 7, 1.4);
+        sound.play('pearl', { pitch: 0.8 });
+        w.say(left().length ? 'A golden treasure!' : 'You found every treasure!');
+        gain(w, TREASURE);
+      }
+    },
+  };
+}
+
 const nothing = (): void => undefined;
 
 /** `icicles` are the ones of this level, if it has any. */
@@ -252,9 +298,9 @@ export function makeGoal(place: Place, level: LevelDef, icicles?: Icicles): Goal
       return { label: () => '', done: () => true, marks: () => [], finds: () => [], step: nothing };
     case 'crystals':
       return {
-        label: (w) => `Crystals broken: ${w.doors.filter((d) => d.broken).length} of ${w.doors.length}`,
-        done: (w) => w.doors.every((d) => d.broken),
-        marks: (w) => w.doors.filter((d) => !d.broken).map((d): Point => [d.x, d.y]),
+        label: (w) => `Crystals broken: ${w.doors.filter((d) => d.look === 'crystal' && d.broken).length} of ${level.crystals.length}`,
+        done: (w) => w.doors.every((d) => d.broken || d.look !== 'crystal'),
+        marks: (w) => w.doors.filter((d) => !d.broken && d.look === 'crystal').map((d): Point => [d.x, d.y]),
         finds: (w) => crystals(w),
         step: nothing,
       };
@@ -275,12 +321,14 @@ export function makeGoal(place: Place, level: LevelDef, icicles?: Icicles): Goal
     }
     case 'fry': return fryGoal(place, level, g.at, g.frozen);
     case 'lanterns': return lanternGoal(place, level, g.at);
+    case 'relics': return relicGoal(place, level, g.at);
     case 'rays':
       return { label: (w) => `${place.biome.flyer.many.replace(/^./, (c) => c.toUpperCase())} caught: ${Math.min(w.rays, g.count)} of ${g.count}`, done: (w) => w.rays >= g.count, marks: () => [], finds: () => (level.springs ?? []).map((s) => find(level, 'spring', [s.x, level.surface - 3])), step: nothing };
     case 'cave': return caveGoal(place, g.at);
     case 'escape': return caveGoal(place, g.at, makeChaser(place, level));
     case 'giant': {
       const { name } = place.biome.giant;
+      if (level.drops) return wardenGoal(makeWarden(place, level), g.hits, level);
       const old = place.field.holes.some((h) => h.eel.old);
       if (place.biome.giant.rams) return hailbackGoal(makeHailback(place, level, icicles), icicles, g.hits, level);
       const giant = old ? makeOldEel(place) : makeBoss(place);

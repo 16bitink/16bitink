@@ -18,7 +18,8 @@ export interface Reach {
 /** Walks a level the way a fish would. Only used by tests: it proves that nothing is out of reach and no one gets trapped. */
 export function makeReach(level: LevelDef): Reach {
   const { left, right, bottom } = level.world;
-  const field = makeField(level);
+  const field = makeField(level, true);
+  const gates = level.gates ?? [];
   const top = Math.min(level.surface - 0.5, level.world.top);
   const W = Math.round((right - left) / CELL);
   const H = Math.round((top - bottom) / CELL);
@@ -49,12 +50,14 @@ export function makeReach(level: LevelDef): Reach {
     const r = bodyRadius(sizeOf(step)) * girth;
     const shut = level.crystals.filter((c) => !breaks(c, step, own));
     const whole = ice.filter((c) => c.need >= SOLID || !breaks(c, step, own));
+    /** Stone doors whose plates have all been touched. */
+    const rolled = new Set<number>();
     const open = (k: number): boolean => {
       if (k < 0 || k >= room.length || room[k]! < r) return false;
       const [x, y] = at(k);
       const lid = y > level.surface - 3 ? lidOver(whole, x, r) : 0;
       if (lid && y > level.surface - lid - r) return false;
-      return !shut.some((c) => Math.hypot(x - c.x, y - c.y) < c.r + r);
+      return !shut.some((c) => Math.hypot(x - c.x, y - c.y) < c.r + r) && !gates.some((c, i) => !rolled.has(i) && Math.hypot(x - c.x, y - c.y) < c.r + r);
     };
     const held = (k: number, dir: number): boolean => {
       const [x, y] = at(k);
@@ -74,8 +77,18 @@ export function makeReach(level: LevelDef): Reach {
       seen[to] = 1;
       return queue.push(to) > 0;
     });
-    while (queue.length || over()) {
-      const k = queue.pop()!;
+    /** A door that opens now lets the water on this side run on. */
+    const roll = (): boolean => {
+      const next = gates.flatMap((c, i) => (!rolled.has(i) && c.plates.every((p) => nearest(cell(p), (k) => seen[k] === 1) !== undefined) ? [i] : []));
+      if (!next.length) return false;
+      next.forEach((i) => rolled.add(i));
+      for (let k = 0; k < seen.length; k++) if (seen[k] && next.some((i) => Math.hypot(at(k)[0] - gates[i]!.x, at(k)[1] - gates[i]!.y) < gates[i]!.r + r + CELL * 3)) queue.push(k);
+      return true;
+    };
+    while (queue.length || roll() || over()) {
+      const k = queue.pop();
+      // A door may roll away far from any water reached so far.
+      if (k === undefined) continue;
       for (const [n, dir] of [[k - 1, -1], [k + 1, 1], [k - W, 0], [k + W, 0]] as const) {
         // Stepping off one side must not come back on the other.
         if (dir && Math.floor(n / W) !== Math.floor(k / W)) continue;

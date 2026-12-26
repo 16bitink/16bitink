@@ -2,8 +2,8 @@
 import type { Point } from '../levels/types';
 import { sizeOf } from './growth';
 
-/** plunge: straight down into the water. swoop: a wide arc that takes leapers. skim: along the surface, jaw in the water. */
-export type RaiderKind = 'plunge' | 'swoop' | 'skim';
+/** plunge: straight down into the water. swoop: a wide arc that takes leapers. skim: along the surface, jaw in the water. slash: down through the water at a slant, and up again. */
+export type RaiderKind = 'plunge' | 'swoop' | 'skim' | 'slash';
 export type RaiderMood = 'cruise' | 'warn' | 'strike';
 export interface Raider {
   readonly mood: RaiderMood;
@@ -33,13 +33,14 @@ export const WARN = 1.15;
 /** In the last part of the warning the spot no longer follows you: the time to get away. */
 export const LOCKED = 0.5;
 export const REST = 5;
-const LASTS: Readonly<Record<RaiderKind, number>> = { plunge: 1.5, swoop: 1.5, skim: 2 };
+const LASTS: Readonly<Record<RaiderKind, number>> = { plunge: 1.5, swoop: 1.5, skim: 2, slash: 1.5 };
 const NOTICE = 9;
 /** How far below and above the surface each kind takes prey. Deeper is always safe. */
-export const TAKES: Readonly<Record<RaiderKind, { readonly deep: number; readonly high: number }>> = { plunge: { deep: 3, high: 0 }, swoop: { deep: 1.2, high: 3.5 }, skim: { deep: 0.9, high: 0.9 } };
+export const TAKES: Readonly<Record<RaiderKind, { readonly deep: number; readonly high: number }>> = { plunge: { deep: 3, high: 0 }, swoop: { deep: 1.2, high: 3.5 }, skim: { deep: 0.9, high: 0.9 }, slash: { deep: 2.4, high: 1.5 } };
 /** Half the way it covers from side to side in a strike. */
 const SWOOP_HALF = 6.5;
 const SKIM_HALF = 8;
+const SLASH_HALF = 7;
 /** The jaw runs this far under or over the surface at most. */
 const JAW = 0.5;
 const PLUNGE_DOWN = 0.38;
@@ -59,6 +60,7 @@ export function strikeAt(kind: RaiderKind, [x, y]: Point, dir: 1 | -1, surface: 
     const low = Math.max(surface - JAW, Math.min(surface + JAW, y));
     return [x + dir * swing * SKIM_HALF, low + (top - low) * swing ** 6];
   }
+  if (kind === 'slash') return [x + dir * swing * SLASH_HALF, y + (top - y) * Math.abs(swing) ** 1.25];
   const down = u < PLUNGE_DOWN ? (u / PLUNGE_DOWN) ** 2 : 1 - Math.sin((((u - PLUNGE_DOWN) / (1 - PLUNGE_DOWN)) * Math.PI) / 2) ** 2;
   return [x, top + (y - top) * down];
 }

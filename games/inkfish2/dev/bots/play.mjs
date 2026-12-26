@@ -12,11 +12,11 @@ for (const n of args.filter((a) => a !== 'pearls').map(Number)) {
     document.querySelector('.intro .main').click();
     const s = inkfish2.screen(), w = s.world, L = w.level, f = w.place.field, g = L.goal, C = 0.5, { left, right, bottom } = L.world;
     const W = Math.ceil((right - left) / C), H = Math.ceil(((L.rise ? L.world.top : Math.min(L.surface - 0.5, L.world.top)) - bottom) / C), room = new Float32Array(W * H);
-    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) room[j * W + i] = f.solid(left + i * C, bottom + j * C);
+    const survey = () => { for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) room[j * W + i] = f.solid(left + i * C, bottom + j * C); }; survey();
     const cell = (x, y) => Math.max(0, Math.min(H - 1, Math.round((y - bottom) / C))) * W + Math.max(0, Math.min(W - 1, Math.round((x - left) / C)));
     // Distance to a target from everywhere, for this size; walked again when the target or the size changes.
     const flow = (tx, ty) => {
-      const r = w.you.size * 0.7 * 0.8, d = new Int32Array(W * H).fill(-1), shut = w.doors.filter((c) => !c.broken && w.step + w.own.jaws + w.own.horn < c.need), q = [cell(tx, ty)];
+      const r = w.you.size * 0.7 * 0.8, d = new Int32Array(W * H).fill(-1), shut = w.doors.filter((c) => !c.broken && w.step + w.own.jaws + w.own.horn + w.own.ram < c.need), q = [cell(tx, ty)];
       d[q[0]] = 0;
       for (let h = 0; h < q.length; h++) { const k = q[h]; for (const m of [k - 1, k + 1, k - W, k + W]) { if (m < 0 || m >= d.length || d[m] >= 0 || room[m] < r) continue; const x = left + (m % W) * C, y = bottom + ((m / W) | 0) * C; if (y > L.surface - 0.5 || (y > L.surface - 2.2 && iced(x)) || shut.some((c) => Math.hypot(x - c.x, y - c.y) < c.r + r && Math.hypot(c.x - tx, c.y - ty) > 0.1)) continue;
         const c = L.currents.find((c) => x > c.x0 && x < c.x1 && Math.abs(y - c.y) < c.half); if (c && Math.sign(c.push) === (m === k - 1 ? -1 : m === k + 1 ? 1 : 0) && w.step < c.need && !w.own.fins) continue; d[m] = d[k] + 1; q.push(m); } }
@@ -35,12 +35,16 @@ for (const n of args.filter((a) => a !== 'pearls').map(Number)) {
     };
     let t = 1000, sec = 0, back = 3, bites = 0, fry = 0, carry = false, cant = '', still = 0, ox = 0, oy = 0; const picks = [], errors = [], stuck = [];
     const eat = () => { let best, bd = 1e9; for (const q of w.shoal) { if (q.size >= w.you.size * 0.88 || q.caught !== null) continue; const a = q.root.position, d = Math.hypot(a.x - p.x, a.y - p.y) + Math.max(0, 1 - f.solid((a.x + p.x) / 2, (a.y + p.y) / 2)) * 9; if (d < bd) { bd = d; best = a; } } if (!best) return; if (bd < 6) s.steerTo(best.x, best.y); else goTo(best.x, best.y); };
-    const travel = (x, y) => { if (w.air > 0) return true; if (goTo(x, y)) { across = 0; run = 0; return true; } 
+    // Behind a cracked wall: dash into it. Behind a stone door: first touch the plates.
+    let known = 0;
+    const crackTo = (x, y) => { const i = f.secretAt(x, y); if (i < 0 || w.found.has(i)) return false; const c = L.secrets[i], gx = f.solid(c.x + 0.6, c.y) - f.solid(c.x - 0.6, c.y), gy = f.solid(c.x, c.y + 0.6) - f.solid(c.x, c.y - 0.6), gl = Math.hypot(gx, gy) || 1; if (Math.hypot(c.x - p.x, c.y - p.y) < 3.4 && w.dash <= 0) { s.steerTo(c.x + (c.x - p.x) * 3, c.y + (c.y - p.y) * 3); space(); return true; } return goTo(c.x + gx / gl * 1.8, c.y + gy / gl * 1.8) || pressPlate(); };
+    const pressPlate = () => { const b = w.plates.find((b) => !b.on && flow(b.x, b.y)[cell(p.x, p.y)] >= 0); return b ? goTo(b.x, b.y) : w.doors.some((d) => d.look === 'gate' && !d.broken && w.plates.filter((q) => q.door === d).every((q) => q.on)); };
+    const travel = (x, y) => { if (w.air > 0) return true; if (w.found.size !== known) { known = w.found.size; survey(); key = ''; } if (L.secrets && crackTo(x, y)) return true; if (goTo(x, y)) { across = 0; run = 0; return true; } if (!(L.walls?.length) && pressPlate()) return true;
       // Over the wall whose far shore leads there and whose near shore you can swim to: a hollow trunk can lie to the other side of where you are heading.
       const there = flow(x, y), here = flow(p.x, p.y), shore = (from, q, side) => { for (let d = 3 + (q.wide ?? 0); d < 9 + (q.wide ?? 0); d++) if (from[cell(q.x + side * d, L.surface - 4)] >= 0) return true; return false; };
       const over = (L.walls ?? []).filter((q) => q.need <= w.step).flatMap((q) => [-1, 1].map((side) => [q, side])).find(([q, side]) => shore(here, q, side) && shore(there, q, -side));
       if (over) { across = -over[1]; return hop(x, over[0], over[1]); }
-      across = Math.sign(x - p.x); return hop(x); };
+      if (pressPlate()) return true; across = Math.sign(x - p.x); return hop(x); };
     const full = () => w.step >= L.full;
     // Over a wall between two pools: line up beside it, swim up at a slant, dash, and steer across. At a spring the bubbles do the work.
     const space = () => window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space' }));
@@ -77,14 +81,17 @@ for (const n of args.filter((a) => a !== 'pearls').map(Number)) {
       if (!full()) return eat();
       if (wantPearls) { const q = w.pearls.find((q) => !q.taken && q.y < L.surface); if (q) return travel(q.x, q.y) || (cant = `pearl ${q.x},${q.y} from ${p.x.toFixed(1)},${p.y.toFixed(1)}`); }
       if (g.kind === 'rays') { across = 0; return catchRay(); }
-      if (g.kind === 'crystals' && w.doors.some((c) => !c.broken)) { const c = w.doors.find((c) => !c.broken && flow(c.x, c.y)[cell(p.x, p.y)] >= 0) ?? w.doors.find((c) => !c.broken); return c && (travel(c.x, c.y) || (cant = 'crystal')); }
-      if (g.kind === 'hunt') { const q = w.predators.find((q) => q.marked && !q.eaten); if (!q) return; const a = q.root.position; if (L.icicles && q.frozen <= 0 && q.size >= w.you.size * 0.9) { const near = L.icicles.filter(([x, y]) => Math.hypot(x - q.home.x, y - q.home.y) < 10).map(([x]) => x), ends = [Math.min(...near) - 1, Math.max(...near) + 1]; lure ??= 0; if (Math.abs(p.x - ends[lure % 2]) < 1.5 && Math.abs(p.y - q.home.y) < 3) lure++; return goTo(ends[lure % 2], q.home.y); } return Math.hypot(a.x - p.x, a.y - p.y) < 5 ? s.steerTo(a.x, a.y) : goTo(a.x, a.y); }
+      if (g.kind === 'relics') { const [x, y] = g.at.find((_, i) => !lit.has(i)) ?? g.at[0]; if (Math.hypot(p.x - x, p.y - y) < 1.2) lit.add(g.at.findIndex((q) => q[0] === x)); return travel(x, y) || (cant = `relic ${x},${y}`); }
+      if (g.kind === 'crystals' && w.doors.some((c) => !c.broken && c.look === 'crystal')) { const all = w.doors.filter((c) => !c.broken && c.look === 'crystal'), c = all.find((c) => flow(c.x, c.y)[cell(p.x, p.y)] >= 0) ?? all[0]; return c && (travel(c.x, c.y) || (cant = 'crystal')); }
+      if (g.kind === 'hunt') { const q = w.predators.find((q) => q.marked && !q.eaten); if (!q) return; const a = q.root.position; if (L.icicles && q.frozen <= 0 && q.size >= w.you.size * 0.9) { const near = L.icicles.filter(([x, y]) => Math.hypot(x - q.home.x, y - q.home.y) < 10).map(([x]) => x), ends = [Math.min(...near) - 1, Math.max(...near) + 1]; lure ??= 0; if (Math.abs(p.x - ends[lure % 2]) < 1.5 && Math.abs(p.y - q.home.y) < 3) lure++; return goTo(ends[lure % 2], q.home.y); } return Math.hypot(a.x - p.x, a.y - p.y) < 5 ? s.steerTo(a.x, a.y) : travel(a.x, a.y); }
       if (g.kind === 'lanterns') { const marks = g.at.filter((_, i) => !lit.has(i)); if (!marks.length) return; const [x, y] = marks[0]; let fy = y; while (f.solid(x, fy) > 0) fy -= 0.1; travel(x, fy + 1.6); if (Math.hypot(p.x - x, p.y - fy - 1.2) < 2.4) lit.add(g.at.indexOf(marks[0])); return; }
       if (g.kind === 'cave') return travel(...g.at);
       if (g.kind === 'giant' && L.icicles) { const b = boss(); if (!b) return eat(); let ice = false; w.place.group.traverse((o) => { if (o.isMesh && o.visible && o.renderOrder === 2 && o.scale.x > 2) ice = true; }); if (ice) { if (Math.hypot(b.x - p.x, b.y - p.y) < 7 && w.dash <= 0) { s.steerTo(b.x, b.y); return space(); } return goTo(b.x, b.y + 3.4); } const spots = [-27, -7, 7, 27].filter((x) => L.icicles.some(([a]) => (a - x) * (a - b.x) < 0)); spots.sort((a, c) => Math.abs(a - p.x) - Math.abs(c - p.x)); return goTo(spots[0] ?? -27, -6); }
+      // Touch a plate, then wait with the block between you and the Warden.
+      if (g.kind === 'giant' && L.drops) { const b = boss(); if (!b) return eat(); const blocks = w.doors.filter((d) => d.look === 'block'), i = blocks.findIndex((d) => d.hit.value > 0.3 && !d.broken); if (i >= 0) { const side = Math.sign(L.drops[i].x - b.x) || 1; return goTo(L.drops[i].x + side * 7, -8); } const at = L.drops.map((d) => d.plate).sort((a, c) => Math.abs(a[0] - p.x) - Math.abs(c[0] - p.x))[0]; return goTo(...at); }
       if (g.kind === 'giant') { const b = boss(); if (!b) return eat(); let best, bd = 1e9; for (const c of w.doors) { if (c.broken) continue; const dx = c.x - b.x, dy = c.y - b.y, l = Math.hypot(dx, dy) || 1, x = c.x + dx / l * 5, y = c.y + dy / l * 5, d = Math.hypot(x - p.x, y - p.y) + (f.solid(x, y) < 1.2 ? 50 : 0); if (d < bd) { bd = d; best = [x, y]; } } if (best) goTo(...best); }
     };
-    const more = () => wantPearls && !cant && w.pearls.some((q) => !q.taken && q.y < L.surface); const lit = new Set(); let cy = L.start[1]; while (f.solid(L.start[0], cy) > 0) cy -= 0.1; const coralAt = [L.start[0], cy + 1.35]; const boss = () => { let b; w.place.group.traverse((o) => { if (o.isGroup && o.visible && o.scale.x > 2.3 && o.scale.x < 3.4 && Math.abs(o.position.z) < 0.1) b = o.position; }); return b; };
+    const more = () => wantPearls && !cant && w.pearls.some((q) => !q.taken && q.y < L.surface); const lit = new Set(); let cy = L.start[1]; while (f.solid(L.start[0], cy) > 0) cy -= 0.1; const coralAt = [L.start[0], cy + 1.35]; const boss = () => { let b; w.place.group.traverse((o) => { if (o.isGroup && o.visible && o.children[0]?.isGroup && o.position.y < L.surface && !o.userData.flyer && o.scale.x > 2.3 && o.scale.x < 3.4 && Math.abs(o.position.z) < 0.1) b = o.position; }); return b; };
     // Nobody swims through rock or through each other: how deep noses and tails get into rock, and frames with one fish inside another.
     let big; const seen = { hunterInRock: 0, giantInRock: 0, rockFrames: 0, inside: 0, bigInside: 0 };
     const deep = (o, size) => Math.min(...[1.5, 0.8, 0, -0.8, -1.4].map((k) => f.solid(o.position.x + Math.cos(o.rotation.y) * k * size, o.position.y + Math.sin(o.children[0].rotation.z) * k * size)));
@@ -92,7 +99,7 @@ for (const n of args.filter((a) => a !== 'pearls').map(Number)) {
       const fish = [w.you, ...w.predators.filter((q) => q.away <= 0), ...w.shoal].filter((q) => q.caught === null);
       for (const q of w.predators) if (q.away <= 0 && q.caught === null) seen.hunterInRock = Math.max(seen.hunterInRock, -deep(q.root, q.size));
       if (w.air <= 0 && !w.iced) for (let a = 0; a < fish.length; a++) for (let c = a + 1; c < fish.length; c++) { const [m, n] = [fish[a], fish[c]]; if (m.root.position.distanceTo(n.root.position) < (m.size + n.size) * 0.4) { seen.inside++; if (m.size > 0.5 * w.you.size && n.size > 0.5 * w.you.size) seen.bigInside++; } }
-      if (i % 120 === 0) { big = undefined; w.place.group.traverse((o) => { if (o.isGroup && o.scale.x > 2.3 && o.scale.x < 3.4 && Math.abs(o.position.z) < 0.1 && o.children[0]?.isGroup) big = o; }); }
+      if (i % 120 === 0) { big = undefined; w.place.group.traverse((o) => { if (o.isGroup && !o.userData.flyer && ['giant', 'escape'].includes(g.kind) && o.scale.x > 2.3 && o.scale.x < 3.4 && Math.abs(o.position.z) < 0.1 && o.children[0]?.isGroup) big = o; }); }
       if (big?.visible) { const d = -deep(big, big.scale.y); seen.giantInRock = Math.max(seen.giantInRock, d); if (d > 0.3) seen.rockFrames++; }
     };
     try { for (let i = 0; i < 60 * 420; i++) { t += 1 / 60; sec += 1 / 60;
