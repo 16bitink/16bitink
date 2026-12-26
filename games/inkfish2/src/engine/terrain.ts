@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { dropCrumbs } from '../levels/distance';
 import type { Field } from '../levels/field';
 import type { Terrain } from '../levels/types';
 import type { Biome } from './biomes';
@@ -110,8 +111,9 @@ function rockLayer(parent: THREE.Object3D, world: Terrain['world'], material: TH
   const ny = Math.ceil((world.top - world.bottom) / CELL);
   const X = (i: number): number => world.left + i * CELL;
   const Y = (j: number): number => world.bottom + j * CELL;
-  const d = new Float32Array((nx + 1) * (ny + 1));
-  for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) d[j * (nx + 1) + i] = layer.f(X(i), Y(j));
+  const traced = new Float32Array((nx + 1) * (ny + 1));
+  for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) traced[j * (nx + 1) + i] = layer.f(X(i), Y(j));
+  const d = dropCrumbs(traced, nx + 1, CELL);
   const corner = (i: number, j: number): Corner => [X(i), Y(j), d[j * (nx + 1) + i]!];
   for (let cy = 0; cy < ny; cy += CHUNK) {
     for (let cx = 0; cx < nx; cx += CHUNK) {

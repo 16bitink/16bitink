@@ -13,11 +13,14 @@ import { crystalAt, freeWater, maxHearts, setLamp, unstick, type Predator, type 
 /** Farther from you than this, small fish move to somewhere closer. */
 const FAR = 25;
 const HEAL_EVERY = 8;
-const colorOf = (f: Fish): string => f.color;
-const isPredator = (f: Fish): f is Predator => 'home' in f;
+const colorOf = (f: Morsel): string => f.color;
+const isPredator = (f: Morsel): f is Predator => 'home' in f;
 const between = (a: number, b: number): number => a + Math.random() * (b - a);
 
-export const edible = (w: World, f: Fish): boolean =>
+/** Anything a mouth can take: a fish, or a crab. */
+export type Morsel = Pick<Fish, 'root' | 'size' | 'shown' | 'caught' | 'from' | 'color' | 'stun'>;
+
+export const edible = (w: World, f: Morsel): boolean =>
   canEat(f.size, w.you.size, w.own) || (isPredator(f) && f.frozen > 0) || (f.stun > 0 && f.size < w.you.size * 1.2);
 
 /** Prey appear just out of sight, never inside rock. About one in five is a bit bigger than you, a meal for strong jaws. */
@@ -87,7 +90,7 @@ export function drift(w: World, f: Prey, dt: number, t: number): void {
 }
 
 /** Your mouth opens as prey comes close in front, and the bite starts when it is within reach. */
-export function seek(w: World, f: Fish): void {
+export function seek(w: World, f: Morsel): void {
   const { you, lips } = w;
   const q = f.root.position;
   const p = you.root.position;
@@ -109,7 +112,7 @@ export function seek(w: World, f: Fish): void {
 }
 
 /** Moves a caught fish towards a mouth. True once it is in. */
-export function pullIn(by: Fish, f: Fish, dt: number): boolean {
+export function pullIn(by: Fish, f: Morsel, dt: number): boolean {
   f.caught = (f.caught ?? 0) + dt / 0.15;
   by.want = 1;
   const e = Math.min(1, f.caught) ** 2;

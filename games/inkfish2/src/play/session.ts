@@ -11,6 +11,7 @@ import { CALM as UNAFRAID } from '../logic/flee';
 import { ABILITIES, deal, fresh, take, type AbilityId } from '../logic/evolve';
 import { margins, standAt } from '../logic/view';
 import { pointsFor, sizeOf, swimSpeed } from '../logic/growth';
+import { LIMP } from '../logic/sting';
 import { missionOf } from '../logic/mission';
 import { showCards } from '../ui/cards';
 import { makeChart } from '../ui/chart';
@@ -21,6 +22,7 @@ import { showLost, showPause } from '../ui/panels';
 import { keepApart } from './apart';
 import { drawIn, drift, gain, placePrey, seek } from './food';
 import { makeCold } from './cold';
+import { makeCrabs } from './crabs';
 import { makeControls } from './controls';
 import { makeEel } from './eel';
 import { makeFlyers } from './flyers';
@@ -31,6 +33,7 @@ import { piecesOf } from './ice';
 import { makeFrost, makeIcicles } from './icicles';
 import { haloOf, hunt } from './predators';
 import { sign } from './sign';
+import { makeStingers } from './stingers';
 import { ABILITY_TINT, HEARTS, isFull, maxHearts, setLamp, type Door, type PearlThing, type Predator, type Prey, type World } from './world';
 import { canDash, dash, dashCharge, swimYou } from './you';
 
@@ -157,6 +160,8 @@ export function createSession(stage: Stage, host: HTMLElement, def: LevelDef, ha
   const icicles = level.icicles ? makeIcicles(world) : undefined;
   const frost = makeFrost(world);
   const goal = makeGoal(place, level, icicles);
+  const crabs = level.crabs && makeCrabs(world, level.crabs);
+  const stingers = level.stingers && makeStingers(world, level.stingers);
   const cold = level.cold === undefined ? undefined : makeCold(world, ui, level.cold);
   const helper = makeHelper(world, goal, makeGuide(ui));
   if (level.fromCave) place.lamp(level.start[0], level.start[1], 0.3, EXIT_COLOR, 2.6, 3.4, { shine: 0.4, behind: 1.5 });
@@ -317,6 +322,7 @@ export function createSession(stage: Stage, host: HTMLElement, def: LevelDef, ha
 
   function live(dt: number, t: number): void {
     controls.read(world.wish, you.root.position, swimSpeed(world.own));
+    if (you.stun > 0) world.wish.multiplyScalar(LIMP);
     swimYou(world, dt);
     mouthAt(you, world.lips);
     takePearls();
@@ -339,6 +345,8 @@ export function createSession(stage: Stage, host: HTMLElement, def: LevelDef, ha
       pose(f, dt);
     }
     for (const e of eels) e.step(world, dt, lose);
+    crabs?.(dt, lose);
+    stingers?.(dt, t);
     icicles?.step(dt, t, lose);
     frost(dt, t);
     cold?.(dt, lose);

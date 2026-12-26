@@ -46,6 +46,7 @@ export const CHAPTER_1: readonly LevelDef[] = [
     crystals: [{ x: -6, y: -17, r: 1.6, need: 2 }, { x: -17, y: -22.4, r: 1.6, need: 3 }, { x: 18, y: -17.8, r: 1.6, need: 3 }, { x: 43, y: -10.4, r: 1.7, need: 4 }],
     currents: [], pearls: [[-10, -27.4], [34, -20.5], [-27, 3.6], [-12, 11]],
     predators: [{ x: -20, y: -4, size: 0.88 }, { x: 28, y: -4, size: 1.15 }, { x: 30, y: -18, size: 0.9 }],
+    crabs: [{ x: -12, y: -5.5, size: 0.36 }, { x: 24, y: -6, size: 0.72 }, { x: 37, y: -6, size: 0.36 }, { x: 31, y: -21, size: 0.95 }],
   },
   {
     id: 'c1-long-current', number: 4, name: 'The Long Current', goal: { kind: 'cave', at: [73, -4.5] }, full: 4,
@@ -63,6 +64,7 @@ export const CHAPTER_1: readonly LevelDef[] = [
     currents: [{ x0: -13, x1: 13, y: -1, half: 1.9, push: -10.5, need: 4 }, { x0: -13, x1: 13, y: -9.5, half: 1.9, push: 10.5, need: 4 }],
     pearls: [[0, 3.6], [-25, -21], [47, -20.5], [27, 11.2]],
     predators: [{ x: -30, y: -6, size: 0.88 }, { x: 28, y: -7, size: 0.95 }, { x: 44, y: -2, size: 1.15 }],
+    stingers: [[-27, -9.2], [24, -10.2], [48, -5]],
   },
   {
     id: 'c1-ember-hunt', number: 5, name: 'Ember Hunt', goal: { kind: 'hunt' }, full: 4,
@@ -74,6 +76,7 @@ export const CHAPTER_1: readonly LevelDef[] = [
     vents: [[-8, -28], [2, -20], [32, -23]], crystals: [{ x: 37, y: -15.6, r: 1.7, need: 3 }], currents: [],
     pearls: [[-13, -26], [29.4, -22], [9, 2.4], [24, 11.4]],
     predators: [{ x: -14, y: -5.5, size: 0.72, marked: true }, { x: 14, y: -12, size: 0.88, marked: true }, { x: 40, y: -4, size: 0.88, marked: true }, { x: -2, y: -15, size: 1.25 }],
+    crabs: [{ x: -38, y: -8, size: 0.36 }, { x: -28, y: -10, size: 0.52 }, { x: 27, y: -10.5, size: 0.95 }], stingers: [[-24, -8], [2.5, -9.8], [32, -6.5]],
   },
   {
     id: 'c1-twin-islands', number: 6, name: 'Twin Islands', goal: { kind: 'grow' }, full: 5,
@@ -94,6 +97,7 @@ export const CHAPTER_1: readonly LevelDef[] = [
     currents: [{ x0: 8, x1: 21, y: 1.4, half: 2.3, push: -10.5, need: 4 }],
     pearls: [[-20, -17.4], [-3.4, -29.6], [25.6, 1], [11.6, -30.4], [-15, 11.6]],
     predators: [{ x: -50, y: -7, size: 0.88 }, { x: -4, y: -3, size: 0.72 }, { x: 39, y: -5, size: 1.2 }, { x: 44, y: -24, size: 1.55 }, { x: -5, y: -15.6, size: 0.95 }, { x: 23, y: -31, size: 1.5 }],
+    crabs: [{ x: -31, y: -6, size: 0.36 }, { x: 4, y: -6.5, size: 0.72 }, { x: -53, y: -13.5, size: 0.95 }, { x: 45, y: -31, size: 1.25 }], stingers: [[-46, -2.4], [33, -9.5], [39, -28]],
   },
   {
     id: 'c1-lights-out', number: 7, name: 'Lights Out', goal: { kind: 'lanterns', at: [[-40, -12], [-10, -29], [14, -11], [31, -19], [42, -35]] }, full: 4,

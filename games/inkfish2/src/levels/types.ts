@@ -75,6 +75,13 @@ export interface Predator {
   readonly marked?: boolean;
 }
 
+/** A lantern crab. Give a spot in the water: it walks the seabed below. */
+export interface CrabHome {
+  readonly x: number;
+  readonly y: number;
+  readonly size: number;
+}
+
 /** What wins the level, together with full size. */
 export type Goal =
   | { readonly kind: 'grow' }
@@ -140,6 +147,9 @@ export interface LevelDef extends Terrain {
   readonly walls?: readonly Wall[];
   /** Icicles. Give a spot in the water: each hangs from the first rock above it. */
   readonly icicles?: readonly Point[];
+  readonly crabs?: readonly CrabHome[];
+  /** Jellyfish that sting. They hang in your way, not behind it. */
+  readonly stingers?: readonly Point[];
   /** Hidden extras. Found ones stay found. */
   readonly pearls: readonly Point[];
   readonly predators: readonly Predator[];

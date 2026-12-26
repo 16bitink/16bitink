@@ -7,7 +7,7 @@ export interface Lamp {
   /** Always lit, however far from the camera. */
   always?: boolean; shine?: number; behind?: number;
 }
-export interface Jelly { readonly lamp: Lamp; readonly x: number; readonly y: number; readonly z: number; readonly s: number }
+export interface Jelly { readonly lamp: Lamp; readonly x: number; readonly y: number; readonly z: number; readonly s: number; /** How bright it is, 1 when not set. It may change. */ lit?: number }
 type Rnd = () => number;
 const ADD = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };
 const OUT = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
@@ -79,6 +79,6 @@ export function makeJellies(scene: THREE.Object3D, jellies: readonly Jelly[]): (
       vec4 mv=modelViewMatrix*instanceMatrix*vec4(q,1.); vN=normalize(normalMatrix*mat3(instanceMatrix)*normal); vV=normalize(-mv.xyz); vC=instanceColor; vK=aK; vO=position; gl_Position=projectionMatrix*mv; }`,
     fragmentShader: `uniform float uTime; varying vec3 vN,vV,vC,vO; varying float vK; void main(){ float r=pow(1.-abs(dot(normalize(vN),vV)),2.); float a=atan(vO.z,vO.x);
       vec3 c=vK<.5 ? vC*(.10+r*.85+.3*pow(abs(sin(a*6.)),14.)*smoothstep(.75,.1,vO.y)+.5*smoothstep(.02,-.12,vO.y))+vec3(1.)*r*r*.15 : vC*(.5*exp(vO.y*.8)+.5*smoothstep(.75,1.,sin(vO.y*5.+uTime*3.))*exp(vO.y*.5)); gl_FragColor=vec4(c,1.);${OUT}}` }), jellies.length);
-  jellies.forEach((j, i) => m.setColorAt(i, j.lamp.color)); m.frustumCulled = false; m.renderOrder = 2; scene.add(m); const o = new THREE.Object3D();
-  return (t) => { jellies.forEach((j, i) => { j.lamp.p.set(j.x + Math.sin(t * 0.11 + i * 2) * 1.6, j.y + Math.sin(t * 0.21 + i) * 0.9, j.z); o.position.copy(j.lamp.p); o.rotation.z = Math.cos(t * 0.11 + i * 2) * -0.2; o.scale.setScalar(j.s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.instanceMatrix.needsUpdate = true; };
+  jellies.forEach((j, i) => m.setColorAt(i, j.lamp.color)); m.frustumCulled = false; m.renderOrder = 2; scene.add(m); const o = new THREE.Object3D(), c = new THREE.Color();
+  return (t) => { jellies.forEach((j, i) => { j.lamp.p.set(j.x + Math.sin(t * 0.11 + i * 2) * 1.6, j.y + Math.sin(t * 0.21 + i) * 0.9, j.z); o.position.copy(j.lamp.p); o.rotation.z = Math.cos(t * 0.11 + i * 2) * -0.2; o.scale.setScalar(j.s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); if (j.lit !== undefined) { m.setColorAt(i, c.copy(j.lamp.color).multiplyScalar(j.lit)); m.instanceColor!.needsUpdate = true; } }); m.instanceMatrix.needsUpdate = true; };
 }

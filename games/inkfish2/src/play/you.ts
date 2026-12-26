@@ -79,9 +79,10 @@ const atSurface = (w: World): boolean =>
 /** Whether pressing Dash does something now. At the surface it always gives at least a hop. */
 /** How far the next dash is, from 0 to 1. */
 export const dashCharge = (w: World): number => 1 - w.dash / dashWait(w.own);
-export const canDash = (w: World): boolean => w.dash <= 0 || canSkip(w) || atSurface(w);
+export const canDash = (w: World): boolean => w.you.stun <= 0 && (w.dash <= 0 || canSkip(w) || atSurface(w));
 
 export function dash(w: World): void {
+  if (w.you.stun > 0) return;
   if (w.iced) return hopOffIce(w);
   if (boost(w)) return;
   if (canSkip(w)) return skip(w);

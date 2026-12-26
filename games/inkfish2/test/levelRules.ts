@@ -10,7 +10,9 @@ import { fresh, POOLS, take, type Owned } from '../src/logic/evolve';
 import { FREEZE_TIME } from '../src/logic/cold';
 import { bodyRadius, canEat, LOOKS_BIGGER, sizeOf, swimSpeed } from '../src/logic/growth';
 import { heightOf, leapSpeed, SPRING_LEAP } from '../src/logic/leap';
+import { trackOf } from '../src/logic/crab';
 import { ICICLE_LONG } from '../src/logic/icicle';
+import { stings } from '../src/logic/sting';
 import { clears } from './wallJump';
 
 /** Everything the player must or may touch. */
@@ -207,6 +209,27 @@ describe.each(levels.map((l) => [l.number, l.name, l] as const))('level %i %s', 
   it('has no hunter that bites you while it looks smaller', () => {
     for (const q of level.predators) for (let step = 1; step <= level.full; step++) {
       if (!canEat(q.size, sizeOf(step), fresh())) expect(q.size / sizeOf(step), `hunter at ${q.x},${q.y} for size ${step}`).toBeGreaterThanOrEqual(LOOKS_BIGGER[level.biome ?? 'reef'] - 1e-9);
+    }
+  });
+
+  it('has crabs with room to walk, away from the start, that look bigger than you while they pinch', () => {
+    for (const c of level.crabs ?? []) {
+      const { from, to } = trackOf((x, y) => floorBelow(field, x, y), field.solid, [c.x, c.y], c.size, (x, y) => level.crystals.some((d) => Math.hypot(x - d.x, y - d.y) < d.r + 0.5));
+      expect(field.solid(c.x, c.y), `crab at ${c.x},${c.y} in rock`).toBeGreaterThan(0.3);
+      expect(to - from, `walk of the crab at ${c.x},${c.y}`).toBeGreaterThan(4);
+      expect(Math.hypot(c.x - level.start[0], c.y - level.start[1]), 'a crab right at the start').toBeGreaterThan(7);
+      expect(canEat(c.size, sizeOf(level.full), fresh()), `crab at ${c.x},${c.y} is never a meal`).toBe(true);
+      for (let step = 1; step <= level.full; step++) if (!canEat(c.size, sizeOf(step), fresh())) expect(c.size / sizeOf(step), `crab at ${c.x},${c.y} for size ${step}`).toBeGreaterThanOrEqual(LOOKS_BIGGER.reef);
+    }
+  });
+
+  it('hangs stinging jellyfish in open water with a way round, near a hunter but not in its path', () => {
+    for (const [x, y] of level.stingers ?? []) {
+      expect(field.solid(x, y), `room at the jellyfish at ${x},${y}`).toBeGreaterThan(2.2);
+      expect(Math.hypot(x - level.start[0], y - level.start[1]), 'a jellyfish right at the start').toBeGreaterThan(9);
+      expect(level.predators.some((q) => Math.hypot(q.x - x, q.y - y) < 14), `no hunter to lead to ${x},${y}`).toBe(true);
+      for (const [a, b] of [...targets(level).slice(0, -level.predators.length || undefined), ...level.crystals.map((c): Point => [c.x, c.y])]) expect(Math.hypot(a - x, b - y), `jellyfish on ${a},${b}`).toBeGreaterThan(4);
+      for (const q of level.predators) for (let dx = -8.6; dx <= 8.6; dx += 0.5) for (const up of [-0.9, 0.9]) expect(stings(q.x + dx - x, q.y - y - up, 0.95, bodyRadius(q.size)), `hunter at ${q.x},${q.y} swims into ${x},${y}`).toBe(false);
     }
   });
 

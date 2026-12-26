@@ -183,6 +183,8 @@ The game is now a package, `games/inkfish2` (`@16bitink/inkfish2`, port 5204). T
 - Rock is drawn and felt from the same outline. `src/levels/distance.ts` traces it once per level and measures true distances; the shaping formulas in `field.ts` only decide where rock is. Never use those formulas as a distance: where a cave meets open water they fall to almost nothing, and big fish hit an invisible wall (owner found one in level 6, 2026-12-24).
 - `test/levelRules.ts` checks this for every level.
 
+The noise that roughens the rock can leave loose chips off the tip of a ledge (owner's bug report, level 9, 2026-12-26). `dropCrumbs` in `src/levels/distance.ts` turns every loose bit under 0.6 square units into water, for what you see and for what you bump into, in the rock and in the wall behind it.
+
 ### Keyboard (2026-12-25, a player's request)
 
 Arrows or W A S D swim, Space dashes, in the levels and with friends (`src/logic/keys.ts`, `src/play/controls.ts`). Keys go by their place on the board, so other layouts work. Let go and the fish stops; the mouse takes over again once it moves 24 px. On the ability cards arrows move, 1 to 3 pick.
@@ -240,6 +242,18 @@ Arrows or W A S D swim, Space dashes, in the levels and with friends (`src/logic
 - Early levels are the calmest. In the escape levels small fish hardly flee.
 - Bots play the levels as well as before: the same time, bites and deaths within the usual spread.
 - A fish that blocks a narrow shaft swims deeper for two seconds so you can pass (`src/logic/aside.ts`).
+
+### Lantern crabs and stinging jellyfish (2026-12-26)
+
+The idea of crabs and stings comes from InkFish 1. In levels 3 to 6 for now; `crabs` and `stingers` in a level place them.
+
+- **Lantern crab** (levels 3, 5, 6): walks its stretch of seabed in stops and starts. The rules are in `src/logic/crab.ts`, the rest in `src/play/crabs.ts`.
+  - One you can eat hides in its shell when you come near, for 1.6 seconds. Then it runs for 2.4 seconds and cannot hide: that is your moment. A dash cracks the closed shell. It is worth 3 points, and another one comes after 25 seconds, out of sight.
+  - One you cannot eat raises its claws for 0.7 seconds, then pinches: one life. It is always at least 1.15 times your size, like a hunter, and becomes a meal later in the same level.
+- **Stinging jellyfish** (levels 4, 5, 6): orange, with sparks, in front of the calm ones that hang behind. No life lost, but you cannot swim or dash for 1.1 seconds. A hunter that touches one is stunned for 5 seconds, so you can lead it there and get away, or eat it if it is up to 1.2 times your size. After a sting it is dark and harmless for 6 seconds. They hang outside the hunters' own paths, so only a chase brings a hunter to one.
+- **Legs** (owner's wish, 2026-12-26): six real legs cut out of the picture, each with a hip and a knee (`src/logic/legs.ts`, `src/play/crabLegs.ts`). Steps follow the distance walked, so a foot on the ground does not slide, and each foot finds the seabed under it. Small crabs walk slower than big ones, or their legs would only flicker. `dev/bots/crabwalk.mjs` leaves pictures of the walk.
+- **Picture:** one generated sheet, `dev/art/crab/crab.png`; `prep.py` beside it cuts the three bodies and the loose legs. The stinger is the reef's jellyfish model in the colour of danger.
+- **Checks:** `test/crab.test.ts`, three rules in `test/levelRules.ts`, and `dev/bots/crabs.mjs`, which plays every case and leaves pictures.
 
 ### Hearts, bar and map (2026-12-24)
 

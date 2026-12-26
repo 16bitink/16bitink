@@ -10,11 +10,38 @@ const FAR = 1e6;
 /** Nearer to rock than this, the averaged distance is the smoother one. */
 const CLOSE = 0.15;
 
+/** Loose bits of rock smaller than this, in square units, are left over by the noise that roughens the edges. */
+const CRUMB = 0.6;
+
+/** Turns crumbs of rock on a grid `W` wide into water, so nobody sees or bumps into a stone chip that hangs in the sea. */
+export function dropCrumbs(raw: Float32Array, W: number, cell: number): Float32Array {
+  const out = raw.slice();
+  const seen = new Uint8Array(raw.length);
+  const most = CRUMB / cell ** 2;
+  for (let start = 0; start < raw.length; start++) {
+    if (seen[start] || raw[start]! >= 0) continue;
+    seen[start] = 1;
+    const bit = [start];
+    for (let n = 0; n < bit.length; n++) {
+      const k = bit[n]!;
+      const i = k % W;
+      for (const m of [i ? k - 1 : -1, i < W - 1 ? k + 1 : -1, k - W, k + W]) {
+        if (m < 0 || m >= raw.length || seen[m] || raw[m]! >= 0) continue;
+        seen[m] = 1;
+        bit.push(m);
+      }
+    }
+    if (bit.length < most) for (const k of bit) out[k] = -raw[k]!;
+  }
+  return out;
+}
+
 export function trueDistance(shape: Shape, box: Box): Shape {
   const W = Math.ceil((box.right - box.left) / CELL) + 1;
   const H = Math.ceil((box.top - box.bottom) / CELL) + 1;
-  const raw = new Float32Array(W * H);
-  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) raw[j * W + i] = shape(box.left + i * CELL, box.bottom + j * CELL);
+  const traced = new Float32Array(W * H);
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) traced[j * W + i] = shape(box.left + i * CELL, box.bottom + j * CELL);
+  const raw = dropCrumbs(traced, W, CELL);
 
   // The nearest point of the outline to each grid point, in cells. It starts at the crossings and spreads from neighbour to neighbour.
   const nx = new Float32Array(W * H).fill(FAR);
