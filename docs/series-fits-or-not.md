@@ -50,9 +50,9 @@ The anaconda's in-game meals (piranha, egret, river turtle, capybara, young caim
 |---|---|---|---|---|
 | 1 | #189 | Spider crab | Pinches Fang's lip, then goes down legs last, one leg slurped like spaghetti | The biggest spider crabs are 12 ft (3.7 m) from claw to claw |
 | 2 | #190 | Sea urchin | Spiked! Spat out, rolls away; Fang pouts. "NOPE." | Sea otters eat these… on purpose |
-| 3 | vote | Clownfish **or** rubber duck | Clownfish fits (the comments will say "not Nemo!"); the duck pops back out and bobs to the surface | (clownfish) they live in stinging anemones and don't get stung; (duck) — |
-| 4 | vote | Flying fish **or** hermit crab | Flying fish leaps out and gets away; hermit crab pinches and wins | |
-| 5–9 | votes | From the pool: sea pig, mahi-mahi, filefish, scorpionfish, the loser of each earlier vote | Never two outcomes alike in a row | |
+| 3 | #211 | Clownfish (picked by the one vote #190 got) | **Doesn't fit:** it slips out and hides in its anemone, which stings Fang | A clownfish's mucus coat helps protect it from the stings (never "immune") |
+| 4 | vote | Rubber duck **or** lobster (asked in #211's pinned comment) | The duck pops back out and bobs to the surface; the lobster pinches | |
+| 5–9 | votes | From the pool: sea pig, mahi-mahi, filefish, scorpionfish, flying fish, hermit crab, the loser of each earlier vote | Never two outcomes alike in a row | |
 | 10 | finale | A chapter giant (sleeper shark or black seadevil) | Fang meets something bigger, and the season ends on "there's always a bigger fish" | |
 
 Each vote's loser goes back into the pool, so a popular loser returns.
@@ -71,3 +71,5 @@ Against the December silent swallows (median 70.6% stayed, 30k views, 1 comment 
 - Views and stayed to watch per episode, and whether later episodes keep their views (the series working) or fall (fatigue).
 - Comments per view (the vote), and whether episodes after a vote get more returning viewers.
 - Episode 2 is the first swallow where the meal doesn't fit: does a "NOPE" ending hold the viewers who wanted the gulp?
+
+**Result so far (2026-12-26):** the vote on #190 got one comment (clownfish), and #190 had 2.9k views after a day against 21k for #189. One vote is still a real pick, so #211 says so in its pinned comment, but a vote needs more views before it steers the season.

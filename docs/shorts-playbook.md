@@ -430,6 +430,10 @@ Comment and share tests on the silent swallows (A = Dewy's end badge "what shoul
 
 **For the next batch:** silent swallows only on iconic meals, every other day rather than daily, each with "fits or not?" on frame 1 and Dewy's badge at the end; a joke short on the bear rig between them; no narrated fact shorts or dev stories until #183's result is in. **Also follow "YouTube's rules on repetitive content" below:** the swallow series is the part of the channel most at risk under them, so each new swallow needs its own story and outcome, not only a new meal.
 
+**Export of 2026-12-26** (all time, 8.64M views). The newest swallows: #184 kangaroo rat 64k, #193 raccoon 34k, #194 fox 28k, #189 spider crab 21k; one day old: #190 sea urchin 2.9k, #195 coyote 1.8k. The voiced set without eating stayed low: sleeping sperm whales 7.8k, flying snake 3.7k, sleeping octopus 1.7k, pufferfish sand circle 1.6k. The first vote (#190) got one comment.
+
+**Batch #208–214 (made 2026-12-26, one a day from 12-27).** Tests: InkFish 2's 3D graphics in a Short (#210, against the ink shorts of the same week), voiced facts with a visible fight or trick instead of a calm fact (#209 bubble net, #212 mantis shrimp, #214 caterpillar), a viewer-picked meal that doesn't fit (#211). #208 peacock was finished and then held. **Lessons:** check a meal against the national-symbols rule when choosing it (the peacock is India's national bird), not after building it. First builds came back with a still camera and an empty lower third, so ask for both in the brief. A title must agree with the ending ("nobody" vs "last").
+
 ## What works so far
 
 1. **A hook the viewer already knows wins the first second.** "There's always a bigger fish" is a known meme, so it had the best stayed-to-watch (48%) and the most engaged views. Stayed-to-watch is the number that decides whether YouTube shows a short to more people.
@@ -558,7 +562,11 @@ This matters at the latest when we apply to the Partner Program. As far as we kn
 5. **No more than 2–3 swallows a week,** with other formats between them (jokes, narrated, long videos), so the channel's main theme reads as "animals and what they eat", not one template.
 6. **Never re-upload a short.**
 
-## Posting cadence: 2 shorts a day (checked 2026-12-19)
+## Posting cadence: 1 short a day from 2026-12-27
+
+The owner moved to **one short a day** on 2026-12-26, at 18:00 UTC (the best hour in the all-time export), so a week needs 7 shorts. About three of the seven are swallows. This is the first real stretch at one a day: compare views per short and per day with December's two a day after two weeks. The notes below are from the two-a-day period.
+
+### Two a day (checked 2026-12-19)
 
 The 12-18 export says stay at 2 a day. We never ran a stretch at 1 a day (only 3 single days), so this is the best read we have, not a clean test.
 

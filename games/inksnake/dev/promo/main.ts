@@ -244,6 +244,11 @@ const SHORTS: Readonly<Record<string, () => Promise<Short>>> = {
     const { createFlyingSnake } = await import('./flyingsnake/render');
     return withCredit(await createFlyingSnake(ctx), ctx, PAPER_ON_DARK);
   },
+  snakecaterpillar: async () => {
+    await loadCaptionFont();
+    const { createSnakeCaterpillar } = await import('./snakecaterpillar/render');
+    return withCredit(createSnakeCaterpillar(ctx), ctx, PAPER_ON_DARK);
+  },
   golfballs: async () => {
     await loadCaptionFont();
     const { createGolfBalls } = await import('./golfballs/render');
@@ -294,10 +299,20 @@ const SHORTS: Readonly<Record<string, () => Promise<Short>>> = {
     const { createGulpMonitor } = await import('./gulpmonitor/render');
     return createGulpMonitor(ctx);
   },
+  gulppeacock: async () => {
+    await loadCaptionFont();
+    const { createGulpPeacock } = await import('./gulppeacock/render');
+    return withCredit(createGulpPeacock(ctx), ctx);
+  },
   gulphornbill: async () => {
     await loadCaptionFont();
     const { createGulpHornbill } = await import('./gulphornbill/render');
     return createGulpHornbill(ctx);
+  },
+  gulparmadillo: async () => {
+    await loadCaptionFont();
+    const { createGulpArmadillo } = await import('./gulparmadillo/render');
+    return createGulpArmadillo(ctx);
   },
 };
 

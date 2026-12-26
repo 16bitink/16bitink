@@ -729,6 +729,11 @@ const SHORTS: Readonly<Record<string, () => Promise<Short>>> = {
     const { createFitsUrchin } = await import('./fitsurchin/render');
     return createFitsUrchin(ctx);
   },
+  fitsclown: async () => {
+    await loadCaptionFont();
+    const { createFitsClown } = await import('./fitsclown/render');
+    return createFitsClown(ctx);
+  },
   tigerfish: async () => {
     await loadCaptionFont();
     const { createTigerfish } = await import('./tigerfish/render');
@@ -814,10 +819,20 @@ const SHORTS: Readonly<Record<string, () => Promise<Short>>> = {
     const { createWhaleSleep } = await import('./whalesleep/render');
     return createWhaleSleep(ctx);
   },
+  bubblenet: async () => {
+    await loadCaptionFont();
+    const { createBubbleNet } = await import('./bubblenet/render');
+    return createBubbleNet(ctx);
+  },
   whalethroat: async () => {
     await loadCaptionFont();
     const { createWhaleThroat } = await import('./whalethroat/render');
     return createWhaleThroat(ctx);
+  },
+  mantis: async () => {
+    await loadCaptionFont();
+    const { createMantis } = await import('./mantis/render');
+    return createMantis(ctx);
   },
   octodream: async () => {
     await loadCaptionFont();

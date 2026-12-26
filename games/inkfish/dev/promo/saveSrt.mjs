@@ -10,10 +10,26 @@ const MAX_CHARS = 42;
 const MAX_S = 5;
 const GAP_S = 0.9;
 
+/** The words cut into phrases: at a sentence's end, at a comma once the phrase is long enough, and at a pause. */
+function phrasesOf(words, textOf) {
+  const phrases = [];
+  let phrase = [];
+  words.forEach((w, i) => {
+    phrase = [...phrase, w];
+    const next = words[i + 1];
+    const ends = /[.?!…]$/.test(w.text) || (/[,:;]$/.test(w.text) && textOf(phrase).length > 24);
+    if (!next || ends || next.start - w.end > GAP_S) {
+      phrases.push(phrase);
+      phrase = [];
+    }
+  });
+  return phrases;
+}
+
 export async function saveSrt(videoDir, outName) {
   const out = path.resolve(here, '../../../../promo/longform', outName);
   const source = await readFile(path.join(here, videoDir, 'words.ts'), 'utf8');
-  const words = [...source.matchAll(/w\(("(?:[^"\\]|\\.)*"), ([0-9.]+), ([0-9.]+), \d+\)/g)].map((m) => ({ text: JSON.parse(m[1]), start: Number(m[2]), end: Number(m[3]) }));
+  const words = [...source.matchAll(/w\(("(?:[^"\\]|\\.)*"), ([0-9.]+), ([0-9.]+)(?:, \d+)?\)/g)].map((m) => ({ text: JSON.parse(m[1]), start: Number(m[2]), end: Number(m[3]) }));
   if (words.length === 0) throw new Error('No words found in words.ts');
 
   const cues = [];
@@ -23,13 +39,17 @@ export async function saveSrt(videoDir, outName) {
     if (line.length) cues.push({ start: line[0].start, end: line[line.length - 1].end, text: textOf(line) });
     line = [];
   };
-  for (const w of words) {
-    const last = line[line.length - 1];
-    if (last && (textOf([...line, w]).length > MAX_CHARS || w.start - last.end > GAP_S || w.end - line[0].start > MAX_S)) flush();
-    line.push(w);
-    if (/[.?!…]$/.test(w.text) || (/[,:;]$/.test(w.text) && textOf(line).length > 24)) flush();
+  for (const phrase of phrasesOf(words, textOf)) {
+    // A long phrase is shared evenly over its lines, so none of them is left with a single word.
+    const target = textOf(phrase).length / Math.ceil(textOf(phrase).length / MAX_CHARS);
+    for (const w of phrase) {
+      const longer = textOf([...line, w]).length;
+      const past = line.length > 0 && longer - target > target - textOf(line).length;
+      if (line.length && (longer > MAX_CHARS || past || w.end - line[0].start > MAX_S)) flush();
+      line = [...line, w];
+    }
+    flush();
   }
-  flush();
 
   const stamp = (s) => {
     const ms = Math.round(s * 1000);

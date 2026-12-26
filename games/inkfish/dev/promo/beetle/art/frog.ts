@@ -49,6 +49,8 @@ export interface FrogLook {
   readonly bars: boolean;
   readonly iris: string;
   readonly seed: number;
+  /** The far hand's rearmost finger (#rrggbb); without it that finger takes whatever colour was last on the brush. */
+  readonly farFinger?: string;
 }
 
 export const POND_FROG: FrogLook = {
@@ -305,7 +307,7 @@ function paintFoot(ctx: CanvasRenderingContext2D, look: FrogLook, boil: number, 
 
 function paintHand(ctx: CanvasRenderingContext2D, look: FrogLook, dx: number, far: boolean, boil: number, line: number): void {
   const colour = far ? mix(look.side, look.backDark, 0.45) : look.side;
-  FINGERS.forEach((tip, i) => paintToe(ctx, { x: WRIST.x + dx, y: WRIST.y }, { x: tip.x + dx, y: tip.y - (far ? 2 : 0) }, i === 3 ? 4.6 : 4, i < 1 ? mix(colour, look.backDark, 0.3) : colour, look.pads, boil, line));
+  FINGERS.forEach((tip, i) => paintToe(ctx, { x: WRIST.x + dx, y: WRIST.y }, { x: tip.x + dx, y: tip.y - (far ? 2 : 0) }, i === 3 ? 4.6 : 4, i < 1 ? (far && look.farFinger) || mix(colour, look.backDark, 0.3) : colour, look.pads, boil, line));
 }
 
 function paintArm(ctx: CanvasRenderingContext2D, look: FrogLook, boil: number, line: number): void {

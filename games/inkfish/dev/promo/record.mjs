@@ -167,6 +167,7 @@ const VARIANTS = [
   { name: 'inkfish-how-did-that-fit-boxfish', query: '&short=gulpboxfish', start: 0 },
   { name: 'inkfish-fits-or-not-spider-crab', query: '&short=fitsspider', start: 0 },
   { name: 'inkfish-fits-or-not-sea-urchin', query: '&short=fitsurchin', start: 0 },
+  { name: 'inkfish-fits-or-not-clownfish', query: '&short=fitsclown', start: 0 },
   { name: 'inkfish-how-did-that-fit-anglerfish', query: '&short=gulpangler', start: 0 },
   { name: 'inkfish-tigerfish-catches-birds', query: '&short=tigerfish', start: 0 },
   { name: 'inkroad-slime-mould-tokyo', query: '&short=slimemould', start: 0 },
@@ -186,6 +187,8 @@ const VARIANTS = [
   { name: 'inkfish-pufferfish-circle', query: '&short=puffercircle', start: 0 },
   { name: 'inkfish-blue-whale-throat', query: '&short=whalethroat', start: 0 },
   { name: 'inkfish-sleeping-whales', query: '&short=whalesleep', start: 0 },
+  { name: 'inkfish-bubble-net-whales', query: '&short=bubblenet', start: 0 },
+  { name: 'inkfish-mantis-shrimp-glass', query: '&short=mantis', start: 0 },
   { name: 'inkfish-dreaming-octopus', query: '&short=octodream', start: 0 },
   { name: 'inkfish-goosefish-ducks', query: '&short=goosefish', start: 0 },
   { name: 'inkfish-essex-whale', query: '&short=essex', start: 0 },
@@ -205,6 +208,7 @@ const VARIANTS = [
   { name: 'inkfish-long-orcahunt', page: 'longform.html', query: '&video=orcahunt', start: 0, audioFilter: 'loudnorm=I=-14:TP=-1.5:LRA=11', onlyByName: true },
   { name: 'inkfish-long-orcahunt-5min', page: 'longform.html', query: '&video=orcahunt5', start: 0, audioFilter: 'loudnorm=I=-14:TP=-1.5:LRA=11', onlyByName: true },
   { name: 'inkfish-long-orcapod', page: 'longform.html', query: '&video=orcapod', start: 0, audioFilter: 'loudnorm=I=-14:TP=-1.5:LRA=11', onlyByName: true },
+  { name: 'inkfish-long-gotout', page: 'longform.html', query: '&video=gotout', start: 0, audioFilter: 'loudnorm=I=-14:TP=-1.5:LRA=11', onlyByName: true },
 ];
 const chosen = only ? VARIANTS.filter((v) => v.name.includes(only)) : VARIANTS.filter((v) => !v.onlyByName);
 if (chosen.length === 0) throw new Error(`No variant name contains "${only}": ${VARIANTS.map((v) => v.name).join(', ')}`);

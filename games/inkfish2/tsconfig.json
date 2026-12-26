@@ -1,5 +1,5 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": { "types": ["vite/client", "node"], "resolveJsonModule": true },
-  "include": ["src", "content", "server", "test", "dev/page.ts", "dev/mapPictures/main.ts"]
+  "include": ["src", "content", "server", "test", "dev/page.ts", "dev/mapPictures/main.ts", "dev/promo"]
 }

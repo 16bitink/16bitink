@@ -79,6 +79,7 @@ const VARIANTS = [
   { name: 'inksnake-how-did-that-fit-rattlesnake', query: '&short=gulprattle', start: 0 },
   { name: 'inksnake-python-golf-balls', query: '&short=golfballs', start: 0 },
   { name: 'inksnake-flying-snake', query: '&short=flyingsnake', start: 0 },
+  { name: 'inksnake-not-a-snake-caterpillar', query: '&short=snakecaterpillar', start: 0 },
   { name: 'inksnake-how-did-that-fit-bullfrog', query: '&short=gulpfrog', start: 0 },
   { name: 'inksnake-how-did-that-fit-kangaroo-rat', query: '&short=gulpkrat', start: 0 },
   { name: 'inksnake-how-did-that-fit-raccoon', query: '&short=gulpraccoon', start: 0 },
@@ -88,7 +89,9 @@ const VARIANTS = [
   { name: 'inksnake-how-did-that-fit-honey-badger', query: '&short=gulpbadger', start: 0 },
   { name: 'inksnake-how-did-that-fit-hedgehog', query: '&short=gulphedgehog', start: 0 },
   { name: 'inksnake-how-did-that-fit-monitor-lizard', query: '&short=gulpmonitor', start: 0 },
+  { name: 'inksnake-how-did-that-fit-peacock', query: '&short=gulppeacock', start: 0 },
   { name: 'inksnake-how-did-that-fit-hornbill', query: '&short=gulphornbill', start: 0 },
+  { name: 'inksnake-how-did-that-fit-armadillo', query: '&short=gulparmadillo', start: 0 },
   // Long-form (16:9, not looping): only when named, e.g. --only long. Loudness to YouTube's -14 LUFS.
   { name: 'inksnake-long-swallow', page: 'longform.html', query: '&video=swallow', start: 0, audioFilter: 'loudnorm=I=-14:TP=-1.5:LRA=11', onlyByName: true },
 ];
