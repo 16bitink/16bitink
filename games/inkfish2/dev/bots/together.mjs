@@ -315,6 +315,8 @@ const over = (page, x, root, high = false, tries = 5) => page.evaluate(([sx, rx,
 const hop = (page, at, door, count, tries = 6) => page.evaluate(([[x], d, n, most]) => new Promise((done) => {
   clearInterval(window.swimmer);
   let [leaps, flew] = [0, false];
+  // Once it rises it keeps rising: on the very edge of "beneath it" it would turn up and down for ever.
+  let rises = false;
   const until = performance.now() + 60_000;
   window.swimmer = setInterval(() => {
     const m = inkfish2.party.match;
@@ -326,7 +328,8 @@ const hop = (page, at, door, count, tries = 6) => page.evaluate(([[x], d, n, mos
     if (flew && leaps >= most) return clearInterval(window.swimmer), done(0);
     if (flew && p.y > 0) return void m.steerTo(x, p.y - 5);
     flew = false;
-    if (Math.abs(p.x - x) > 0.7) {
+    rises = Math.abs(p.x - x) < (rises ? 2.5 : 0.5);
+    if (!rises) {
       const q = window.pathTo(x, 0, 0.7 * m.world.you.size + 0.1)?.[4] ?? [x, 0];
       return void m.steerTo(p.x + (q[0] - p.x) * 3, p.y + (q[1] - p.y) * 3);
     }

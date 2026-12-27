@@ -523,6 +523,16 @@ export const GAME_ENTRIES: Readonly<Record<string, readonly ChangelogEntry[]>> =
   ],
   inkfish2: [
     {
+      date: "2026-12-28",
+      title: "Together: night buds and biting roots",
+      changes: [
+        "Two new levels for friends in the Drowned Forest, 14 and 15. They open when anyone in the room has the full game, and five more are on their way.",
+        "The Night Garden: find a new skill, Lantern glow. Night buds open only in its light, and only another friend can wake them.",
+        "The Biting Roots: eels strike across the narrow tunnels. The friend with Sweet scent draws them away while another swims past.",
+        "Playing with friends? Everyone in the room needs to reload the page once.",
+      ],
+    },
+    {
       date: "2026-12-27",
       title: "Together: into the Drowned Forest",
       changes: [

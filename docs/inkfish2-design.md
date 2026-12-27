@@ -482,15 +482,15 @@ They lie in `coop/` and cannot be passed alone. Released as v1.2.0 on 2026-12-27
 
 ### Together, chapter 2: the Drowned Forest (levels 11 to 20, started 2026-12-27)
 
-Pools between roots so tall that no plain leap clears them. Friends get each other over. All ten come with the full game. Levels 11 to 13 released 2026-12-27 in v1.5.0 (owner); 14 to 20 follow.
+Pools between roots so tall that no plain leap clears them. Friends get each other over. All ten come with the full game. Levels 11 to 13 released 2026-12-27 in v1.5.0 (owner), 14 and 15 on 2026-12-28 in v1.6.0; 16 to 20 follow.
 
 | Level | What friends do | Skill and what it unlocks | State |
 |---|---|---|---|
 | 11 The Breathing Roots | Springs blow only while a friend stays at their plate: one holds, one rides over and helps from there. Then a closed pool with the pearl of the door | none | built |
 | 12 The Heavy Seed | A seed only moves when two carry it. The first sinks and must be lifted, the second floats and must be taken down | Stone breaker opens the shaft | built |
 | 13 Over the Roots | One leaps over and wakes the spring for the other, twice. The breaker is let into the closed pool | High leap gets over, Stone breaker gets the pearl | built |
-| 14 The Night Garden | Night buds open only in lantern light, and only a friend without it can wake them. Some hang above the water (one shines, one leaps), one sleeps in a room whose door the lantern holds while it shines through a gap | Lantern glow opens the buds | built, not released |
-| 15 The Biting Roots | Root eels strike across narrow passages. While somebody sweet is within 13, they want nobody else, through rock too: one keeps level in the tunnel beside, the other fetches the pearl. (A pearl and not a seed: a seed needs both of a pair) | Sweet scent holds the eels | built, not released |
+| 14 The Night Garden | Night buds open only in lantern light, and only a friend without it can wake them. Some hang above the water (one shines, one leaps), one sleeps in a room whose door the lantern holds while it shines through a gap | Lantern glow opens the buds | released in v1.6.0 |
+| 15 The Biting Roots | Root eels strike across narrow passages. While somebody sweet is within 13, they want nobody else, through rock too: one keeps level in the tunnel beside, the other fetches the pearl. (A pearl and not a seed: a seed needs both of a pair) | Sweet scent holds the eels | released in v1.6.0 |
 | 16 The Tall Trunk (level 15 alone is already The Hollow Tree) | A trunk with floors: a painted wall at the top, its shells at the foot, springs between the floors | High leap reaches the wall | planned |
 | 17 The Seed Ferry | A floating seed is a stopper: it shuts one spring, and another blows stronger. Two put it where it helps | Stone breaker frees it | planned |
 | 18 The Long Night | Light over the tall roots: friends hang in the bubbles of springs to pass it on | Mirror scales carry it over a root | planned |
