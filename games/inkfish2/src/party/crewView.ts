@@ -36,8 +36,8 @@ export interface CrewView {
   readonly sells: boolean;
 }
 
-/** `mine`: the last level for friends you finished yourself. */
-export function stopsFor(mode: ModeId, players: readonly PlayerCard[], save: SaveData, mine = 0): readonly Stop[] {
+/** `had`: the fishes you have already, so nothing you own is offered as a prize. */
+export function stopsFor(mode: ModeId, players: readonly PlayerCard[], save: SaveData, had: readonly FishId[] = []): readonly Stop[] {
   if (modeOf(mode).team) {
     // Whoever got furthest opens the levels for the whole room.
     const best = Math.max(0, ...players.map((p) => p.coop));
@@ -45,7 +45,7 @@ export function stopsFor(mode: ModeId, players: readonly PlayerCard[], save: Sav
     const isOpenNow = (l: CoopLevel): boolean => coopOpen(l, best, has);
     const next = COOP_LEVELS.find((l) => !isDone(save, l.id));
     const prize = (n: number): { prize?: FishId } => {
-      const f = FISHES.find((o) => o.together === n && n > mine);
+      const f = FISHES.find((o) => o.together === n && n > 0 && !had.includes(o.id));
       return f ? { prize: f.id } : {};
     };
     return COOP_LEVELS.map((l): Stop => ({

@@ -46,7 +46,7 @@ export function createLevelMap(stage: Stage, host: HTMLElement, chapter: Chapter
   if (teaser) {
     const b = button('teaser', '', on.friends);
     const words = el('span', 'words');
-    words.append(el('small', '', 'Only with a friend'), el('b', '', teaser.name), ...(teaser.prize ? [el('small', 'prize', `Win the ${teaser.prize}`)] : []));
+    words.append(el('small', '', 'Only with a friend'), el('b', '', teaser.name), ...(teaser.prize ? [el('small', 'prize', teaser.prize)] : []));
     b.append(teaser.picture, words);
     head.append(b);
   }

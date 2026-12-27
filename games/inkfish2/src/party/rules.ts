@@ -55,22 +55,22 @@ export function freePaint(wish: number | undefined, taken: readonly number[], ra
   return free[Math.min(free.length - 1, Math.floor(random() * free.length))] ?? 0;
 }
 
-export interface PartyFish { readonly id: FishId; readonly name: string; readonly shape: Shape; readonly biome: BiomeName; /** The level that opens it. None for the first, which everybody has. */ readonly after?: number; /** The level for friends that opens it there. */ readonly together: number }
+export interface PartyFish { readonly id: FishId; readonly name: string; readonly shape: Shape; readonly biome: BiomeName; /** The level that opens it. None for the first, which everybody has. */ readonly after?: number; /** The level for friends that opens it there: the boss of a chapter. */ readonly together: number }
 export const FISHES: readonly PartyFish[] = [
   { id: 'ribbonfin', name: 'Ribbonfin', shape: 'player', biome: 'reef', together: 0 },
-  { id: 'skipper', name: 'Skipper', shape: 'skipper', biome: 'forest', after: 10, together: 1 },
-  { id: 'icebreaker', name: 'Icebreaker', shape: 'icebreaker', biome: 'ice', after: 20, together: 5 },
-  { id: 'gildfin', name: 'Gildfin', shape: 'gildfin', biome: 'city', after: 30, together: 10 },
+  { id: 'skipper', name: 'Skipper', shape: 'skipper', biome: 'forest', after: 10, together: 10 },
+  { id: 'icebreaker', name: 'Icebreaker', shape: 'icebreaker', biome: 'ice', after: 20, together: 20 },
+  { id: 'gildfin', name: 'Gildfin', shape: 'gildfin', biome: 'city', after: 30, together: 30 },
 ];
 export const fishOf = (id: FishId): PartyFish => FISHES.find((f) => f.id === id)!;
 
-/** The fishes you may be: the first, and those you met alone. Later chapters are for owners, so their fishes are too. */
 /** A room code: no letters or digits that look alike. */
 export const isCode = (code: string): boolean => /^[A-Z2-9]{5}$/.test(code);
+/** The fishes you may be: the first, and those you met alone. Later chapters are for owners, so their fishes are too. */
 export const openFishes = (done: (level: number) => boolean, owner: boolean): FishId[] => FISHES.filter((f) => f.after === undefined || (owner && done(f.after))).map((f) => f.id);
 
-/** In the levels for friends you win your fishes there, one after another, whether you have the full game or not. `done` is the last level you finished. */
-export const teamFishes = (done: number): FishId[] => FISHES.filter((f) => f.together <= done).map((f) => f.id);
+/** In the levels for friends you have the fishes you met alone, and win one from the boss of each chapter there, whether you have the full game or not. `done` is the last level for friends you finished. */
+export const teamFishes = (done: number, alone: readonly FishId[]): FishId[] => FISHES.filter((f) => f.together <= done || alone.includes(f.id)).map((f) => f.id);
 
 export const NAME_LONG = 14;
 /** Friendly names for players who do not type one. */

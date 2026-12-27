@@ -1,4 +1,5 @@
 /** The one panel under the sea for friends: who is here, what to play, and the button that starts it. It turns over to show your own fish or the room, and never covers the sea. */
+import { COOP_LEVELS } from '../coop/levels';
 import { pictureUrl, showDyed } from '../engine/assets';
 import { button, el } from '../ui/dom';
 import { pearlRow } from '../ui/panels';
@@ -90,7 +91,12 @@ export function makeCrewPanel(windows: HTMLElement, voice: Pick<Voice, 'row' | '
   /** Which fishes the row was made for. They differ between the modes. */
   let shownFishes = '';
   const fishKey = (v: CrewView): string => JSON.stringify([modeOf(v.mode).team, v.fishes]);
-  const whyShut = (f: PartyFish): string => (modeOf(view.mode).team ? `Finish level ${f.together} together` : view.owner ? `Finish level ${f.after}` : 'In the full game');
+  /** Without a boss for friends yet, a fish can only be won alone. */
+  const whyShut = (f: PartyFish): string => {
+    const team = modeOf(view.mode).team;
+    if (team && f.together <= COOP_LEVELS.length) return `Beat the boss of level ${f.together}`;
+    return !view.owner ? 'In the full game' : `Finish level ${f.after}${team ? ' alone' : ''}`;
+  };
   const paints = paintRow((color) => on.me({ color }));
   const done = (): HTMLElement => {
     const row = el('div', 'actions');

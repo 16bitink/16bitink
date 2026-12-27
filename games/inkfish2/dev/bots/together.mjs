@@ -141,7 +141,7 @@ await ana.click('.seat.you');
 await ana.waitForTimeout(700);
 await shot(ana, 'you');
 const wonFishes = await ana.$$eval('.fish:not(:disabled)', (l) => l.length);
-check('fishes are won level by level', wonFishes === 1 + [1, 5, 10].filter((n) => n <= skipped).length, wonFishes);
+check('a fish is won from the boss of each chapter', wonFishes === 1 + [10, 20, 30].filter((n) => n <= skipped).length, wonFishes);
 check('there is no role to pick', !(await ana.$('.role')));
 await ana.click('.topline >> text=Done');
 await dressAs(ana, 'Ana');

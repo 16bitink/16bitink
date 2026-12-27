@@ -10,7 +10,7 @@ import { readToHost, readToPlayer, writeToHost, writeToPlayer, type ToPlayer } f
 import { modeOf } from '../src/party/modes';
 import { BEHIND, makeClock, makeTrack } from '../src/party/motion';
 import { toHsl } from '../src/engine/dye';
-import { afterBite, bites, cleanName, freePaint, FULL, GROW_AT, HUNTER_SIZE, MAX_PLAYERS, openFishes, PAINTS, paintOf, partySize, ROUND, SAFE, stepFor, VERSION } from '../src/party/rules';
+import { afterBite, bites, cleanName, freePaint, FULL, GROW_AT, HUNTER_SIZE, MAX_PLAYERS, openFishes, PAINTS, paintOf, partySize, ROUND, SAFE, stepFor, teamFishes, VERSION } from '../src/party/rules';
 import { makeSea, preySizes, type Sea } from '../src/party/sea';
 
 const MAP = MAPS[0]!;
@@ -37,6 +37,11 @@ describe('rules with friends', () => {
   it('gives everybody the first fish, and the others by playing', () => {
     expect(openFishes(() => false, true)).toEqual(['ribbonfin']);
     expect(openFishes((l) => l === 10, true)).toEqual(['ribbonfin', 'skipper']);
+    // With friends it is the same: one for the boss of each chapter.
+    expect([0, 9, 10, 19, 20, 30].map((n) => teamFishes(n, ['ribbonfin']).length)).toEqual([1, 1, 2, 2, 3, 4]);
+    // What you won alone comes along, also past a boss you have not met with friends.
+    expect(teamFishes(0, ['ribbonfin', 'skipper', 'icebreaker'])).toEqual(['ribbonfin', 'skipper', 'icebreaker']);
+    expect(teamFishes(10, ['ribbonfin', 'icebreaker'])).toEqual(['ribbonfin', 'skipper', 'icebreaker']);
     expect(mapsFor(false).length).toBeGreaterThan(0);
   });
   it('keeps names short and plain', () => {

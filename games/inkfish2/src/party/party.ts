@@ -178,7 +178,7 @@ export function createParty({ stage, host, owner, offer, openFishes, save, show,
     close = next;
   };
   const inTeam = (): boolean => modeOf(room?.mode ?? mode).team === true;
-  const fishesNow = (): readonly FishId[] => (inTeam() ? teamFishes(coop()) : openFishes());
+  const fishesNow = (): readonly FishId[] => (inTeam() ? teamFishes(coop(), openFishes()) : openFishes());
   /** The fish you want in this mode. A team starts with the last one you won. */
   function fishNow(): FishId {
     const had = remembered();
@@ -206,7 +206,7 @@ export function createParty({ stage, host, owner, offer, openFishes, save, show,
     const waiting: CrewView['note'] = room && players.length < 2 ? { text: own ? 'Waiting for the first friend…' : link?.told ? 'We are telling the host that you are here.' : 'You are the first one here. The next ones come to you.' } : undefined;
     const said = note ?? waiting;
     return {
-      mode: now, chosen: peek ?? chosen, stops: stopsFor(now, players, save(), coop()), you: room?.you ?? NOBODY, players, leads, fishes: fishesNow(), owner, sells: offer !== undefined,
+      mode: now, chosen: peek ?? chosen, stops: stopsFor(now, players, save(), fishesNow()), you: room?.you ?? NOBODY, players, leads, fishes: fishesNow(), owner, sells: offer !== undefined,
       ...(link && room ? { code: link.code } : {}), ...(invited ? { invited } : {}), ...(busy ? { busy } : {}), ...(round ? { round } : {}), ...(said ? { note: said } : {}),
       ...(own && !ended ? { own: { bell: own.bell ? bellState() : 'no' as const, rings: own.rings } } : {}),
     };
@@ -422,9 +422,9 @@ export function createParty({ stage, host, owner, offer, openFishes, save, show,
   };
   function finish(m: NonNullable<typeof room>): void {
     const level = coopOf(m.map);
-    const before = coop();
+    const had = teamFishes(coop(), openFishes());
     if (m.end?.won && level) finished(level.id, m.end.pearls);
-    const prize: PartyFish | undefined = FISHES.find((f) => f.together > before && f.together <= coop());
+    const prize: PartyFish | undefined = FISHES.find((f) => f.together <= coop() && !had.includes(f.id));
     if (prize) {
       // As in the levels alone, you go on with the new one.
       const { mate: _old, ...rest } = remembered();

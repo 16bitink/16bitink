@@ -528,6 +528,7 @@ export const GAME_ENTRIES: Readonly<Record<string, readonly ChangelogEntry[]>> =
       changes: [
         "Level 10 for friends now ends with a boss. The Moonback sleeps badly under a crust of dark crystal: make it crash, pass light to the crack over two friends, and push the loose piece off together. Three times!",
         "If it catches all of you, it lets you go. You try the same piece again, not the whole level.",
+        "Fishes for Together now open as in the levels you play alone: one for the boss of each chapter. Free the Moonback to play as the Skipper. A fish you won alone is yours with friends too.",
       ],
     },
     {
@@ -547,7 +548,7 @@ export const GAME_ENTRIES: Readonly<Record<string, readonly ChangelogEntry[]>> =
         "A new way to play with friends: ten levels with a map of their own, for 2 to 6 players. Levels 1 to 3 are free, and 4 to 10 open when anyone in the room has the full game.",
         "Every level is a puzzle. Lead the hunters out of their den while a friend takes the pearl, bend a beam of light from fish to fish, herd shy little fish home, and trick a giant into smashing crystals for you.",
         "Three skills float in the levels: Sweet scent, Mirror scales and Stone breaker. Whoever takes one can open a way for the others.",
-        "A caught friend waits in a bubble until you pop it. Together you win the Skipper, the Icebreaker and the Gildfin to play with.",
+        "A caught friend waits in a bubble until you pop it.",
         "Choosing how to play with friends is simpler: modes, maps and your fish are all on one screen, and the room stays open while you look at the single-player map.",
         "Doors make a sound when they open.",
       ],

@@ -13,7 +13,8 @@ import type { CrewMap } from './party/crewMap';
 import type { Match } from './party/match';
 import { createParty, invitedTo, type Party } from './party/party';
 import { mapPictureOf } from './party/mapPicture';
-import { FISHES, openFishes } from './party/rules';
+import type { FishId } from './logic/evolve';
+import { FISHES, openFishes, teamFishes } from './party/rules';
 import { createSession, type Session } from './play/session';
 import { button, el } from './ui/dom';
 import { blockPinchZoom } from './ui/noZoom';
@@ -181,10 +182,13 @@ async function run(root: HTMLElement, host: GameHost, over: () => boolean, onEnd
     });
   };
   const coopDone = (): number => (allOpen ? COOP_LEVELS.length : Math.max(0, ...COOP_LEVELS.filter((l) => isDone(save, l.id)).map((l) => l.number)));
+  const fishesAlone = (): FishId[] => openFishes((n) => allOpen || (LEVELS[n - 1] !== undefined && isDone(save, LEVELS[n - 1]!.id)), host.unlocked);
   /** The next level for friends, shown beside the levels alone. */
   const teaser = (): Teaser | undefined => {
     const level = COOP_LEVELS[coopDone()];
-    const prize = level && FISHES.find((f) => f.together === level.number)?.name;
+    // The boss at the end of the chapter has the next fish.
+    const fish = level && FISHES.find((f) => f.together >= level.number && f.together <= COOP_LEVELS.length && !teamFishes(coopDone(), fishesAlone()).includes(f.id));
+    const prize = fish && (fish.together === level.number ? `Win the ${fish.name}` : `The ${fish.name} waits at level ${fish.together}`);
     return level && { name: level.name, picture: mapPictureOf(level.id), ...(prize ? { prize } : {}) };
   };
   const toMap = (chapter: Chapter): void => enter(chapter, () => {
@@ -269,7 +273,7 @@ async function run(root: HTMLElement, host: GameHost, over: () => boolean, onEnd
     },
     owner: host.unlocked || allOpen,
     ...(canBuy ? { offer: () => offer('map') } : {}),
-    openFishes: () => openFishes((n) => allOpen || (LEVELS[n - 1] !== undefined && isDone(save, LEVELS[n - 1]!.id)), host.unlocked),
+    openFishes: fishesAlone,
     show(make) {
       stopWaiting?.();
       swap(make);
