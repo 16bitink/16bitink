@@ -20,7 +20,7 @@ const LOOSE = 16;
 /** With every piece that comes off it is this much lighter, and faster. */
 const LIGHTER = 0.09;
 /** How many friends the light has to pass. */
-const HANDS = 2;
+export const HANDS = 2;
 /** The crack fills more slowly than a lamp, so everybody sees the light run. */
 const DRINKS = 0.5;
 /** This near its body you push. */
@@ -83,9 +83,9 @@ export function makeCoopBoss(level: CoopLevel, giant: CoopGiant, locks: Locks): 
       const crew = all.filter((p) => free(p) && p.y < level.surface);
       if (at.mood === 'cracked') {
         const [x, y] = lampFor(lamps, at.round);
-        const way = lightWay(locks.field.solid, { x, y }, giant.at, crew.map((p) => ({ id: p.id, x: p.x, y: p.y, mirror: p.skill === 'mirror' })));
+        const way = lightWay(locks.field.solid, { x, y }, giant.at, crew.map((p) => ({ id: p.id, x: p.x, y: p.y, mirror: p.skill === 'mirror' })), alone ? 1 : HANDS);
         // Whoever is left alone only has to catch the light: nobody can pass it on twice.
-        const shines = alone ? way.ids.length > 0 : way.done && way.ids.length >= HANDS;
+        const shines = alone ? way.ids.length > 0 : way.done;
         at = { ...at, lit: fill(at.lit, dt * DRINKS, shines), left: at.left - dt };
         if (at.lit >= 1) return lie('loose', LOOSE);
       } else {

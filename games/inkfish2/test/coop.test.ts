@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { COOP_LEVELS, type CoopLevel } from '../src/coop/levels';
-import { lightWay } from '../src/coop/light';
+import { lightWay, type Shiner } from '../src/coop/light';
 import { makeField } from '../src/levels/field';
 import { GIANT_SIZE } from '../src/coop/giant';
 import { SKILLS, SWAP, type SkillId } from '../src/coop/skills';
@@ -739,5 +739,29 @@ describe('hunters on a Sweet scent', () => {
   });
   it('stay at home without it', () => {
     for (const h of lead(false).guards) expect(h.y).toBeLessThan(-20);
+  });
+});
+
+describe('light that has to pass two', () => {
+  const open = (): number => 5;
+  const [from, to] = [{ x: 0, y: 0 }, { x: 20, y: 0 }];
+  const near: Shiner = { id: 1, x: 6, y: 0, mirror: true };
+  const far: Shiner = { id: 2, x: 12, y: 0 };
+  it('stops at the first one, even when it could reach the end from there', () => {
+    const way = lightWay(open, from, to, [near], 2);
+    expect(way.done).toBe(false);
+    expect(way.links).toEqual([{ a: from, b: near }]);
+    expect(lightWay(open, from, to, [near]).done).toBe(true);
+  });
+  it('runs from one to the other and then to the end', () => {
+    for (const crew of [[near, far], [far, near]]) {
+      const way = lightWay(open, from, to, crew, 2);
+      expect(way.done).toBe(true);
+      const last = way.links.find((l) => l.b === to)!.a;
+      const other = crew.find((f) => f !== last)!;
+      expect(way.links).toHaveLength(3);
+      expect(way.links).toContainEqual({ a: other, b: last });
+      expect(way.links).toContainEqual({ a: from, b: other });
+    }
   });
 });

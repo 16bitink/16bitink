@@ -5,7 +5,7 @@ import type { Fish } from '../engine/fish';
 import type { Lamp } from '../engine/glow';
 import { makeCrystalStar, makeGate, makePearl } from '../engine/things';
 import { setLamp, type World } from '../play/world';
-import { ROUNDS } from './boss';
+import { HANDS, ROUNDS } from './boss';
 import type { CoopLevel } from './levels';
 import { lightWay, type Shiner } from './light';
 import { BEAMS, makeBeam, solidIn, SUN } from './puzzleScene';
@@ -19,6 +19,8 @@ const GLOW = '#b98bff';
 /** Where the pieces sit on its body, in its own measure, and how big they are. The last one is on its brow. */
 const PIECES = [[-0.55, 0.3, 0.3], [0.35, 0.42, 0.38], [1.2, 0.26, 0.28]] as const;
 const TELL_AGAIN = 9;
+/** The first word on the light, seconds after the crash. */
+const TELL_LIGHT = 4;
 
 export interface BossScene {
   hear(v: TeamView, was: TeamView | null): void;
@@ -65,8 +67,8 @@ export function makeBossScene(w: World, level: CoopLevel, beast: Fish): BossScen
       toldIn = TELL_AGAIN;
       w.say('It let you go. Get ready and try this piece again!', 4.5);
     } else if (now.mood === 'cracked' && had.mood === 'hunts') {
-      toldIn = TELL_AGAIN;
-      w.say('Crash! Its crust is cracked. Pass the light from the lamp to it!', 5);
+      toldIn = TELL_LIGHT;
+      w.say('Crash! Its crust is cracked. Pass the light on: lamp, friend, friend, crack!', TELL_LIGHT);
     } else if (now.mood === 'loose' && had.mood === 'cracked') {
       toldIn = TELL_AGAIN;
       sound.play('lantern', { pitch: 1.4 });
@@ -77,10 +79,9 @@ export function makeBossScene(w: World, level: CoopLevel, beast: Fish): BossScen
     const boss = now.boss!;
     const to = beast.root.position;
     const want = boss.mood === 'cracked' ? lamps[boss.round % lamps.length] : undefined;
-    const way = want ? lightWay(solid, { x: want.at[0], y: want.at[1] }, { x: to.x, y: to.y }, crew.filter((c) => c.y < level.surface)) : { links: [], ids: [], done: false };
-    const shines = way.done && way.ids.length > 1;
-    one = way.done && !shines;
-    beams.forEach((b, i) => (way.links[i] ? b.lay(way.links[i].a, way.links[i].b, shines ? 1.25 : 0.7) : b.hide()));
+    const way = want ? lightWay(solid, { x: want.at[0], y: want.at[1] }, { x: to.x, y: to.y }, crew.filter((c) => c.y < level.surface), Math.min(HANDS, crew.length)) : { links: [], ids: [], done: false };
+    one = way.ids.length === 1 && !way.done;
+    beams.forEach((b, i) => (way.links[i] ? b.lay(way.links[i].a, way.links[i].b, way.done ? 1.25 : 0.7) : b.hide()));
     if (way.links.length > links) sound.play('lantern', { pitch: 0.9 + way.links.length * 0.12 });
     links = way.links.length;
   }
@@ -109,7 +110,7 @@ export function makeBossScene(w: World, level: CoopLevel, beast: Fish): BossScen
       });
       if (one && toldIn <= 0 && crew.length > 1) {
         toldIn = TELL_AGAIN;
-        w.say('One is not enough. The light has to pass two of you!', 3.5);
+        w.say('The light stops at one of you. The other one passes it on to the crack!', 4);
       }
     },
     marks(now) {

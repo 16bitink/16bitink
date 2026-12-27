@@ -530,6 +530,7 @@ export const GAME_ENTRIES: Readonly<Record<string, readonly ChangelogEntry[]>> =
         "If it catches all of you, it lets you go. You try the same piece again, not the whole level.",
         "Fishes for Together now open as in the levels you play alone: one for the boss of each chapter. Free the Moonback to play as the Skipper. A fish you won alone is yours with friends too.",
         "Keyboard: the fish no longer keeps swimming after you let go of the keys.",
+        "The Moonback: the light now stops at the first friend until the second one passes it on, so you can see that it takes two.",
       ],
     },
     {

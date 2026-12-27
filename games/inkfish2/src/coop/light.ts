@@ -24,8 +24,9 @@ function sees(solid: (x: number, y: number) => number, a: Spot & { readonly mirr
   for (let d = STEP; d < l; d += STEP) if (solid(a.x + ((b.x - a.x) * d) / l, a.y + ((b.y - a.y) * d) / l) < 0.05) return false;
   return true;
 }
-export function lightWay(solid: (x: number, y: number) => number, from: Spot, to: Spot, fishes: readonly Shiner[]): LightWay {
-  const links: { a: Spot; b: Spot }[] = [];
+/** `hands`: so many have to shine before the light goes on to the end. Then it runs from one to the other wherever it can, so everybody sees that both are needed. */
+export function lightWay(solid: (x: number, y: number) => number, from: Spot, to: Spot, fishes: readonly Shiner[], hands = 1): LightWay {
+  let links: { a: Spot; b: Spot }[] = [];
   const reached: Shiner[] = [];
   const queue: Spot[] = [from];
   for (const at of queue) {
@@ -36,9 +37,14 @@ export function lightWay(solid: (x: number, y: number) => number, from: Spot, to
       links.push({ a: at, b: f });
     }
   }
-  const last = reached.find((f) => sees(solid, f, to));
-  if (last) links.push({ a: last, b: to });
-  return { links, ids: reached.map((f) => f.id), done: last !== undefined };
+  const ids = reached.map((f) => f.id);
+  const ends = reached.length >= hands ? reached.filter((f) => sees(solid, f, to)) : [];
+  const first = (f: Spot): boolean => links.some((l) => l.b === f && l.a === from);
+  const last = (hands > 1 ? ends.find((f) => !first(f)) : undefined) ?? ends[0];
+  if (!last) return { links, ids, done: false };
+  const before = hands > 1 && first(last) ? reached.find((f) => f !== last && first(f) && sees(solid, f, last)) : undefined;
+  if (before) links = links.map((l) => (l.b === last ? { a: before, b: last } : l));
+  return { links: [...links, { a: last, b: to }], ids, done: true };
 }
 /** How full the far lamp is after `dt`, from 0 to 1. A short break costs little. */
 export const fill = (was: number, dt: number, shines: boolean): number => Math.max(0, Math.min(1, was + (shines ? dt / FILLS : -dt / (FILLS * 2))));
