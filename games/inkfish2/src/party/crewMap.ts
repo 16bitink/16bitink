@@ -63,7 +63,7 @@ function createPage(stage: Stage, host: HTMLElement, first: CrewView, voice: Pic
   trail(beads, atlas.nodes.slice(0, long), long);
   place.group.add(beads);
   const next = TEAM_CHAPTERS[chapter];
-  const more = next ? button('door go', `Chapter ${chapter + 1}: ${next.name}`, () => turn(chapter + 1)) : el('div', 'door', 'More chapters are coming');
+  const more = next ? button('door go', `Chapter ${chapter + 1}: ${next.name}`, () => turn(chapter + 1)) : el('div', 'door', long < LONG ? 'More levels are coming' : 'More chapters are coming');
   labels.append(more);
   const back = atlas.back && button('door go', `Chapter ${chapter - 1}: ${TEAM_CHAPTERS[chapter - 2]!.name}`, () => turn(chapter - 1));
   if (back) labels.append(back);

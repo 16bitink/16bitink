@@ -482,7 +482,7 @@ They lie in `coop/` and cannot be passed alone. Released as v1.2.0 on 2026-12-27
 
 ### Together, chapter 2: the Drowned Forest (levels 11 to 20, started 2026-12-27)
 
-Pools between roots so tall that no plain leap clears them. Friends get each other over. All ten come with the full game. **Not released before all ten are done.**
+Pools between roots so tall that no plain leap clears them. Friends get each other over. All ten come with the full game. Levels 11 to 13 released 2026-12-27 in v1.5.0 (owner); 14 to 20 follow.
 
 | Level | What friends do | Skill and what it unlocks | State |
 |---|---|---|---|

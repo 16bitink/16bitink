@@ -524,6 +524,16 @@ export const GAME_ENTRIES: Readonly<Record<string, readonly ChangelogEntry[]>> =
   inkfish2: [
     {
       date: "2026-12-27",
+      title: "Together: into the Drowned Forest",
+      changes: [
+        "Chapter 2 for friends begins, with its first three levels. The other seven are on their way. Levels 11 to 13 open when anyone in the room has the full game.",
+        "Hold a spring awake while a friend rides it over the root, carry a seed that needs two, and find a new skill: High leap.",
+        "The map for friends has a page for each chapter, and the pause menu says which level you are playing.",
+        "Jellyfish have fine, pointed ribbons and a rounder bell.",
+      ],
+    },
+    {
+      date: "2026-12-27",
       title: "Together: trickier levels 9 and 10",
       changes: [
         "The Moonback: the light now stops at the first friend until the second one passes it on, so you can see that it takes two.",

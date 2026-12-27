@@ -66,19 +66,26 @@ export function makeShafts(scene: THREE.Object3D, list: readonly (readonly [x: n
     fragmentShader: `uniform float uTime,uDay,uSurf; varying vec2 vU; varying float vP; varying vec3 vC,vW; void main(){ if(cameraPosition.y+(vW.y-cameraPosition.y)*cameraPosition.z/(cameraPosition.z-vW.z)>uSurf) discard; float x=vU.x; float e=smoothstep(0.,.35,x)*smoothstep(1.,.65,x); float s=.55+.45*sin(x*19.+uTime*.35+vP)*sin(x*7.-uTime*.22+vP); gl_FragColor=vec4(vC*e*s*pow(vU.y,1.4)*(.6+.4*sin(uTime*.3+vP))*.2*uDay,1.);${OUT}}` }), list.length);
   const M = new THREE.Matrix4(); list.forEach(([x, z, w, c], i) => { m.setMatrixAt(i, M.makeScale(w, 17, 1).setPosition(x, 3.4, z)); m.setColorAt(i, new THREE.Color(c)); }); m.frustumCulled = false; m.renderOrder = 2; scene.add(m);
 }
+const BELL = new THREE.SplineCurve([[0, 0.72], [0.3, 0.68], [0.62, 0.5], [0.86, 0.2], [0.95, -0.08], [0.86, -0.2], [0.7, -0.12]].map(([x, y]) => new THREE.Vector2(x, y)));
+/** One ribbon, hanging from 0 down to its length. It narrows to a point, so no end is ever cut off square. */
+export function ribbon(width: number, length: number): THREE.BufferGeometry {
+  const g = new THREE.PlaneGeometry(width, length, 2, 22).translate(0, -length / 2, 0), at = g.attributes.position!;
+  for (let i = 0; i < at.count; i++) at.setX(i, at.getX(i) * Math.sqrt(Math.max(0, 1 + at.getY(i) / length)));
+  return g;
+}
 /** Jellyfish: a clear bell that beats, and ribbons that follow it. */
 export function makeJellies(scene: THREE.Object3D, jellies: readonly Jelly[]): (t: number) => void {
-  const pos: number[] = [], nor: number[] = [], kind: number[] = [], idx: number[] = [];
-  const push = (g: THREE.BufferGeometry, k: number): void => { const o = pos.length / 3; pos.push(...g.attributes.position!.array); nor.push(...g.attributes.normal!.array); for (let i = 0; i < g.attributes.position!.count; i++) kind.push(k); idx.push(...[...g.index!.array].map((i) => i + o)); };
-  push(new THREE.LatheGeometry([[0, 0.72], [0.3, 0.68], [0.62, 0.5], [0.86, 0.2], [0.95, -0.08], [0.86, -0.2], [0.7, -0.12]].map(([x, y]) => new THREE.Vector2(x, y)), 28), 0);
-  for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283, r = i % 3 ? 0.75 : 0.28, L = i % 3 ? 2.6 : 1.7; push(new THREE.PlaneGeometry(i % 3 ? 0.05 : 0.2, L, 1, 14).translate(Math.cos(a) * r, -L / 2 - 0.05, Math.sin(a) * r), 1); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('aK', new THREE.Float32BufferAttribute(kind, 1)); g.setIndex(idx);
+  const pos: number[] = [], nor: number[] = [], kind: number[] = [], strip: number[] = [], idx: number[] = [];
+  const push = (g: THREE.BufferGeometry, k: number): void => { const o = pos.length / 3; pos.push(...g.attributes.position!.array); nor.push(...g.attributes.normal!.array); for (let i = 0; i < g.attributes.position!.count; i++) { kind.push(k); strip.push(g.attributes.uv!.getX(i) * 2 - 1, 1 - g.attributes.uv!.getY(i)); } idx.push(...[...g.index!.array].map((i) => i + o)); };
+  push(new THREE.LatheGeometry(BELL.getPoints(20), 40), 0);
+  for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283, r = i % 3 ? 0.75 : 0.28, L = i % 3 ? 2.6 : 1.7; push(ribbon(i % 3 ? 0.06 : 0.24, L).translate(Math.cos(a) * r, -0.05, Math.sin(a) * r), 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('aK', new THREE.Float32BufferAttribute(kind, 1)); g.setAttribute('aS', new THREE.Float32BufferAttribute(strip, 2)); g.setIndex(idx);
   const m = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({ ...ADD, side: THREE.DoubleSide, uniforms: shared,
-    vertexShader: `attribute float aK; uniform float uTime; varying vec3 vN,vV,vC,vO; varying float vK; void main(){ float ph=instanceMatrix[0][0]*40.; float b=sin(uTime*2.1+ph); vec3 q=position; float low=clamp(.7-q.y,0.,1.);
+    vertexShader: `attribute float aK; attribute vec2 aS; uniform float uTime; varying vec3 vN,vV,vC,vO; varying float vK; varying vec2 vS; void main(){ vS=aS; float ph=instanceMatrix[0][0]*40.; float b=sin(uTime*2.1+ph); vec3 q=position; float low=clamp(.7-q.y,0.,1.);
       if(aK<.5){ q.xz*=1.+b*.13*low; q.y*=1.-b*.07; } else { q.xz*=1.+b*.1; float d=-q.y; q.x+=sin(d*2.2-uTime*2.1+q.z*4.+ph)*d*.14; q.z+=cos(d*1.8-uTime*1.7+position.x*5.)*d*.08; }
       vec4 mv=modelViewMatrix*instanceMatrix*vec4(q,1.); vN=normalize(normalMatrix*mat3(instanceMatrix)*normal); vV=normalize(-mv.xyz); vC=instanceColor; vK=aK; vO=position; gl_Position=projectionMatrix*mv; }`,
-    fragmentShader: `uniform float uTime; varying vec3 vN,vV,vC,vO; varying float vK; void main(){ float r=pow(1.-abs(dot(normalize(vN),vV)),2.); float a=atan(vO.z,vO.x);
-      vec3 c=vK<.5 ? vC*(.10+r*.85+.3*pow(abs(sin(a*6.)),14.)*smoothstep(.75,.1,vO.y)+.5*smoothstep(.02,-.12,vO.y))+vec3(1.)*r*r*.15 : vC*(.5*exp(vO.y*.8)+.5*smoothstep(.75,1.,sin(vO.y*5.+uTime*3.))*exp(vO.y*.5)); gl_FragColor=vec4(c,1.);${OUT}}` }), jellies.length);
+    fragmentShader: `uniform float uTime; varying vec3 vN,vV,vC,vO; varying float vK; varying vec2 vS; void main(){ float r=pow(1.-abs(dot(normalize(vN),vV)),2.); float a=atan(vO.z,vO.x);
+      vec3 c=vK<.5 ? vC*(.10+r*.85+.3*pow(abs(sin(a*6.)),14.)*smoothstep(.75,.1,vO.y)+.5*smoothstep(.02,-.12,vO.y))+vec3(1.)*r*r*.15 : vC*(.5*exp(vO.y*.8)+.5*smoothstep(.75,1.,sin(vO.y*5.+uTime*3.))*exp(vO.y*.5))*(1.-.7*vS.x*vS.x)*smoothstep(1.,.55,vS.y); gl_FragColor=vec4(c,1.);${OUT}}` }), jellies.length);
   jellies.forEach((j, i) => m.setColorAt(i, j.lamp.color)); m.frustumCulled = false; m.renderOrder = 2; scene.add(m); const o = new THREE.Object3D(), c = new THREE.Color();
   return (t) => { jellies.forEach((j, i) => { j.lamp.p.set(j.x + Math.sin(t * 0.11 + i * 2) * 1.6, j.y + Math.sin(t * 0.21 + i) * 0.9, j.z); o.position.copy(j.lamp.p); o.rotation.z = Math.cos(t * 0.11 + i * 2) * -0.2; o.scale.setScalar(j.s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); if (j.lit !== undefined) { m.setColorAt(i, c.copy(j.lamp.color).multiplyScalar(j.lit)); m.instanceColor!.needsUpdate = true; } }); m.instanceMatrix.needsUpdate = true; };
 }
