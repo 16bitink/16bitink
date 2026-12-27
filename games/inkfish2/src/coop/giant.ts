@@ -21,6 +21,8 @@ const IDLES = 1.4;
 const RISES = 3;
 /** After a bite: long enough for a friend to come and pop the bubble. */
 const RESTS = 4.5;
+/** A boss that gets up again gives you this many seconds to swim away. */
+export const SETTLES = 4.5;
 const UNDER_SKIN = 2.4;
 /** The mouth opens from this far. */
 const GAPES = 11;
@@ -34,6 +36,8 @@ export interface CoopGiant {
   /** Its nose, while it charges at somebody. */
   readonly charge: { readonly x: number; readonly y: number; readonly r: number } | undefined;
   stun(seconds: number): void;
+  /** From now on it hunts this many times as fast as a giant does. */
+  hurry(times: number): void;
   /** It bit somebody. */
   fed(): void;
   /** Somebody took a pearl: it goes after them. */
@@ -50,6 +54,7 @@ export function makeCoopGiant(level: CoopLevel, field: Pick<Field, 'solid' | 'bu
   let missed = 0;
   let rests = 0;
   let stunned = 0;
+  let fast = 1;
   const gap = (p: Prize): number => Math.hypot(p.x - at.x, p.y - at.y);
   const clear = (p: Prize): boolean => {
     if (field.buried(p.x, p.y) || p.x < left - 4 || p.x > right + 4) return false;
@@ -84,6 +89,7 @@ export function makeCoopGiant(level: CoopLevel, field: Pick<Field, 'solid' | 'bu
       return at.after !== null && rests <= 0 && stunned <= 0 && run.turning <= 0 ? { x: at.x + at.dir * GIANT_SIZE * 1.35, y: at.y, r: GIANT_SIZE * 0.4 + 0.5 } : undefined;
     },
     stun: (seconds) => void (stunned = seconds),
+    hurry: (times) => void (fast = times),
     fed: () => void (rests = RESTS),
     anger(id) {
       at = { ...at, after: id };
@@ -99,7 +105,7 @@ export function makeCoopGiant(level: CoopLevel, field: Pick<Field, 'solid' | 'bu
       const goal = prey ?? round;
       const dx = Math.max(left, Math.min(right, goal.x)) - at.x;
       const far = Math.hypot(at.x - nx, at.y - ny) > 9;
-      const pace = rests > 0 ? 0.5 : prey ? HUNTS : far ? HOME : IDLES;
+      const pace = rests > 0 ? 0.5 : prey ? HUNTS * fast : far ? HOME : IDLES;
       run = steer(run, dt, dx, Math.min(pace, prey ? pace : Math.abs(dx) + 0.4));
       // Over or under its body it cannot bite you: it moves off, so nobody is held against the rock.
       const beside = prey !== undefined && Math.abs(dx) < GIANT_SIZE * 1.5 && Math.abs(prey.y - at.y) < GIANT_SIZE * 1.2;

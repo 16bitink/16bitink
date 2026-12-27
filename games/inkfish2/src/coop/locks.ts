@@ -19,6 +19,9 @@ export const PASS = 0.55;
 export const PUSHES = 1.5;
 /** From this near you push. */
 const TOUCH = 0.5;
+/** A crystal only grows back with so much water between it and a fish, or the giant. */
+const ELBOW = 3;
+const GIRTH = 6;
 /** Crystals above this need are for the giant alone. */
 export const GIANT_ONLY = 9;
 
@@ -41,8 +44,10 @@ export interface Locks {
   unlock(door: number): void;
   /** Something huge runs its nose into this place. Says whether a crystal broke. */
   ram(x: number, y: number, r: number): boolean;
+  /** The giant's crystals grow back, each as soon as nobody is in its place. */
+  mend(): void;
   /** `hunters`: shy little ones do not go near them either. */
-  step(dt: number, time: number, all: readonly Mate[], free: (p: Mate) => boolean, alone: boolean, hunters?: readonly { readonly x: number; readonly y: number }[]): void;
+  step(dt: number, time: number, all: readonly Mate[], free: (p: Mate) => boolean, alone: boolean, hunters?: readonly { readonly x: number; readonly y: number }[], giant?: { readonly x: number; readonly y: number }): void;
 }
 
 export function makeLocks(level: CoopLevel, rock: Field, random: () => number): Locks {
@@ -55,6 +60,7 @@ export function makeLocks(level: CoopLevel, rock: Field, random: () => number): 
   const solid = (x: number, y: number): number => crystals.reduce((d, c) => (c.broken ? d : Math.min(d, Math.hypot(x - c.x, y - c.y) - c.r)), clear(x, y));
   const puzzles = gates.map((g) => ({ lit: 0, wall: g.wall && makeWall(g.wall, random), herd: g.herd && makeHerd(g.herd, { solid }, level.surface) }));
 
+  let mending = false;
   let feared: readonly { readonly x: number; readonly y: number }[] = [];
   function solved(dt: number, time: number, i: number, all: readonly Mate[], free: (p: Mate) => boolean, alone: boolean): boolean {
     const g = gates[i]!;
@@ -75,7 +81,7 @@ export function makeLocks(level: CoopLevel, rock: Field, random: () => number): 
       p.herd.step(dt, time, [...all.filter(free), ...(alone ? [] : feared)]);
       return p.herd.done;
     }
-    if (g.key) return false;
+    if (g.key || g.boss) return false;
     return plates.filter((b) => b.gate === g).every((b) => b.glows > 0);
   }
   function tendGates(dt: number, time: number, all: readonly Mate[], free: (p: Mate) => boolean, alone: boolean): void {
@@ -102,6 +108,12 @@ export function makeLocks(level: CoopLevel, rock: Field, random: () => number): 
       c.broken = c.pushed.size >= (c.pair && !alone ? 2 : 1);
     }
   }
+  function tendMending(all: readonly Mate[], giant: { readonly x: number; readonly y: number } | undefined): void {
+    const gone = crystals.filter((c) => c.broken && c.need > GIANT_ONLY);
+    const inIt = (c: (typeof crystals)[number], p: { readonly x: number; readonly y: number }, r: number): boolean => Math.hypot(p.x - c.x, p.y - c.y) < c.r + r;
+    for (const c of gone) c.broken = all.some((p) => inIt(c, p, ELBOW)) || (giant !== undefined && inIt(c, giant, GIRTH));
+    mending = gone.some((c) => c.broken);
+  }
   return {
     field: { ...rock, solid },
     clear,
@@ -127,10 +139,12 @@ export function makeLocks(level: CoopLevel, rock: Field, random: () => number): 
       if (hit) hit.broken = true;
       return hit !== undefined;
     },
-    step(dt, time, all, free, alone, hunters = []) {
+    mend: () => void (mending = true),
+    step(dt, time, all, free, alone, hunters = [], giant) {
       feared = hunters;
       tendGates(dt, time, all, free, alone);
       tendCrystals(dt, all, free, alone);
+      if (mending) tendMending(all, giant);
     },
   };
 }

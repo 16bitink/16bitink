@@ -2,11 +2,11 @@
 // Skin far from the lips turns less, so the cheek and throat stretch and no gap appears anywhere but the mouth.
 import * as THREE from 'three';
 
-export type MouthId = 'player' | 'hunter' | 'skipper' | 'barkjaw' | 'eel' | 'icebreaker' | 'frostjaw' | 'hailback' | 'reefback' | 'gildfin' | 'wardjaw' | 'warden';
+export type MouthId = 'player' | 'hunter' | 'skipper' | 'barkjaw' | 'eel' | 'icebreaker' | 'frostjaw' | 'hailback' | 'reefback' | 'gildfin' | 'wardjaw' | 'warden' | 'moonback';
 type Corner = number[];
 type Tri = [Corner, Corner, Corner];
 /** How far the lower and the upper jaw turn when the mouth is fully open, in radians. Long jaws need less. */
-const TURN: Record<MouthId, readonly [number, number]> = { player: [-0.85, 0.36], hunter: [-0.85, 0.36], skipper: [-0.62, 0.34], barkjaw: [-0.36, 0.2], eel: [-0.5, 0.3], icebreaker: [-0.7, 0.34], frostjaw: [-0.42, 0.24], hailback: [-0.44, 0.1], reefback: [-0.46, 0.16], gildfin: [-0.72, 0.34], wardjaw: [-0.44, 0.2], warden: [-0.42, 0.12] };
+const TURN: Record<MouthId, readonly [number, number]> = { player: [-0.85, 0.36], hunter: [-0.85, 0.36], skipper: [-0.62, 0.34], barkjaw: [-0.36, 0.2], eel: [-0.5, 0.3], icebreaker: [-0.7, 0.34], frostjaw: [-0.42, 0.24], hailback: [-0.44, 0.1], reefback: [-0.46, 0.16], gildfin: [-0.72, 0.34], wardjaw: [-0.44, 0.2], warden: [-0.42, 0.12], moonback: [-0.6, 0.2] };
 /** Lip lines from hinge to nose, in the pixels of a 640 x 360 view of the photo. */
 const LIPS: Record<MouthId, [number, number][]> = {
   player: [[564, 243], [584, 233], [600, 223.5], [612, 211], [620, 207], [634, 204.5]],
@@ -21,9 +21,10 @@ const LIPS: Record<MouthId, [number, number][]> = {
   reefback: [[526, 200], [537, 187], [548, 179], [560, 173], [575, 167.5], [592, 163.5], [610, 161], [626, 159.5], [637, 159]],
   gildfin: [[592, 218], [600, 213], [608, 208.5], [616, 202.5], [626, 198.5], [636, 195]],
   wardjaw: [[548, 194], [562, 192.5], [580, 191], [600, 189.5], [614, 188.5], [628, 188]],
+  moonback: [[569, 195], [578, 187.5], [591, 182.5], [603, 179.4], [619, 177.5], [637, 175]],
   warden: [[530, 201.5], [548, 200.5], [568, 198.5], [588, 195.5], [606, 193.5], [622, 191.5], [637, 190]],
 };
-const COLORS: Record<MouthId, [string, string, string]> = { player: ['#ff2f9e', '#5a1660', '#ff9ad8'], hunter: ['#ff5a10', '#3a0b12', '#c4553a'], skipper: ['#ffb02f', '#5a2316', '#ffb79a'], barkjaw: ['#ff5a10', '#2a1108', '#8a4a2a'], eel: ['#ff3fd0', '#2a0f24', '#8a4a6a'], icebreaker: ['#ffb84a', '#5a1420', '#ff9aa8'], frostjaw: ['#ff5a10', '#140c18', '#4a4a62'], hailback: ['#ff5a10', '#1a0f18', '#5a4a5a'], reefback: ['#ff5a10', '#1a0c10', '#5a4040'], gildfin: ['#ffd05a', '#3a1a30', '#d8a08a'], wardjaw: ['#ff6a10', '#160a08', '#54443c'], warden: ['#ff7a10', '#160c08', '#5c4c3c'] }; // throat light, deep flesh, lip flesh
+const COLORS: Record<MouthId, [string, string, string]> = { player: ['#ff2f9e', '#5a1660', '#ff9ad8'], hunter: ['#ff5a10', '#3a0b12', '#c4553a'], skipper: ['#ffb02f', '#5a2316', '#ffb79a'], barkjaw: ['#ff5a10', '#2a1108', '#8a4a2a'], eel: ['#ff3fd0', '#2a0f24', '#8a4a6a'], icebreaker: ['#ffb84a', '#5a1420', '#ff9aa8'], frostjaw: ['#ff5a10', '#140c18', '#4a4a62'], hailback: ['#ff5a10', '#1a0f18', '#5a4a5a'], reefback: ['#ff5a10', '#1a0c10', '#5a4040'], gildfin: ['#ffd05a', '#3a1a30', '#d8a08a'], wardjaw: ['#ff6a10', '#160a08', '#54443c'], warden: ['#ff7a10', '#160c08', '#5c4c3c'], moonback: ['#c07bff', '#2a1440', '#a89ab8'] }; // throat light, deep flesh, lip flesh
 const smooth = THREE.MathUtils.smoothstep;
 
 function lipLine(name: MouthId) {

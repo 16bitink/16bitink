@@ -16,14 +16,14 @@ import { PASS } from './locks';
 import type { TeamView } from './team';
 import { LOOKS, TONES } from './wall';
 
-const SUN = '#ffe9a0';
+export const SUN = '#ffe9a0';
 const MINT = '#7dffd9';
 const FRY = 0.26;
 /** Pictures in a row on the wall. */
 const APART = 1.15;
 const WALL_AGAIN = 7;
 /** Beams there can be at once: one for each friend and one to the far lamp. */
-const BEAMS = 7;
+export const BEAMS = 7;
 
 export interface PuzzleScene {
   hear(v: TeamView, was: TeamView | null): void;
@@ -32,7 +32,7 @@ export interface PuzzleScene {
   marks(now: TeamView | null): readonly { readonly at: Point; readonly color: string }[];
 }
 
-function makeBeam(parent: THREE.Object3D): { lay(a: Spot, b: Spot, bright: number): void; hide(): void } {
+export function makeBeam(parent: THREE.Object3D): { lay(a: Spot, b: Spot, bright: number): void; hide(): void } {
   const power = { value: 1 };
   const long = { value: 1 };
   const m = new THREE.Mesh(
@@ -62,6 +62,8 @@ function makeBeam(parent: THREE.Object3D): { lay(a: Spot, b: Spot, bright: numbe
   };
 }
 
+/** Rock, doors and crystals that are still there on this screen. */
+export const solidIn = (w: World) => (x: number, y: number): number => w.doors.reduce((d, c) => (c.broken ? d : Math.min(d, Math.hypot(x - c.x, y - c.y) - c.r)), w.place.field.solid(x, y));
 /** A slab of old stone with a mosaic let into it. */
 function makeTablet(x: number, y: number, wide: number, high: number): THREE.Group {
   const plate = (w: number, h: number, rough: number, map: 'rock' | 'mosaic', color: string, scale: number, z: number): THREE.Mesh => {
@@ -91,7 +93,7 @@ export function makePuzzleScene(w: World, level: CoopLevel): PuzzleScene {
   const gates = level.gates ?? [];
   const lampAt = ([x, y]: Point, color: string, power: number, halo: number): Lamp => place.lamp(x, y, 0.8, color, power, halo, { shine: 0.6, behind: 1.5 });
   const far = ([x, y]: Point): number => Math.hypot(you.root.position.x - x, you.root.position.y - y) - you.size;
-  const solid = (x: number, y: number): number => w.doors.reduce((d, c) => (c.broken ? d : Math.min(d, Math.hypot(x - c.x, y - c.y) - c.r)), place.field.solid(x, y));
+  const solid = solidIn(w);
 
   const lights = gates.flatMap(({ light }, door) => {
     if (!light) return [];

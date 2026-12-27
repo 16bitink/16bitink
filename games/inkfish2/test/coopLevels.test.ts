@@ -107,7 +107,7 @@ describe.each(COOP_LEVELS.map((l) => [l.name, l] as const))('together: %s', (_n,
     const { nest: [nx, ny], left, right } = level.giant;
     expect(field.solid(nx, ny)).toBeGreaterThan(4);
     const locked = (x: number, y: number): boolean => level.crystals.some((c) => c.need > GIANT_ONLY && Math.hypot(c.x - x, c.y - y) < 1);
-    for (const [x, y] of level.keys!) if (!locked(x, y)) expect(Math.hypot(x - nx, y - ny), 'pearls lie at its nest, or in its sight where they are carried away').toBeLessThan(level.shell ? 21 : 11);
+    for (const [x, y] of level.keys ?? []) if (!locked(x, y)) expect(Math.hypot(x - nx, y - ny), 'pearls lie at its nest, or in its sight where they are carried away').toBeLessThan(level.shell ? 21 : 11);
     const holes = level.caves.filter((c) => c.path.some(([x, y]) => x > left && x < right && field.buried(x, y)));
     expect(holes.length).toBeGreaterThanOrEqual(2);
     for (let x = left + 5; x < right - 5; x += 3) expect(level.surface - floorBelow(field, x, 0), `depth at ${x}`).toBeGreaterThan(12);

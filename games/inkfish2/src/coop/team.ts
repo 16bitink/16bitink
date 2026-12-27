@@ -6,12 +6,13 @@ import type { Field } from '../levels/field';
 import { bodyRadius, sizeOf } from '../logic/growth';
 import { makeTrack } from '../party/motion';
 import { ASLEEP, GROW_AT, partySize, stepFor } from '../party/rules';
+import { makeCoopBoss, type BossAt } from './boss';
 import { makeKeys, type Load } from './carry';
-import { giantBites, makeCoopGiant, type GiantAt } from './giant';
+import { GIANT_SIZE, giantBites, makeCoopGiant, type GiantAt } from './giant';
 import type { FryAt } from './herd';
 import type { CoopLevel } from './levels';
 import type { Spot } from './light';
-import { makeLocks, type PuzzleAt } from './locks';
+import { makeLocks, PASS, type PuzzleAt } from './locks';
 import { sharesOf, SWAP, type SkillId } from './skills';
 
 /** A caught fish gets free by itself after this many seconds, so nobody ever waits for ever. */
@@ -43,6 +44,7 @@ const ROOMY = 1.2;
 const LATE = 400;
 /** Seconds the giant sees stars after it has run into a crystal. Meanwhile its pearls are free to take. */
 export const DIZZY = 8;
+const BELLY = GIANT_SIZE * 0.6 + 0.5;
 
 export interface Mate {
   readonly id: number;
@@ -94,6 +96,7 @@ export interface TeamView {
   /** How many are in the light. */
   readonly inside: number;
   readonly giant: GiantAt | null;
+  readonly boss: BossAt | null;
 }
 export interface Team {
   /** Rock, and every door and crystal that is still shut. */
@@ -135,13 +138,14 @@ export function makeTeam(level: CoopLevel, rock: Field, mates: () => readonly Ma
   const { field } = locks;
   const { solid } = field;
   const giant = level.giant && makeCoopGiant(level, field, locks.clear);
+  const boss = level.boss && giant && makeCoopBoss(level, giant, locks);
   const giantSeen = makeTrack();
   let marked = -Infinity;
 
   const awake = (p: Mate): boolean => p.quiet < ASLEEP;
   const free = (p: Mate): boolean => p.trap <= 0 && awake(p);
   const near = (p: Mate, q: { readonly x: number; readonly y: number }, r: number): boolean => Math.hypot(p.x - q.x, p.y - q.y) < r + partySize(p.points);
-  const ready = (): boolean => stepFor(food) >= level.full && keys.got.slice(0, level.keys?.length ?? 0).every(Boolean);
+  const ready = (): boolean => stepFor(food) >= level.full && keys.got.slice(0, level.keys?.length ?? 0).every(Boolean) && (!boss || boss.at.mood === 'free');
   const pointsOf = (p: Mate): number => (p.tiny > 0 ? 0 : Math.floor(food));
 
   /** The nearest water, going round rock and shut doors, with room for a friend beside the bubble. */
@@ -163,8 +167,8 @@ export function makeTeam(level: CoopLevel, rock: Field, mates: () => readonly Ma
     return { x, y };
   }
   const keys = makeKeys(level, giant, roomNear);
-  /** With every pearl in the shell the giant has nothing left to guard, and lets everybody swim to the light. */
-  const calm = (): boolean => level.shell !== undefined && (level.keys ?? []).every((_, i) => keys.got[i]);
+  /** A boss that is free of its crust means nobody any harm. */
+  const calm = (): boolean => boss?.at.mood === 'free';
   function release(p: Mate, by: Mate | null): void {
     p.trap = 0;
     p.rest = SPARED;
@@ -247,7 +251,22 @@ export function makeTeam(level: CoopLevel, rock: Field, mates: () => readonly Ma
     // Alone you cannot lose: the bubble pops, and you go on.
     hopeless = here.length > 1 && here.every((p) => p.trap > 0) ? hopeless + dt : 0;
     if (inLight >= HOLD) result = 'won';
-    else if (hopeless >= HOPELESS) result = 'lost';
+    else if (hopeless >= HOPELESS && !letGo(here)) result = 'lost';
+  }
+  /** At a boss nobody has to begin the whole level again: it lets everybody go, and the same round begins anew. */
+  function letGo(here: readonly Mate[]): boolean {
+    // Only once every door before it is open, or being caught would be a way past them.
+    if (!boss || !(level.gates ?? []).every((g, i) => g.boss || locks.gates[i]! >= PASS)) return false;
+    const [bx, by] = level.boss!.back;
+    here.forEach((p, i) => {
+      Object.assign(p, roomNear(bx - (i % 3) * 2, by), { vx: 0, vy: 0 });
+      p.life++;
+      tell({ k: 'trap', id: p.id, x: p.x, y: p.y, life: p.life });
+      release(p, null);
+    });
+    hopeless = 0;
+    boss.again();
+    return true;
   }
 
   return {
@@ -256,7 +275,7 @@ export function makeTeam(level: CoopLevel, rock: Field, mates: () => readonly Ma
       return {
         food, plates: locks.plates, puzzles: locks.puzzles, fry: locks.fry, gates: locks.gates, broken: locks.broken,
         keys: keys.got, loads: keys.loads, pearls: pearls.map((p) => p.taken), shrinkers: shrinkers.map((s) => s.back <= 0),
-        skills: mates().flatMap((p) => (p.skill ? [{ id: p.id, skill: p.skill }] : [])), gifts: level.gifts.map((g) => isThere(g.id)), open: ready(), inside, giant: giant?.at ?? null,
+        skills: mates().flatMap((p) => (p.skill ? [{ id: p.id, skill: p.skill }] : [])), gifts: level.gifts.map((g) => isThere(g.id)), open: ready(), inside, giant: giant?.at ?? null, boss: boss?.at ?? null,
       };
     },
     get result() {
@@ -290,7 +309,7 @@ export function makeTeam(level: CoopLevel, rock: Field, mates: () => readonly Ma
       const all = mates();
       tendMates(dt, all);
       // Somebody whose phone is locked cannot help either.
-      locks.step(dt, time, all, free, all.filter(awake).length < 2, hunters);
+      locks.step(dt, time, all, free, all.filter(awake).length < 2, hunters, giant?.at);
       keys.step(all, free);
       for (const [i, door] of keys.doors.entries()) if (door) locks.unlock(i);
       tendThings(dt, all);
@@ -298,7 +317,13 @@ export function makeTeam(level: CoopLevel, rock: Field, mates: () => readonly Ma
       tendScent(dt, all);
       giant?.step(dt, time, all.filter((p) => !calm() && free(p) && p.rest <= 0 && p.y < level.surface + 0.2).map((p) => ({ id: p.id, x: p.x, y: p.y, size: partySize(p.points), sweet: p.skill === 'lure' })));
       const nose = giant?.charge;
-      if (nose && locks.ram(nose.x, nose.y, nose.r)) giant!.stun(DIZZY);
+      // Something as heavy as a boss breaks a crystal with its belly too, and never comes to rest on one.
+      if (nose && (locks.ram(nose.x, nose.y, nose.r) || (boss && locks.ram(giant!.at.x, giant!.at.y, BELLY)))) {
+        giant!.stun(DIZZY);
+        boss?.crashed();
+      }
+      boss?.step(dt, all, free, all.filter(awake).length < 2);
+      if (calm()) for (const [i, g] of (level.gates ?? []).entries()) if (g.boss) locks.unlock(i);
       judge(dt, all);
     },
     give: (to) => void (food = Math.min(top, to)),

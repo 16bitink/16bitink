@@ -524,6 +524,14 @@ export const GAME_ENTRIES: Readonly<Record<string, readonly ChangelogEntry[]>> =
   inkfish2: [
     {
       date: "2026-12-27",
+      title: "Together: the Moonback",
+      changes: [
+        "Level 10 for friends now ends with a boss. The Moonback sleeps badly under a crust of dark crystal: make it crash, pass light to the crack over two friends, and push the loose piece off together. Three times!",
+        "If it catches all of you, it lets you go. You try the same piece again, not the whole level.",
+      ],
+    },
+    {
+      date: "2026-12-27",
       title: "Together: grow to full size in every level",
       changes: [
         "Every level for friends now asks the whole team to grow to full size, as well as solving the puzzle.",

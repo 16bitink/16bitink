@@ -464,7 +464,7 @@ They lie in `coop/` and cannot be passed alone. Released as v1.2.0 on 2026-12-27
 | 7 Bring Them Home | Three pearls in three hiding places, carried to a shell | Sweet scent for the den, Mirror scales for the deep cave |
 | 8 Two Ways | Two lanes that open each other's doors | Stone breaker opens the way below |
 | 9 The Great Crash | Make the giant charge into crystals nobody can break | Sweet scent, waiting behind a crystal |
-| 10 The Great Light | All of it in one long way | Mirror scales, Sweet scent |
+| 10 The Great Light | Light door, herding, then the boss | Sweet scent makes the boss crash, Mirror scales carry the light farther |
 
 - **Full size everywhere (owner, 2026-12-27, v1.2.1):** besides its puzzle, every level needs the team to grow to size 5. A normal hunter (0.95) cannot bite size 4 or 5, so the guards of a den are bigger (`GUARD_SIZE` 1.5). Levels with guards have no other hunters.
 - **Sweet scent:** guards on a scent bite only the sweet fish, hunt together and follow the trail up to 56 units from home. They swim 4.3 a second, a player 6.6. In a den or tunnel they count as slimmer, or they would get stuck.
@@ -474,7 +474,9 @@ They lie in `coop/` and cannot be passed alone. Released as v1.2.0 on 2026-12-27
 - **Fishes by progress (owner):** the colour is free to choose. Skipper is won with level 1, Icebreaker with 5, Gildfin with 10. They count for each player alone, and apart from the fishes of the other modes.
 - The team grows together. A caught fish waits in a bubble until a friend pops it; the level is lost only when all are caught at once.
 - The code: `locks.ts` (doors and crystals), `light.ts`, `wall.ts`, `herd.ts`, `carry.ts` (pearls), `scent.ts` (hunters that follow), `giant.ts`, `puzzleScene.ts` (what you see of them).
-- **The giant of level 10** calms down once both pearls are in the shell, so the way to the light is free.
+- **A boss ends every chapter for friends (owner, 2026-12-27).** Chapter 1: the **Moonback** in level 10 (`boss.ts` the rules, `bossScene.ts` what you see), a pale gentle giant under a crust of dark crystal. It is set free, not beaten. Three rounds, each the same: it charges into a crystal (20 seconds still), light from the lamp of this round passes two friends to the crack, then two push the loose piece off (16 seconds). After each piece it is 9% faster, another lamp is lit, and its crystals grow back.
+- **Losing to a boss costs one round:** when all are caught it lets them go at the edge of its bay, and the pieces that are off stay off. This only counts once the doors before it are open.
+- The Moonback's picture, stations and Sculta file lie in `dev/art/coop`. Its pictures load only with its level.
 - Checks: `test/coop.test.ts`, `test/coopLevels.test.ts`, `test/crewView.test.ts`, and `dev/bots/together.mjs` (two browsers play the levels by swimming; `dev/bots/many.sh 1 4 5` plays several at once). After changing a level, run `dev/bots/mapPictures.mjs` with its id.
 
 ### Links that stay open (owner's idea, 2026-12-24)

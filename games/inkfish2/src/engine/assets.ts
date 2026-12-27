@@ -45,6 +45,8 @@ async function loadShape(name: string, url: string): Promise<void> {
 
 /** Pictures that wait until the game runs, with the skies that belong to them. */
 const LATER: Readonly<Partial<Record<BiomeName, readonly string[]>>> = { forest: [...picturesOf('forest'), 'sky_canopy', 'sky_fireflies', 'sky_rain', 'sky_moon'], ice: [...picturesOf('ice'), 'sky_aurora', 'sky_halo', 'sky_comet', 'sky_snowstorm'], city: [...picturesOf('city'), 'door', 'door_n', 'crown', 'cup', 'sundisc', 'idol', 'sky_ringed', 'sky_galaxy', 'sky_twinsuns', 'sky_meteors'] };
+/** Pictures that only one level needs. It asks for them itself. */
+const ON_CALL = ['moonback', 'moonback_n'] as const;
 const loads = new Map<BiomeName, Promise<void>>();
 const ready = new Set<BiomeName>(['reef']);
 export const hasBiome = (name: BiomeName): boolean => ready.has(name);
@@ -109,7 +111,7 @@ export async function loadPictures(names: readonly string[]): Promise<void> {
 
 /** Everything chapter 1 needs. `progress` hears how much is here, from 0 to 1. */
 export async function loadAssets(progress: (done: number) => void = () => undefined): Promise<void> {
-  const later = new Set(Object.values(LATER).flat());
+  const later = new Set([...Object.values(LATER).flat(), ...ON_CALL]);
   const all = [...Object.entries(TEX).filter(([n]) => !later.has(n) && !textures.has(n)).map(([n, u]) => loadTexture(n, u)), ...Object.entries(GLB).map(([n, u]) => loadShape(n, u))];
   let here = 0;
   await Promise.all(all.map((p) => p.then(() => progress(++here / all.length))));

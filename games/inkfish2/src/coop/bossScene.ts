@@ -1,0 +1,120 @@
+/** The boss of a level for friends on screen: its crust of dark crystal, the lamps and their light, and what to do next in words. */
+import * as THREE from 'three';
+import { sound } from '../audio/sound';
+import type { Fish } from '../engine/fish';
+import type { Lamp } from '../engine/glow';
+import { makeCrystalStar, makeGate, makePearl } from '../engine/things';
+import { setLamp, type World } from '../play/world';
+import { ROUNDS } from './boss';
+import type { CoopLevel } from './levels';
+import { lightWay, type Shiner } from './light';
+import { BEAMS, makeBeam, solidIn, SUN } from './puzzleScene';
+import type { TeamView } from './team';
+
+/** Its picture and what makes it round. */
+export const BOSS_PICTURES = ['moonback', 'moonback_n'] as const;
+const DARK = '#3b1f66';
+const LOOSE = '#ffb14a';
+const GLOW = '#b98bff';
+/** Where the pieces sit on its body, in its own measure, and how big they are. The last one is on its brow. */
+const PIECES = [[-0.55, 0.3, 0.3], [0.35, 0.42, 0.38], [1.2, 0.26, 0.28]] as const;
+const TELL_AGAIN = 9;
+
+export interface BossScene {
+  hear(v: TeamView, was: TeamView | null): void;
+  step(dt: number, t: number, crew: readonly Shiner[], now: TeamView | null): void;
+  marks(now: TeamView | null): readonly { readonly at: readonly [number, number]; readonly color: string }[];
+}
+
+export function makeBossScene(w: World, level: CoopLevel, beast: Fish): BossScene {
+  const { place } = w;
+  const { group } = place;
+  const solid = solidIn(w);
+  // The crust turns and leans with the body it sits on.
+  const crust = PIECES.map(([x, y, r]) => {
+    const { mesh, hit } = makeCrystalStar(beast.inner, { x: 0, y: 0, r: r * 1.5, need: 99 }, DARK, place.rnd);
+    const color = (mesh.material as THREE.ShaderMaterial).uniforms['uC']!.value as THREE.Color;
+    mesh.position.set(x, y, 0);
+    mesh.scale.setScalar(r / 0.95);
+    return { mesh, hit, color };
+  });
+  const lamps = level.boss!.lamps.map(([x, y]) => ({ at: [x, y] as const, ring: makeGate(group, x, y, 0.95, SUN), orb: makePearl(group, x, y, 0.5, SUN), lamp: place.lamp(x, y, 0.8, SUN, 1, 1.6, { shine: 0.6, behind: 1.5 }) as Lamp }));
+  const beams = Array.from({ length: BEAMS }, () => makeBeam(group));
+  let links = 0;
+  let toldIn = 0;
+  let one = false;
+
+  const spotOf = (i: number): THREE.Vector3 => crust[i]!.mesh.getWorldPosition(new THREE.Vector3());
+  function hear(v: TeamView, was: TeamView | null): void {
+    const now = v.boss;
+    if (!now) return;
+    crust.forEach((c, i) => (c.mesh.visible = i >= now.round));
+    const had = was?.boss;
+    if (!had) return;
+    if (now.round > had.round) {
+      const p = spotOf(had.round);
+      place.burst(p.x, p.y, GLOW, 170, 11, 2);
+      place.ring(p.x, p.y, SUN, 7);
+      sound.play('shatter', { pitch: 0.7 });
+      sound.play('win');
+      w.kick = Math.max(w.kick, 0.45);
+      toldIn = TELL_AGAIN;
+      const left = ROUNDS - now.round;
+      w.say(left ? `The crust breaks! ${left === 1 ? 'One piece' : `${left} pieces`} to go. Swim away, it wakes up!` : 'The Moonback is free! It opens the way to the light for you.', 5);
+    } else if (now.tries > had.tries) {
+      toldIn = TELL_AGAIN;
+      w.say('It let you go. Get ready and try this piece again!', 4.5);
+    } else if (now.mood === 'cracked' && had.mood === 'hunts') {
+      toldIn = TELL_AGAIN;
+      w.say('Crash! Its crust is cracked. Pass the light from the lamp to it!', 5);
+    } else if (now.mood === 'loose' && had.mood === 'cracked') {
+      toldIn = TELL_AGAIN;
+      sound.play('lantern', { pitch: 1.4 });
+      w.say('The piece is loose! Push against it, two of you together!', 5);
+    } else if (now.mood === 'hunts' && had.mood !== 'hunts') w.say('It woke up, and the crack is shut again. Make it crash once more!', 4);
+  }
+  function stepLight(crew: readonly Shiner[], now: TeamView): void {
+    const boss = now.boss!;
+    const to = beast.root.position;
+    const want = boss.mood === 'cracked' ? lamps[boss.round % lamps.length] : undefined;
+    const way = want ? lightWay(solid, { x: want.at[0], y: want.at[1] }, { x: to.x, y: to.y }, crew.filter((c) => c.y < level.surface)) : { links: [], ids: [], done: false };
+    const shines = way.done && way.ids.length > 1;
+    one = way.done && !shines;
+    beams.forEach((b, i) => (way.links[i] ? b.lay(way.links[i].a, way.links[i].b, shines ? 1.25 : 0.7) : b.hide()));
+    if (way.links.length > links) sound.play('lantern', { pitch: 0.9 + way.links.length * 0.12 });
+    links = way.links.length;
+  }
+  return {
+    hear,
+    step(dt, t, crew, now) {
+      const boss = now?.boss;
+      if (!boss) return;
+      toldIn -= dt;
+      stepLight(crew, now);
+      const ease = Math.min(1, dt * 5);
+      crust.forEach((c, i) => {
+        const at = i === boss.round;
+        const lit = at && boss.mood === 'loose' ? 0.45 + Math.sin(t * 9) * 0.25 : at && boss.mood === 'cracked' ? 0.12 + boss.lit * 0.4 : 0;
+        c.hit.value += (lit - c.hit.value) * ease;
+        c.color.lerp(new THREE.Color(at && boss.mood === 'loose' ? LOOSE : at && boss.mood === 'cracked' ? GLOW : DARK), ease);
+      });
+      // The less crust, the brighter it shines.
+      beast.base = boss.mood === 'free' ? 4.5 : 1 + boss.round * 0.55;
+      if (beast.lamp) beast.lamp.color.set(boss.mood === 'free' ? GLOW : boss.mood === 'hunts' ? '#ff5a8c' : SUN);
+      lamps.forEach(({ ring, orb, lamp }, i) => {
+        const on = boss.mood === 'cracked' && i === boss.round % lamps.length;
+        ring.open.value += ((on ? 0.5 + Math.sin(t * 5) * 0.1 : 0.12) - ring.open.value) * ease;
+        orb.lit.value += ((on ? 1 : 0.15) - orb.lit.value) * ease;
+        setLamp(lamp, on ? 4 : 0.8, on ? 4 : 1.6);
+      });
+      if (one && toldIn <= 0 && crew.length > 1) {
+        toldIn = TELL_AGAIN;
+        w.say('One is not enough. The light has to pass two of you!', 3.5);
+      }
+    },
+    marks(now) {
+      const boss = now?.boss;
+      return boss?.mood === 'cracked' ? [{ at: lamps[boss.round % lamps.length]!.at, color: SUN }] : [];
+    },
+  };
+}

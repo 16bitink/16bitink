@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { COOP_LEVELS, type CoopLevel } from '../src/coop/levels';
+import { lightWay } from '../src/coop/light';
+import { makeField } from '../src/levels/field';
 import { GIANT_SIZE } from '../src/coop/giant';
 import { SKILLS, SWAP, type SkillId } from '../src/coop/skills';
 import { LURED } from '../src/coop/carry';
@@ -572,36 +574,132 @@ it('keeps levels for friends and levels alone apart in one save', () => {
   expect(isOpen(save, ['c1-first-light', 'c1-small-door'], 'c1-small-door')).toBe(false);
 });
 
-describe('the giant of the great light', () => {
+describe('the Moonback', () => {
   const GREAT = quiet(COOP_LEVELS[9]!);
-  const [x, y] = GREAT.giant!.nest;
-  /** Whether it goes after somebody who comes to its nest. */
-  const chases = (c: ReturnType<typeof crew>): boolean => {
-    let after = false;
-    c.put(0, [x - 14, y + 6]);
-    c.run(9, () => void (after ||= c.view().giant!.after !== null));
-    return after;
-  };
-  it('guards its nest, and lets everybody go once the shell has all its pearls', () => {
-    expect(chases(crew(GREAT))).toBe(true);
-    const c = crew(GREAT);
-    for (const [i] of GREAT.keys!.entries()) {
-      const pearl = GREAT.keys![i] as At;
-      const away = (): number => Math.hypot(c.view().giant!.x - pearl[0], c.view().giant!.y - pearl[1]);
-      // A friend shows up on the other side until the giant is far enough from this pearl.
-      for (let n = 0; n < 400 && away() < 16; n++) {
-        const g = c.view().giant!;
-        c.put(0, pearl[0] < x ? [Math.min(36, g.x + 12), -5] : [Math.max(-24, g.x - 12), -5]);
-        c.run(0.1);
-      }
-      c.put(1, pearl);
-      c.run(0.1);
-      c.put(1, GREAT.shell as At);
-      c.run(0.3);
+  const { lamps, back } = GREAT.boss!;
+  const DOOR = GREAT.gates!.findIndex((g) => g.boss);
+  const boss = (c: ReturnType<typeof crew>) => c.view().boss!;
+  const giant = (c: ReturnType<typeof crew>) => c.view().giant!;
+  /** A sweet friend waits behind this crystal, or another one while it grows back, until the boss has run into it. */
+  const crash = (c: ReturnType<typeof crew>, i: number): void => {
+    for (let n = 0; n < 1500 && boss(c).mood === 'hunts'; n++) {
+      const g = giant(c);
+      const { x, y, r } = GREAT.crystals[c.view().broken[i] ? c.view().broken.indexOf(false) : i]!;
+      c.put(0, Math.abs(g.x - x) > 18 ? [g.x + Math.sign(x - g.x) * 11, -3] : [x + (g.x < x ? 1 : -1) * (r + 2.2), y]);
+      c.run(0.05);
     }
-    expect(c.view().keys.every(Boolean)).toBe(true);
+    expect(boss(c).mood, `crystal ${i}`).toBe('cracked');
+  };
+  const field = makeField(GREAT);
+  /** Two places from where the light of this lamp goes on to the boss. */
+  const chain = (c: ReturnType<typeof crew>, round: number): [At, At] => {
+    const [x, y] = lamps[round]!;
+    const spots: At[] = [];
+    for (let a = -26; a <= 40; a += 2) for (let b = -20; b <= 4; b += 2) if (field.solid(a, b) > 1.6 && Math.hypot(a - giant(c).x, b - giant(c).y) > 7) spots.push([a, b]);
+    const solid = (a: number, b: number): number => GREAT.crystals.reduce((d, q, k) => (c.view().broken[k] ? d : Math.min(d, Math.hypot(a - q.x, b - q.y) - q.r)), field.solid(a, b));
+    for (const p of spots) for (const q of spots) if (p !== q && lightWay(solid, { x, y }, giant(c), [p, q].map(([a, b], id) => ({ id, x: a, y: b }))).ids.length === 2 && lightWay(solid, { x, y }, giant(c), [p, q].map(([a, b], id) => ({ id, x: a, y: b }))).done) return [p, q];
+    throw new Error(`no way for the light in round ${round}`);
+  };
+  const push = (c: ReturnType<typeof crew>): void => {
+    const { x, y } = giant(c);
+    c.put(0, [x - 3, y + 2.4]);
+    c.put(1, [x + 3, y + 2.4]);
+    c.run(0.2);
+  };
+  const start = (size = 2, level = GREAT): ReturnType<typeof crew> => {
+    const c = crew(level, size);
+    c.sea.give(0, 200);
+    c.put(0, giftOf(GREAT, 'lure'));
+    if (size > 1) c.put(1, back as At);
+    c.run(4);
+    return c;
+  };
+  it.each([[0, 1, 2], [2, 0, 1], [1, 2, 0]])('is free after three pieces, whichever crystals they like (%i, %i, %i)', (...order) => {
+    const c = start();
+    for (const [round, i] of order.entries()) {
+      crash(c, i);
+      const [a, b] = chain(c, round);
+      c.put(0, a);
+      c.put(1, b);
+      c.run(4);
+      expect(boss(c)).toMatchObject({ mood: 'loose', round });
+      push(c);
+      expect(boss(c).round).toBe(round + 1);
+      // It gives them time to swim away.
+      c.put(1, back as At);
+      c.run(3);
+      expect(c.news.filter((n) => n.k === 'trap')).toHaveLength(0);
+    }
+    expect(boss(c).mood).toBe('free');
+    c.run(2);
+    expect(c.view().gates[DOOR]).toBe(1);
+    // It means nobody any harm now.
+    c.put(0, [giant(c).x + 6, giant(c).y]);
     c.run(6);
-    expect(chases(c)).toBe(false);
+    expect(giant(c).after).toBeNull();
+    expect(c.news.filter((n) => n.k === 'trap')).toHaveLength(0);
+  });
+  it('needs the light to pass two friends, and wakes up when it does not come', () => {
+    const c = start();
+    crash(c, 2);
+    const [a] = chain(c, 0);
+    c.put(1, back as At);
+    c.put(0, a);
+    c.run(6);
+    expect(boss(c).mood).toBe('cracked');
+    push(c);
+    expect(boss(c).round).toBe(0);
+    c.put(0, back as At);
+    c.put(1, back as At);
+    c.run(16);
+    expect(boss(c)).toMatchObject({ mood: 'hunts', round: 0 });
+    // The crystals grow back, so it can always be tried again.
+    for (let n = 0; n < 60 && c.view().broken.some(Boolean); n++) c.run(1);
+    expect(c.view().broken).toEqual([false, false, false]);
+  });
+  it.each([[true], [false]])('lets everybody go when all are caught, but only once the doors before it are open (%s)', (open) => {
+    const c = start(2, open ? { ...GREAT, gates: GREAT.gates!.filter((g) => g.boss) } : GREAT);
+    crash(c, 0);
+    const [a, b] = chain(c, 0);
+    c.put(0, a);
+    c.put(1, b);
+    c.run(4);
+    push(c);
+    expect(boss(c).round).toBe(1);
+    const caught = (): boolean => [0, 1].every((id) => (c.of(id) as unknown as { trap: number }).trap > 0);
+    // One after the other, and the second one far enough from the first one's bubble not to pop it.
+    c.put(1, back as At);
+    const held = (id: number): boolean => (c.of(id) as unknown as { trap: number }).trap > 0;
+    for (let n = 0; n < 800 && !caught(); n++) {
+      const g = giant(c);
+      const id = held(0) ? 1 : 0;
+      if (id === 1) c.put(0, [c.of(0).x, c.of(0).y]);
+      const near = id === 1 && Math.hypot(g.x - c.of(0).x, g.y - c.of(0).y) < 9;
+      c.put(id, [Math.max(-24, Math.min(36, g.x + g.dir * (near ? 9 : 4.4))), near ? -3 : g.y]);
+      c.run(0.05);
+    }
+    expect(caught()).toBe(true);
+    for (const id of [0, 1]) c.put(id, back as At);
+    c.run(4);
+    expect(c.sea.team!.result).toBe(open ? undefined : 'lost');
+    expect(boss(c)).toMatchObject({ round: 1, tries: open ? 1 : 0 });
+    if (!open) return;
+    expect(caught()).toBe(false);
+    const last = c.news.filter((n) => n.k === 'trap').at(-1) as unknown as { x: number; y: number };
+    expect(Math.hypot(last.x - back[0], last.y - back[1])).toBeLessThan(6);
+  });
+  it('can be done alone when the others have left', () => {
+    const c = start();
+    c.gone(1);
+    crash(c, 0);
+    const [x, y] = [giant(c).x, giant(c).y];
+    const [lx, ly] = lamps[0]!;
+    c.put(0, [lx + 1, ly - 4]);
+    c.run(5);
+    expect(boss(c).mood).toBe('loose');
+    c.put(0, [x, y + 3]);
+    c.run(0.3);
+    expect(boss(c).round).toBe(1);
   });
 });
 

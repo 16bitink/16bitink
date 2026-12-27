@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { sound } from '../audio/sound';
-import { makeFish, mouthAt, pose, type Fish } from '../engine/fish';
+import { makeFish, mouthAt, pose, type Fish, type Shape } from '../engine/fish';
 import type { Place } from '../engine/place';
 import { drills, snoutAt } from '../logic/bore';
 import { SETTING_OUT, STANDS_BACK, steer } from '../logic/chase';
@@ -43,8 +43,7 @@ export interface Giant {
   strike?(w: World, x: number, y: number): boolean;
 }
 
-export function makeBeast(place: Place, size: number, x: number, y: number): Fish {
-  const { shape } = place.biome.giant;
+export function makeBeast(place: Place, size: number, x: number, y: number, shape: Shape = place.biome.giant.shape): Fish {
   const f = makeFish(place.group, shape, shape, size);
   f.base = 3.2;
   f.root.position.set(x, y, 0);

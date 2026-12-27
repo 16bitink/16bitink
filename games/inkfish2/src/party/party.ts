@@ -2,6 +2,7 @@
 import { sound } from '../audio/sound';
 import { COOP_LEVELS, coopOf, coopOpen } from '../coop/levels';
 import { showTeamResult } from '../coop/panels';
+import { BOSS_PICTURES } from '../coop/bossScene';
 import { STONE } from '../coop/scene';
 import { loadBiome, loadPictures } from '../engine/assets';
 import type { Stage } from '../engine/stage';
@@ -383,7 +384,7 @@ export function createParty({ stage, host, owner, offer, openFishes, save, show,
     const where = mapOf(m.map)!;
     // The map and the friends may come from chapters whose pictures are not here yet.
     const team = modeOf(m.mode).team === true;
-    Promise.all([...[...new Set([where.biome ?? 'reef', ...present(m.players, m.you).map((p) => fishOf(p.fish).biome)])].map(loadBiome), ...(team ? [loadPictures(STONE)] : [])]).then(() => {
+    Promise.all([...[...new Set([where.biome ?? 'reef', ...present(m.players, m.you).map((p) => fishOf(p.fish).biome)])].map(loadBiome), ...(team ? [loadPictures([...STONE, ...(coopOf(where.id)?.boss ? BOSS_PICTURES : [])])] : [])]).then(() => {
       if (!room || room.phase !== 'play' || room.round !== m.round) return;
       const me = room.players.find((p) => p.id === m.you);
       if (!me) return;

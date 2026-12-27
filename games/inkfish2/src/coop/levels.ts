@@ -18,6 +18,8 @@ export interface CoopGate extends Gate {
   readonly herd?: HerdDef;
   /** Where the pearl lies that opens it. */
   readonly key?: Point;
+  /** It opens once the boss is free. */
+  readonly boss?: true;
 }
 export interface CoopLevel extends PartyMap {
   readonly gates?: readonly CoopGate[];
@@ -35,6 +37,8 @@ export interface CoopLevel extends PartyMap {
   readonly gifts: readonly Gift[];
   /** Guards the shining pearls, and never leaves the water between `left` and `right`. */
   readonly giant?: { readonly nest: Point; readonly left: number; readonly right: number };
+  /** The giant is the boss, and its pieces of crust need light from these lamps, one after the other. `back`: where everybody goes when all were caught. */
+  readonly boss?: { readonly lamps: readonly Point[]; readonly back: Point };
   /** The light everybody swims into at the end. */
   readonly exit: Point;
   /** So many of the other hunters are there for two or three players. The rest come with the fourth. */
@@ -208,21 +212,22 @@ export const COOP_LEVELS: readonly CoopLevel[] = [
   {
     // Everything of the chapter once more, one bay after the other.
     ...COMMON, id: 't-the-great-light', number: 10, name: 'The Great Light', size: 'medium', paid: true, begin: 1, full: 5, few: 1,
-    brief: 'All you have learned, in one long way. The great light waits at the end.', tip: 'Take your time. You have done all of this before!',
-    world: { left: -132, right: 138, bottom: -42, top: 9 }, weather: 'sunset', start: [-122, 0],
+    brief: 'The Moonback sleeps badly under a crust of dark crystal. Make it run into a crystal, bring light to the crack, and push the loose piece off together. Three times!', tip: 'It is not evil. Set it free!',
+    world: { left: -132, right: 96, bottom: -42, top: 9 }, weather: 'sunset', start: [-122, 0],
     ground: [
       [-132, -7], [-118, -13], [-104, -16], [-96, -12], [-91, 21], [-81, 21], [-76, -13], [-63, -17], [-50, -12], [-45, 21], [-35, 21], [-30, -14], [-14, -20], [8, -23], [30, -20], [44, -14],
-      [49, 21], [59, 21], [64, -13], [76, -17], [88, -13], [93, 21], [103, 21], [108, -13], [122, -16], [138, -7],
+      [49, 21], [59, 21], [64, -13], [78, -17], [96, -7],
     ],
     masses: [[-109, -3, 2.4, 6.4]],
     caves: [
-      { path: [[-99, -7], [-73, -7]], r: 2 }, { path: [[-53, -7], [-27, -8]], r: 2 }, { path: [[41, -8], [67, -7]], r: 2 }, { path: [[85, -7], [111, -7]], r: 2 }, { path: [[-105, -14], [-110, -24], [-97, -29]], r: 2 },
-      { path: [[-19, -17], [-21, -27], [-11, -32]], r: 1.9 }, { path: [[31, -17], [35, -27], [25, -32]], r: 1.9 }, { path: [[120, -14], [126, -24], [114, -29]], r: 1.9 },
+      { path: [[-99, -7], [-73, -7]], r: 2 }, { path: [[-53, -7], [-27, -8]], r: 2 }, { path: [[41, -8], [67, -7]], r: 2 }, { path: [[-105, -14], [-110, -24], [-97, -29]], r: 2 },
+      { path: [[-19, -17], [-21, -27], [-11, -32]], r: 1.9 }, { path: [[31, -17], [35, -27], [25, -32]], r: 1.9 },
     ],
-    gates: [{ x: -86, y: -7, r: 2.4, plates: [], light: { from: [-97, -28.6], to: [-97, 2.6] } }, { x: -40, y: -7.5, r: 2.4, plates: [], herd: { at: [-57, -4], home: [-71, -12.8], count: 3 } }],
-    crystals: [{ x: 22, y: -12, r: 2.3, need: 99 }, { x: 98, y: -7, r: 2.4, need: 3, pair: true }], vents: [[-122, -10], [74, -15]], predators: hunters([-118, -8], [128, -11]),
-    crabs: [{ x: -114, y: -11, size: 0.5 }, { x: -58, y: -13, size: 0.66 }], pearls: [[25, -32], [-56, 10.4], [114, -29]],
-    keys: [[29, -17], [22, -12]], shell: [76, -7], giant: { nest: [10, -13], left: -24, right: 38 }, exit: [122, -1],
+    gates: [{ x: -86, y: -7, r: 2.4, plates: [], light: { from: [-97, -28.6], to: [-97, 2.6] } }, { x: -40, y: -7.5, r: 2.4, plates: [], herd: { at: [-57, -4], home: [-71, -12.8], count: 3 } }, { x: 54, y: -7.5, r: 2.4, plates: [], boss: true }],
+    // The boss breaks them, and they grow back.
+    crystals: [{ x: -15, y: -10, r: 2.3, need: 99 }, { x: 8, y: -10.5, r: 2.3, need: 99 }, { x: 31, y: -10, r: 2.3, need: 99 }], vents: [[-122, -10], [76, -15]], predators: hunters([-118, -8], [70, -9]),
+    crabs: [{ x: -114, y: -11, size: 0.5 }, { x: -58, y: -13, size: 0.66 }], pearls: [[25, -32], [-56, 10.4], [-11, -32]],
+    giant: { nest: [19.5, -10], left: -24, right: 38 }, boss: { lamps: [[-4, 3.4], [22, 3.4], [8, -18.6]], back: [-33, -7.7] }, exit: [78, -3],
     gifts: [{ id: 'mirror', at: [-114, 3] }, { id: 'lure', at: [-68, -5] }],
     homes: [[-122, 0], [-126, 2.6], [-118, 4], [-124, -4], [-117, -2], [-128, -1.6]],
   },

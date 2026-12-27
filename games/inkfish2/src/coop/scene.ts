@@ -13,6 +13,7 @@ import { makeBeast } from '../play/giant';
 import { setLamp, type World } from '../play/world';
 import { GIANT_SIZE } from './giant';
 import { goalLines } from './goalLines';
+import { makeBossScene } from './bossScene';
 import type { CoopGate, CoopLevel } from './levels';
 import { makePuzzleScene } from './puzzleScene';
 import { skillOf, type SkillId } from './skills';
@@ -22,11 +23,12 @@ import { DIZZY, EXIT_WIDE, type TeamView } from './team';
 
 /** Pictures of worked stone, which otherwise come with chapter 4. */
 export const STONE = ['door', 'door_n', 'masonry', 'mosaic'] as const;
-export function doorHint({ hold, plates, light, wall, herd, key }: CoopGate): string {
+export function doorHint({ hold, plates, light, wall, herd, key, boss }: CoopGate): string {
   if (light) return 'A stone door. The light has to reach the far lamp.';
   if (wall) return 'A stone door. It waits for the shells to be touched in the right order.';
   if (herd) return 'A stone door. It waits until all the little ones are home.';
   if (key) return 'A stone door. Somebody has to bring its pearl.';
+  if (boss) return 'A stone door. It opens when the Moonback is free.';
   if (hold) return 'A heavy door. It stays open only while a friend is at its plate.';
   return plates.length > 1 ? 'A stone door. Both its plates must glow at the same time.' : 'A stone door. A friend must touch its plate.';
 }
@@ -92,7 +94,8 @@ export function makeTeamScene(w: World, level: CoopLevel, me: number, nameOf: (i
   const [ex, ey] = level.exit;
   const exit = makeGate(group, ex, ey, EXIT_WIDE, GOLD);
   const exitLamp = place.lamp(ex, ey, 0.6, GOLD, 1.2, 3, { shine: 0.4 });
-  const beast = level.giant && makeBeast(place, GIANT_SIZE, ...level.giant.nest);
+  const beast = level.giant && makeBeast(place, GIANT_SIZE, ...level.giant.nest, level.boss && 'moonback');
+  const boss = beast && level.boss && makeBossScene(w, level, beast);
   const track = makeTrack();
   const bubbles: THREE.Mesh[] = [];
   let now: TeamView | null = null;
@@ -127,6 +130,13 @@ export function makeTeamScene(w: World, level: CoopLevel, me: number, nameOf: (i
     if (v.giant) track.push(t, v.giant);
     v.broken.forEach((on, i) => {
       const c = crystals[i];
+      if (!on && c?.broken) {
+        // The boss wakes up, and its crystals grow back.
+        c.broken = false;
+        c.mesh.visible = true;
+        setLamp(c.lamp, 2.6, 2.8);
+        place.burst(c.x, c.y, c.color, 60, 5, 1.2);
+      }
       if (!on || !c || c.broken) return;
       c.broken = true;
       c.mesh.visible = false;
@@ -138,7 +148,7 @@ export function makeTeamScene(w: World, level: CoopLevel, me: number, nameOf: (i
         dizzy = DIZZY;
         w.kick = Math.max(w.kick, 0.4);
       }
-      w.say(c.need > GIANT_ONLY ? 'Crash! The giant sees stars. Quick, take the pearl!' : c.pair ? 'Both at once! The great crystal breaks.' : 'A friend broke a crystal!', 3);
+      if (!boss) w.say(c.need > GIANT_ONLY ? 'Crash! The giant sees stars. Quick, take the pearl!' : c.pair ? 'Both at once! The great crystal breaks.' : 'A friend broke a crystal!', 3);
     });
     v.gates.forEach((k, i) => {
       const g = gates[i];
@@ -146,7 +156,8 @@ export function makeTeamScene(w: World, level: CoopLevel, me: number, nameOf: (i
       if (!g || (g.broken && !hold) || (hold && was && k === was.gates[i])) return;
       g.roll?.(k);
       if (k > 0 && was?.gates[i] === 0) {
-        w.say(hold ? 'The door is open while somebody stays at its plate!' : own.length > 1 ? 'Both at once! The stone door rolls open.' : 'The stone door rolls open.', 3);
+        // The boss has the last word about its own door.
+        if (!level.gates![i]!.boss) w.say(hold ? 'The door is open while somebody stays at its plate!' : own.length > 1 ? 'Both at once! The stone door rolls open.' : 'The stone door rolls open.', 3);
         sound.play('door');
       }
       if (k > 0 && far(g) < NEAR) w.kick = Math.max(w.kick, 0.05);
@@ -209,6 +220,7 @@ export function makeTeamScene(w: World, level: CoopLevel, me: number, nameOf: (i
       if (!on) place.burst(s.x, s.y, PINK, 60, 6, 1.1);
     });
     puzzles.hear(v, was);
+    boss?.hear(v, was);
     v.gifts.forEach((on, i) => {
       const g = gifts[i];
       if (!g || on === g.mesh.visible) return;
@@ -232,7 +244,7 @@ export function makeTeamScene(w: World, level: CoopLevel, me: number, nameOf: (i
     if (v.open && was && !was.open) {
       place.ring(ex, ey, GOLD, 6);
       sound.play('win');
-      w.say('The light is open! Swim in, all of you.', 4);
+      w.say(boss ? 'The Moonback is free! It opens the way. Swim into the light, all of you.' : 'The light is open! Swim in, all of you.', 5);
     }
     exit.open.value = v.open ? 0.42 : 0.12;
     setLamp(exitLamp, v.open ? 2 : 1, v.open ? 3.4 : 2.4);
@@ -254,7 +266,7 @@ export function makeTeamScene(w: World, level: CoopLevel, me: number, nameOf: (i
     beast.v.set(at.vx, at.vy);
     [beast.dir, beast.facing, beast.want] = [dir, facing, want];
     pose(beast, dt);
-    if (beast.lamp) setLamp(beast.lamp, after === null ? 2 : 3.4, after === null ? 3.6 : 5);
+    if (beast.lamp) setLamp(beast.lamp, now.boss?.mood === 'free' ? 6 : after === null ? 2 : 3.4, now.boss?.mood === 'free' ? 9 : after === null ? 3.6 : 5);
     if (after === null || (growlIn -= dt) > 0) return;
     growlIn = GROWL_EVERY;
     if (far(at) < NEAR * 1.6) sound.play('growl');
@@ -271,7 +283,9 @@ export function makeTeamScene(w: World, level: CoopLevel, me: number, nameOf: (i
       dizzy -= dt;
       const still = new Set(held.map((h) => h.fish));
       const crew = [{ id: me, fish: you }, ...[...others()].map(([id, { fish }]) => ({ id, fish }))].filter((c) => !still.has(c.fish));
-      puzzles.step(dt, t, crew.map(({ id, fish: { root } }) => ({ id, x: root.position.x, y: root.position.y, mirror: now !== null && skillIn(now, id) === 'mirror' })), now);
+      const shiners = crew.map(({ id, fish: { root } }) => ({ id, x: root.position.x, y: root.position.y, mirror: now !== null && skillIn(now, id) === 'mirror' }));
+      puzzles.step(dt, t, shiners, now);
+      boss?.step(dt, t, shiners, now);
       plates.forEach((b, i) => (b.lit.value += ((now?.plates[i] ? 1 : 0) - b.lit.value) * Math.min(1, dt * 6)));
       for (const s of shrinkers) s.mesh.position.set(s.x, s.y + Math.sin(t * 1.6 + s.x) * 0.16, 0.7);
       const mine = now && skillIn(now, me);
@@ -315,12 +329,13 @@ export function makeTeamScene(w: World, level: CoopLevel, me: number, nameOf: (i
     marks: () => [
       ...plates.flatMap((b, i): Mark[] => (gates[b.gate]?.broken && !level.gates![b.gate]!.hold ? [] : [{ at: [b.x, b.y], color: now?.plates[i] ? GOLD : AQUA }])),
       ...puzzles.marks(now),
+      ...(boss?.marks(now) ?? []),
       ...crystals.filter((c) => !c.broken).map((c): Mark => ({ at: [c.x, c.y], color: c.color })),
       ...shrinkers.filter((s) => s.mesh.visible).map((s): Mark => ({ at: [s.x, s.y], color: PINK })),
       ...gifts.filter((g) => g.mesh.visible).map((g): Mark => ({ at: [g.x, g.y], color: skillOf(g.id).color })),
       ...keys.filter((k, i) => k.mesh.visible && !now?.keys[i]).map((k): Mark => ({ at: [k.mesh.position.x, k.mesh.position.y], color: k.color })),
       ...(shell ? [{ at: shell.at, color: '#ffffff' }] : []),
-      ...(now?.giant ? [{ at: [now.giant.x, now.giant.y] as Point, color: '#ff5a1c' }] : []),
+      ...(now?.giant ? [{ at: [now.giant.x, now.giant.y] as Point, color: now.boss?.mood === 'free' ? '#b98bff' : '#ff5a1c' }] : []),
       ...(now?.open ? [{ at: level.exit, color: '#ffffff' }] : []),
     ],
   };

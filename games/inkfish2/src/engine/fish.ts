@@ -19,6 +19,7 @@ const SPECIES: Readonly<Record<Shape, Species>> = {
   icebreaker: { glow: 0.35, near: 0.2, bites: true }, frostjaw: { glow: 2.6, near: 0.7, bites: true }, flurry: { glow: 0.3, near: 0.28, bites: false },
   gildfin: { glow: 0.55, near: 0.22, bites: true }, wardjaw: { glow: 2.4, near: 0.7, bites: true, blunt: 0.09 }, amber: { glow: 0.3, near: 0.28, bites: false },
   warden: { glow: 1.7, near: 0.55, bites: true, blunt: 0.09 },
+  moonback: { glow: 1, near: 0.4, bites: true, blunt: 0.05 },
 };
 const canBite = (kind: Shape): kind is MouthId => SPECIES[kind].bites;
 
