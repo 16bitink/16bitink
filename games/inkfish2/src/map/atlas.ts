@@ -101,7 +101,7 @@ function city(count: number): Atlas {
 }
 
 /** The sea for friends: a sheltered lagoon with an island at its near end, and low sills between the pearls. */
-export function lagoon(count: number): Atlas {
+function lagoon(count: number): Atlas {
   const WIDE = 7.4;
   const nodes = Array.from({ length: count }, (_, i): Point => [i * WIDE, 0.6 - i * 0.12 + Math.sin(i * 2.3) * 0.6]);
   const door: Point = [count * WIDE, 0.6 - count * 0.12];
@@ -121,6 +121,32 @@ export function lagoon(count: number): Atlas {
     },
   };
 }
+
+/** The drowned forest for friends: up and down between roots that stand in the water, from the lagoon into the deep wood. */
+function grove(count: number): Atlas {
+  const WIDE = 7.4;
+  const back: Point = [-9, 0.4];
+  const nodes = Array.from({ length: count }, (_, i): Point => [i * WIDE, 0.6 - i * 0.12 + Math.sin(i * 2.1) * 0.4]);
+  const door: Point = [count * WIDE + 1, 0.6 - count * 0.12];
+  const end = door[0] + 20;
+  // Every other gap has a root that grows out of the ground and ends below the way.
+  const stumps = nodes.slice(1).flatMap(([x, y], i) => (i % 2 ? [] : [{ path: [[x - WIDE * 0.62, y - 9], [x - WIDE * 0.5, y - 5.4], [x - WIDE * 0.42, y - 3.6]] as const, r: 1.2, tip: 0.5 }]));
+  const trunks = nodes.flatMap(([x], i) => (i % 3 === 1 ? [{ path: [[x + 3, 13], [x + 2, 7], [x + 4.4, 4.6]] as const, r: 1.8, tip: 0.6 }] : []));
+  return {
+    nodes, door, back,
+    terrain: {
+      biome: 'forest', weather: 'fireflies',
+      world: { left: -30, right: end, bottom: -28, top: 9 },
+      surface: 6.5,
+      ground: [[-30, -4], [back[0], back[1] - 5.6], ...nodes.map(([x, y]): Point => [x, y - 6]), [door[0], door[1] - 5], [end, door[1] - 3]],
+      masses: [[-24, 0, 7, 14], [door[0] + 13, door[1] + 5, 8, 13]],
+      roots: [...stumps, ...trunks],
+      caves: [{ path: [[back[0] - 10, back[1]], [back[0] + 3, back[1]]], r: 3.2 }, { path: [[door[0] - 4, door[1]], [door[0] + 14, door[1]]], r: 3.4 }],
+    },
+  };
+}
+const TEAM_ATLASES = [lagoon, grove] as const;
+export const teamAtlasOf = (chapter: number, count: number): Atlas => (TEAM_ATLASES[chapter - 1] ?? lagoon)(count);
 
 const ATLASES = [reef, forest, ice, city] as const;
 export const atlasOf = (chapter: number, count: number): Atlas => (ATLASES[chapter - 1] ?? reef)(count);

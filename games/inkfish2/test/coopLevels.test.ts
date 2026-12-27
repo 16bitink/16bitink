@@ -9,14 +9,15 @@ import { makeReach } from '../src/levels/reach';
 import type { Point } from '../src/levels/types';
 import { fresh } from '../src/logic/evolve';
 import { bodyRadius, sizeOf } from '../src/logic/growth';
-import { heightOf, leapSpeed } from '../src/logic/leap';
+import { heightOf, leapSpeed, SPRING_LEAP } from '../src/logic/leap';
 import { MAPS } from '../src/party/maps';
 import { bites, FULL, MAX_PLAYERS } from '../src/party/rules';
 
-const RAM = { ...fresh(), ram: 1 };
+/** Everything any friend in a team may have found. */
+const RAM = { ...fresh(), ram: 1, leap: 3 };
 const under = (l: CoopLevel, ps: readonly Point[]): Point[] => ps.filter(([, y]) => y < l.surface);
 /** What somebody has to get to before this door opens. */
-const needs = ({ plates, light, wall, herd, key }: CoopGate): Point[] => [...plates, ...(light ? [light.from, light.to] : []), ...(wall ? [wall.at, ...wall.shells] : []), ...(herd ? [herd.at, herd.home] : []), ...(key ? [key] : [])];
+const needs = ({ plates, light, wall, herd, seed, key }: CoopGate): Point[] => [...plates, ...(light ? [light.from, light.to] : []), ...(wall ? [wall.at, ...wall.shells] : []), ...(herd ? [herd.at, herd.home] : []), ...(seed ? [seed.at, seed.nest] : []), ...(key ? [key] : [])];
 /** The level with these doors shut for good, and no other door. The giant's crystals count as broken: they are tested by themselves. */
 const shutOnly = (l: CoopLevel, shut: (g: CoopGate, i: number) => boolean): CoopLevel => ({ ...l, crystals: l.crystals.filter((c) => c.need <= GIANT_ONLY), gates: (l.gates ?? []).filter(shut).map((g) => ({ ...g, plates: [[l.world.left + 0.2, l.world.bottom + 0.2] as Point] })) });
 const ways = (l: CoopLevel): ((p: Point) => boolean) => {
@@ -61,11 +62,57 @@ describe.each(COOP_LEVELS.map((l) => [l.name, l] as const))('together: %s', (_n,
     }
     for (const g of gates.filter((o) => o.plates.length > 1 && !o.hold)) expect(Math.hypot(g.plates[0]![0] - g.plates[1]![0], g.plates[0]![1] - g.plates[1]![1])).toBeGreaterThan(20);
   });
+  const walls = level.walls ?? [];
+  it('has roots that no plain leap clears, with a spring on both sides', () => {
+    const highest = level.surface - 0.5 + heightOf(leapSpeed(20, level.full));
+    const thrown = level.surface - 0.5 + heightOf(SPRING_LEAP);
+    const r = bodyRadius(sizeOf(level.full));
+    for (const w of walls) {
+      let top = level.surface;
+      while (field.solid(w.x, top) < 0) top += 0.05;
+      expect(top + r, `root ${w.x}`).toBeGreaterThan(highest + 0.3);
+      expect(top + r, `root ${w.x}`).toBeLessThan(thrown - 0.4);
+      for (const side of [-1, 1]) expect(level.springs!.some((s) => (s.x - w.x) * side > 0 && Math.abs(s.x - w.x) < 8), `root ${w.x}, side ${side}`).toBe(true);
+    }
+    for (const s of level.springs ?? []) {
+      const foot = floorBelow(field, s.x, s.y + 4);
+      for (let y = foot + 1.6; y < level.surface; y += 0.5) expect(field.solid(s.x, y), `spring ${s.x} at ${y}`).toBeGreaterThan(r);
+    }
+  });
+  it('has plates that wake every spring, and somebody can get to one of them first', () => {
+    const breaths = level.breaths ?? [];
+    const named = breaths.flatMap((b) => b.springs);
+    expect(new Set(named).size).toBe(named.length);
+    // Only a spring that leads back may blow all the time.
+    for (const [i, s] of (level.springs ?? []).entries()) if (!named.includes(i)) expect(walls.some((w) => w.x < s.x && s.x - w.x < 8), `spring ${s.x}`).toBe(true);
+    const pools = [level.world.left, ...walls.map((w) => w.x), level.world.right];
+    const poolOf = (x: number): number => pools.filter((p) => p < x).length;
+    for (const { plates, springs } of breaths) {
+      for (const p of plates) expect(field.solid(...p), `plate ${p}`).toBeGreaterThan(1.4);
+      const wall = walls.find((w) => springs.some((i) => w.x > level.springs![i]!.x && w.x - level.springs![i]!.x < 8))!;
+      const leaps = level.gifts.some((g) => g.id === 'leap');
+      // Held from before the root, or by the one friend who can leap over it.
+      expect(plates.some(([x]) => poolOf(x) <= poolOf(wall.x - 0.1)) || (leaps && wall.high === true)).toBe(true);
+      // Nobody holds it and gets into the bubbles before it stops, on the way on.
+      for (const [x, y] of plates.filter(([px]) => px < wall.x)) for (const i of springs) if (level.springs![i]!.x < wall.x) expect(Math.hypot(level.springs![i]!.x - x, level.springs![i]!.y - y)).toBeGreaterThan(18);
+    }
+  });
+  const seeds = gates.flatMap((g, i) => (g.seed ? [{ i, seed: g.seed }] : []));
+  it.each(seeds)('has a seed at door $i that two can take to its nest', ({ i, seed }) => {
+    const whole: CoopLevel = { ...level, crystals: [], cracks: [], gates: gates.filter((_, k) => k >= i).map((g) => ({ ...g, plates: [[level.world.left + 0.2, level.world.bottom + 0.2] as Point] })) };
+    // As wide as a full-grown fish and a half: the friends swim beside it.
+    expect(makeReach(whole).flood(seed.at, level.full, fresh(), 1.5)(seed.nest)).toBe(true);
+    expect(Math.hypot(seed.at[0] - seed.nest[0], seed.at[1] - seed.nest[1])).toBeGreaterThan(14);
+    // Let go anywhere on the way it never ends in its nest by itself.
+    const [nx, ny] = seed.nest;
+    expect(seed.floats ? ny < level.surface - 12 : ny > floorBelow(field, nx, ny) + 1).toBe(true);
+  });
   it('only has skills that unlock something', () => {
     const has = (id: string): boolean => level.gifts.some((g) => g.id === id);
     expect(new Set(level.gifts.map((g) => g.id)).size).toBe(level.gifts.length);
     expect(has('ram')).toBe(level.crystals.some((c) => c.ram));
     expect(has('lure')).toBe(level.giant !== undefined || (level.guards ?? 0) > 0);
+    expect(has('leap')).toBe(walls.some((w) => w.high));
     if (has('mirror')) expect(gates.some((g) => g.light)).toBe(true);
     for (const { at: [x, y] } of level.gifts) for (const [hx, hy] of level.homes) expect(Math.hypot(x - hx, y - hy), `gift ${x},${y}`).toBeGreaterThan(2.5);
   });

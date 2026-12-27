@@ -69,7 +69,7 @@ export function makeReach(level: LevelDef): Reach {
     const start = nearest(cell(from), open);
     const queue = start === undefined ? [] : [start];
     for (const k of queue) seen[k] = 1;
-    const leaps = (level.walls ?? []).filter((w) => step >= w.need).map((w) => [shore(w, -1, r, whole), shore(w, 1, r, whole)].map((p) => (p ? nearest(cell(p), open) : undefined)));
+    const leaps = (level.walls ?? []).filter((w) => step >= w.need && (!w.high || w.spring || own.leap > 0)).map((w) => [shore(w, -1, r, whole), shore(w, 1, r, whole)].map((p) => (p ? nearest(cell(p), open) : undefined)));
     /** A pool on one side of a wall opens the pool on the other. */
     const over = (): boolean => leaps.some(([a, b]) => {
       const to = a === undefined || b === undefined || seen[a] === seen[b] ? undefined : seen[a] ? b : a;

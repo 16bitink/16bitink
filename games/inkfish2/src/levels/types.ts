@@ -25,6 +25,8 @@ export interface Wall {
   readonly wide?: number;
   /** Too high for a plain leap: it takes the bubble spring on either side. */
   readonly spring?: true;
+  /** Too high for a plain leap, but not for the High leap of a level for friends. */
+  readonly high?: true;
 }
 
 /** Straight-edged stone of a city: its left, bottom, right and top edge. */

@@ -6,6 +6,7 @@ import type { Field } from '../levels/field';
 import { bodyRadius, sizeOf } from '../logic/growth';
 import { makeTrack } from '../party/motion';
 import { ASLEEP, GROW_AT, partySize, stepFor } from '../party/rules';
+import { makeBreaths } from './breath';
 import { makeCoopBoss, type BossAt } from './boss';
 import { makeKeys, type Load } from './carry';
 import { GIANT_SIZE, giantBites, makeCoopGiant, type GiantAt } from './giant';
@@ -13,6 +14,7 @@ import type { FryAt } from './herd';
 import type { CoopLevel } from './levels';
 import type { Spot } from './light';
 import { makeLocks, PASS, type PuzzleAt } from './locks';
+import type { SeedAt } from './seed';
 import { sharesOf, SWAP, type SkillId } from './skills';
 
 /** A caught fish gets free by itself after this many seconds, so nobody ever waits for ever. */
@@ -80,6 +82,10 @@ export interface TeamView {
   readonly puzzles: readonly PuzzleAt[];
   /** The shy little ones, herd by herd. */
   readonly fry: readonly FryAt[];
+  /** The heavy seeds, door by door. */
+  readonly seeds: readonly SeedAt[];
+  /** Which bubble springs blow. */
+  readonly blows: readonly boolean[];
   readonly broken: readonly boolean[];
   /** Shining pearls that are where they belong, then those that open doors. And the hidden ones the team has. */
   readonly keys: readonly boolean[];
@@ -135,6 +141,7 @@ export function makeTeam(level: CoopLevel, rock: Field, mates: () => readonly Ma
   let ending = LAST_LOOK;
 
   const locks = makeLocks(level, rock, random);
+  const breaths = makeBreaths(level);
   const { field } = locks;
   const { solid } = field;
   const giant = level.giant && makeCoopGiant(level, field, locks.clear);
@@ -273,7 +280,7 @@ export function makeTeam(level: CoopLevel, rock: Field, mates: () => readonly Ma
     field, bite,
     get view(): TeamView {
       return {
-        food, plates: locks.plates, puzzles: locks.puzzles, fry: locks.fry, gates: locks.gates, broken: locks.broken,
+        food, plates: locks.plates, puzzles: locks.puzzles, fry: locks.fry, seeds: locks.seeds, blows: breaths.on, gates: locks.gates, broken: locks.broken,
         keys: keys.got, loads: keys.loads, pearls: pearls.map((p) => p.taken), shrinkers: shrinkers.map((s) => s.back <= 0),
         skills: mates().flatMap((p) => (p.skill ? [{ id: p.id, skill: p.skill }] : [])), gifts: level.gifts.map((g) => isThere(g.id)), open: ready(), inside, giant: giant?.at ?? null, boss: boss?.at ?? null,
       };
@@ -310,6 +317,7 @@ export function makeTeam(level: CoopLevel, rock: Field, mates: () => readonly Ma
       tendMates(dt, all);
       // Somebody whose phone is locked cannot help either.
       locks.step(dt, time, all, free, all.filter(awake).length < 2, hunters, giant?.at);
+      breaths.step(dt, all, free, awake);
       keys.step(all, free);
       for (const [i, door] of keys.doors.entries()) if (door) locks.unlock(i);
       tendThings(dt, all);

@@ -64,9 +64,9 @@ async function visit(hash = '', done = 0) {
   // Finds its way through the water round rock and shut doors, and swims it with the same steering a player has.
   await page.evaluate(() => {
     const STEP = 0.5;
-    window.pathTo = (tx, ty, girth) => {
+    window.pathTo = (tx, ty, girth, start) => {
       const { world: w } = inkfish2.party.match;
-      const p = w.you.root.position;
+      const p = start ?? w.you.root.position;
       const free = (x, y) => y < w.level.surface - 0.9 && w.place.field.solid(x, y) > girth && w.doors.every((d) => d.broken || (d.ram && w.own.ram > 0) || Math.hypot(x - d.x, y - d.y) > d.r + girth);
       const from = new Map([['0,0', null]]);
       const queue = [[0, 0]];
@@ -135,8 +135,9 @@ await toCrew(ana);
 await ana.waitForTimeout(1500);
 await shot(ana, 'map');
 check('no window covers the sea', (await ana.$$('.panel')).length === 0);
-check('the map for friends has its own levels', (await ana.$$('.node.pair')).length === IDS.length);
-check('only what you reached is open', (await ana.$$('.node.shut')).length === IDS.length - 1 - skipped);
+const page = IDS.slice(Math.floor(skipped / 10) * 10, Math.floor(skipped / 10) * 10 + 10).length;
+check('the map for friends has its own levels', (await ana.$$('.node.pair')).length === page);
+check('only what you reached is open', (await ana.$$('.node.shut')).length === page - 1 - (skipped % 10), await ana.textContent('.about'));
 await ana.click('.seat.you');
 await ana.waitForTimeout(700);
 await shot(ana, 'you');
@@ -149,6 +150,7 @@ await choose(ana, 'Hunger Games');
 await ana.waitForTimeout(900);
 await shot(ana, 'hunger');
 await choose(ana, 'Together');
+if (ONLY) await ana.waitForTimeout(600);
 await ana.click('.stoprow >> text="Invite friends"');
 const code = await codeOf(ana);
 await ana.waitForTimeout(500);
@@ -284,7 +286,189 @@ const crash = (page, stars, ms = 45000) => page.evaluate(([all, t]) => new Promi
   }, 60);
 }), [stars, ms]);
 
+/** Swims into the bubbles of a spring and leans to the other side of the root. `high`: leaps there without one, with a dash. */
+const over = (page, x, root, high = false, tries = 5) => page.evaluate(([sx, rx, leaps, most]) => new Promise((done) => {
+  clearInterval(window.swimmer);
+  const side = Math.sign(rx - sx);
+  let [n, flew] = [0, false];
+  const until = performance.now() + 9000 * most;
+  window.swimmer = setInterval(() => {
+    const m = inkfish2.party.match;
+    if (!m || performance.now() > until) return clearInterval(window.swimmer), done(0);
+    if (m.trapped) return;
+    const w = m.world;
+    const p = w.you.root.position;
+    if (w.air > 0) { flew = true; return void m.steerTo(p.x + side * 8, p.y); }
+    if ((p.x - rx) * side > 0) return clearInterval(window.swimmer), m.steerTo(p.x + side * 2, 0), done(n + 1);
+    if (flew) { flew = false; if (++n >= most) return clearInterval(window.swimmer), done(0); }
+    if (Math.abs(p.x - sx) > (leaps ? 1.4 : 0.8)) {
+      const way = window.pathTo(sx, 1.5, 0.7 * w.you.size + 0.1);
+      const q = way?.[Math.min(way.length - 1, 4)] ?? [sx, 1.5];
+      const l = Math.hypot(q[0] - p.x, q[1] - p.y) || 1;
+      return void m.steerTo(p.x + ((q[0] - p.x) / l) * Math.min(5, l * 2), p.y + ((q[1] - p.y) / l) * Math.min(5, l * 2));
+    }
+    m.steerTo(p.x + (leaps ? side * 2 : 0), p.y + 6);
+    if (leaps && p.y > 4.2) window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space' }));
+  }, 25);
+}), [x, root, high, tries]);
+/** Both keep beside the great seed and swim ahead of it to its nest. */
+async function bear(door, i, nest) {
+  await both(...all.map((page, k) => page.evaluate(([d, s, to, one]) => new Promise((done) => {
+    clearInterval(window.swimmer);
+    const until = performance.now() + 60_000;
+    let way;
+    let again = 0;
+    window.swimmer = setInterval(() => {
+      const m = inkfish2.party.match;
+      if (!m || m.team.now.puzzles[d].at >= 1 || performance.now() > until) return clearInterval(window.swimmer), done();
+      if (m.trapped) return;
+      const at = m.team.now.seeds[s];
+      const p = m.world.you.root.position;
+      const mine = [at.x + (one ? 1.7 : -1.7), at.y];
+      if (at.hands < 2) {
+        const go = window.pathTo(...mine, 0.5) ?? [mine];
+        const q = go[Math.min(go.length - 1, 4)];
+        return void m.steerTo(q[0], q[1]);
+      }
+      if (performance.now() > again) { way = window.pathTo(...to, 1.15, at) ?? window.pathTo(...to, 1, at) ?? way; again = performance.now() + 500; }
+      const q = way?.[Math.min(way.length - 1, 5)] ?? to;
+      const l = Math.hypot(q[0] - at.x, q[1] - at.y) || 1;
+      const [ux, uy] = [(q[0] - at.x) / l, (q[1] - at.y) / l];
+      const aim = [at.x + ux * 2 - uy * (one ? 1 : -1), at.y + uy * 2 + ux * (one ? 1 : -1)];
+      m.steerTo(p.x + (aim[0] - p.x) * 2, p.y + (aim[1] - p.y) * 2);
+    }, 40);
+  }), [door, i, nest, k])));
+  return opens(door, 6000);
+}
+/** Leaps at every root from many places, with nothing but its own strength, and counts how often it gets over. */
+const plainLeaps = (page, roots, sides = [-1, 1]) => page.evaluate(async ([all, from]) => {
+  const { world: w } = inkfish2.party.match;
+  const crossed = [];
+  for (const x of all) for (const side of from) for (const d of [2.6, 4, 5.4, 7]) {
+    const at = x + side * d;
+    if (w.place.field.solid(at, 3) < 1) continue;
+    w.you.root.position.set(at, 0, 0);
+    w.you.v.set(0, 0); w.air = 0; w.dash = 0;
+    const end = performance.now() + 2600;
+    let flew = false;
+    while (performance.now() < end) {
+      const p = w.you.root.position;
+      if (flew && w.air <= 0) break;
+      flew ||= w.air > 0;
+      inkfish2.party.match.steerTo(p.x - side * (w.air > 0 ? 8 : 1.6), w.air > 0 ? p.y : p.y + 6);
+      if (p.y > 4) window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space' }));
+      await new Promise((r) => setTimeout(r, 16));
+    }
+    if ((w.you.root.position.x - x) * side < 0) crossed.push([x, side, d, w.springs.length]);
+  }
+  return crossed;
+}, [roots, sides]);
+
 const PLAYS = {
+  async 11() {
+    check('the springs sleep', !(await now(ana)).blows.some(Boolean));
+    await go(ben, [-37, 0]);
+    await ben.waitForTimeout(400);
+    await shot(ben, '11-asleep');
+    await go(ana, [-67, -6]);
+    check('a plate wakes the spring', await seen(ben, () => inkfish2.party.match.team.now.blows[0], null, 3000));
+    await ben.waitForTimeout(900);
+    await both(shot(ana, '11-plate'), shot(ben, '11-awake'));
+    await ben.keyboard.press('Escape');
+    await ben.waitForTimeout(300);
+    check('the menu says which level this is', (await ben.textContent('.paused .sub')) === 'Level 11 · The Breathing Roots');
+    await shot(ben, '11-menu');
+    await ben.click('text=Keep playing');
+    const ride = over(ben, -32.8, -28);
+    await ben.waitForFunction(() => inkfish2.party.match.world.air > 0.4, null, { timeout: 9000 }).then(() => shot(ben, '11-ride')).catch(() => undefined);
+    let took = await ride;
+    check('one rides over the first root', took > 0, took);
+    await go(ana, [-55, -27]);
+    took = await over(ben, 9.2, 14);
+    check('and over the second, with the friend down below', took > 0, took);
+    await go(ben, [27, 0]);
+    took = [await over(ana, -32.8, -28), await over(ana, 9.2, 14)];
+    check('and lets the friend follow over both', took.every(Boolean), took.join());
+    await full(ana);
+    if (process.env.ROOTS) {
+      await go(ben, [33, -9]);
+      await ben.waitForTimeout(1500);
+      const crossed = await plainLeaps(ana, [-28, 14, 44]);
+      check('nobody gets over without a spring', !crossed.length, JSON.stringify(crossed));
+      await ana.evaluate(() => inkfish2.party.match.world.you.root.position.set(24, 0, 0));
+    }
+    await go(ana, [20, -31]);
+    took = await over(ben, 39.2, 44);
+    check('one gets into the closed pool', took > 0, took);
+    await go(ben, [56, -4]);
+    await shot(ben, '11-pool');
+    took = await over(ben, 48.8, 44);
+    check('and out again with the pearl', took > 0 && await seen(ana, () => inkfish2.party.match.team.now.loads[0].by === 1, null, 3000), took);
+    await go(ben, [51.6, -24.8]);
+    check('the pearl opens the door', await opens(0));
+    await both(go(ana, [97.4, -3], 60), go(ben, [94.4, -5], 60));
+  },
+  async 12() {
+    await full(ana);
+    await go(ana, [-58, -31.6]);
+    await ana.waitForTimeout(700);
+    check('one alone does not lift it', (await now(ana)).seeds[0].hands === 1 && Math.abs((await now(ana)).seeds[0].x + 56) < 1.2, JSON.stringify((await now(ana)).seeds[0]));
+    await shot(ana, '12-heavy');
+    await go(ben, [-54.4, -31.6]);
+    const first = bear(0, 0, [-44, -11.4]);
+    await ana.waitForTimeout(3500);
+    await both(shot(ana, '12-carry'), shot(ben, '12-carry-friend'));
+    check('two take the first seed to its nest', await first);
+    await shot(ana, '12-nest');
+    // Friends are solid, so the other one keeps out of the way.
+    await go(ben, [-50, 1]);
+    await go(ana, [-8, 0]);
+    check('one of them breaks stone', await has(ana, 'ram'));
+    await go(ana, [-4.4, -24]);
+    check('the way down is open', (await now(ben)).broken[0]);
+    await both(go(ana, [8, 4]), go(ben, [12, 4]));
+    await shot(ben, '12-floats');
+    const second = bear(1, 1, [12, -35.4]);
+    await ana.waitForTimeout(5000);
+    await shot(ana, '12-down');
+    check('two take the second seed down', await second);
+    await both(go(ana, [75.4, -3], 60), go(ben, [72.4, -5], 60));
+  },
+  async 13() {
+    await go(ana, [-60, 2]);
+    check('one of them leaps high', await has(ana, 'leap'));
+    check('the way in sleeps, the way back does not', (await now(ana)).blows.join() === 'false,true,false,true');
+    let took = await over(ana, -33.5, -28, true, 8);
+    check('the leaper gets over the root', took > 0, took);
+    await go(ana, [13, 2]);
+    await shot(ana, '13-plate');
+    took = await over(ben, -32.8, -28);
+    check('and lets the friend follow', took > 0, took);
+    await go(ben, [-10, 2]);
+    check('the friend finds Stone breaker', await has(ben, 'ram'));
+    took = await over(ana, 31.4, 36, true, 8);
+    check('the leaper gets into the closed pool', took > 0, took);
+    await full(ana);
+    if (process.env.ROOTS) {
+      await go(ana, [44, -5]);
+      const crossed = await plainLeaps(ben, [-28, 36], [-1]);
+      check('nobody else gets over without a spring', !crossed.length, JSON.stringify(crossed));
+      await ben.evaluate(() => inkfish2.party.match.world.you.root.position.set(24, 0, 0));
+    }
+    await go(ana, [54, -3]);
+    took = await over(ben, 31.2, 36);
+    check('and lets the breaker in', took > 0, took);
+    await go(ben, [54, -24]);
+    await shot(ben, '13-pearl');
+    check('who has the pearl', await seen(ana, () => inkfish2.party.match.team.now.loads[0].by === 1, null, 3000));
+    took = await Promise.all([over(ben, 40.8, 36), over(ana, 40.8, 36)]);
+    check('both get out again', took.every(Boolean), took.join());
+    await go(ana, [0, 3]);
+    if (process.env.TRACE) ben.evaluate(() => { let i = 0; window.trace = setInterval(() => { const m = inkfish2.party.match; if (!m || i++ > 30) return clearInterval(window.trace); const w = m.world; const p = w.you.root.position; console.error('trace', p.x.toFixed(2), p.y.toFixed(2), 'v', w.you.v.x.toFixed(1), w.you.v.y.toFixed(1), 'wish', w.wish.x.toFixed(1), w.wish.y.toFixed(1), 'room', w.place.field.solid(p.x, p.y).toFixed(2), 'tilt', w.you.inner.rotation.z.toFixed(2), 'dir', w.you.dir, m.trapped); }, 700); });
+    await go(ben, [35.2, -34.2]);
+    check('the pearl opens the door', await opens(0));
+    await both(go(ana, [93.4, -3], 60), go(ben, [90.4, -5], 60));
+  },
   async 1() {
     await both(go(ana, [-64, -5.5]), go(ben, [-55, 1]));
     await ana.waitForTimeout(500);

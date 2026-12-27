@@ -413,7 +413,9 @@ export function createParty({ stage, host, owner, offer, openFishes, save, show,
       sound.hush(false);
       if (match) match.covered = false;
     };
-    put(showMenu(match.ui, link?.keeper !== undefined, (room?.players ?? []).filter((p) => p.id !== room?.you), voice.row, { resume, leave: leaveRound, remove: (id) => link?.keeper?.remove(id) }));
+    const level = coopOf(room?.map ?? '');
+    const where = level ? `Level ${level.number} · ${level.name}` : `${modeOf(room?.mode ?? mode).name} · ${mapOf(room?.map ?? '')?.name ?? 'Your sea'}`;
+    put(showMenu(match.ui, where, link?.keeper !== undefined, (room?.players ?? []).filter((p) => p.id !== room?.you), voice.row, { resume, leave: leaveRound, remove: (id) => link?.keeper?.remove(id) }));
   }
   /** Whether the level after this one is open to the room. */
   const goesOn = (done: number): boolean => {

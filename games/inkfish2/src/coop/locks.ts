@@ -5,6 +5,7 @@ import { partySize, stepFor } from '../party/rules';
 import { makeHerd, type FryAt } from './herd';
 import type { CoopLevel } from './levels';
 import { fill, lightWay } from './light';
+import { makeSeed, type SeedAt } from './seed';
 import { ownOf } from './skills';
 import type { Mate } from './team';
 import { makeWall } from './wall';
@@ -37,6 +38,8 @@ export interface Locks {
   readonly gates: readonly number[];
   readonly puzzles: readonly PuzzleAt[];
   readonly fry: readonly FryAt[];
+  /** The heavy seeds, door by door. */
+  readonly seeds: readonly SeedAt[];
   readonly broken: readonly boolean[];
   /** The team is past a door that lies before `x`. */
   past(x: number): boolean;
@@ -58,7 +61,7 @@ export function makeLocks(level: CoopLevel, rock: Field, random: () => number): 
 
   const clear = (x: number, y: number): number => gates.reduce((d, g) => (g.rolled < PASS ? Math.min(d, Math.hypot(x - g.x, y - g.y) - g.r) : d), rock.solid(x, y));
   const solid = (x: number, y: number): number => crystals.reduce((d, c) => (c.broken ? d : Math.min(d, Math.hypot(x - c.x, y - c.y) - c.r)), clear(x, y));
-  const puzzles = gates.map((g) => ({ lit: 0, wall: g.wall && makeWall(g.wall, random), herd: g.herd && makeHerd(g.herd, { solid }, level.surface) }));
+  const puzzles = gates.map((g) => ({ lit: 0, wall: g.wall && makeWall(g.wall, random), herd: g.herd && makeHerd(g.herd, { solid }, level.surface), seed: g.seed && makeSeed(g.seed, { solid }, level.surface) }));
 
   let mending = false;
   let feared: readonly { readonly x: number; readonly y: number }[] = [];
@@ -80,6 +83,10 @@ export function makeLocks(level: CoopLevel, rock: Field, random: () => number): 
       // One friend alone cannot lead the hunters away and drive at the same time.
       p.herd.step(dt, time, [...all.filter(free), ...(alone ? [] : feared)]);
       return p.herd.done;
+    }
+    if (p.seed) {
+      p.seed.step(dt, all, free, alone);
+      return p.seed.home;
     }
     if (g.key || g.boss) return false;
     return plates.filter((b) => b.gate === g).every((b) => b.glows > 0);
@@ -124,10 +131,13 @@ export function makeLocks(level: CoopLevel, rock: Field, random: () => number): 
       return gates.map((g) => g.rolled);
     },
     get puzzles() {
-      return puzzles.map((p) => ({ at: p.wall?.sung ?? p.herd?.in ?? p.lit, order: p.wall?.order ?? [] }));
+      return puzzles.map((p) => ({ at: p.wall?.sung ?? p.herd?.in ?? (p.seed ? Number(p.seed.home) : p.lit), order: p.wall?.order ?? [] }));
     },
     get fry() {
       return puzzles.flatMap((p) => p.herd?.fry ?? []);
+    },
+    get seeds() {
+      return puzzles.flatMap((p) => (p.seed ? [p.seed.at] : []));
     },
     get broken() {
       return crystals.map((c) => c.broken);

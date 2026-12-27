@@ -480,6 +480,28 @@ They lie in `coop/` and cannot be passed alone. Released as v1.2.0 on 2026-12-27
 - The Moonback's picture, stations and Sculta file lie in `dev/art/coop`. Its pictures load only with its level.
 - Checks: `test/coop.test.ts`, `test/coopLevels.test.ts`, `test/crewView.test.ts`, and `dev/bots/together.mjs` (two browsers play the levels by swimming; `dev/bots/many.sh 1 4 5` plays several at once). After changing a level, run `dev/bots/mapPictures.mjs` with its id.
 
+### Together, chapter 2: the Drowned Forest (levels 11 to 20, started 2026-12-27)
+
+Pools between roots so tall that no plain leap clears them. Friends get each other over. All ten come with the full game. **Not released before all ten are done.**
+
+| Level | What friends do | Skill and what it unlocks | State |
+|---|---|---|---|
+| 11 The Breathing Roots | Springs blow only while a friend stays at their plate: one holds, one rides over and helps from there. Then a closed pool with the pearl of the door | none | built |
+| 12 The Heavy Seed | A seed only moves when two carry it. The first sinks and must be lifted, the second floats and must be taken down | Stone breaker opens the shaft | built |
+| 13 Over the Roots | One leaps over and wakes the spring for the other, twice. The breaker is let into the closed pool | High leap gets over, Stone breaker gets the pearl | built |
+| 14 The Night Garden | Buds open only in the light of one friend, and only another can touch them before they shut | Lantern glow opens the buds | planned |
+| 15 The Biting Roots | Root eels strike at whoever is nearest: one teases, the others carry a seed past while the eel draws back | Sweet scent makes an eel strike at one friend only | planned |
+| 16 The Hollow Tree | A trunk with floors: a painted wall at the top, its shells at the foot, springs between the floors | High leap reaches the wall | planned |
+| 17 The Seed Ferry | A floating seed is a stopper: it shuts one spring, and another blows stronger. Two put it where it helps | Stone breaker frees it | planned |
+| 18 The Long Night | Light over the tall roots: friends hang in the bubbles of springs to pass it on | Mirror scales carry it over a root | planned |
+| 19 Roots and Light | All of the chapter: a seed past eels, buds by lantern light, a pearl from a closed pool | High leap and Lantern glow | planned |
+| 20 The boss | Has its own look. Each of three rounds asks something new, from this chapter. Its prize is Icebreaker | open | planned |
+
+- **Nobody can be trapped:** a spring blows by itself when friends are beside it and nobody is left in any pool that has a plate for it. Whoever is alone finds all springs awake and seeds light. In level 13 the springs that lead back always blow.
+- **Tall roots** end between what a full-grown fish can leap and what a spring throws (tests check it). High leap for friends is worth three High leap cards.
+- The code: `coop/chapter2.ts` (levels), `breath.ts` (springs), `seed.ts`, `forestScene.ts` (what you see). The map for friends has a page for each chapter, joined by a door. Rooms need version 15.
+- Checks: `test/coopForest.test.ts` and `dev/bots/many.sh 11 12 13`. `ROOTS=1` also tries plain leaps at every tall root.
+
 ### Links that stay open (owner's idea, 2026-12-24)
 
 - A link works after its host has left. Whoever opens it then opens the room again and can swim alone in Feast until somebody comes. The host can get a browser message: "Somebody is in your InkFish 2 room".

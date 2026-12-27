@@ -14,19 +14,21 @@ import { setLamp, type World } from '../play/world';
 import { GIANT_SIZE } from './giant';
 import { goalLines } from './goalLines';
 import { makeBossScene } from './bossScene';
+import { makeForestScene } from './forestScene';
 import type { CoopGate, CoopLevel } from './levels';
 import { makePuzzleScene } from './puzzleScene';
 import { skillOf, type SkillId } from './skills';
 import { LURED, SHELL_WIDE, type Load } from './carry';
-import { GIANT_ONLY, PASS } from './locks';
+import { GIANT_ONLY, PASS, PLATE_REACH } from './locks';
 import { DIZZY, EXIT_WIDE, type TeamView } from './team';
 
 /** Pictures of worked stone, which otherwise come with chapter 4. */
 export const STONE = ['door', 'door_n', 'masonry', 'mosaic'] as const;
-export function doorHint({ hold, plates, light, wall, herd, key, boss }: CoopGate): string {
+export function doorHint({ hold, plates, light, wall, herd, seed, key, boss }: CoopGate): string {
   if (light) return 'A stone door. The light has to reach the far lamp.';
   if (wall) return 'A stone door. It waits for the shells to be touched in the right order.';
   if (herd) return 'A stone door. It waits until all the little ones are home.';
+  if (seed) return 'A stone door. It waits for the great seed in its nest.';
   if (key) return 'A stone door. Somebody has to bring its pearl.';
   if (boss) return 'A stone door. It opens when the Moonback is free.';
   if (hold) return 'A heavy door. It stays open only while a friend is at its plate.';
@@ -74,6 +76,9 @@ export function makeTeamScene(w: World, level: CoopLevel, me: number, nameOf: (i
   const crystals = w.doors.filter((d) => d.look !== 'gate');
   const gates = w.doors.filter((d) => d.look === 'gate');
   const plates = (level.gates ?? []).flatMap((g, gate) => g.plates.map(([x, y]): Plate & { x: number; y: number; gate: number; lamp: Lamp } => ({ ...makePlate(group, x, y), x, y, gate, lamp: place.lamp(x, y, 0.3, AQUA, 1.8, 2, { shine: 0.5, behind: 1.6 }) })));
+  /** The plates that wake a spring. One may be good for several. */
+  const wakers = [...new Map((level.breaths ?? []).flatMap((b) => b.plates.map((p) => [p.join(), p] as const))).values()].map(([x, y]) => ({ ...makePlate(group, x, y), x, y, held: false, lamp: place.lamp(x, y, 0.3, AQUA, 1.8, 2, { shine: 0.5, behind: 1.6 }) }));
+  const forest = makeForestScene(w, level, me);
   const puzzles = makePuzzleScene(w, level);
   /** Those the way out waits for, and those of doors. `to` is where one has to be carried. */
   const pearlOf = ([x, y]: Point, color: string, door: number, to: Point | undefined) => {
@@ -220,6 +225,7 @@ export function makeTeamScene(w: World, level: CoopLevel, me: number, nameOf: (i
       if (!on) place.burst(s.x, s.y, PINK, 60, 6, 1.1);
     });
     puzzles.hear(v, was);
+    forest.hear(v, was);
     boss?.hear(v, was);
     v.gifts.forEach((on, i) => {
       const g = gifts[i];
@@ -248,6 +254,17 @@ export function makeTeamScene(w: World, level: CoopLevel, me: number, nameOf: (i
     }
     exit.open.value = v.open ? 0.42 : 0.12;
     setLamp(exitLamp, v.open ? 2 : 1, v.open ? 3.4 : 2.4);
+  }
+  /** A plate glows while its springs blow, and says so to whoever stays there. */
+  function tendWaker(b: (typeof wakers)[number], dt: number): void {
+    const on = [you, ...[...others().values()].map((o) => o.fish)].some((f) => Math.hypot(f.root.position.x - b.x, f.root.position.y - b.y) < PLATE_REACH + f.size);
+    if (on !== b.held) {
+      b.held = on;
+      b.lamp.color.set(on ? GOLD : AQUA);
+      if (on) place.ring(b.x, b.y, GOLD, 3.4);
+      if (on && far(b) < AT_IT + you.size) w.say('Stay here! A spring blows for your friend.', 3.5);
+    }
+    b.lit.value += ((on ? 1 : 0) - b.lit.value) * Math.min(1, dt * 6);
   }
   /** A pearl swims along just over the fish that has it, or lies where it was dropped. */
   function carry(k: (typeof keys)[number], { by, x, y }: Load, t: number): void {
@@ -285,6 +302,8 @@ export function makeTeamScene(w: World, level: CoopLevel, me: number, nameOf: (i
       const crew = [{ id: me, fish: you }, ...[...others()].map(([id, { fish }]) => ({ id, fish }))].filter((c) => !still.has(c.fish));
       const shiners = crew.map(({ id, fish: { root } }) => ({ id, x: root.position.x, y: root.position.y, mirror: now !== null && skillIn(now, id) === 'mirror' }));
       puzzles.step(dt, t, shiners, now);
+      forest.step(dt, t, shiners, now);
+      for (const b of wakers) tendWaker(b, dt);
       boss?.step(dt, t, shiners, now);
       plates.forEach((b, i) => (b.lit.value += ((now?.plates[i] ? 1 : 0) - b.lit.value) * Math.min(1, dt * 6)));
       for (const s of shrinkers) s.mesh.position.set(s.x, s.y + Math.sin(t * 1.6 + s.x) * 0.16, 0.7);
@@ -329,6 +348,8 @@ export function makeTeamScene(w: World, level: CoopLevel, me: number, nameOf: (i
     marks: () => [
       ...plates.flatMap((b, i): Mark[] => (gates[b.gate]?.broken && !level.gates![b.gate]!.hold ? [] : [{ at: [b.x, b.y], color: now?.plates[i] ? GOLD : AQUA }])),
       ...puzzles.marks(now),
+      ...forest.marks(now),
+      ...wakers.map((b): Mark => ({ at: [b.x, b.y], color: b.held ? GOLD : AQUA })),
       ...(boss?.marks(now) ?? []),
       ...crystals.filter((c) => !c.broken).map((c): Mark => ({ at: [c.x, c.y], color: c.color })),
       ...shrinkers.filter((s) => s.mesh.visible).map((s): Mark => ({ at: [s.x, s.y], color: PINK })),

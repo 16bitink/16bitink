@@ -28,7 +28,8 @@ export function removeRow(others: readonly PlayerCard[], remove: (id: number) =>
   });
 }
 
-export function showMenu(host: HTMLElement, isHost: boolean, others: readonly PlayerCard[], voices: HTMLElement, on: { resume(): void; leave(): void; remove(id: number): void }): () => void {
+/** `where`: what is being played, over the title. */
+export function showMenu(host: HTMLElement, where: string, isHost: boolean, others: readonly PlayerCard[], voices: HTMLElement, on: { resume(): void; leave(): void; remove(id: number): void }): () => void {
   const { box, close } = panel(host, 'paused', 'Menu');
   const actions = el('div', 'actions');
   const resume = button('main', 'Keep playing', on.resume);
@@ -37,7 +38,7 @@ export function showMenu(host: HTMLElement, isHost: boolean, others: readonly Pl
   const audio = el('div', 'audiorow');
   audio.append(soundButton(), voices);
   const together = others.some((p) => !p.away);
-  box.append(el('h2', '', 'The sea goes on'), el('p', 'tip', together ? 'Your friends play on while you look at this. If you leave the round, you stay in the room with them.' : 'The sea does not stop while you look at this. If you leave the round, you stay in the room.'), actions, audio);
+  box.append(el('p', 'sub', where), el('h2', '', 'The sea goes on'), el('p', 'tip', together ? 'Your friends play on while you look at this. If you leave the round, you stay in the room with them.' : 'The sea does not stop while you look at this. If you leave the round, you stay in the room.'), actions, audio);
   if (isHost && others.length) {
     const list = el('div', 'actions others');
     list.append(...removeRow(others, on.remove));

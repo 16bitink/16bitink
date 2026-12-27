@@ -144,7 +144,7 @@ export function createSession(stage: Stage, host: HTMLElement, def: LevelDef, ha
     shoal: makeShoal(place), predators: makePredators(place, level), doors: [...makeDoors(place, level), ...makeGates(place, level), ...makeBlockDoors(place, level)], pearls: makePearls(place, level, had),
     found: new Set(), plates: [], mirror: 0, surge: 0,
     lips: new THREE.Vector3(), wish: new THREE.Vector2(), pinned: 0, progress: 0, headway: 0, was: new THREE.Vector2(...level.start), steering: false, air: 0, ice: piecesOf(level), chill: 0, iced: false, sliding: 0, flop: 0, pushing: 0, hopping: 0, leaptFrom: new THREE.Vector2(...level.start), skipped: false, rays: 0, step: 1, points: 0, hearts: HEARTS, own: fresh(), eaten: 0,
-    safe: 0, dash: 0, grew: 0, pending: 0, hold: 0, kick: 0, say: hud.say, changed: () => refresh(),
+    safe: 0, springs: level.springs ?? [], dash: 0, grew: 0, pending: 0, hold: 0, kick: 0, say: hud.say, changed: () => refresh(),
   };
   for (const f of world.shoal) {
     placePrey(world, f, 3, 17);

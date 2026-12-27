@@ -4,7 +4,7 @@ import { mouthAt, type Fish } from '../engine/fish';
 import type { Lamp } from '../engine/glow';
 import type { Place } from '../engine/place';
 import { pushFishOut, pushOut } from '../levels/push';
-import type { LevelDef } from '../levels/types';
+import type { LevelDef, Spring } from '../levels/types';
 import type { IcePiece } from './ice';
 import type { Aside } from '../logic/aside';
 import type { Nerve } from '../logic/flee';
@@ -27,6 +27,8 @@ export interface PearlThing { readonly x: number; readonly y: number; readonly m
 /** Everything the rules read and change while a level is being played. */
 export interface World {
   readonly level: LevelDef;
+  /** The bubble springs that blow now. */
+  springs: readonly Spring[];
   readonly place: Place;
   readonly you: Fish;
   readonly yourLamp: Lamp;

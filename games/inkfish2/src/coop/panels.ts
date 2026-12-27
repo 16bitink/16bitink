@@ -26,7 +26,7 @@ export function showTeamResult(host: HTMLElement, level: CoopLevel, end: TeamEnd
     const missing = level.pearls.length - end.pearls.length;
     const pearls = missing ? `${missing} hidden ${missing === 1 ? 'pearl is' : 'pearls are'} still down there.` : 'You found every hidden pearl!';
     box.append(el('p', 'sub', `Level ${level.number} complete in ${clockText(end.seconds)}`), el('h2', '', 'You made it together!'), pearlRow(end.pearls, level.pearls.length), el('p', '', last ? `${pearls} That was the last level for now. More are coming.` : on.next ? pearls : `${pearls} The next levels are in the full game. They open for everybody when one of you has it.`));
-  } else box.append(el('p', 'sub', level.name), el('h2', '', 'Everybody was caught'), el('p', '', 'Keep one friend free, and the others can always be saved.'));
+  } else box.append(el('p', 'sub', `Level ${level.number} · ${level.name}`), el('h2', '', 'Everybody was caught'), el('p', '', 'Keep one friend free, and the others can always be saved.'));
   if (prize) {
     const row = el('div', 'newfish');
     const img = el('img');

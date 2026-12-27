@@ -61,7 +61,7 @@ export function showPause(host: HTMLElement, level: LevelDef, state: PauseState,
   const resume = button('main', 'Resume', on.resume);
   const choices = el('div', 'actions');
   choices.append(resume, button('', 'Start again', on.again), button('', 'Level map', on.map), soundButton());
-  box.append(el('p', 'sub', 'Paused'), el('h2', '', level.name));
+  box.append(el('p', 'sub', `Paused · Level ${level.number}`), el('h2', '', level.name));
   if (state.mission.length && !state.finished) box.append(missionRow(state.mission));
   if (state.goal) box.append(el('p', 'goal', state.goal));
   box.append(pearlRow(state.found, level.pearls.length));

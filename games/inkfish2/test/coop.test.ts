@@ -513,6 +513,8 @@ describe('what the screens hear', () => {
       expect(back.team!.plates).toEqual(view.team!.plates);
       expect(back.team!.skills.length).toBe(level.gifts.length);
       expect(back.team!.puzzles).toEqual(view.team!.puzzles);
+      expect(back.team!.blows).toEqual(view.team!.blows);
+      expect(back.team!.seeds.map((q) => q.hands)).toEqual(view.team!.seeds.map((q) => q.hands));
       expect(back.team!.fry.map((f) => f.home)).toEqual(view.team!.fry.map((f) => f.home));
       expect(back.team!.loads.length).toBe(view.team!.loads.length);
       expect(back.team!.skills).toEqual(view.team!.skills);
@@ -524,7 +526,7 @@ describe('what the screens hear', () => {
   it('is refused when it makes no sense', () => {
     const { sea } = crew(BAIT);
     const text = JSON.parse(writeToPlayer(sea.view(1))) as Record<string, unknown>;
-    for (const w of [undefined, 5, [], [1, [2], [], [], [], [], [], 0, 0, null, [], [], [], [], []], [...(text['w'] as unknown[]).slice(0, 9), [1, 2], ...(text['w'] as unknown[]).slice(10)], [...(text['w'] as unknown[]).slice(0, 10), [[0, SKILLS.length]], ...(text['w'] as unknown[]).slice(11)], [...(text['w'] as unknown[]).slice(0, 13), [[0, 9]], []]]) expect(readToPlayer(JSON.stringify({ ...text, w }))).toBeUndefined();
+    for (const w of [undefined, 5, [], [1, [2], [], [], [], [], [], 0, 0, null, [], [], [], [], [], null, [], []], [...(text['w'] as unknown[]).slice(0, 9), [1, 2], ...(text['w'] as unknown[]).slice(10)], [...(text['w'] as unknown[]).slice(0, 10), [[0, SKILLS.length]], ...(text['w'] as unknown[]).slice(11)], [...(text['w'] as unknown[]).slice(0, 13), [[0, 9]], [], [], []]]) expect(readToPlayer(JSON.stringify({ ...text, w }))).toBeUndefined();
     for (const name of ['', '   ', 5]) expect(readToHost(JSON.stringify({ k: 'name', name }))).toBeUndefined();
   });
 });

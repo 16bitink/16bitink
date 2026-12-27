@@ -1,8 +1,12 @@
 /** The levels for two to six friends who help each other. Plain data. They open one after another, on a map of their own. */
 import type { PartyMap } from '../party/maps';
+import type { BiomeName } from '../engine/biomes';
 import { HUNTER_SIZE } from '../party/rules';
 import type { Gate, Point } from '../levels/types';
+import type { BreathDef } from './breath';
+import { DROWNED_FOREST } from './chapter2';
 import type { HerdDef } from './herd';
+import type { SeedDef } from './seed';
 import type { WallDef } from './wall';
 import type { Gift } from './skills';
 
@@ -16,6 +20,8 @@ export interface CoopGate extends Gate {
   readonly wall?: WallDef;
   /** Shy little ones that have to be driven home. */
   readonly herd?: HerdDef;
+  /** A seed too heavy for one, and the nest it belongs in. */
+  readonly seed?: SeedDef;
   /** Where the pearl lies that opens it. */
   readonly key?: Point;
   /** It opens once the boss is free. */
@@ -23,6 +29,8 @@ export interface CoopGate extends Gate {
 }
 export interface CoopLevel extends PartyMap {
   readonly gates?: readonly CoopGate[];
+  /** Bubble springs that wait for a friend at their plate. */
+  readonly breaths?: readonly BreathDef[];
   /** The first so many hunters guard a den: they are always there. */
   readonly guards?: number;
   /** The size everybody starts with. */
@@ -233,7 +241,12 @@ export const COOP_LEVELS: readonly CoopLevel[] = [
     gifts: [{ id: 'mirror', at: [-114, 3] }, { id: 'lure', at: [-68, -5] }],
     homes: [[-122, 0], [-126, 2.6], [-118, 4], [-124, -4], [-117, -2], [-128, -1.6]],
   },
+  ...DROWNED_FOREST,
 ];
+/** Levels in each chapter, and what the chapters are called. */
+export const TEAM_CHAPTER = 10;
+export const TEAM_CHAPTERS: readonly { readonly name: string; readonly biome: BiomeName }[] = [{ name: 'The Lagoon', biome: 'reef' }, { name: 'The Drowned Forest', biome: 'forest' }];
+export const teamChapterOf = (level: number): number => Math.ceil(level / TEAM_CHAPTER);
 export const coopOf = (id: string): CoopLevel | undefined => COOP_LEVELS.find((l) => l.id === id);
 /** Whether somebody in the room has to have the full game for it. */
 export const needsFull = (level: CoopLevel, full: boolean): boolean => level.paid === true && !full;

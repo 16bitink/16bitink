@@ -274,7 +274,7 @@ function surface(w: World, dt: number): void {
   }
   w.pushing = wantsUp(w.wish.x, w.wish.y) ? Math.max(0, w.pushing) + dt : 0;
   const speed = w.pushing > HOLD_UP ? Math.max(you.v.y, w.wish.y) : you.v.y;
-  const spring = springAt(level.springs, p.x, p.y);
+  const spring = springAt(w.springs, p.x, p.y);
   const up = level.sky === undefined ? 0 : spring ? SPRING_LEAP : leapSpeed(speed, w.step, w.own.leap);
   p.y = level.surface - 0.5;
   if (!up) {
@@ -305,7 +305,7 @@ export function swimYou(w: World, dt: number): void {
   const fromX = p.x;
   const fromY = p.y;
   you.v.lerp(w.wish, Math.min(1, dt * 4));
-  if (springAt(w.level.springs, p.x, p.y)) you.v.y += (SPRING_LIFT - you.v.y) * Math.min(1, dt * SPRING_GRIP);
+  if (springAt(w.springs, p.x, p.y)) you.v.y += (SPRING_LIFT - you.v.y) * Math.min(1, dt * SPRING_GRIP);
   p.x += (you.v.x + current(w, you)) * dt;
   p.y += you.v.y * dt;
   surface(w, dt);
