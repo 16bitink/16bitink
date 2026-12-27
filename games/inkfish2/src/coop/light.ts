@@ -48,3 +48,14 @@ export function lightWay(solid: (x: number, y: number) => number, from: Spot, to
 }
 /** How full the far lamp is after `dt`, from 0 to 1. A short break costs little. */
 export const fill = (was: number, dt: number, shines: boolean): number => Math.max(0, Math.min(1, was + (shines ? dt / FILLS : -dt / (FILLS * 2))));
+
+/** Two lamps at once, and nobody may shine for both. The best that these fishes can do as they are now. */
+export function twinWays(solid: (x: number, y: number) => number, [one, two]: readonly [Spot, Spot], to: Spot, fishes: readonly Shiner[]): LightWay {
+  const pairs = [undefined, ...fishes].flatMap((q) => {
+    const [mine, rest] = [q ? [q] : [], fishes.filter((f) => f !== q)];
+    return [[lightWay(solid, one, to, rest), lightWay(solid, two, to, mine)], [lightWay(solid, one, to, mine), lightWay(solid, two, to, rest)]] as const;
+  });
+  const worth = (p: readonly LightWay[]): number => p.reduce((n, w) => n + (w.done ? 100 : 0) + w.links.length, 0);
+  const best = pairs.reduce((a, b) => (worth(b) > worth(a) ? b : a));
+  return { links: best.flatMap((w) => w.links), ids: [...new Set(best.flatMap((w) => w.ids))], done: best.every((w) => w.done) };
+}

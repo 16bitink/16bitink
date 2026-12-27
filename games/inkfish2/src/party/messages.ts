@@ -172,7 +172,7 @@ export function writeToPlayer(m: ToPlayer): string {
 
 const morsel = (r: number[]): Morsel | undefined => (near(r[0]!, r[1]!, r[2]!, r[3]!) ? { x: r[0]! / 100, y: r[1]! / 100, vx: r[2]! / 100, vy: r[3]! / 100, turn: r[4]! } : undefined);
 const bits = (all: readonly boolean[]): number[] => all.map(Number);
-const writeTeam = (v: TeamView): unknown[] => [pack(v.food), bits(v.plates), v.gates.map(pack), bits(v.broken), bits(v.keys), bits(v.pearls), bits(v.shrinkers), v.open ? 1 : 0, v.inside, v.giant && [pack(v.giant.x), pack(v.giant.y), pack(v.giant.vx), pack(v.giant.vy), v.giant.dir, v.giant.facing, pack(v.giant.want), v.giant.after ?? -1], v.skills.map((s) => [s.id, SKILLS.findIndex((o) => o.id === s.skill)]), bits(v.gifts), v.loads.map((l) => [l.by ?? -1, pack(l.x), pack(l.y)]), v.puzzles.map((p) => [pack(p.at), ...p.order]), v.fry.map((f) => [pack(f.x), pack(f.y), pack(f.vx), pack(f.vy), Number(f.home)]), v.boss && [BOSS_MOODS.indexOf(v.boss.mood), v.boss.round, pack(v.boss.lit), Math.ceil(Math.max(0, v.boss.left)), v.boss.tries]];
+const writeTeam = (v: TeamView): unknown[] => [pack(v.food), bits(v.plates), v.gates.map(pack), bits(v.broken), bits(v.keys), bits(v.pearls), bits(v.shrinkers), v.open ? 1 : 0, v.inside, v.giant && [pack(v.giant.x), pack(v.giant.y), pack(v.giant.vx), pack(v.giant.vy), v.giant.dir, v.giant.facing, pack(v.giant.want), v.giant.after ?? -1], v.skills.map((s) => [s.id, SKILLS.findIndex((o) => o.id === s.skill)]), bits(v.gifts), v.loads.map((l) => [l.by ?? -1, pack(l.x), pack(l.y)]), v.puzzles.map((p) => [pack(p.at), ...p.order]), v.fry.map((f) => [pack(f.x), pack(f.y), pack(f.vx), pack(f.vy), Number(f.home)]), v.boss && [BOSS_MOODS.indexOf(v.boss.mood), v.boss.round, pack(v.boss.lit), Math.ceil(Math.max(0, v.boss.left)), v.boss.tries, v.boss.hits]];
 function readTeam(v: unknown): TeamView | undefined {
   if (!Array.isArray(v) || v.length !== 16) return undefined;
   const few = (l: unknown, most: number): l is number[] => Array.isArray(l) && l.length <= MOST_THINGS && l.every((n) => whole(n, 0, most));
@@ -188,9 +188,9 @@ function readTeam(v: unknown): TeamView | undefined {
   const r = g === null ? null : row(g, 8);
   if (r === undefined || (r && (!near(r[0]!, r[1]!, r[2]!, r[3]!) || !whole(r[6], 0, 100)))) return undefined;
   const giant: GiantAt | null = r && { x: r[0]! / 100, y: r[1]! / 100, vx: r[2]! / 100, vy: r[3]! / 100, dir: r[4]! < 0 ? -1 : 1, facing: r[5]! < 0 ? -1 : 1, want: r[6]! / 100, after: r[7]! < 0 ? null : r[7]! };
-  const o = b === null ? null : row(b, 5);
-  if (o === undefined || (o && (!BOSS_MOODS[o[0]!] || !whole(o[1], 0, ROUNDS) || !whole(o[2], 0, 100) || !whole(o[3], 0, MOST_SECONDS) || !isId(o[4])))) return undefined;
-  const boss: BossAt | null = o && { mood: BOSS_MOODS[o[0]!]!, round: o[1]!, lit: o[2]! / 100, left: o[3]!, tries: o[4]! };
+  const o = b === null ? null : row(b, 6);
+  if (o === undefined || (o && (!BOSS_MOODS[o[0]!] || !whole(o[1], 0, ROUNDS) || !whole(o[2], 0, 100) || !whole(o[3], 0, MOST_SECONDS) || !isId(o[4]) || !whole(o[5], 0, 9)))) return undefined;
+  const boss: BossAt | null = o && { mood: BOSS_MOODS[o[0]!]!, round: o[1]!, lit: o[2]! / 100, left: o[3]!, tries: o[4]!, hits: o[5]! };
   return { food: food / 100, plates: on(plates), gates: gates.map((n) => n / 100), broken: on(broken), keys: on(keys), loads, puzzles, fry, pearls: on(pearls), shrinkers: on(shrinkers), skills, gifts: on(gifts), open: open === 1, inside, giant, boss };
 }
 function readEnd(v: unknown): TeamEnd | null | undefined {

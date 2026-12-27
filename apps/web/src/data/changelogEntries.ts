@@ -524,13 +524,21 @@ export const GAME_ENTRIES: Readonly<Record<string, readonly ChangelogEntry[]>> =
   inkfish2: [
     {
       date: "2026-12-27",
+      title: "Together: trickier levels 9 and 10",
+      changes: [
+        "The Moonback: the light now stops at the first friend until the second one passes it on, so you can see that it takes two.",
+        "The Moonback's three pieces now each need something new: first one lamp, then two lamps at once, and at last two crashes and a push from both sides.",
+        "Level 9 for friends is new: make the giant break the lid over a lamp, pass its light on to open the door, and carry the pearls past the giant to the shell.",
+      ],
+    },
+    {
+      date: "2026-12-27",
       title: "Together: the Moonback",
       changes: [
         "Level 10 for friends now ends with a boss. The Moonback sleeps badly under a crust of dark crystal: make it crash, pass light to the crack over two friends, and push the loose piece off together. Three times!",
         "If it catches all of you, it lets you go. You try the same piece again, not the whole level.",
         "Fishes for Together now open as in the levels you play alone: one for the boss of each chapter. Free the Moonback to play as the Skipper. A fish you won alone is yours with friends too.",
         "Keyboard: the fish no longer keeps swimming after you let go of the keys.",
-        "The Moonback: the light now stops at the first friend until the second one passes it on, so you can see that it takes two.",
       ],
     },
     {

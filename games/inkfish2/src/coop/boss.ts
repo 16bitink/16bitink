@@ -1,21 +1,37 @@
 /**
- * The boss of a level for friends: a gentle giant under a crust of dark crystal. Three times the friends make it run into a crystal, bring light to the crack, and push the loose piece off together.
+ * The boss of a level for friends: a gentle giant under a crust of dark crystal. Three times the friends make it run into a crystal, bring light to the crack, and push the loose piece off together. Each piece asks for something new.
  * Runs on the host's device. No graphics here.
  */
 import { partySize } from '../party/rules';
 import { GIANT_SIZE, SETTLES, type CoopGiant } from './giant';
 import type { CoopLevel } from './levels';
-import { fill, lightWay } from './light';
+import { fill, lightWay, twinWays, type LightWay, type Shiner, type Spot } from './light';
 import { PUSHES, type Locks } from './locks';
 import type { Mate } from './team';
 
 /** So many pieces of crust it has. */
 export const ROUNDS = 3;
+/** What each piece asks for. */
+export interface Trial {
+  /** The lamps whose light it wants, by their place in the level. Two: both at once, and each over somebody else. */
+  readonly lamps: readonly number[];
+  /** How often it has to crash before the crust cracks. */
+  readonly crashes: number;
+  /** Friends have to push from its left and from its right. */
+  readonly sides: boolean;
+  /** Seconds it lies still and waits for the light. Long, so nobody has to hurry. */
+  readonly waits: number;
+}
+export const TRIALS: readonly Trial[] = [
+  { lamps: [0], crashes: 1, sides: false, waits: 20 },
+  { lamps: [0, 1], crashes: 1, sides: false, waits: 28 },
+  { lamps: [2], crashes: 2, sides: true, waits: 24 },
+];
+export const trialOf = (round: number): Trial => TRIALS[Math.min(round, ROUNDS - 1)]!;
 /** `hunts`: after you. `cracked`: lies still and waits for light. `loose`: a piece can be pushed off. `free`: it is over. */
 export const BOSS_MOODS = ['hunts', 'cracked', 'loose', 'free'] as const;
 export type BossMood = (typeof BOSS_MOODS)[number];
-/** Seconds it lies still, first for the light and then for the push. Long, so nobody has to hurry. */
-const CRACKED = 20;
+/** Seconds it lies still for the push. */
 const LOOSE = 16;
 /** With every piece that comes off it is this much lighter, and faster. */
 const LIGHTER = 0.09;
@@ -30,6 +46,8 @@ export interface BossAt {
   readonly mood: BossMood;
   /** Pieces that are off. */
   readonly round: number;
+  /** Crashes that count for this piece. They are never lost again. */
+  readonly hits: number;
   /** How much light the crack has, 0 to 1. */
   readonly lit: number;
   /** Seconds left of lying still. */
@@ -45,24 +63,29 @@ export interface CoopBoss {
   again(): void;
   step(dt: number, all: readonly Mate[], free: (p: Mate) => boolean, alone: boolean): void;
 }
-/** The lamp whose light is wanted for this piece. */
-export const lampFor = (lamps: readonly (readonly [number, number])[], round: number): readonly [number, number] => lamps[round % lamps.length]!;
+/** The light for this piece as it runs now. The host asks whether it is done, every screen draws it. */
+export function bossLight(solid: (x: number, y: number) => number, lamps: readonly (readonly [number, number])[], round: number, to: Spot, crew: readonly Shiner[], alone: boolean): LightWay {
+  const [one, two] = trialOf(round).lamps.map((i) => ({ x: lamps[i]![0], y: lamps[i]![1] }));
+  return two && !alone ? twinWays(solid, [one!, two], to, crew) : lightWay(solid, one!, to, crew, alone ? 1 : HANDS);
+}
 /** Whether somebody of this size is right at its body, which is longer than it is high. */
 export const atBody = (boss: { readonly x: number; readonly y: number }, p: { readonly x: number; readonly y: number }, size: number): boolean =>
   Math.hypot((p.x - boss.x) / (GIANT_SIZE * 1.7 + size + TOUCH), (p.y - boss.y) / (GIANT_SIZE * 0.6 + size + TOUCH)) < 1;
 
 export function makeCoopBoss(level: CoopLevel, giant: CoopGiant, locks: Locks): CoopBoss {
   const { lamps } = level.boss!;
-  let at: BossAt = { mood: 'hunts', round: 0, lit: 0, left: 0, tries: 0 };
-  /** Who pushes, and for how much longer that counts. */
-  let pushes: ReadonlyMap<number, number> = new Map();
+  let at: BossAt = { mood: 'hunts', round: 0, hits: 0, lit: 0, left: 0, tries: 0 };
+  /** Who pushes, from which side, and for how much longer that counts. */
+  let pushes: ReadonlyMap<number, { readonly left: number; readonly side: number }> = new Map();
   function lie(mood: 'cracked' | 'loose', left: number): void {
     at = { ...at, mood, left, lit: mood === 'loose' ? 1 : 0 };
     pushes = new Map();
     giant.stun(left);
   }
   function wake(round: number): void {
-    at = { ...at, mood: round >= ROUNDS ? 'free' : 'hunts', round, left: 0, lit: 0 };
+    // The same piece again needs only one more crash, however thick it is.
+    const hits = round > at.round ? 0 : Math.min(at.hits, trialOf(round).crashes - 1);
+    at = { ...at, hits, mood: round >= ROUNDS ? 'free' : 'hunts', round, left: 0, lit: 0 };
     giant.stun(round >= ROUNDS ? 0 : SETTLES);
     giant.hurry(1 + round * LIGHTER);
     locks.mend();
@@ -72,7 +95,10 @@ export function makeCoopBoss(level: CoopLevel, giant: CoopGiant, locks: Locks): 
       return at;
     },
     crashed() {
-      if (at.mood === 'hunts') lie('cracked', CRACKED);
+      if (at.mood !== 'hunts') return;
+      const { crashes, waits } = trialOf(at.round);
+      at = { ...at, hits: at.hits + 1 };
+      if (at.hits >= crashes) lie('cracked', waits);
     },
     again() {
       at = { ...at, tries: at.tries + 1 };
@@ -82,8 +108,7 @@ export function makeCoopBoss(level: CoopLevel, giant: CoopGiant, locks: Locks): 
       if (at.mood !== 'cracked' && at.mood !== 'loose') return;
       const crew = all.filter((p) => free(p) && p.y < level.surface);
       if (at.mood === 'cracked') {
-        const [x, y] = lampFor(lamps, at.round);
-        const way = lightWay(locks.field.solid, { x, y }, giant.at, crew.map((p) => ({ id: p.id, x: p.x, y: p.y, mirror: p.skill === 'mirror' })), alone ? 1 : HANDS);
+        const way = bossLight(locks.field.solid, lamps, at.round, giant.at, crew.map((p) => ({ id: p.id, x: p.x, y: p.y, mirror: p.skill === 'mirror' })), alone);
         // Whoever is left alone only has to catch the light: nobody can pass it on twice.
         const shines = alone ? way.ids.length > 0 : way.done;
         at = { ...at, lit: fill(at.lit, dt * DRINKS, shines), left: at.left - dt };
@@ -91,10 +116,11 @@ export function makeCoopBoss(level: CoopLevel, giant: CoopGiant, locks: Locks): 
       } else {
         at = { ...at, left: at.left - dt };
         pushes = new Map([
-          ...[...pushes].flatMap(([id, left]) => (left > dt ? [[id, left - dt] as const] : [])),
-          ...crew.filter((p) => atBody(giant.at, p, partySize(p.points))).map((p) => [p.id, PUSHES] as const),
+          ...[...pushes].flatMap(([id, p]) => (p.left > dt ? [[id, { ...p, left: p.left - dt }] as const] : [])),
+          ...crew.filter((p) => atBody(giant.at, p, partySize(p.points))).map((p) => [p.id, { left: PUSHES, side: Math.sign(p.x - giant.at.x) || 1 }] as const),
         ]);
-        if (pushes.size >= (alone ? 1 : HANDS)) return wake(at.round + 1);
+        const both = !trialOf(at.round).sides || new Set([...pushes.values()].map((p) => p.side)).size > 1;
+        if (pushes.size > 0 && (alone || (pushes.size >= HANDS && both))) return wake(at.round + 1);
       }
       if (at.left <= 0) wake(at.round);
     },

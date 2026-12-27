@@ -472,27 +472,46 @@ const PLAYS = {
     await full(ana);
     await go(ana, [-68, -8.6]);
     check('the bait smells sweet', await has(ana, 'lure'));
-    const stars = [[-19, -9], [5, -10.5], [28, -8]];
+    const broken = async (k) => (await now(ana)).broken[k];
+    const smash = async ([x, y, k]) => { for (let n = 0; n < 4 && !(await broken(k)); n++) await crash(ana, [[x, y, k]], 25000); return broken(k); };
     await both(go(ana, [-36, -7]), go(ben, [-31, -24]));
-    for (let i = 0; i < 3; i++) {
-      const before = (await now(ana)).broken;
-      const broke = crash(ana, stars.map((p, k) => [...p, k]), 45000);
-      if (!i) ana.waitForTimeout(5000).then(() => shot(ana, '9-charge'));
-      check(`the giant breaks crystal ${i + 1}`, await broke);
-      await shot(ana, `9-crash-${i}`);
-      const k = (await now(ana)).broken.findIndex((b, n) => b && !before[n]);
-      // Ben swims there while it sees stars.
-      await Promise.race([go(ana, stars[k], 6), go(ben, stars[k], 6)]);
-      check(`and one of them has its pearl`, await seen(ana, (n) => inkfish2.party.match.team.now.keys[n], k, 3000));
-      go(ben, [4, -34], 20);
-      await ana.waitForTimeout(400);
+    setTimeout(() => shot(ana, '9-charge').catch(() => undefined), 5000);
+    check('the giant breaks the lid', await smash([5.2, -18.2, 1]));
+    await shot(ana, '9-lid');
+    for (let n = 0; n < 6 && !(await now(ana)).gates[0]; n++) {
+      await both(go(ana, SPOTS.e[1], 12), go(ben, SPOTS.e[0], 12));
+      if (!n) await both(shot(ana, '9-light'), shot(ben, '9-light-friend'));
+      if (await opens(0, 4000)) break;
+      // Off with the giant, and back again.
+      await both(go(ana, [-30, 0], 12), go(ben, [-31, -24], 12));
     }
-    await lure([-46, -7.5], [48, 0], [[-10, 3], [30, 3]]);
-    await steal(stars, [4, -34]);
-    await until(ana, () => inkfish2.party.match.team.now.keys.every(Boolean) || document.querySelector('.result'), 70_000);
-    check('they have every pearl', (await now(ana)).keys.every(Boolean), JSON.stringify((await now(ana)).keys));
+    check('the light opens the door', await opens(0, 3000));
+    for (const [n, star] of [[0, [-19, -9, 0]], [1, [28, -8, 2]]]) {
+      // Ready in the cave before it crashes.
+      await go(ben, n ? [39, -24] : [-31, -24], 30);
+      check(`the giant breaks the crystal of pearl ${n + 1}`, await smash(star));
+      if (!n) await shot(ana, '9-crash');
+      for (let turn = 0; turn < 8 && !(await now(ana)).keys[n]; turn++) {
+        const load = (await now(ana)).loads[n];
+        // Whoever has it carries it. The other one frees them, and leads the giant away.
+        const [carrier, helper] = load.by === 0 ? [ana, ben] : [ben, ana];
+        if ((await team(carrier)).trapped) await go(helper, [load.x, load.y], 12);
+        if (load.by === null) await go(carrier, [load.x, load.y], 12);
+        const took = (await now(ana)).loads[n].by;
+        if (took !== all.indexOf(carrier)) continue;
+        go(helper, [-31, 0], 12);
+        // Under the giant through the deep caves.
+        if ((await team(carrier)).x < 20) for (const at of [[-31, -24], [4, -34]]) await go(carrier, at, 14);
+        await go(carrier, [39, -24], 14);
+        await seen(ana, () => inkfish2.party.match.team.now.giant.x < 8, null, 8000);
+        await go(carrier, [75, -9], 25);
+        if (!(await now(ana)).keys[n]) console.log('     carry, try', turn, took, JSON.stringify([load, (await now(ana)).loads[n], await team(ben)]).slice(0, 400));
+      }
+      check(`pearl ${n + 1} is in the shell`, (await now(ana)).keys[n], JSON.stringify((await now(ana)).loads));
+      if (!n) await shot(ben, '9-shell');
+    }
     await rest();
-    await both(go(ana, [-82, -1], 70), go(ben, [-82, 0], 70));
+    await both(go(ana, [82, -1], 70), go(ben, [82, 0], 70));
   },
   async 10() {
     await full(ana);
@@ -533,34 +552,48 @@ const SPOTS = {
   b: [[-9, -2], [-17, -23]],
   c: [[39.6, -11], [18.6, -12]],
   d: [[-110, -22], [-101, -6]],
+  e: [[6, -15], [13, -6]],
 };
-/** Two places from where the lamp's light goes on to the boss, near where the two are now. */
-const chain = (page) => page.evaluate((lamps) => {
+/** Where the two have to be so that the light of this round reaches the boss, near where they are now. Yours first. */
+const chain = (page, friend) => page.evaluate(([lamps, other, own]) => {
   const m = inkfish2.party.match;
-  const { boss, giant: g } = m.team.now;
-  const [lx, ly] = lamps[boss.round % 3];
+  const { boss, giant: g, skills } = m.team.now;
+  const far = (id) => (skills.some((s) => s.id === id && s.skill === 'mirror') ? 22 : 12);
   const solid = (x, y) => m.world.doors.reduce((d, c) => (c.broken ? d : Math.min(d, Math.hypot(x - c.x, y - c.y) - c.r)), m.world.place.field.solid(x, y));
-  const sees = (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l > 12) return false; for (let d = 0.4; d < l; d += 0.4) if (solid(a[0] + ((b[0] - a[0]) * d) / l, a[1] + ((b[1] - a[1]) * d) / l) < 0.1) return false; return true; };
+  const sees = (a, b, most) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l > most) return false; for (let d = 0.4; d < l; d += 0.4) if (solid(a[0] + ((b[0] - a[0]) * d) / l, a[1] + ((b[1] - a[1]) * d) / l) < 0.1) return false; return true; };
   const spots = [];
   for (let x = -26; x <= 40; x += 2) for (let y = -20; y <= 4; y += 2) if (solid(x, y) > 1.6 && Math.hypot((x - g.x) / 7, (y - g.y) / 4) > 1) spots.push([x, y]);
-  const first = spots.filter((s) => sees([lx, ly], s));
-  const last = spots.filter((s) => sees(s, [g.x, g.y]));
+  const p = m.world.you.root.position;
+  const q = m.friends.get(other).fish.root.position;
+  const boss2 = [g.x, g.y];
+  const gap = (a, b) => Math.hypot(a[0] - b.x, a[1] - b.y);
   let best;
-  for (const a of first) for (const b of last) if (a !== b && sees(a, b)) { const l = Math.hypot(a[0] - lx, a[1] - ly) + Math.hypot(b[0] - a[0], b[1] - a[1]); if (!best || l < best[2]) best = [a, b, l]; }
+  const keep = (mine, theirs, l) => { if (!best || l < best[2]) best = [mine, theirs, l]; };
+  if (boss.round === 1) {
+    for (const [a, b] of [[0, 1], [1, 0]]) {
+      const ends = [[a, own, p], [b, other, q]].map(([k, id, at]) => spots.filter((s) => sees(lamps[k], s, far(id)) && sees(s, boss2, far(id))).sort((s, o) => gap(s, at) - gap(o, at))[0]);
+      if (ends[0] && ends[1]) keep(ends[0], ends[1], Math.max(gap(ends[0], p), gap(ends[1], q)));
+    }
+    return best;
+  }
+  const lamp = lamps[boss.round];
+  const first = spots.filter((s) => sees(lamp, s, 12));
+  const last = spots.filter((s) => sees(s, boss2, 12));
+  for (const a of first) for (const b of last) if (a !== b && sees(a, b, 12)) keep(b, a, Math.max(gap(b, p), gap(a, q)));
   return best;
-}, [[-4, 3.4], [22, 3.4], [8, -18.6]]);
+}, [[[-4, 3.4], [22, 3.4], [8, -18.6]], friend, all.indexOf(page)]);
 const mood = (page) => page.evaluate(() => inkfish2.party.match?.team.now?.boss.mood);
 /** One round with the boss, tried again when it wakes up too early. */
 async function piece(sweet, friend, round) {
   const off = async () => (await now(ana)).boss.round > round;
   for (let turn = 1; turn <= 5 && !(await off()); turn++) {
-    for (let n = 0; n < 5 && await mood(ana) === 'hunts'; n++) await crash(sweet, [[-15, -10, 0], [8, -10.5, 1], [31, -10, 2]], 14000);
+    for (let n = 0; n < 8 && await mood(ana) === 'hunts'; n++) await crash(sweet, [[-15, -10, 0], [8, -10.5, 1], [31, -10, 2]], 14000);
     if (await mood(ana) !== 'cracked') continue;
     if (!round) await shot(ana, '10-cracked');
-    const spots = await chain(ana);
+    const spots = await chain(sweet, all.indexOf(friend));
     if (!spots) { console.log('     no way for the light', JSON.stringify((await now(ana)).giant)); await ana.waitForTimeout(3000); continue; }
-    await both(go(sweet, spots[1], 8), go(friend, spots[0], 12));
-    if (!round) await both(shot(ana, '10-beam'), shot(ben, '10-beam-friend'));
+    await both(go(sweet, spots[0], 10), go(friend, spots[1], 12));
+    await both(shot(ana, `10-beam-${round}`), shot(ben, `10-beam-${round}-friend`));
     if (!await seen(ana, () => inkfish2.party.match.team.now.boss.mood === 'loose', null, 6000)) { console.log('     no light, try', turn, JSON.stringify(spots), JSON.stringify((await now(ana)).boss)); continue; }
     if (!round) await shot(ana, '10-loose');
     const { giant: g } = await now(ana);

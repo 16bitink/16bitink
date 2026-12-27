@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { COOP_LEVELS, type CoopLevel } from '../src/coop/levels';
-import { lightWay, type Shiner } from '../src/coop/light';
+import { lightWay, twinWays, type Shiner } from '../src/coop/light';
+import { bossLight, trialOf } from '../src/coop/boss';
 import { makeField } from '../src/levels/field';
 import { GIANT_SIZE } from '../src/coop/giant';
 import { SKILLS, SWAP, type SkillId } from '../src/coop/skills';
@@ -247,9 +248,28 @@ describe('great crystals', () => {
       c.run(0.05);
     }
     expect(c.view().broken[i]).toBe(true);
+    const key = CRASH.keys!.findIndex(([a, b]) => a === x && b === y);
+    if (key < 0) return;
+    // It is carried through the door into the shell behind it.
     c.put(1, [x, y]);
     c.run(0.3);
-    expect(c.view().keys[i]).toBe(true);
+    expect(c.view().loads[key]!.by).toBe(1);
+    c.put(1, CRASH.shell as At);
+    c.run(0.3);
+    expect(c.view().keys[key]).toBe(true);
+  });
+  it('keep the light of the lamp under them in, until the giant breaks the lid', () => {
+    const CRASH = quiet(COOP_LEVELS[8]!);
+    const field = makeField(CRASH);
+    const { from, to } = CRASH.gates![0]!.light!;
+    const spots: At[] = [];
+    for (let x = -14; x <= 36; x++) for (let y = -20; y <= 5; y++) if (field.solid(x, y) > 1.3) spots.push([x, y]);
+    const lit = (shut: boolean): number => {
+      const solid = (x: number, y: number): number => CRASH.crystals.reduce((d, c, i) => (i === 1 && !shut ? d : Math.min(d, Math.hypot(x - c.x, y - c.y) - c.r)), field.solid(x, y));
+      return spots.filter(([x, y]) => lightWay(solid, { x: from[0], y: from[1] }, { x: to[0], y: to[1] }, [{ id: 0, x, y, mirror: true }]).ids.length > 0).length;
+    };
+    expect(lit(true)).toBe(0);
+    expect(lit(false)).toBeGreaterThan(10);
   });
 });
 
@@ -580,9 +600,9 @@ describe('the Moonback', () => {
   const DOOR = GREAT.gates!.findIndex((g) => g.boss);
   const boss = (c: ReturnType<typeof crew>) => c.view().boss!;
   const giant = (c: ReturnType<typeof crew>) => c.view().giant!;
-  /** A sweet friend waits behind this crystal, or another one while it grows back, until the boss has run into it. */
+  /** A sweet friend waits behind this crystal, or another one while it grows back, until the boss has run into as many as it takes. */
   const crash = (c: ReturnType<typeof crew>, i: number): void => {
-    for (let n = 0; n < 1500 && boss(c).mood === 'hunts'; n++) {
+    for (let n = 0; n < 3000 && boss(c).mood === 'hunts'; n++) {
       const g = giant(c);
       const { x, y, r } = GREAT.crystals[c.view().broken[i] ? c.view().broken.indexOf(false) : i]!;
       c.put(0, Math.abs(g.x - x) > 18 ? [g.x + Math.sign(x - g.x) * 11, -3] : [x + (g.x < x ? 1 : -1) * (r + 2.2), y]);
@@ -593,16 +613,22 @@ describe('the Moonback', () => {
   const field = makeField(GREAT);
   /** Two places from where the light of this lamp goes on to the boss. */
   const chain = (c: ReturnType<typeof crew>, round: number): [At, At] => {
-    const [x, y] = lamps[round]!;
     const spots: At[] = [];
     for (let a = -26; a <= 40; a += 2) for (let b = -20; b <= 4; b += 2) if (field.solid(a, b) > 1.6 && Math.hypot(a - giant(c).x, b - giant(c).y) > 7) spots.push([a, b]);
     const solid = (a: number, b: number): number => GREAT.crystals.reduce((d, q, k) => (c.view().broken[k] ? d : Math.min(d, Math.hypot(a - q.x, b - q.y) - q.r)), field.solid(a, b));
-    for (const p of spots) for (const q of spots) if (p !== q && lightWay(solid, { x, y }, giant(c), [p, q].map(([a, b], id) => ({ id, x: a, y: b }))).ids.length === 2 && lightWay(solid, { x, y }, giant(c), [p, q].map(([a, b], id) => ({ id, x: a, y: b }))).done) return [p, q];
+    const mirror = (id: number): boolean => c.view().skills.some((s) => s.id === id && s.skill === 'mirror');
+    // Only places a lamp shines on, and only those that see the boss.
+    const at = ([a, b]: At, id: number): Shiner => ({ id, x: a, y: b, mirror: mirror(id) });
+    const lit = (id: number): At[] => spots.filter((s) => trialOf(round).lamps.some((i) => lightWay(solid, { x: lamps[i]![0], y: lamps[i]![1] }, giant(c), [at(s, id)]).ids.length > 0));
+    const near = (id: number): At[] => spots.filter((s) => lightWay(solid, giant(c), { x: 1e4, y: 0 }, [at(s, id)]).ids.length > 0);
+    const two = trialOf(round).lamps.length > 1;
+    const [ends, firsts] = [near(1), two ? near(0) : lit(0)];
+    for (const p of firsts) for (const q of ends) if (p !== q && bossLight(solid, lamps, round, giant(c), [p, q].map(([a, b], id) => ({ id, x: a, y: b, mirror: mirror(id) })), false).done) return [p, q];
     throw new Error(`no way for the light in round ${round}`);
   };
-  const push = (c: ReturnType<typeof crew>): void => {
+  const push = (c: ReturnType<typeof crew>, sides = true): void => {
     const { x, y } = giant(c);
-    c.put(0, [x - 3, y + 2.4]);
+    c.put(0, [x + (sides ? -3 : 2), y + 2.4]);
     c.put(1, [x + 3, y + 2.4]);
     c.run(0.2);
   };
@@ -610,7 +636,11 @@ describe('the Moonback', () => {
     const c = crew(level, size);
     c.sea.give(0, 200);
     c.put(0, giftOf(GREAT, 'lure'));
-    if (size > 1) c.put(1, back as At);
+    if (size > 1) {
+      c.put(1, giftOf(GREAT, 'mirror'));
+      c.run(1);
+      c.put(1, back as At);
+    }
     c.run(4);
     return c;
   };
@@ -622,7 +652,15 @@ describe('the Moonback', () => {
       c.put(0, a);
       c.put(1, b);
       c.run(4);
-      expect(boss(c)).toMatchObject({ mood: 'loose', round });
+      expect(boss(c)).toMatchObject({ mood: 'loose', round, hits: trialOf(round).crashes });
+      if (round === 2) {
+        // The last one does not come off when both push from the same side.
+        push(c, false);
+        expect(boss(c).round).toBe(2);
+        c.put(0, back as At);
+        c.put(1, back as At);
+        c.run(2);
+      }
       push(c);
       expect(boss(c).round).toBe(round + 1);
       // It gives them time to swim away.
@@ -763,5 +801,20 @@ describe('light that has to pass two', () => {
       expect(way.links).toContainEqual({ a: other, b: last });
       expect(way.links).toContainEqual({ a: from, b: other });
     }
+  });
+});
+
+describe('two lamps at once', () => {
+  const open = (): number => 5;
+  const lamps = [{ x: -10, y: 8 }, { x: 10, y: 8 }] as const;
+  const to = { x: 0, y: 0 };
+  it('need a friend each, and never one for both', () => {
+    const middle: Shiner = { id: 0, x: 0, y: 6, mirror: true };
+    expect(twinWays(open, lamps, to, [middle]).done).toBe(false);
+    const both = twinWays(open, lamps, to, [middle, { id: 1, x: 9, y: 3 }]);
+    expect(both.done).toBe(true);
+    expect(both.ids).toHaveLength(2);
+    expect(both.links.filter((l) => l.b === to)).toHaveLength(2);
+    expect(twinWays(open, lamps, to, [])).toMatchObject({ done: false, links: [] });
   });
 });

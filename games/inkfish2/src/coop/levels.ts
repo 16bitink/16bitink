@@ -194,25 +194,27 @@ export const COOP_LEVELS: readonly CoopLevel[] = [
     homes: [[-84, 0], [-88, 2.6], [-80, 3.4], [-86, -5], [-79, -4], [-73, 1]],
   },
   {
+    // The giant is a tool here: it breaks two crystals with pearls, and the lid of a shaft with a lamp in it. That light opens the door to the shell.
     ...COMMON, id: 't-the-great-crash', number: 9, name: 'The Great Crash', paid: true, begin: 3, full: 5, few: 1,
-    brief: 'The pearls are locked in crystals that nobody can break. But the giant could, if somebody made it charge right into them.', tip: 'Smell sweet, wait behind a crystal, and dodge!',
-    world: { left: -92, right: 64, bottom: -40, top: 9 }, weather: 'morning', start: [-80, 0],
-    ground: [[-92, -7], [-78, -13], [-64, -14], [-59, -12], [-54, 21], [-44, 21], [-39, -15], [-24, -19], [4, -21], [32, -19], [48, -14], [64, -6]],
+    brief: 'Only the giant can break these crystals. Two hide pearls, and one is the lid over a lamp. Let the light out, pass it on to open the door, and carry the pearls to the shell behind it.', tip: 'Smell sweet, wait behind a crystal, and dodge!',
+    world: { left: -92, right: 98, bottom: -40, top: 9 }, weather: 'morning', start: [-80, 0],
+    ground: [[-92, -7], [-78, -13], [-64, -14], [-59, -12], [-54, 21], [-44, 21], [-39, -15], [-24, -19], [4, -21], [32, -19], [48, -14], [53, 21], [63, 21], [68, -13], [82, -16], [98, -6]],
     masses: [[-66, 2.6, 4, 1.5]],
     caves: [
-      { path: [[-62, -7], [-36, -8]], r: 1.9 }, { path: [[-29, -17], [-33, -26], [-23, -31]], r: 1.9 }, { path: [[38, -17], [41, -26], [30, -31]], r: 1.9 }, { path: [[-23, -31], [4, -34], [30, -31]], r: 1.8 }, { path: [[-8, -19], [-11, -32]], r: 1.9 },
+      { path: [[-62, -7], [-36, -8]], r: 1.9 }, { path: [[45, -7], [71, -7]], r: 2 }, { path: [[-29, -17], [-33, -26], [-23, -31]], r: 1.9 }, { path: [[38, -17], [41, -26], [30, -31]], r: 1.9 }, { path: [[-23, -31], [4, -34], [30, -31]], r: 1.8 }, { path: [[5, -20], [4.4, -34]], r: 1.9 },
       { path: [[-82, -11], [-86, -21], [-76, -27]], r: 1.8 },
     ],
-    crystals: [{ x: -19, y: -9, r: 2.3, need: 99 }, { x: 5, y: -10.5, r: 2.3, need: 99 }, { x: 28, y: -8, r: 2.3, need: 99 }], vents: [[-70, -13], [54, -10]], predators: hunters([-64, -9], [54, -5]),
-    crabs: [{ x: -74, y: -10, size: 0.66 }], pearls: [[-76, -27], [4, -33.8], [56, -3]],
-    keys: [[-19, -9], [5, -10.5], [28, -8]], giant: { nest: [16, -12], left: -33, right: 42 }, exit: [-82, -1],
+    gates: [{ x: 58, y: -7, r: 2.4, plates: [], light: { from: [4.7, -26.6], to: [22, 2.4] } }],
+    crystals: [{ x: -19, y: -9, r: 2.3, need: 99 }, { x: 5.2, y: -18.2, r: 3.3, need: 99 }, { x: 28, y: -8, r: 2.3, need: 99 }], vents: [[-70, -13], [86, -14]], predators: hunters([-64, -9], [88, -7]),
+    crabs: [{ x: -74, y: -10, size: 0.66 }, { x: 91, y: -9, size: 0.66 }], pearls: [[-76, -27], [-10, -32.6], [92, -4]],
+    keys: [[-19, -9], [28, -8]], shell: [75, -9], giant: { nest: [14, -12], left: -33, right: 42 }, exit: [82, -1],
     gifts: [{ id: 'lure', at: [-68, -8.6] }],
     homes: [[-80, 0], [-84, 2.6], [-77, 3.6], [-82, -4], [-75, -5], [-73, 0]],
   },
   {
     // Everything of the chapter once more, one bay after the other.
     ...COMMON, id: 't-the-great-light', number: 10, name: 'The Great Light', size: 'medium', paid: true, begin: 1, full: 5, few: 1,
-    brief: 'The Moonback sleeps badly under a crust of dark crystal. Make it run into a crystal, bring light to the crack, and push the loose piece off together. Three times!', tip: 'It is not evil. Set it free!',
+    brief: 'The Moonback sleeps badly under a crust of dark crystal. Make it run into a crystal, bring light to the crack, and push the loose piece off together. Each of its three pieces is trickier than the last!', tip: 'It is not evil. Set it free!',
     world: { left: -132, right: 96, bottom: -42, top: 9 }, weather: 'sunset', start: [-122, 0],
     ground: [
       [-132, -7], [-118, -13], [-104, -16], [-96, -12], [-91, 21], [-81, 21], [-76, -13], [-63, -17], [-50, -12], [-45, 21], [-35, 21], [-30, -14], [-14, -20], [8, -23], [30, -20], [44, -14],

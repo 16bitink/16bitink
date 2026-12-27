@@ -148,7 +148,7 @@ export function makeTeamScene(w: World, level: CoopLevel, me: number, nameOf: (i
         dizzy = DIZZY;
         w.kick = Math.max(w.kick, 0.4);
       }
-      if (!boss) w.say(c.need > GIANT_ONLY ? 'Crash! The giant sees stars. Quick, take the pearl!' : c.pair ? 'Both at once! The great crystal breaks.' : 'A friend broke a crystal!', 3);
+      if (!boss) w.say(c.need > GIANT_ONLY ? (own.some(([x, y]) => Math.hypot(x - c.x, y - c.y) < 1) ? 'Crash! The giant sees stars. Quick, take the pearl!' : 'Crash! The lid is broken, and light comes out of the deep.') : c.pair ? 'Both at once! The great crystal breaks.' : 'A friend broke a crystal!', 3);
     });
     v.gates.forEach((k, i) => {
       const g = gates[i];

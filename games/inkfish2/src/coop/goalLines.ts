@@ -1,6 +1,6 @@
 /** What a team still has to do, in a few words. Plain data in, words out. */
 import { stepFor } from '../party/rules';
-import { ROUNDS } from './boss';
+import { ROUNDS, trialOf, type BossAt } from './boss';
 import type { CoopGate, CoopLevel } from './levels';
 import { PASS } from './locks';
 import type { TeamView } from './team';
@@ -14,6 +14,12 @@ function doorLine(gate: CoopGate, at: number): string {
   if (gate.hold) return 'Hold the doors open for each other';
   return 'Open the door with its two plates';
 }
+function bossLine({ mood, round, hits }: BossAt): string {
+  const { lamps, crashes, sides } = trialOf(round);
+  if (mood === 'cracked') return lamps.length > 1 ? 'Light from both lamps at once, one of you for each' : 'Pass the light to its crust, over two friends';
+  if (mood === 'loose') return sides ? 'Push from the left and the right together!' : 'Push the loose piece together!';
+  return crashes > 1 ? `Make it crash into crystals: ${hits} of ${crashes}` : 'Make it crash into a crystal';
+}
 export function goalLines(level: Pick<CoopLevel, 'full' | 'gates' | 'keys' | 'shell' | 'boss'>, now: TeamView, players: number): readonly string[] {
   // The doors come one after the other, so only the next one matters. One that has to be held is never done with.
   const gates = level.gates ?? [];
@@ -22,9 +28,7 @@ export function goalLines(level: Pick<CoopLevel, 'full' | 'gates' | 'keys' | 'sh
   const door = next >= 0 ? [doorLine(gates[next]!, now.puzzles[next]?.at ?? 0)] : [];
   // While you fight it, only the next step matters.
   if (now.boss && next >= 0 && gates[next]!.boss) {
-    const { mood, round } = now.boss;
-    const step = mood === 'cracked' ? 'Pass the light to its crust, over two friends' : mood === 'loose' ? 'Push the loose piece together!' : 'Make it crash into a crystal';
-    return [`Moonback: ${round} of ${ROUNDS} pieces off`, step, ...(stepFor(now.food) < level.full ? [`Grow to size ${level.full}`] : [])];
+    return [`Moonback: ${now.boss.round} of ${ROUNDS} pieces off`, bossLine(now.boss), ...(stepFor(now.food) < level.full ? [`Grow to size ${level.full}`] : [])];
   }
   if (now.open) return [...door, ...(lasting >= 0 ? [] : [`In the light: ${now.inside} of ${players}`])];
   const wanted = level.keys?.length ?? 0;
