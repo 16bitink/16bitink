@@ -111,6 +111,7 @@ type Uproot = (x: number, y: number, r: number) => void;
 const GONE = new THREE.Matrix4().makeScale(0, 0, 0);
 
 interface Box { readonly left: number; readonly right: number; readonly bottom: number; readonly top: number }
+const BARE = 3.6;
 /** Plants on every ledge, or on those inside `within`. */
 function plantLedges(p: Place, within?: Box, fits: (x: number, y: number) => boolean = () => true): Uproot {
   const { field, terrain, rnd } = p;
@@ -119,13 +120,14 @@ function plantLedges(p: Place, within?: Box, fits: (x: number, y: number) => boo
   const beds = p.biome.plants.map((kind) => ({ kind, spots: [] as Spot[], lit: [] as (Lamp | undefined)[] }));
   // Where vents keep you alive, nothing may hide them.
   const byVent = (x: number, y: number): boolean => terrain.cold !== undefined && (terrain.vents ?? []).some(([vx, vy]) => Math.abs(vx - x) < 2.2 && Math.abs(vy - y) < 6);
+  const bare = (x: number, y: number): boolean => (terrain.bare ?? []).some(([bx, by]) => Math.abs(bx - x) < BARE && Math.abs(by - y) < 5);
   let n = 0;
   for (let x = left; x < right; x += 0.75) {
     for (let y = bottom + 1; y < top; y += 0.2) {
       if (field.solid(x, y) >= 0 || field.solid(x, y + 0.2) < 0 || !fits(x, y + 0.8)) continue;
       const room = field.solid(x, y + 1.1);
       const steep = Math.abs(field.solid(x + 0.4, y + 0.1) - field.solid(x - 0.4, y + 0.1)) >= 0.62;
-      if (room <= 0.6 || steep || byVent(x, y) || rnd() > (field.daylight(x, y + 0.5) < 0.25 ? 0.4 : 0.66)) continue;
+      if (room <= 0.6 || steep || byVent(x, y) || bare(x, y) || rnd() > (field.daylight(x, y + 0.5) < 0.25 ? 0.4 : 0.66)) continue;
       const { kind, spots, lit } = beds[Math.floor((Math.sin(x * 0.21) * 0.5 + 0.5 + rnd() * 0.9) * 2.1) % 4]!;
       const size = Math.min(1 + rnd() * 1.5, room * 1.1 + 0.4);
       const z = -4 + rnd() * 3;

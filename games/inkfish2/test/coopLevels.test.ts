@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { litBy } from '../src/coop/buds';
 import { makeHerd } from '../src/coop/herd';
 import { COOP_LEVELS, type CoopGate, type CoopLevel } from '../src/coop/levels';
 import { lightWay, type Shiner } from '../src/coop/light';
@@ -17,7 +18,7 @@ import { bites, FULL, MAX_PLAYERS } from '../src/party/rules';
 const RAM = { ...fresh(), ram: 1, leap: 3 };
 const under = (l: CoopLevel, ps: readonly Point[]): Point[] => ps.filter(([, y]) => y < l.surface);
 /** What somebody has to get to before this door opens. */
-const needs = ({ plates, light, wall, herd, seed, key }: CoopGate): Point[] => [...plates, ...(light ? [light.from, light.to] : []), ...(wall ? [wall.at, ...wall.shells] : []), ...(herd ? [herd.at, herd.home] : []), ...(seed ? [seed.at, seed.nest] : []), ...(key ? [key] : [])];
+const needs = ({ plates, light, wall, herd, seed, key, buds }: CoopGate): Point[] => [...plates, ...(buds ?? []).filter(([, y]) => y < 6), ...(light ? [light.from, light.to] : []), ...(wall ? [wall.at, ...wall.shells] : []), ...(herd ? [herd.at, herd.home] : []), ...(seed ? [seed.at, seed.nest] : []), ...(key ? [key] : [])];
 /** The level with these doors shut for good, and no other door. The giant's crystals count as broken: they are tested by themselves. */
 const shutOnly = (l: CoopLevel, shut: (g: CoopGate, i: number) => boolean): CoopLevel => ({ ...l, crystals: l.crystals.filter((c) => c.need <= GIANT_ONLY), gates: (l.gates ?? []).filter(shut).map((g) => ({ ...g, plates: [[l.world.left + 0.2, l.world.bottom + 0.2] as Point] })) });
 const ways = (l: CoopLevel): ((p: Point) => boolean) => {
@@ -111,8 +112,9 @@ describe.each(COOP_LEVELS.map((l) => [l.name, l] as const))('together: %s', (_n,
     const has = (id: string): boolean => level.gifts.some((g) => g.id === id);
     expect(new Set(level.gifts.map((g) => g.id)).size).toBe(level.gifts.length);
     expect(has('ram')).toBe(level.crystals.some((c) => c.ram));
-    expect(has('lure')).toBe(level.giant !== undefined || (level.guards ?? 0) > 0);
+    expect(has('lure')).toBe(level.giant !== undefined || (level.guards ?? 0) > 0 || (level.eels ?? []).length > 0);
     expect(has('leap')).toBe(walls.some((w) => w.high));
+    expect(has('lantern')).toBe(gates.some((g) => g.buds));
     if (has('mirror')) expect(gates.some((g) => g.light)).toBe(true);
     for (const { at: [x, y] } of level.gifts) for (const [hx, hy] of level.homes) expect(Math.hypot(x - hx, y - hy), `gift ${x},${y}`).toBeGreaterThan(2.5);
   });
@@ -128,7 +130,7 @@ describe.each(COOP_LEVELS.map((l) => [l.name, l] as const))('together: %s', (_n,
     for (const g of gates.filter((o) => !field.buried(o.x, o.y) || field.solid(o.x, 8) < 0)) expect(field.solid(g.x, Math.min(top, 16))).toBeLessThan(-1);
   });
   it('has pearls in the air that a leap reaches, and tells its own ids from all others', () => {
-    for (const [x, y] of level.pearls.filter(([, up]) => up >= level.surface)) {
+    for (const [x, y] of [...level.pearls, ...gates.flatMap((g) => g.buds ?? [])].filter(([, up]) => up >= level.surface)) {
       expect(y).toBeLessThan(level.surface - 0.5 + heightOf(leapSpeed(12, level.full)));
       for (let d = 0; d < 5; d++) expect(field.solid(x, level.surface - d), `run-up under ${x}`).toBeGreaterThan(bodyRadius(sizeOf(level.full)));
       expect(field.solid(x, y)).toBeGreaterThan(1);
@@ -183,6 +185,16 @@ describe.each(COOP_LEVELS.map((l) => [l.name, l] as const))('together: %s', (_n,
       expect(plain, 'possible without Mirror scales').toBe(0);
       expect(pairs(true, false) + pairs(false, true)).toBeGreaterThan(5);
     } else expect(plain).toBeGreaterThan(8);
+  });
+  const beds = gates.flatMap((g, i) => (g.buds ? [{ i, buds: g.buds }] : []));
+  it.each(beds)('has buds at door $i with room for a lantern and a friend', ({ i, buds }) => {
+    expect(buds.length).toBeLessThanOrEqual(4);
+    // A door that is held is open for one of the two.
+    const can = ways(shutOnly(level, (g, k) => k >= i && !g.hold));
+    for (const [x, y] of buds) {
+      const spots = [3.5, 5.5, 7.5].flatMap((r) => Array.from({ length: 24 }, (_, k): Point => [x + Math.cos(k / 3.82) * r, y + Math.sin(k / 3.82) * r])).filter((p) => p[1] < level.surface - 0.6 && can(p) && litBy(field.solid, { x: p[0], y: p[1] }, [x, y]));
+      expect(spots.length, `bud ${x},${y}`).toBeGreaterThan(1);
+    }
   });
   const herds = gates.flatMap((g, i) => (g.herd ? [{ i, herd: g.herd }] : []));
   it.each(herds)('has little ones at door $i that two friends can drive home', ({ i, herd }) => {

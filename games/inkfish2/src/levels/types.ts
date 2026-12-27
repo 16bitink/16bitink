@@ -160,6 +160,8 @@ export interface Terrain {
   readonly cracks?: readonly Tunnel[];
   readonly eels?: readonly EelHole[];
   readonly vents?: readonly Point[];
+  /** Nothing else grows around these places, so what stands there is seen. */
+  readonly bare?: readonly Point[];
   /** Below this the water freezes you, except beside a vent. */
   readonly cold?: number;
   readonly springs?: readonly Spring[];

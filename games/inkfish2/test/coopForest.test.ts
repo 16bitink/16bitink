@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { COOP_LEVELS, coopOf, type CoopLevel } from '../src/coop/levels';
+import { litBy } from '../src/coop/buds';
 import { SEED } from '../src/coop/seed';
 import { ownOf } from '../src/coop/skills';
+import { makeReach } from '../src/levels/reach';
+import { fresh } from '../src/logic/evolve';
 import { heightOf, leapSpeed } from '../src/logic/leap';
+import { makeField } from '../src/levels/field';
 import { modeOf } from '../src/party/modes';
 import { makeSea } from '../src/party/sea';
 
@@ -33,7 +37,7 @@ function crew(level: CoopLevel, size = 2) {
       at.set(id, [px + (x - px) * k, py + (y - py) * k]);
     }
   });
-  return { run, glide, put: (id: number, to: At) => void at.set(id, to), leave: (id: number) => (at.delete(id), sea.leave(id)), view: () => sea.team!.view };
+  return { run, glide, put: (id: number, to: At) => void at.set(id, to), leave: (id: number) => (at.delete(id), sea.leave(id)), view: () => sea.team!.view, swimmers: () => sea.view(t).swimmers };
 }
 
 describe('springs that wait for a friend', () => {
@@ -151,5 +155,112 @@ describe('High leap', () => {
     const high = (step: number, leap: number): number => level.surface - 0.5 + heightOf(leapSpeed(16, step, leap));
     expect(high(level.begin, ownOf('leap').leap)).toBeGreaterThan(15.5);
     expect(high(5, ownOf('ram').leap)).toBeLessThan(13.2);
+  });
+});
+
+describe('night buds', () => {
+  const LEVEL = quiet('t-the-night-garden');
+  const [door, , last, held] = LEVEL.gates!;
+  const [lantern] = LEVEL.gifts;
+  const [first] = door!.buds!;
+  const woken = (c: ReturnType<typeof crew>, i = 0): readonly number[] => c.view().puzzles[i]!.order;
+  it('sleep without a lantern, however long you stay', () => {
+    const c = crew(LEVEL);
+    c.put(0, first!);
+    c.run(3);
+    expect(woken(c)).toEqual([]);
+  });
+  it('open for the lantern, which cannot wake them, and wake for a friend', () => {
+    const c = crew(LEVEL);
+    c.put(0, lantern!.at);
+    c.run(0.3);
+    expect(c.view().skills).toEqual([{ id: 0, skill: 'lantern' }]);
+    c.put(0, first!);
+    c.run(3);
+    expect(woken(c)).toEqual([]);
+    c.put(1, first!);
+    c.run(0.3);
+    expect(woken(c)).toEqual([0]);
+    c.put(0, [-84, 0]);
+    c.put(1, [-80, 0]);
+    c.run(3);
+    expect(woken(c)).toEqual([0]);
+  });
+  it('open the door once all are awake', () => {
+    const c = crew(LEVEL);
+    c.put(0, lantern!.at);
+    c.run(0.3);
+    for (const [x, y] of door!.buds!) {
+      c.put(0, [x - 2, y]);
+      c.put(1, [x, y]);
+      c.run(0.3);
+    }
+    c.run(3);
+    expect(c.view().gates[0]).toBe(1);
+  });
+  it('wake for whoever is left alone, by their own light', () => {
+    const c = crew(LEVEL);
+    c.leave(1);
+    c.put(0, lantern!.at);
+    c.run(0.3);
+    c.put(0, first!);
+    c.run(0.3);
+    expect(woken(c)).toEqual([0]);
+  });
+  it('get light through the gap from the plate that holds the door, and nobody fits through it', () => {
+    const { solid } = makeField(LEVEL);
+    const [x, y] = held!.plates[1]!;
+    expect(litBy(solid, { x, y }, last!.buds![0]!)).toBe(true);
+    // With only the held door shut, the room can not be got into, however small you still are.
+    const can = makeReach({ ...LEVEL, gates: [{ ...held!, plates: [[-97, -39]] }] }).flood([x, y], LEVEL.begin, fresh());
+    expect(can([47, -26.6])).toBe(false);
+    expect(can(LEVEL.exit)).toBe(true);
+  });
+});
+
+describe('root eels', () => {
+  const LEVEL = quiet('t-the-biting-roots');
+  const [first, second] = LEVEL.eels!;
+  const trapped = (c: ReturnType<typeof crew>): boolean[] => c.swimmers().map((p) => p.trap > 0);
+  const sweeten = (c: ReturnType<typeof crew>): void => {
+    c.put(0, LEVEL.gifts[0]!.at);
+    c.run(0.3);
+  };
+  it('catch whoever stays in their line, after a warning', () => {
+    const c = crew(LEVEL);
+    // Nothing bites in the first seconds.
+    c.run(4);
+    c.put(1, [first!.x, first!.y]);
+    c.run(0.6);
+    expect(trapped(c)).toEqual([false, false]);
+    c.run(1.5);
+    expect(trapped(c)).toEqual([false, true]);
+  });
+  it('let a friend pass while somebody sweet is close, and not when they are gone', () => {
+    const c = crew(LEVEL);
+    sweeten(c);
+    c.put(0, [first!.x - 8, first!.y]);
+    c.put(1, [first!.x, first!.y]);
+    c.run(5);
+    expect(trapped(c)).toEqual([false, false]);
+    c.put(0, [-86, 0]);
+    c.run(4);
+    expect(trapped(c)[1]).toBe(true);
+  });
+  it('smell it through the rock from the tunnel beside', () => {
+    const c = crew(LEVEL);
+    sweeten(c);
+    c.put(0, [second!.x, -23.6]);
+    c.put(1, [second!.x, second!.y]);
+    c.run(5);
+    expect(trapped(c)).toEqual([false, false]);
+  });
+  it('strike at the sweet one too', () => {
+    const c = crew(LEVEL);
+    sweeten(c);
+    c.run(4);
+    c.put(0, [first!.x, first!.y]);
+    c.run(2);
+    expect(trapped(c)[0]).toBe(true);
   });
 });

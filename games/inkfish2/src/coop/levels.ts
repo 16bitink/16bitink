@@ -22,6 +22,8 @@ export interface CoopGate extends Gate {
   readonly herd?: HerdDef;
   /** A seed too heavy for one, and the nest it belongs in. */
   readonly seed?: SeedDef;
+  /** Buds that open in lantern light and have to be woken by another friend. At most four. */
+  readonly buds?: readonly Point[];
   /** Where the pearl lies that opens it. */
   readonly key?: Point;
   /** It opens once the boss is free. */

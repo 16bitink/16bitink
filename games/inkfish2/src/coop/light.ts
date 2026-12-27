@@ -18,11 +18,15 @@ export interface LightWay {
   readonly done: boolean;
 }
 
-function sees(solid: (x: number, y: number) => number, a: Spot & { readonly mirror?: boolean }, b: Spot & { readonly mirror?: boolean }): boolean {
+/** Whether nothing solid lies between two places. */
+export function clearLine(solid: (x: number, y: number) => number, a: Spot, b: Spot): boolean {
   const l = Math.hypot(b.x - a.x, b.y - a.y);
-  if (l > (a.mirror || b.mirror ? MIRRORED : SPRINGS)) return false;
   for (let d = STEP; d < l; d += STEP) if (solid(a.x + ((b.x - a.x) * d) / l, a.y + ((b.y - a.y) * d) / l) < 0.05) return false;
   return true;
+}
+function sees(solid: (x: number, y: number) => number, a: Spot & { readonly mirror?: boolean }, b: Spot & { readonly mirror?: boolean }): boolean {
+  const l = Math.hypot(b.x - a.x, b.y - a.y);
+  return l <= (a.mirror || b.mirror ? MIRRORED : SPRINGS) && clearLine(solid, a, b);
 }
 /** `hands`: so many have to shine before the light goes on to the end. Then it runs from one to the other wherever it can, so everybody sees that both are needed. */
 export function lightWay(solid: (x: number, y: number) => number, from: Spot, to: Spot, fishes: readonly Shiner[], hands = 1): LightWay {

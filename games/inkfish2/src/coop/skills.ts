@@ -2,7 +2,7 @@
 import type { Point } from '../levels/types';
 import { fresh, type AbilityId, type Owned } from '../logic/evolve';
 
-export type SkillId = 'lure' | 'mirror' | 'ram' | 'leap';
+export type SkillId = 'lure' | 'mirror' | 'ram' | 'leap' | 'lantern';
 export interface Skill { readonly id: SkillId; /** Its picture. */ readonly icon: AbilityId; readonly name: string; /** Said when you take it. */ readonly text: string; readonly color: string }
 /** They travel as their place in this list, so new ones go last. */
 export const SKILLS: readonly Skill[] = [
@@ -10,6 +10,7 @@ export const SKILLS: readonly Skill[] = [
   { id: 'mirror', icon: 'mirror', name: 'Mirror scales', text: 'Mirror scales! Light springs almost twice as far to you and from you.', color: '#dff4ff' },
   { id: 'ram', icon: 'ram', name: 'Stone breaker', text: 'Stone breaker! Only you can break the glowing crystals.', color: '#ff9a4a' },
   { id: 'leap', icon: 'leap', name: 'High leap', text: 'High leap! Only you can leap over the tallest roots. Swim up fast, and dash.', color: '#9dff7a' },
+  { id: 'lantern', icon: 'glow', name: 'Lantern glow', text: 'Lantern glow! Night buds open in your light, but a friend has to touch them.', color: '#ffd76a' },
 ];
 export const skillOf = (id: SkillId): Skill => SKILLS.find((s) => s.id === id)!;
 /** So many High leap cards of the levels alone is it worth: over a tall root with room to spare, at any size. */

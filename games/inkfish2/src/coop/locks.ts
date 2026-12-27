@@ -2,6 +2,7 @@
 import type { Field } from '../levels/field';
 import { bodyRadius, breaks } from '../logic/growth';
 import { partySize, stepFor } from '../party/rules';
+import { makeBuds } from './buds';
 import { makeHerd, type FryAt } from './herd';
 import type { CoopLevel } from './levels';
 import { fill, lightWay } from './light';
@@ -26,8 +27,8 @@ const GIRTH = 6;
 /** Crystals above this need are for the giant alone. */
 export const GIANT_ONLY = 9;
 
-/** How far the puzzle of a door is: how full the far lamp is, shells touched, or little ones at home. */
-export interface PuzzleAt { readonly at: number; /** The colours on the painted wall, while somebody looks. */ readonly order: readonly number[] }
+/** How far the puzzle of a door is: how full the far lamp is, shells touched, buds awake, or little ones at home. */
+export interface PuzzleAt { readonly at: number; /** The colours on the painted wall, while somebody looks. Or which buds are awake. */ readonly order: readonly number[] }
 export interface Locks {
   /** Rock, and every door and crystal that is still shut. */
   readonly field: Field;
@@ -61,7 +62,7 @@ export function makeLocks(level: CoopLevel, rock: Field, random: () => number): 
 
   const clear = (x: number, y: number): number => gates.reduce((d, g) => (g.rolled < PASS ? Math.min(d, Math.hypot(x - g.x, y - g.y) - g.r) : d), rock.solid(x, y));
   const solid = (x: number, y: number): number => crystals.reduce((d, c) => (c.broken ? d : Math.min(d, Math.hypot(x - c.x, y - c.y) - c.r)), clear(x, y));
-  const puzzles = gates.map((g) => ({ lit: 0, wall: g.wall && makeWall(g.wall, random), herd: g.herd && makeHerd(g.herd, { solid }, level.surface), seed: g.seed && makeSeed(g.seed, { solid }, level.surface) }));
+  const puzzles = gates.map((g) => ({ lit: 0, wall: g.wall && makeWall(g.wall, random), herd: g.herd && makeHerd(g.herd, { solid }, level.surface), seed: g.seed && makeSeed(g.seed, { solid }, level.surface), buds: g.buds && makeBuds(g.buds, clear) }));
 
   let mending = false;
   let feared: readonly { readonly x: number; readonly y: number }[] = [];
@@ -87,6 +88,10 @@ export function makeLocks(level: CoopLevel, rock: Field, random: () => number): 
     if (p.seed) {
       p.seed.step(dt, all, free, alone);
       return p.seed.home;
+    }
+    if (p.buds) {
+      p.buds.step(dt, all, free, alone);
+      return p.buds.done;
     }
     if (g.key || g.boss) return false;
     return plates.filter((b) => b.gate === g).every((b) => b.glows > 0);
@@ -131,7 +136,7 @@ export function makeLocks(level: CoopLevel, rock: Field, random: () => number): 
       return gates.map((g) => g.rolled);
     },
     get puzzles() {
-      return puzzles.map((p) => ({ at: p.wall?.sung ?? p.herd?.in ?? (p.seed ? Number(p.seed.home) : p.lit), order: p.wall?.order ?? [] }));
+      return puzzles.map((p) => ({ at: p.wall?.sung ?? p.herd?.in ?? p.buds?.woken.length ?? (p.seed ? Number(p.seed.home) : p.lit), order: p.wall?.order ?? p.buds?.woken ?? [] }));
     },
     get fry() {
       return puzzles.flatMap((p) => p.herd?.fry ?? []);

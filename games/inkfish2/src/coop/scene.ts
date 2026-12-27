@@ -14,6 +14,8 @@ import { setLamp, type World } from '../play/world';
 import { GIANT_SIZE } from './giant';
 import { goalLines } from './goalLines';
 import { makeBossScene } from './bossScene';
+import { makeBudScene } from './budScene';
+import { makeEelScene } from './eelScene';
 import { makeForestScene } from './forestScene';
 import type { CoopGate, CoopLevel } from './levels';
 import { makePuzzleScene } from './puzzleScene';
@@ -79,6 +81,8 @@ export function makeTeamScene(w: World, level: CoopLevel, me: number, nameOf: (i
   /** The plates that wake a spring. One may be good for several. */
   const wakers = [...new Map((level.breaths ?? []).flatMap((b) => b.plates.map((p) => [p.join(), p] as const))).values()].map(([x, y]) => ({ ...makePlate(group, x, y), x, y, held: false, lamp: place.lamp(x, y, 0.3, AQUA, 1.8, 2, { shine: 0.5, behind: 1.6 }) }));
   const forest = makeForestScene(w, level, me);
+  const buds = makeBudScene(w, level);
+  const eels = makeEelScene(w);
   const puzzles = makePuzzleScene(w, level);
   /** Those the way out waits for, and those of doors. `to` is where one has to be carried. */
   const pearlOf = ([x, y]: Point, color: string, door: number, to: Point | undefined) => {
@@ -226,6 +230,8 @@ export function makeTeamScene(w: World, level: CoopLevel, me: number, nameOf: (i
     });
     puzzles.hear(v, was);
     forest.hear(v, was);
+    buds.hear(v, was);
+    eels.hear(v, was);
     boss?.hear(v, was);
     v.gifts.forEach((on, i) => {
       const g = gifts[i];
@@ -303,6 +309,8 @@ export function makeTeamScene(w: World, level: CoopLevel, me: number, nameOf: (i
       const shiners = crew.map(({ id, fish: { root } }) => ({ id, x: root.position.x, y: root.position.y, mirror: now !== null && skillIn(now, id) === 'mirror' }));
       puzzles.step(dt, t, shiners, now);
       forest.step(dt, t, shiners, now);
+      eels.step(dt, crew.map(({ id, fish: { root } }) => ({ x: root.position.x, y: root.position.y, mine: id === me, sweet: now !== null && skillIn(now, id) === 'lure' })), now);
+      buds.step(dt, t, crew.map(({ id, fish: { root } }) => ({ x: root.position.x, y: root.position.y, mine: id === me, lantern: now !== null && skillIn(now, id) === 'lantern' })), now);
       for (const b of wakers) tendWaker(b, dt);
       boss?.step(dt, t, shiners, now);
       plates.forEach((b, i) => (b.lit.value += ((now?.plates[i] ? 1 : 0) - b.lit.value) * Math.min(1, dt * 6)));
@@ -349,6 +357,7 @@ export function makeTeamScene(w: World, level: CoopLevel, me: number, nameOf: (i
       ...plates.flatMap((b, i): Mark[] => (gates[b.gate]?.broken && !level.gates![b.gate]!.hold ? [] : [{ at: [b.x, b.y], color: now?.plates[i] ? GOLD : AQUA }])),
       ...puzzles.marks(now),
       ...forest.marks(now),
+      ...buds.marks(now),
       ...wakers.map((b): Mark => ({ at: [b.x, b.y], color: b.held ? GOLD : AQUA })),
       ...(boss?.marks(now) ?? []),
       ...crystals.filter((c) => !c.broken).map((c): Mark => ({ at: [c.x, c.y], color: c.color })),

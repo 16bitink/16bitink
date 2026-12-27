@@ -3,30 +3,16 @@ import { sound } from '../audio/sound';
 import { makeFish, mouthAt, point, pose, type Fish } from '../engine/fish';
 import type { Place } from '../engine/place';
 import type { Hole } from '../levels/field';
+import { BACK_SPEED, BESIDE, DEEP, DRAWN, EEL_SIZE as SIZE, HOLD, NOTICE, PEEK, REACH, REST, STRIKE_SPEED, WARNING, type EelMood as Mood } from '../logic/eel';
 import { noticed } from '../logic/growth';
 import { bitten, setLamp, type World } from './world';
 
 /** A root eel lives in a hole. Its eyes light up, then it strikes in a straight line and slowly draws back: that is your moment. */
-type Mood = 'hide' | 'watch' | 'warn' | 'strike' | 'hold' | 'back';
-const SIZE = 1.7;
-const REACH = 5.2;
 /** Nose to middle of the body, for a fish of size 1. */
 const NOSE = 1.95;
-/** How far its nose is out of the hole while it hides, and while it looks out. */
-const DEEP = -2.9;
-const PEEK = -0.25;
-const DRAWN = -0.9;
-const WARNING = 0.75;
-const HOLD = 0.25;
-const REST = 2.4;
-const STRIKE_SPEED = 21;
-const BACK_SPEED = 3.4;
-/** You wake it from this far, and it strikes when you are this near its line. */
-const NOTICE = 11;
-const BESIDE = 1.9;
 /** From the nose back to the eye, for a fish of size 1. */
 export const EYE_BACK = 0.3;
-const EYE = '#ffb02a';
+export const EYE = '#ffb02a';
 
 export interface Eel { readonly fish: Fish; step(w: World, dt: number, lose: () => void): void }
 

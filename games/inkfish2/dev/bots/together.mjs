@@ -311,6 +311,28 @@ const over = (page, x, root, high = false, tries = 5) => page.evaluate(([sx, rx,
     if (leaps && p.y > 4.2) window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space' }));
   }, 25);
 }), [x, root, high, tries]);
+/** Leaps out of the water at a bud until it is awake, and says how many leaps it took. */
+const hop = (page, at, door, count, tries = 6) => page.evaluate(([[x], d, n, most]) => new Promise((done) => {
+  clearInterval(window.swimmer);
+  let [leaps, flew] = [0, false];
+  const until = performance.now() + 60_000;
+  window.swimmer = setInterval(() => {
+    const m = inkfish2.party.match;
+    if (!m || performance.now() > until) return console.error('no leap', JSON.stringify([m?.world.you.root.position, m?.world.air])), clearInterval(window.swimmer), done(0);
+    if (m.trapped) return;
+    const p = m.world.you.root.position;
+    if (m.team.now.puzzles[d].at >= n) return clearInterval(window.swimmer), m.steerTo(p.x, 0), done(Math.max(1, leaps));
+    if (m.world.air > 0) { if (!flew) leaps++; flew = true; return void m.steerTo(x, p.y); }
+    if (flew && leaps >= most) return clearInterval(window.swimmer), done(0);
+    if (flew && p.y > 0) return void m.steerTo(x, p.y - 5);
+    flew = false;
+    if (Math.abs(p.x - x) > 0.7) {
+      const q = window.pathTo(x, 0, 0.7 * m.world.you.size + 0.1)?.[4] ?? [x, 0];
+      return void m.steerTo(p.x + (q[0] - p.x) * 3, p.y + (q[1] - p.y) * 3);
+    }
+    m.steerTo(p.x, p.y + 6);
+  }, 25);
+}), [at, door, count, tries]);
 /** Both keep beside the great seed and swim ahead of it to its nest. */
 async function bear(door, i, nest) {
   await both(...all.map((page, k) => page.evaluate(([d, s, to, one]) => new Promise((done) => {
@@ -468,6 +490,93 @@ const PLAYS = {
     await go(ben, [35.2, -34.2]);
     check('the pearl opens the door', await opens(0));
     await both(go(ana, [93.4, -3], 60), go(ben, [90.4, -5], 60));
+  },
+  async 14() {
+    const awake = (door, n) => seen(ana, ([d, k]) => inkfish2.party.match.team.now.puzzles[d].at >= k, [door, n], 6000);
+    await go(ana, [-68, 3]);
+    check('one has the light', await has(ana, 'lantern'));
+    await go(ana, [-60, 5]);
+    await go(ben, [-54, -11.6]);
+    await ben.waitForTimeout(500);
+    await shot(ben, '14-asleep');
+    check('a bud sleeps without it', (await now(ana)).puzzles[0].at === 0);
+    await go(ben, [-48, -8]);
+    await go(ana, [-54, -11.6]);
+    await ana.waitForTimeout(900);
+    await shot(ana, '14-open');
+    check('whoever has the light does not wake it', (await now(ana)).puzzles[0].at === 0);
+    await go(ana, [-58, -9]);
+    await go(ben, [-54, -11.6]);
+    check('a friend does', await awake(0, 1));
+    await shot(ben, '14-awake');
+    await both(go(ben, [-62, -29.4]), ana.waitForTimeout(2500).then(() => go(ana, [-66, -28])));
+    check('in the cave too', await awake(0, 2));
+    await both(go(ana, [-60, -5]), go(ben, [-56, -3.4]));
+    check('three open the door', await awake(0, 3) && await opens(0));
+    await full(ana);
+    await go(ana, [-19, 4.4]);
+    let took = await hop(ben, [-14, 10], 1, 1);
+    check('one above the water', took > 0, took);
+    await both(shot(ana, '14-air'), shot(ben, '14-air-friend'));
+    await go(ana, [4, 4.4]);
+    took = await hop(ben, [9, 10.2], 1, 2);
+    check('and the other', took > 0, took);
+    await both(go(ben, [-3, -29.4]), ana.waitForTimeout(2500).then(() => go(ana, [-7.5, -28])));
+    check('three open the second door', await awake(1, 3) && await opens(1));
+    await go(ana, [49, 4.4]);
+    took = await hop(ben, [54, 10.2], 2, 1);
+    check('one more above the water', took > 0, took);
+    await go(ana, [65.8, -21.8]);
+    await ana.waitForTimeout(500);
+    await shot(ana, '14-gap');
+    check('the light holds the door', await opens(3));
+    await go(ben, [60.4, -27.4]);
+    await shot(ben, '14-room');
+    check('and shines through the gap', await awake(2, 2) && await opens(2));
+    await both(go(ana, [107.4, -3], 60), go(ben, [104.4, -5], 60));
+  },
+  async 15() {
+    const bubbles = () => ana.evaluate(() => inkfish2.party.match.bubbles.length ?? [...inkfish2.party.match.bubbles].length);
+    const holds = (door) => seen(ana, (d) => inkfish2.party.match.team.now.loads[d].by === 1 || inkfish2.party.match.team.now.keys[d], door, 4000);
+    await go(ana, [-70, 4]);
+    check('one smells sweet', await has(ana, 'lure'));
+    await go(ana, [-70.5, -28.2]);
+    await ana.waitForTimeout(700);
+    await both(go(ben, [-53, -27.5]), ben.waitForFunction(() => inkfish2.party.match.world.you.root.position.x > -68 && inkfish2.party.match.world.you.root.position.y < -24, null, { timeout: 40000 }).then(() => both(shot(ana, '15-lure'), shot(ben, '15-pass'))));
+    check('the friend gets the pearl past the eel', await holds(0) && await bubbles() === 0);
+    await go(ben, [-75, -25]);
+    await go(ben, [-41, -6]);
+    check('the pearl opens the door', await opens(0));
+    await full(ana);
+    // Side by side: one in the tunnel above, one with the eels.
+    await both(go(ana, [-10, -23.6], 60), go(ben, [-19, -31], 60));
+    for (const x of [-10, -1, 8, 13]) {
+      await go(ana, [Math.min(x + 3, 11), -23.6]);
+      await go(ben, [Math.min(x + 4.5, 15.4), -32.5]);
+      if (x === -1) await both(shot(ana, '15-above'), shot(ben, '15-below'));
+    }
+    check('and past three with a friend above', await holds(1) && await bubbles() === 0);
+    for (const x of [8, -1, -10]) {
+      await go(ana, [Math.max(x - 2, -9.4), -23.6]);
+      await go(ben, [x - 4.5, -32.5]);
+    }
+    await go(ben, [25, -6], 60);
+    check('the second pearl opens its door', await opens(1));
+    await both(go(ana, [59, -18], 60), go(ben, [45, -14], 60));
+    for (const y of [-20, -26.5, -33]) {
+      await go(ana, [58.4, y - 1]);
+      await go(ben, [45, y - 4]);
+    }
+    await go(ben, [45, -39]);
+    await shot(ben, '15-shaft');
+    check('and down a shaft', await holds(2) && await bubbles() === 0);
+    for (const y of [-33, -26.5, -20]) {
+      await go(ana, [58.4, y]);
+      await go(ben, [45, y + 4]);
+    }
+    await go(ben, [77, -6], 60);
+    check('the third pearl opens the last door', await opens(2));
+    await both(go(ana, [105.4, -3], 60), go(ben, [102.4, -5], 60));
   },
   async 1() {
     await both(go(ana, [-64, -5.5]), go(ben, [-55, 1]));

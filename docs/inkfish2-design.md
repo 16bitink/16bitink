@@ -489,9 +489,9 @@ Pools between roots so tall that no plain leap clears them. Friends get each oth
 | 11 The Breathing Roots | Springs blow only while a friend stays at their plate: one holds, one rides over and helps from there. Then a closed pool with the pearl of the door | none | built |
 | 12 The Heavy Seed | A seed only moves when two carry it. The first sinks and must be lifted, the second floats and must be taken down | Stone breaker opens the shaft | built |
 | 13 Over the Roots | One leaps over and wakes the spring for the other, twice. The breaker is let into the closed pool | High leap gets over, Stone breaker gets the pearl | built |
-| 14 The Night Garden | Buds open only in the light of one friend, and only another can touch them before they shut | Lantern glow opens the buds | planned |
-| 15 The Biting Roots | Root eels strike at whoever is nearest: one teases, the others carry a seed past while the eel draws back | Sweet scent makes an eel strike at one friend only | planned |
-| 16 The Hollow Tree | A trunk with floors: a painted wall at the top, its shells at the foot, springs between the floors | High leap reaches the wall | planned |
+| 14 The Night Garden | Night buds open only in lantern light, and only a friend without it can wake them. Some hang above the water (one shines, one leaps), one sleeps in a room whose door the lantern holds while it shines through a gap | Lantern glow opens the buds | built, not released |
+| 15 The Biting Roots | Root eels strike across narrow passages. While somebody sweet is within 13, they want nobody else, through rock too: one keeps level in the tunnel beside, the other fetches the pearl. (A pearl and not a seed: a seed needs both of a pair) | Sweet scent holds the eels | built, not released |
+| 16 The Tall Trunk (level 15 alone is already The Hollow Tree) | A trunk with floors: a painted wall at the top, its shells at the foot, springs between the floors | High leap reaches the wall | planned |
 | 17 The Seed Ferry | A floating seed is a stopper: it shuts one spring, and another blows stronger. Two put it where it helps | Stone breaker frees it | planned |
 | 18 The Long Night | Light over the tall roots: friends hang in the bubbles of springs to pass it on | Mirror scales carry it over a root | planned |
 | 19 Roots and Light | All of the chapter: a seed past eels, buds by lantern light, a pearl from a closed pool | High leap and Lantern glow | planned |
@@ -499,8 +499,8 @@ Pools between roots so tall that no plain leap clears them. Friends get each oth
 
 - **Nobody can be trapped:** a spring blows by itself when friends are beside it and nobody is left in any pool that has a plate for it. Whoever is alone finds all springs awake and seeds light. In level 13 the springs that lead back always blow.
 - **Tall roots** end between what a full-grown fish can leap and what a spring throws (tests check it). High leap for friends is worth three High leap cards.
-- The code: `coop/chapter2.ts` (levels), `breath.ts` (springs), `seed.ts`, `forestScene.ts` (what you see). The map for friends has a page for each chapter, joined by a door. Rooms need version 15.
-- Checks: `test/coopForest.test.ts` and `dev/bots/many.sh 11 12 13`. `ROOTS=1` also tries plain leaps at every tall root.
+- The code: `coop/chapter2.ts` (levels), `breath.ts` (springs), `seed.ts`, `buds.ts` + `budScene.ts`, `rootEels.ts` + `eelScene.ts` (numbers shared with the levels alone in `logic/eel.ts`), `forestScene.ts` (what you see). The map for friends has a page for each chapter, joined by a door. v1.5.0 has rooms version 15; levels 14 and up need 16.
+- Checks: `test/coopForest.test.ts` and `dev/bots/many.sh 11 12 13 14 15`. `ROOTS=1` also tries plain leaps at every tall root.
 
 ### Links that stay open (owner's idea, 2026-12-24)
 

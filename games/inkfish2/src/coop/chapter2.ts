@@ -72,4 +72,50 @@ export const DROWNED_FOREST: readonly CoopLevel[] = [
     gifts: [{ id: 'leap', at: [-60, 2] }, { id: 'ram', at: [-10, 2] }],
     homes: [[-74, 0], [-78, 2.6], [-70, 3.6], [-76, -4], [-69, -3], [-80, -1]],
   },
+  {
+    // One has the light, the other has to touch. Then the same with a leap out of the water, and with a door that the light has to be held through.
+    ...COMMON, id: 't-the-night-garden', number: 14, name: 'The Night Garden', begin: 3, few: 1,
+    brief: 'Night buds only open in lantern light, and whoever has the light cannot wake them. Some hang above the water, and one sleeps behind a door that somebody has to hold.', tip: 'One shines, the other touches!',
+    world: { left: -98, right: 120, bottom: -40, top: 9 }, weather: 'night', start: [-84, 0],
+    ground: [[-98, -7], [-82, -13], [-64, -16], [-50, -13], [-45, -12], [-40, 21], [-30, 21], [-25, -12], [-10, -16], [6, -14], [17, -12], [22, 21], [32, 21], [37, -13], [52, -15], [64, -14], [73, -12], [78, 21], [88, 21], [93, -13], [106, -15], [120, -6]],
+    masses: [[-56, 1.6, 4.6, 1.8]],
+    roots: [{ path: [[-74, -17], [-73, -9], [-68, -5.4]], r: 1.2, tip: 0.6 }, { path: [[0, -18], [-1, -9], [3, -5.6]], r: 1.2, tip: 0.6 }],
+    caves: [
+      { path: [[-48, -6], [-22, -6]], r: 2.2 }, { path: [[14, -6], [40, -6]], r: 2.2 }, { path: [[70, -6], [96, -6]], r: 2.2 },
+      { path: [[-66, -14], [-71, -24], [-65, -29]], r: 2.5 }, { path: [[-65, -29.4], [-60, -29.4]], r: 3.4 }, { path: [[-9, -14], [-13, -24], [-7, -29]], r: 2.5 }, { path: [[-7, -29.4], [-2, -29.4]], r: 3.4 }, { path: [[9, -13], [14, -22], [6, -28]], r: 1.9 },
+      // The room behind the held door, the nook with its plate, and the gap between them that only light gets through.
+      { path: [[43, -12], [42, -21], [47, -27], [60, -28]], r: 2.2 }, { path: [[67, -12], [66, -21.6]], r: 2.2 }, { path: [[66, -21.6], [60, -28]], r: 0.5 },
+    ],
+    gates: [
+      { x: -35, y: -6, r: 2.5, plates: [], buds: [[-54, -12.6], [-62, -30], [-56, -2.4]] },
+      { x: 27, y: -6, r: 2.5, plates: [], buds: [[-14, 10], [-3, -30], [9, 10.2]] },
+      { x: 83, y: -6, r: 2.5, plates: [], buds: [[60.4, -27.4], [54, 10.2]] },
+      { x: 42, y: -20.6, r: 2.7, hold: true, plates: [[47, -26.6], [65.8, -21.8]] },
+    ],
+    crystals: [], bare: [[-54, -13], [-62, -31], [-3, -31], [60.4, -29]], vents: [[-88, -10], [108, -14]], predators: hunters([-2, 1], [104, -9]), crabs: [{ x: -80, y: -12, size: 0.5 }, { x: 56, y: -13, size: 0.66 }],
+    pearls: [[-76, 10.4], [6, -28], [114, -5]], exit: [106, -4], gifts: [{ id: 'lantern', at: [-68, 3] }],
+    homes: [[-84, 0], [-88, 2.6], [-80, 3.4], [-86, -4], [-79, -3], [-92, -1]],
+  },
+  {
+    // Eels strike across narrow passages. One friend draws them, first from the same passage, then from the one beside it, keeping level with the other.
+    ...COMMON, id: 't-the-biting-roots', number: 15, name: 'The Biting Roots', begin: 3, few: 1,
+    brief: 'Root eels strike at whoever swims past. While somebody who smells sweet is close, they want nobody else, and they smell it through rock too. Fetch the pearls of the doors.', tip: 'Keep level with your friend in the tunnel beside theirs!',
+    world: { left: -100, right: 118, bottom: -46, top: 9 }, weather: 'storm', start: [-86, 0],
+    ground: [[-100, -7], [-84, -13], [-66, -16], [-52, -13], [-47, -12], [-42, 21], [-32, 21], [-27, -12], [-12, -15], [6, -15], [19, -12], [24, 21], [34, 21], [39, -13], [52, -14], [64, -14], [71, -12], [76, 21], [86, 21], [91, -13], [104, -15], [118, -6]],
+    masses: [[-62, 0.4, 5, 1.9], [-4, -1, 5.4, 2]],
+    caves: [
+      { path: [[-50, -6], [-24, -6]], r: 2.2 }, { path: [[16, -6], [42, -6]], r: 2.2 }, { path: [[68, -6], [94, -6]], r: 2.2 },
+      { path: [[-78, -13], [-81, -21], [-75, -27.5]], r: 2.7 }, { path: [[-75, -27.5], [-52, -27.5]], r: 3 },
+      { path: [[-18, -14], [-22, -22], [-19, -31]], r: 2.7 }, { path: [[-19, -32.5], [16, -32.5]], r: 2.9 }, { path: [[14, -13], [16, -20], [12, -23.6], [-10, -23.6]], r: 2.1 },
+      { path: [[45, -13], [45, -39]], r: 2.9 }, { path: [[59, -13], [59, -38]], r: 2.3 },
+    ],
+    eels: [
+      { x: -62, y: -27.5, toward: 90, reach: 5 }, { x: -10, y: -32.5, toward: 90, reach: 4.8 }, { x: -1, y: -32.5, toward: 90, reach: 4.8 }, { x: 8, y: -32.5, toward: 90, reach: 4.8 },
+      { x: 45, y: -20, toward: 180, reach: 4.8 }, { x: 45, y: -26.5, toward: 180, reach: 4.8 }, { x: 45, y: -33, toward: 180, reach: 4.8 },
+    ],
+    gates: [{ x: -37, y: -6, r: 2.5, plates: [], key: [-53, -27.5] }, { x: 29, y: -6, r: 2.5, plates: [], key: [15.4, -32.5] }, { x: 81, y: -6, r: 2.5, plates: [], key: [45, -39] }],
+    crystals: [], vents: [[-90, -10], [106, -14]], predators: hunters([106, -10], [54, -2]), crabs: [{ x: -58, y: -13, size: 0.5 }, { x: 98, y: -13, size: 0.66 }],
+    pearls: [[-72, 10.4], [59, -38], [111, -5]], exit: [104, -4], gifts: [{ id: 'lure', at: [-70, 4] }],
+    homes: [[-86, 0], [-90, 2.6], [-82, 3.4], [-88, -4], [-81, -3], [-94, -1]],
+  },
 ];
