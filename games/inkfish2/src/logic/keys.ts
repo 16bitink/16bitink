@@ -7,6 +7,21 @@ const WAYS: Readonly<Record<string, Vec>> = {
 };
 export const steers = (code: string): boolean => Object.hasOwn(WAYS, code);
 
+/** The mouse steers again once it moves this far, px, in this many milliseconds. */
+const BUMP = 40;
+const SOON = 300;
+/** Tells a mouse that is moved on purpose from one that is only bumped, drifts, or lies there while you play with the keys. */
+export function trackMouse(): { /** A key was pressed: the mouse starts again from rest. */ rest(): void; /** True once this is a real move. */ moved(x: number, y: number, now: number): boolean } {
+  let from: { readonly x: number; readonly y: number; readonly at: number } | undefined;
+  return {
+    rest: () => void (from = undefined),
+    moved(x, y, now) {
+      if (!from || now - from.at > SOON) from = { x, y, at: now };
+      return Math.hypot(x - from.x, y - from.y) >= BUMP;
+    },
+  };
+}
+
 export interface Keys {
   down(code: string): void;
   up(code: string): void;

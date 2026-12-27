@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { Stage } from '../engine/stage';
 import { trackFingers } from '../logic/fingers';
 import type { Vec } from '../logic/joystick';
-import { steers, trackKeys } from '../logic/keys';
+import { steers, trackKeys, trackMouse } from '../logic/keys';
 
 export interface Controls {
   /** Turns the hand on the mouse or the screen into a wish: which way to swim, and how fast. */
@@ -12,12 +12,10 @@ export interface Controls {
   knob(): Vec | undefined;
   /** Points at a place in the sea, as a mouse there would. */
   pointAt(x: number, y: number): void;
-  /** Forgets the fingers, for when the window goes away with one still down. */
+  /** Forgets the fingers and the keys, for when the window goes away with one still down. */
   release(): void;
   dispose(): void;
 }
-/** The mouse steers again once it moves this far, px. */
-const BUMP = 24;
 export interface ControlEvents {
   /** The player took hold for the first time, or again. `touch` tells a finger from a mouse. */
   steer(touch: boolean): void;
@@ -38,6 +36,7 @@ export function makeControls(stage: Stage, on: ControlEvents): Controls {
   const keys = trackKeys();
   /** The last hand was on the keyboard. A mouse that is only bumped does not take over. */
   let typing = false;
+  const bumps = trackMouse();
 
   // The stick keeps clear of a notch and the home bar, so its corner lies further in (style.css does the same).
   let edge = safeAreaIn(canvas);
@@ -56,7 +55,8 @@ export function makeControls(stage: Stage, on: ControlEvents): Controls {
   };
   const move = (e: PointerEvent): void => {
     if (e.pointerType !== 'mouse') return fingers.move(e.pointerId, e.clientX - edge.left, e.clientY);
-    if (typing && (keys.way() || Math.hypot(e.clientX - mouse.x, e.clientY - mouse.y) < BUMP)) return;
+    if (typing && keys.way()) return bumps.rest();
+    if (typing && !bumps.moved(e.clientX, e.clientY, e.timeStamp)) return;
     typing = false;
     hover = true;
     mouse.set(e.clientX, e.clientY);
@@ -67,12 +67,27 @@ export function makeControls(stage: Stage, on: ControlEvents): Controls {
     // Or the page around the game scrolls.
     e.preventDefault();
     keys.down(e.code);
+    bumps.rest();
     typing = true;
     on.steer(false);
   };
-  const lift = (e: KeyboardEvent): void => keys.up(e.code);
+  const lift = (e: KeyboardEvent): void => {
+    // On a Mac, a key let go while Cmd is down never says so.
+    if (e.key === 'Meta') return keys.clear();
+    keys.up(e.code);
+  };
+  const release = (): void => {
+    fingers.clear();
+    keys.clear();
+  };
+  const away = (): void => void (document.hidden && release());
   window.addEventListener('keydown', press);
-  window.addEventListener('keyup', lift);
+  // Before anything on the page can keep it to itself.
+  window.addEventListener('keyup', lift, true);
+  // Keys let go in another window or in the right-click menu never say so either.
+  window.addEventListener('blur', release);
+  window.addEventListener('contextmenu', keys.clear);
+  document.addEventListener('visibilitychange', away);
   const up = (e: PointerEvent): void => fingers.up(e.pointerId);
   canvas.addEventListener('pointerdown', down);
   canvas.addEventListener('pointermove', move);
@@ -116,14 +131,14 @@ export function makeControls(stage: Stage, on: ControlEvents): Controls {
       mouse.set(((v.x + 1) / 2) * canvas.clientWidth, ((1 - v.y) / 2) * canvas.clientHeight);
       on.steer(false);
     },
-    release() {
-      fingers.clear();
-      keys.clear();
-    },
+    release,
     dispose() {
       window.removeEventListener('resize', measure);
       window.removeEventListener('keydown', press);
-      window.removeEventListener('keyup', lift);
+      window.removeEventListener('keyup', lift, true);
+      window.removeEventListener('blur', release);
+      window.removeEventListener('contextmenu', keys.clear);
+      document.removeEventListener('visibilitychange', away);
       canvas.removeEventListener('pointerdown', down);
       canvas.removeEventListener('pointermove', move);
       canvas.removeEventListener('pointerup', up);

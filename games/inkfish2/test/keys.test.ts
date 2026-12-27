@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { steers, trackKeys } from '../src/logic/keys';
+import { steers, trackKeys, trackMouse } from '../src/logic/keys';
 
 describe('keyboard', () => {
   it('swims with arrows and with W A S D, as fast on a slant as straight', () => {
@@ -33,5 +33,22 @@ describe('keyboard', () => {
       k.down(code);
     }
     expect(k.way()).toBeUndefined();
+  });
+});
+
+describe('the mouse beside the keyboard', () => {
+  it('does not steer when it is seen first, twitches or drifts', () => {
+    const m = trackMouse();
+    expect(m.moved(900, 300, 0)).toBe(false);
+    expect(m.moved(901, 300, 10)).toBe(false);
+    for (let i = 0; i < 100; i++) expect(m.moved(901 + i * 2, 300, 100 + i * 40)).toBe(false);
+  });
+  it('steers when it is moved on purpose, counted from the last key', () => {
+    const m = trackMouse();
+    m.moved(100, 100, 0);
+    m.rest();
+    expect(m.moved(400, 100, 20)).toBe(false);
+    expect(m.moved(420, 100, 40)).toBe(false);
+    expect(m.moved(450, 100, 60)).toBe(true);
   });
 });

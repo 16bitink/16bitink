@@ -529,6 +529,7 @@ export const GAME_ENTRIES: Readonly<Record<string, readonly ChangelogEntry[]>> =
         "Level 10 for friends now ends with a boss. The Moonback sleeps badly under a crust of dark crystal: make it crash, pass light to the crack over two friends, and push the loose piece off together. Three times!",
         "If it catches all of you, it lets you go. You try the same piece again, not the whole level.",
         "Fishes for Together now open as in the levels you play alone: one for the boss of each chapter. Free the Moonback to play as the Skipper. A fish you won alone is yours with friends too.",
+        "Keyboard: the fish no longer keeps swimming after you let go of the keys.",
       ],
     },
     {

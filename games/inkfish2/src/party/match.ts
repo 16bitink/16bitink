@@ -553,7 +553,6 @@ export function createMatch(stage: Stage, host: HTMLElement, map: PartyMap, play
     press();
   };
   window.addEventListener('keydown', key);
-  window.addEventListener('blur', controls.release);
 
   const match: Match = {
     world, ui, frame, color: mine, friends: friends.all, small: small.things, hunters: hunters.things, critters, team, get trapped() { return trap > 0; }, get bubbles() { return extras.bubblesAt; }, covered: false, steerTo: controls.pointAt,
@@ -611,7 +610,6 @@ export function createMatch(stage: Stage, host: HTMLElement, map: PartyMap, play
       extras.dispose();
       team?.dispose();
       window.removeEventListener('keydown', key);
-      window.removeEventListener('blur', controls.release);
       ui.remove();
       place.dispose();
     },

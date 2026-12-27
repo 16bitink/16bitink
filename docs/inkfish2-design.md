@@ -188,7 +188,7 @@ The noise that roughens the rock can leave loose chips off the tip of a ledge (o
 
 ### Keyboard (2026-12-25, a player's request)
 
-Arrows or W A S D swim, Space dashes, in the levels and with friends (`src/logic/keys.ts`, `src/play/controls.ts`). Keys go by their place on the board, so other layouts work. Let go and the fish stops; the mouse takes over again once it moves 24 px. On the ability cards arrows move, 1 to 3 pick.
+Arrows or W A S D swim, Space dashes, in the levels and with friends (`src/logic/keys.ts`, `src/play/controls.ts`). Keys go by their place on the board, so other layouts work. Let go and the fish stops; the mouse takes over again once it moves 40 px within 0.3 s, so a bump or a drift never steers. Keys are forgotten when their release cannot be heard: Cmd on a Mac, the right-click menu, another window or tab (`dev/bots/held.mjs`). On the ability cards arrows move, 1 to 3 pick.
 
 ### Fingers (2026-12-24)
 
