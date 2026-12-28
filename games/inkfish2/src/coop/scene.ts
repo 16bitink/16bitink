@@ -14,6 +14,7 @@ import { setLamp, type World } from '../play/world';
 import { GIANT_SIZE } from './giant';
 import { goalLines } from './goalLines';
 import { makeBossScene } from './bossScene';
+import { makeDuskScene } from './duskScene';
 import { makeBudScene } from './budScene';
 import { makeEelScene } from './eelScene';
 import { makeForestScene } from './forestScene';
@@ -26,13 +27,15 @@ import { DIZZY, EXIT_WIDE, type TeamView } from './team';
 
 /** Pictures of worked stone, which otherwise come with chapter 4. */
 export const STONE = ['door', 'door_n', 'masonry', 'mosaic'] as const;
-export function doorHint({ hold, plates, light, wall, herd, seed, key, boss }: CoopGate): string {
+export function doorHint({ hold, plates, light, wall, herd, seed, key, boss, buds }: CoopGate, name = ''): string {
   if (light) return 'A stone door. The light has to reach the far lamp.';
   if (wall) return 'A stone door. It waits for the shells to be touched in the right order.';
+  if (buds) return 'A stone door. It waits until all its night buds are awake.';
+  if (herd?.follows) return 'A stone door. It waits until all the glowflies are home.';
   if (herd) return 'A stone door. It waits until all the little ones are home.';
   if (seed) return 'A stone door. It waits for the great seed in its nest.';
   if (key) return 'A stone door. Somebody has to bring its pearl.';
-  if (boss) return 'A stone door. It opens when the Moonback is free.';
+  if (boss) return `A stone door. It opens when the ${name} is free.`;
   if (hold) return 'A heavy door. It stays open only while a friend is at its plate.';
   return plates.length > 1 ? 'A stone door. Both its plates must glow at the same time.' : 'A stone door. A friend must touch its plate.';
 }
@@ -103,8 +106,8 @@ export function makeTeamScene(w: World, level: CoopLevel, me: number, nameOf: (i
   const [ex, ey] = level.exit;
   const exit = makeGate(group, ex, ey, EXIT_WIDE, GOLD);
   const exitLamp = place.lamp(ex, ey, 0.6, GOLD, 1.2, 3, { shine: 0.4 });
-  const beast = level.giant && makeBeast(place, GIANT_SIZE, ...level.giant.nest, level.boss && 'moonback');
-  const boss = beast && level.boss && makeBossScene(w, level, beast);
+  const beast = level.giant && makeBeast(place, GIANT_SIZE, ...level.giant.nest, level.boss && (level.boss.name === 'Duskmane' ? 'duskmane' : 'moonback'));
+  const boss = beast && level.boss && (level.boss.name === 'Duskmane' ? makeDuskScene(w, beast) : makeBossScene(w, level, level.boss.lamps, beast));
   const track = makeTrack();
   const bubbles: THREE.Mesh[] = [];
   let now: TeamView | null = null;
@@ -256,7 +259,7 @@ export function makeTeamScene(w: World, level: CoopLevel, me: number, nameOf: (i
     if (v.open && was && !was.open) {
       place.ring(ex, ey, GOLD, 6);
       sound.play('win');
-      w.say(boss ? 'The Moonback is free! It opens the way. Swim into the light, all of you.' : 'The light is open! Swim in, all of you.', 5);
+      w.say(boss ? `The ${level.boss!.name} is free! It opens the way. Swim into the light, all of you.` : 'The light is open! Swim in, all of you.', 5);
     }
     exit.open.value = v.open ? 0.42 : 0.12;
     setLamp(exitLamp, v.open ? 2 : 1, v.open ? 3.4 : 2.4);

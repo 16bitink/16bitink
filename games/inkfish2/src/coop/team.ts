@@ -8,6 +8,7 @@ import { makeTrack } from '../party/motion';
 import { ASLEEP, GROW_AT, partySize, stepFor } from '../party/rules';
 import { makeBreaths } from './breath';
 import { makeCoopBoss, type BossAt } from './boss';
+import { makeDusk } from './dusk';
 import type { EelMood } from '../logic/eel';
 import { makeRootEels } from './rootEels';
 import { makeKeys, type Load } from './carry';
@@ -145,12 +146,15 @@ export function makeTeam(level: CoopLevel, rock: Field, mates: () => readonly Ma
   let ending = LAST_LOOK;
 
   const locks = makeLocks(level, rock, random);
-  const breaths = makeBreaths(level);
+  const breaths = makeBreaths(level, () => locks.laid);
   const eels = makeRootEels(rock.holes, level.surface);
   const { field } = locks;
   const { solid } = field;
   const giant = level.giant && makeCoopGiant(level, field, locks.clear);
-  const boss = level.boss && giant && makeCoopBoss(level, giant, locks);
+  const def = level.boss;
+  const boss = def && giant && (def.name === 'Duskmane' ? makeDusk(level, def.seed, giant, field.solid, () => breaths.on) : makeCoopBoss(level, def.lamps, giant, locks));
+  /** What the giant wants more than anything else. */
+  const bait: SkillId = def?.name === 'Duskmane' ? 'lantern' : 'lure';
   const giantSeen = makeTrack();
   let marked = -Infinity;
 
@@ -285,7 +289,7 @@ export function makeTeam(level: CoopLevel, rock: Field, mates: () => readonly Ma
     field, bite,
     get view(): TeamView {
       return {
-        food, plates: locks.plates, puzzles: locks.puzzles, fry: locks.fry, seeds: locks.seeds, blows: breaths.on, eels: eels.moods, gates: locks.gates, broken: locks.broken,
+        food, plates: locks.plates, puzzles: locks.puzzles, fry: locks.fry, seeds: [...locks.seeds, ...(boss?.seed ? [boss.seed] : [])], blows: breaths.on, eels: eels.moods, gates: locks.gates, broken: locks.broken,
         keys: keys.got, loads: keys.loads, pearls: pearls.map((p) => p.taken), shrinkers: shrinkers.map((s) => s.back <= 0),
         skills: mates().flatMap((p) => (p.skill ? [{ id: p.id, skill: p.skill }] : [])), gifts: level.gifts.map((g) => isThere(g.id)), open: ready(), inside, giant: giant?.at ?? null, boss: boss?.at ?? null,
       };
@@ -321,7 +325,7 @@ export function makeTeam(level: CoopLevel, rock: Field, mates: () => readonly Ma
       const all = mates();
       tendMates(dt, all);
       // Somebody whose phone is locked cannot help either.
-      locks.step(dt, time, all, free, all.filter(awake).length < 2, hunters, giant?.at);
+      locks.step(dt, time, all, free, all.filter(awake).length < 2, [...(hunters ?? []), ...eels.loose], giant?.at);
       breaths.step(dt, all, free, awake);
       eels.step(dt, all, free, bite);
       keys.step(all, free);
@@ -329,7 +333,7 @@ export function makeTeam(level: CoopLevel, rock: Field, mates: () => readonly Ma
       tendThings(dt, all);
       tendSkills(dt, all);
       tendScent(dt, all);
-      giant?.step(dt, time, all.filter((p) => !calm() && free(p) && p.rest <= 0 && p.y < level.surface + 0.2).map((p) => ({ id: p.id, x: p.x, y: p.y, size: partySize(p.points), sweet: p.skill === 'lure' })));
+      giant?.step(dt, time, all.filter((p) => !calm() && free(p) && p.rest <= 0 && p.y < level.surface + 0.2).map((p) => ({ id: p.id, x: p.x, y: p.y, size: partySize(p.points), sweet: p.skill === bait })));
       const nose = giant?.charge;
       // Something as heavy as a boss breaks a crystal with its belly too, and never comes to rest on one.
       if (nose && (locks.ram(nose.x, nose.y, nose.r) || (boss && locks.ram(giant!.at.x, giant!.at.y, BELLY)))) {

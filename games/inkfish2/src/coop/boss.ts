@@ -2,11 +2,13 @@
  * The boss of a level for friends: a gentle giant under a crust of dark crystal. Three times the friends make it run into a crystal, bring light to the crack, and push the loose piece off together. Each piece asks for something new.
  * Runs on the host's device. No graphics here.
  */
+import type { Point } from '../levels/types';
 import { partySize } from '../party/rules';
 import { GIANT_SIZE, SETTLES, type CoopGiant } from './giant';
 import type { CoopLevel } from './levels';
 import { fill, lightWay, twinWays, type LightWay, type Shiner, type Spot } from './light';
 import { PUSHES, type Locks } from './locks';
+import type { SeedAt } from './seed';
 import type { Mate } from './team';
 
 /** So many pieces of crust it has. */
@@ -57,6 +59,8 @@ export interface BossAt {
 }
 export interface CoopBoss {
   readonly at: BossAt;
+  /** The great seed it wants, if it wants one. */
+  readonly seed?: SeedAt;
   /** It ran into a crystal. */
   crashed(): void;
   /** Everybody was caught: the same piece again. */
@@ -72,14 +76,28 @@ export function bossLight(solid: (x: number, y: number) => number, lamps: readon
 export const atBody = (boss: { readonly x: number; readonly y: number }, p: { readonly x: number; readonly y: number }, size: number): boolean =>
   Math.hypot((p.x - boss.x) / (GIANT_SIZE * 1.7 + size + TOUCH), (p.y - boss.y) / (GIANT_SIZE * 0.6 + size + TOUCH)) < 1;
 
-export function makeCoopBoss(level: CoopLevel, giant: CoopGiant, locks: Locks): CoopBoss {
-  const { lamps } = level.boss!;
-  let at: BossAt = { mood: 'hunts', round: 0, hits: 0, lit: 0, left: 0, tries: 0 };
+/** Friends who push at its body. Says whether enough of them do so together. `sides`: from the left and from the right. */
+export function makePush(giant: CoopGiant): { reset(): void; done(dt: number, crew: readonly Mate[], sides: boolean, alone: boolean): boolean } {
   /** Who pushes, from which side, and for how much longer that counts. */
   let pushes: ReadonlyMap<number, { readonly left: number; readonly side: number }> = new Map();
+  return {
+    reset: () => void (pushes = new Map()),
+    done(dt, crew, sides, alone) {
+      pushes = new Map([
+        ...[...pushes].flatMap(([id, p]) => (p.left > dt ? [[id, { ...p, left: p.left - dt }] as const] : [])),
+        ...crew.filter((p) => atBody(giant.at, p, partySize(p.points))).map((p) => [p.id, { left: PUSHES, side: Math.sign(p.x - giant.at.x) || 1 }] as const),
+      ]);
+      const both = !sides || new Set([...pushes.values()].map((p) => p.side)).size > 1;
+      return pushes.size > 0 && (alone || (pushes.size >= HANDS && both));
+    },
+  };
+}
+export function makeCoopBoss(level: CoopLevel, lamps: readonly Point[], giant: CoopGiant, locks: Locks): CoopBoss {
+  let at: BossAt = { mood: 'hunts', round: 0, hits: 0, lit: 0, left: 0, tries: 0 };
+  const push = makePush(giant);
   function lie(mood: 'cracked' | 'loose', left: number): void {
     at = { ...at, mood, left, lit: mood === 'loose' ? 1 : 0 };
-    pushes = new Map();
+    push.reset();
     giant.stun(left);
   }
   function wake(round: number): void {
@@ -115,12 +133,7 @@ export function makeCoopBoss(level: CoopLevel, giant: CoopGiant, locks: Locks): 
         if (at.lit >= 1) return lie('loose', LOOSE);
       } else {
         at = { ...at, left: at.left - dt };
-        pushes = new Map([
-          ...[...pushes].flatMap(([id, p]) => (p.left > dt ? [[id, { ...p, left: p.left - dt }] as const] : [])),
-          ...crew.filter((p) => atBody(giant.at, p, partySize(p.points))).map((p) => [p.id, { left: PUSHES, side: Math.sign(p.x - giant.at.x) || 1 }] as const),
-        ]);
-        const both = !trialOf(at.round).sides || new Set([...pushes.values()].map((p) => p.side)).size > 1;
-        if (pushes.size > 0 && (alone || (pushes.size >= HANDS && both))) return wake(at.round + 1);
+        if (push.done(dt, crew, trialOf(at.round).sides, alone)) return wake(at.round + 1);
       }
       if (at.left <= 0) wake(at.round);
     },

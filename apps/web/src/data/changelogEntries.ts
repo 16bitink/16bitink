@@ -524,6 +524,17 @@ export const GAME_ENTRIES: Readonly<Record<string, readonly ChangelogEntry[]>> =
   inkfish2: [
     {
       date: "2026-12-28",
+      title: "Together: the Drowned Forest is complete",
+      changes: [
+        "Five new levels for friends, 16 to 20, finish the second chapter. They open when anyone in the room has the full game.",
+        "The Tall Trunk and The Seed Ferry: a broken picture shows each friend only half of the answer, and a great seed can stop a shaft and wake a spring.",
+        "The Long Night: glowing little fish follow whoever carries the lantern. Bring them home past the hunters.",
+        "A new boss, the Duskmane: a gentle giant that lost its light. Help it three times and the Icebreaker is yours to play in Together.",
+        "Playing with friends? Everyone in the room needs to reload the page once.",
+      ],
+    },
+    {
+      date: "2026-12-28",
       title: "Together: night buds and biting roots",
       changes: [
         "Two new levels for friends in the Drowned Forest, 14 and 15. They open when anyone in the room has the full game, and five more are on their way.",

@@ -3,6 +3,7 @@ import { sound } from '../audio/sound';
 import { COOP_LEVELS, coopOf, coopOpen } from '../coop/levels';
 import { showTeamResult } from '../coop/panels';
 import { BOSS_PICTURES } from '../coop/bossScene';
+import { DUSK_PICTURES } from '../coop/duskScene';
 import { STONE } from '../coop/scene';
 import { loadBiome, loadPictures } from '../engine/assets';
 import type { Stage } from '../engine/stage';
@@ -52,6 +53,8 @@ const GOES_ON: ReadonlySet<Trouble> = new Set<Trouble>(['left', 'lost', 'taken']
 const LEAVING = 'This takes you out of the room. Tap again if you are sure.';
 const ENDING = 'This ends your level. Tap again to go.';
 /** Those who take part: a friend in a level of their own does not. */
+/** Pictures that only the level with this boss needs. */
+const picturesFor = (boss: 'Moonback' | 'Duskmane' | undefined): readonly ('moonback' | 'moonback_n' | 'duskmane' | 'duskmane_n')[] => (boss === 'Duskmane' ? DUSK_PICTURES : boss ? BOSS_PICTURES : []);
 const present = (players: readonly PlayerCard[], you: number): readonly PlayerCard[] => players.filter((p) => !p.away || p.id === you);
 /** Nobody has a number before there is a room. */
 const NOBODY = -1;
@@ -384,7 +387,7 @@ export function createParty({ stage, host, owner, offer, openFishes, save, show,
     const where = mapOf(m.map)!;
     // The map and the friends may come from chapters whose pictures are not here yet.
     const team = modeOf(m.mode).team === true;
-    Promise.all([...[...new Set([where.biome ?? 'reef', ...present(m.players, m.you).map((p) => fishOf(p.fish).biome)])].map(loadBiome), ...(team ? [loadPictures([...STONE, ...(coopOf(where.id)?.boss ? BOSS_PICTURES : [])])] : [])]).then(() => {
+    Promise.all([...[...new Set([where.biome ?? 'reef', ...present(m.players, m.you).map((p) => fishOf(p.fish).biome)])].map(loadBiome), ...(team ? [loadPictures([...STONE, ...picturesFor(coopOf(where.id)?.boss?.name)])] : [])]).then(() => {
       if (!room || room.phase !== 'play' || room.round !== m.round) return;
       const me = room.players.find((p) => p.id === m.you);
       if (!me) return;

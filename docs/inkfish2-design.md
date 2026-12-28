@@ -482,7 +482,7 @@ They lie in `coop/` and cannot be passed alone. Released as v1.2.0 on 2026-12-27
 
 ### Together, chapter 2: the Drowned Forest (levels 11 to 20, started 2026-12-27)
 
-Pools between roots so tall that no plain leap clears them. Friends get each other over. All ten come with the full game. Levels 11 to 13 released 2026-12-27 in v1.5.0 (owner), 14 and 15 on 2026-12-28 in v1.6.0; 16 to 20 follow.
+Pools between roots so tall that no plain leap clears them. Friends get each other over. All ten come with the full game. Levels 11 to 13 released 2026-12-27 in v1.5.0 (owner), 14 and 15 on 2026-12-28 in v1.6.0; 16 to 20 the same day in v1.7.0.
 
 | Level | What friends do | Skill and what it unlocks | State |
 |---|---|---|---|
@@ -491,16 +491,18 @@ Pools between roots so tall that no plain leap clears them. Friends get each oth
 | 13 Over the Roots | One leaps over and wakes the spring for the other, twice. The breaker is let into the closed pool | High leap gets over, Stone breaker gets the pearl | built |
 | 14 The Night Garden | Night buds open only in lantern light, and only a friend without it can wake them. Some hang above the water (one shines, one leaps), one sleeps in a room whose door the lantern holds while it shines through a gap | Lantern glow opens the buds | released in v1.6.0 |
 | 15 The Biting Roots | Root eels strike across narrow passages. While somebody sweet is within 13, they want nobody else, through rock too: one keeps level in the tunnel beside, the other fetches the pearl. (A pearl and not a seed: a seed needs both of a pair) | Sweet scent holds the eels | released in v1.6.0 |
-| 16 The Tall Trunk (level 15 alone is already The Hollow Tree) | A trunk with floors: a painted wall at the top, its shells at the foot, springs between the floors | High leap reaches the wall | planned |
-| 17 The Seed Ferry | A floating seed is a stopper: it shuts one spring, and another blows stronger. Two put it where it helps | Stone breaker frees it | planned |
-| 18 The Long Night | Light over the tall roots: friends hang in the bubbles of springs to pass it on | Mirror scales carry it over a root | planned |
-| 19 Roots and Light | All of the chapter: a seed past eels, buds by lantern light, a pearl from a closed pool | High leap and Lantern glow | planned |
-| 20 The boss | Has its own look. Each of three rounds asks something new, from this chapter. Its prize is Icebreaker | open | planned |
+| 16 The Tall Trunk | The picture of the shells is in two halves, one behind the tall root. Each shows every other colour, so both have to tell the other (after We Were Here and Keep Talking). The second time the shells are on both sides too | High leap reaches the far half | released in v1.7.0 |
+| 17 The Seed Ferry | A spring blows so hard that nobody gets down its shaft, but two with a great seed are heavy enough. Laid down, the seed stops the spring. In the first shaft lies the next seed, which stops the second and wakes the spring at the root (one object with several uses, after It Takes Two) | Stone breaker frees the first seed | released in v1.7.0 |
+| 18 The Long Night | Glowflies follow the lantern but go near no hunter and no eel. One leads them, the other keeps the way free: alone at first, then past a den, then past eels from the tunnel beside | Lantern glow leads, Sweet scent clears the way | released in v1.7.0 |
+| 19 Roots and Light | All of the chapter: light through two gaps in a root that only the leaper gets behind, a seed that stops a shaft and wakes a spring, a picture in two halves behind both | High leap and Lantern glow | released in v1.7.0 |
+| 20 The Lost Light | The boss, the **Duskmane**, a gentle giant that lost its light and follows any lantern. Round 1: the lantern leads it while the friend wakes three buds on its back from behind. Round 2: lead it over a spring while the friend holds the plate, then push its old roots off from both sides. Round 3: throw it up again and carry the great seed to it. Its prize is Icebreaker | Lantern glow is the bait and opens the buds | released in v1.7.0 |
 
+- **What the bot's playtest changed (2026-12-28):** the split picture stays for 30 seconds after the last look, or two who both dive for shells lose it. A great seed over a blowing shaft is carried up, so it never falls in by itself. Buds over the water must be in reach at the size a level begins with. Light from a full-grown fish must reach every bud.
+- Replaced: "light over the tall roots" for level 18. Friends would have had to hang in the air at the same moment, and co-op levels have no timing tests.
 - **Nobody can be trapped:** a spring blows by itself when friends are beside it and nobody is left in any pool that has a plate for it. Whoever is alone finds all springs awake and seeds light. In level 13 the springs that lead back always blow.
 - **Tall roots** end between what a full-grown fish can leap and what a spring throws (tests check it). High leap for friends is worth three High leap cards.
-- The code: `coop/chapter2.ts` (levels), `breath.ts` (springs), `seed.ts`, `buds.ts` + `budScene.ts`, `rootEels.ts` + `eelScene.ts` (numbers shared with the levels alone in `logic/eel.ts`), `forestScene.ts` (what you see). The map for friends has a page for each chapter, joined by a door. v1.5.0 has rooms version 15; levels 14 and up need 16.
-- Checks: `test/coopForest.test.ts` and `dev/bots/many.sh 11 12 13 14 15`. `ROOTS=1` also tries plain leaps at every tall root.
+- The code: `coop/chapter2.ts` (levels), `breath.ts` (springs), `seed.ts`, `buds.ts` + `budScene.ts`, `rootEels.ts` + `eelScene.ts` (numbers shared with the levels alone in `logic/eel.ts`), `forestScene.ts` (what you see). The map for friends has a page for each chapter, joined by a door. v1.5.0 has rooms version 15; levels 14 and up need 16, levels 16 and up need 17. `wall.ts` (`also`), `seed.ts` (stoppers), `herd.ts` (`follows`), `dusk.ts` + `duskScene.ts` are the second half. The Duskmane's picture, stations and Sculta file lie in `dev/art/coop`.
+- Checks: `test/coopForest.test.ts`, `test/coopForestEnd.test.ts` and `dev/bots/many.sh 11 12`, two levels at a time (more browsers stall at the start). `ROOTS=1` also tries plain leaps at every tall root.
 
 ### Links that stay open (owner's idea, 2026-12-24)
 

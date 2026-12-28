@@ -6,6 +6,8 @@ import { partySize } from '../party/rules';
 import type { Mate } from './team';
 
 export interface SeedDef { readonly at: Point; readonly nest: Point; /** Let go, it rises to the surface instead of sinking. */ readonly floats?: true }
+/** `shuts` and `wakes` are places in the level's own list of springs. Two who carry the seed are heavy enough to sink against the stream. */
+export interface StopperDef { readonly seed: SeedDef; readonly shuts: readonly number[]; readonly wakes: readonly number[] }
 export interface SeedAt { readonly x: number; readonly y: number; /** How many have hold of it. */ readonly hands: number }
 /** Radius of the seed. */
 export const SEED = 1;
@@ -20,7 +22,8 @@ const DRIFTS = 1.7;
 const EASE = 6;
 
 export interface Seed { readonly at: SeedAt; readonly home: boolean; step(dt: number, all: readonly Mate[], free: (p: Mate) => boolean, alone: boolean): void }
-export function makeSeed({ at: [ax, ay], nest: [nx, ny], floats }: SeedDef, field: Pick<Field, 'solid'>, surface: number): Seed {
+/** `inStream`: where bubbles carry a seed up that nobody holds, so it never falls into a shaft by itself. */
+export function makeSeed({ at: [ax, ay], nest: [nx, ny], floats }: SeedDef, field: Pick<Field, 'solid'>, surface: number, inStream: (x: number, y: number) => boolean = () => false): Seed {
   const s = { x: ax, y: ay, vx: 0, vy: 0 };
   let holders: ReadonlySet<number> = new Set();
   let home = false;
@@ -37,7 +40,7 @@ export function makeSeed({ at: [ax, ay], nest: [nx, ny], floats }: SeedDef, fiel
       holders = new Set(hands.map((p) => p.id));
       const carried = hands.length >= (alone ? 1 : 2);
       const mean = (of: (p: Mate) => number): number => hands.reduce((n, p) => n + of(p), 0) / hands.length;
-      let [wx, wy] = [0, floats ? DRIFTS : -DRIFTS];
+      let [wx, wy] = [0, floats || inStream(s.x, s.y) ? DRIFTS : -DRIFTS];
       if (carried) {
         [wx, wy] = [(mean((p) => p.x) - s.x) * PULL, (mean((p) => p.y) - s.y) * PULL];
         const k = Math.min(1, FOLLOWS / (Math.hypot(wx, wy) || 1));

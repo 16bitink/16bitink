@@ -16,7 +16,8 @@ export interface Breaths {
 /** A spring this near to a tall root is there to throw you over it. */
 const BESIDE = 9;
 
-export function makeBreaths(level: CoopLevel): Breaths {
+/** `laid`: which stoppers lie in their nests. */
+export function makeBreaths(level: CoopLevel, laid: () => readonly boolean[] = () => []): Breaths {
   /** Which pool this is, counted by the tall roots left of it. */
   const pool = (x: number): number => (level.walls ?? []).filter((w) => w.x < x).length;
   const breaths = (level.breaths ?? []).map((b) => {
@@ -25,7 +26,9 @@ export function makeBreaths(level: CoopLevel): Breaths {
   });
   return {
     get on() {
-      return (level.springs ?? []).map((_, i) => breaths.every((b) => !b.springs.includes(i) || b.blows > 0));
+      const lies = laid();
+      const lets = (i: number): boolean => (level.stoppers ?? []).every((s, k) => (lies[k] ? !s.shuts.includes(i) : !s.wakes.includes(i)));
+      return (level.springs ?? []).map((_, i) => lets(i) && breaths.every((b) => !b.springs.includes(i) || b.blows > 0));
     },
     step(dt, all, free, awake) {
       const here = all.filter(awake);

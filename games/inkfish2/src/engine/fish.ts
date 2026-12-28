@@ -20,6 +20,7 @@ const SPECIES: Readonly<Record<Shape, Species>> = {
   gildfin: { glow: 0.55, near: 0.22, bites: true }, wardjaw: { glow: 2.4, near: 0.7, bites: true, blunt: 0.09 }, amber: { glow: 0.3, near: 0.28, bites: false },
   warden: { glow: 1.7, near: 0.55, bites: true, blunt: 0.09 },
   moonback: { glow: 1, near: 0.4, bites: true, blunt: 0.05 },
+  duskmane: { glow: 0.9, near: 0.45, bites: true, blunt: 0.06 },
 };
 const canBite = (kind: Shape): kind is MouthId => SPECIES[kind].bites;
 

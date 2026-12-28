@@ -14,6 +14,8 @@ const HEAD = 1.7;
 export interface RootEels {
   /** What each of them does. The screens move them by it. */
   readonly moods: readonly EelMood[];
+  /** The mouths nobody sweet keeps busy. Glowflies do not go near them. */
+  readonly loose: readonly { readonly x: number; readonly y: number }[];
   step(dt: number, all: readonly Mate[], free: (p: Mate) => boolean, bite: (p: Mate) => void): void;
 }
 export const eelMoodAt = (i: number): EelMood => EEL_MOODS[i]!;
@@ -23,7 +25,7 @@ export function inLineOf({ x, y, ux, uy }: Hole, p: { readonly x: number; readon
 }
 
 export function makeRootEels(holes: readonly Hole[], surface: number): RootEels {
-  const eels = holes.map((hole) => ({ hole, reach: hole.eel.reach ?? REACH, mood: 'hide' as EelMood, left: 0, out: DEEP }));
+  const eels = holes.map((hole) => ({ hole, reach: hole.eel.reach ?? REACH, busy: false, mood: 'hide' as EelMood, left: 0, out: DEEP }));
   function think(e: (typeof eels)[number], prey: readonly Mate[], near: boolean, bite: (p: Mate) => void): void {
     const go = (mood: EelMood, seconds = 0): void => void Object.assign(e, { mood, left: seconds });
     const crosses = (p: Mate): boolean => {
@@ -50,11 +52,15 @@ export function makeRootEels(holes: readonly Hole[], surface: number): RootEels 
     get moods() {
       return eels.map((e) => e.mood);
     },
+    get loose() {
+      return eels.filter((e) => !e.busy).map(({ hole }) => ({ x: hole.x, y: hole.y }));
+    },
     step(dt, all, free, bite) {
       const here = all.filter((p) => free(p) && p.rest <= 0 && p.y < surface);
       for (const e of eels) {
         const by = here.filter((p) => Math.hypot(p.x - e.hole.x, p.y - e.hole.y) < SNIFFS);
         const sweet = by.filter((p) => p.skill === 'lure');
+        e.busy = sweet.length > 0;
         const { to, speed } = headFor(e.mood, e.reach);
         e.left -= dt;
         // In small steps, or it would strike through somebody.

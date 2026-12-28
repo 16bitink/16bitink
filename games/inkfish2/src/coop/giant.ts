@@ -24,6 +24,7 @@ const RESTS = 4.5;
 /** A boss that gets up again gives you this many seconds to swim away. */
 export const SETTLES = 4.5;
 const UNDER_SKIN = 2.4;
+const TOSSED = 11;
 /** The mouth opens from this far. */
 const GAPES = 11;
 
@@ -36,6 +37,8 @@ export interface CoopGiant {
   /** Its nose, while it charges at somebody. */
   readonly charge: { readonly x: number; readonly y: number; readonly r: number } | undefined;
   stun(seconds: number): void;
+  /** A spring throws it up to the surface, where it lies for so long. */
+  toss(seconds: number): void;
   /** From now on it hunts this many times as fast as a giant does. */
   hurry(times: number): void;
   /** It bit somebody. */
@@ -55,6 +58,7 @@ export function makeCoopGiant(level: CoopLevel, field: Pick<Field, 'solid' | 'bu
   let rests = 0;
   let stunned = 0;
   let fast = 1;
+  let tossed = false;
   const gap = (p: Prize): number => Math.hypot(p.x - at.x, p.y - at.y);
   const clear = (p: Prize): boolean => {
     if (field.buried(p.x, p.y) || p.x < left - 4 || p.x > right + 4) return false;
@@ -88,7 +92,14 @@ export function makeCoopGiant(level: CoopLevel, field: Pick<Field, 'solid' | 'bu
     get charge() {
       return at.after !== null && rests <= 0 && stunned <= 0 && run.turning <= 0 ? { x: at.x + at.dir * GIANT_SIZE * 1.35, y: at.y, r: GIANT_SIZE * 0.4 + 0.5 } : undefined;
     },
-    stun: (seconds) => void (stunned = seconds),
+    stun(seconds) {
+      stunned = seconds;
+      tossed = false;
+    },
+    toss(seconds) {
+      stunned = seconds;
+      tossed = true;
+    },
     hurry: (times) => void (fast = times),
     fed: () => void (rests = RESTS),
     anger(id) {
@@ -99,7 +110,10 @@ export function makeCoopGiant(level: CoopLevel, field: Pick<Field, 'solid' | 'bu
     step(dt, time, all) {
       rests = Math.max(0, rests - dt);
       stunned = Math.max(0, stunned - dt);
-      if (stunned > 0) return void (at = { ...at, vx: 0, vy: 0, want: 0 });
+      if (stunned > 0) {
+        const y = tossed ? Math.min(level.surface - UNDER_SKIN, at.y + TOSSED * dt) : at.y;
+        return void (at = { ...at, y, vx: 0, vy: (y - at.y) / dt, want: 0 });
+      }
       const prey = choose(dt, all);
       const round = { x: nx + Math.sin(time * 0.32) * 6, y: ny + Math.sin(time * 0.5) * 1.2 };
       const goal = prey ?? round;

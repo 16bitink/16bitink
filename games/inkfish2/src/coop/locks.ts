@@ -6,7 +6,7 @@ import { makeBuds } from './buds';
 import { makeHerd, type FryAt } from './herd';
 import type { CoopLevel } from './levels';
 import { fill, lightWay } from './light';
-import { makeSeed, type SeedAt } from './seed';
+import { makeSeed, type Seed, type SeedAt } from './seed';
 import { ownOf } from './skills';
 import type { Mate } from './team';
 import { makeWall } from './wall';
@@ -41,6 +41,8 @@ export interface Locks {
   readonly fry: readonly FryAt[];
   /** The heavy seeds, door by door. */
   readonly seeds: readonly SeedAt[];
+  /** Which stoppers lie in their nests. Their seeds come after those of the doors. */
+  readonly laid: readonly boolean[];
   readonly broken: readonly boolean[];
   /** The team is past a door that lies before `x`. */
   past(x: number): boolean;
@@ -64,6 +66,9 @@ export function makeLocks(level: CoopLevel, rock: Field, random: () => number): 
   const solid = (x: number, y: number): number => crystals.reduce((d, c) => (c.broken ? d : Math.min(d, Math.hypot(x - c.x, y - c.y) - c.r)), clear(x, y));
   const puzzles = gates.map((g) => ({ lit: 0, wall: g.wall && makeWall(g.wall, random), herd: g.herd && makeHerd(g.herd, { solid }, level.surface), seed: g.seed && makeSeed(g.seed, { solid }, level.surface), buds: g.buds && makeBuds(g.buds, clear) }));
 
+  const stoppers: readonly Seed[] = (level.stoppers ?? []).map((s) => makeSeed(s.seed, { solid }, level.surface, (x, y) => blowsAt(x, y)));
+  const blowsAt = (x: number, y: number): boolean => (level.stoppers ?? []).some((s, k) => !stoppers[k]!.home && s.shuts.some((i) => Math.abs(x - level.springs![i]!.x) < level.springs![i]!.half && y > level.springs![i]!.y));
+
   let mending = false;
   let feared: readonly { readonly x: number; readonly y: number }[] = [];
   function solved(dt: number, time: number, i: number, all: readonly Mate[], free: (p: Mate) => boolean, alone: boolean): boolean {
@@ -79,6 +84,10 @@ export function makeLocks(level: CoopLevel, rock: Field, random: () => number): 
     if (p.wall) {
       p.wall.step(dt, all, free, alone);
       return p.wall.done;
+    }
+    if (p.herd && g.herd!.follows) {
+      p.herd.step(dt, time, alone ? [] : feared, all.filter((o) => free(o) && o.skill === 'lantern'));
+      return p.herd.done;
     }
     if (p.herd) {
       // One friend alone cannot lead the hunters away and drive at the same time.
@@ -142,7 +151,10 @@ export function makeLocks(level: CoopLevel, rock: Field, random: () => number): 
       return puzzles.flatMap((p) => p.herd?.fry ?? []);
     },
     get seeds() {
-      return puzzles.flatMap((p) => (p.seed ? [p.seed.at] : []));
+      return [...puzzles.flatMap((p) => (p.seed ? [p.seed.at] : [])), ...stoppers.map((s) => s.at)];
+    },
+    get laid() {
+      return stoppers.map((s) => s.home);
     },
     get broken() {
       return crystals.map((c) => c.broken);
@@ -158,6 +170,7 @@ export function makeLocks(level: CoopLevel, rock: Field, random: () => number): 
     step(dt, time, all, free, alone, hunters = [], giant) {
       feared = hunters;
       tendGates(dt, time, all, free, alone);
+      for (const s of stoppers) s.step(dt, all, free, alone);
       tendCrystals(dt, all, free, alone);
       if (mending) tendMending(all, giant);
     },

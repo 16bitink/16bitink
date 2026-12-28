@@ -598,7 +598,8 @@ it('keeps levels for friends and levels alone apart in one save', () => {
 
 describe('the Moonback', () => {
   const GREAT = quiet(COOP_LEVELS[9]!);
-  const { lamps, back } = GREAT.boss!;
+  const { back } = GREAT.boss!;
+  const lamps = GREAT.boss?.name === 'Moonback' ? GREAT.boss.lamps : [];
   const DOOR = GREAT.gates!.findIndex((g) => g.boss);
   const boss = (c: ReturnType<typeof crew>) => c.view().boss!;
   const giant = (c: ReturnType<typeof crew>) => c.view().giant!;

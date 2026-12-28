@@ -6,7 +6,7 @@ import type { Gate, Point } from '../levels/types';
 import type { BreathDef } from './breath';
 import { DROWNED_FOREST } from './chapter2';
 import type { HerdDef } from './herd';
-import type { SeedDef } from './seed';
+import type { SeedDef, StopperDef } from './seed';
 import type { WallDef } from './wall';
 import type { Gift } from './skills';
 
@@ -29,10 +29,14 @@ export interface CoopGate extends Gate {
   /** It opens once the boss is free. */
   readonly boss?: true;
 }
+/** The Moonback's pieces of crust need light from these lamps. The Duskmane follows a lantern, and wants the great seed that lies at `seed`. */
+export type BossDef = { readonly name: 'Moonback'; readonly lamps: readonly Point[]; readonly back: Point } | { readonly name: 'Duskmane'; readonly seed: Point; readonly back: Point };
 export interface CoopLevel extends PartyMap {
   readonly gates?: readonly CoopGate[];
   /** Bubble springs that wait for a friend at their plate. */
   readonly breaths?: readonly BreathDef[];
+  /** Great seeds that stop a spring for good once they lie in their nest, so that others blow. */
+  readonly stoppers?: readonly StopperDef[];
   /** The first so many hunters guard a den: they are always there. */
   readonly guards?: number;
   /** The size everybody starts with. */
@@ -47,8 +51,8 @@ export interface CoopLevel extends PartyMap {
   readonly gifts: readonly Gift[];
   /** Guards the shining pearls, and never leaves the water between `left` and `right`. */
   readonly giant?: { readonly nest: Point; readonly left: number; readonly right: number };
-  /** The giant is the boss, and its pieces of crust need light from these lamps, one after the other. `back`: where everybody goes when all were caught. */
-  readonly boss?: { readonly lamps: readonly Point[]; readonly back: Point };
+  /** The giant is the boss. `back`: where everybody goes when all were caught. */
+  readonly boss?: BossDef;
   /** The light everybody swims into at the end. */
   readonly exit: Point;
   /** So many of the other hunters are there for two or three players. The rest come with the fourth. */
@@ -239,7 +243,7 @@ export const COOP_LEVELS: readonly CoopLevel[] = [
     // The boss breaks them, and they grow back.
     crystals: [{ x: -15, y: -10, r: 2.3, need: 99 }, { x: 8, y: -10.5, r: 2.3, need: 99 }, { x: 31, y: -10, r: 2.3, need: 99 }], vents: [[-122, -10], [76, -15]], predators: hunters([-118, -8], [70, -9]),
     crabs: [{ x: -114, y: -11, size: 0.5 }, { x: -58, y: -13, size: 0.66 }], pearls: [[25, -32], [-56, 10.4], [-11, -32]],
-    giant: { nest: [19.5, -10], left: -24, right: 38 }, boss: { lamps: [[-4, 3.4], [22, 3.4], [8, -18.6]], back: [-33, -7.7] }, exit: [78, -3],
+    giant: { nest: [19.5, -10], left: -24, right: 38 }, boss: { name: 'Moonback', lamps: [[-4, 3.4], [22, 3.4], [8, -18.6]], back: [-33, -7.7] }, exit: [78, -3],
     gifts: [{ id: 'mirror', at: [-114, 3] }, { id: 'lure', at: [-68, -5] }],
     homes: [[-122, 0], [-126, 2.6], [-118, 4], [-124, -4], [-117, -2], [-128, -1.6]],
   },

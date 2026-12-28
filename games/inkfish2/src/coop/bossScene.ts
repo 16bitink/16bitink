@@ -4,6 +4,7 @@ import { sound } from '../audio/sound';
 import type { Fish } from '../engine/fish';
 import type { Lamp } from '../engine/glow';
 import { makeCrystalStar, makeGate, makePearl } from '../engine/things';
+import type { Point } from '../levels/types';
 import { setLamp, type World } from '../play/world';
 import { bossLight, ROUNDS, trialOf } from './boss';
 import type { CoopLevel } from './levels';
@@ -28,7 +29,7 @@ export interface BossScene {
   marks(now: TeamView | null): readonly { readonly at: readonly [number, number]; readonly color: string }[];
 }
 
-export function makeBossScene(w: World, level: CoopLevel, beast: Fish): BossScene {
+export function makeBossScene(w: World, level: CoopLevel, at: readonly Point[], beast: Fish): BossScene {
   const { place } = w;
   const { group } = place;
   const solid = solidIn(w);
@@ -40,7 +41,7 @@ export function makeBossScene(w: World, level: CoopLevel, beast: Fish): BossScen
     mesh.scale.setScalar(r / 0.95);
     return { mesh, hit, color };
   });
-  const lamps = level.boss!.lamps.map(([x, y]) => ({ at: [x, y] as const, ring: makeGate(group, x, y, 0.95, SUN), orb: makePearl(group, x, y, 0.5, SUN), lamp: place.lamp(x, y, 0.8, SUN, 1, 1.6, { shine: 0.6, behind: 1.5 }) as Lamp }));
+  const lamps = at.map(([x, y]) => ({ at: [x, y] as const, ring: makeGate(group, x, y, 0.95, SUN), orb: makePearl(group, x, y, 0.5, SUN), lamp: place.lamp(x, y, 0.8, SUN, 1, 1.6, { shine: 0.6, behind: 1.5 }) as Lamp }));
   const beams = Array.from({ length: BEAMS + 1 }, () => makeBeam(group));
   let links = 0;
   let toldIn = 0;
@@ -83,7 +84,7 @@ export function makeBossScene(w: World, level: CoopLevel, beast: Fish): BossScen
     const boss = now.boss!;
     const to = beast.root.position;
     const wet = crew.filter((c) => c.y < level.surface);
-    const way: LightWay = boss.mood === 'cracked' ? bossLight(solid, level.boss!.lamps, boss.round, { x: to.x, y: to.y }, wet, crew.length < 2) : { links: [], ids: [], done: false };
+    const way: LightWay = boss.mood === 'cracked' ? bossLight(solid, at, boss.round, { x: to.x, y: to.y }, wet, crew.length < 2) : { links: [], ids: [], done: false };
     advice = way.done || !way.ids.length ? '' : trialOf(boss.round).lamps.length > 1 ? 'Each lamp needs its own friend. Mirror scales reach the far one!' : way.ids.length === 1 ? 'The light stops at one of you. The other one passes it on to the crack!' : '';
     beams.forEach((b, i) => (way.links[i] ? b.lay(way.links[i].a, way.links[i].b, way.done ? 1.25 : 0.7) : b.hide()));
     if (way.links.length > links) sound.play('lantern', { pitch: 0.9 + way.links.length * 0.12 });

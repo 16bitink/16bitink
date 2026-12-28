@@ -16,8 +16,9 @@ const acts = (v: CrewView) => choices(v).map((c) => c.act);
 describe('what the pearls show', () => {
   it('offers the boss\'s fish as a prize until you have it', () => {
     const prizes = (had: Parameters<typeof stopsFor>[3]) => stopsFor('together', [card(0)], EMPTY, had).flatMap((s) => (s.prize ? [[s.number, s.prize]] : []));
-    expect(prizes(['ribbonfin'])).toEqual([[10, 'skipper']]);
-    expect(prizes(['ribbonfin', 'skipper'])).toEqual([]);
+    expect(prizes(['ribbonfin'])).toEqual([[10, 'skipper'], [20, 'icebreaker']]);
+    expect(prizes(['ribbonfin', 'skipper'])).toEqual([[20, 'icebreaker']]);
+    expect(prizes(['ribbonfin', 'skipper', 'icebreaker'])).toEqual([]);
   });
   it('opens the levels of whoever got furthest', () => {
     expect(stopsFor('together', [card(0)], EMPTY).map((s) => s.state)).toEqual(COOP_LEVELS.map((_, i) => (i ? 'shut' : 'next')));

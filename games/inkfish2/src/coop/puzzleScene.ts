@@ -14,7 +14,7 @@ import type { CoopLevel } from './levels';
 import { lightWay, type Shiner, type Spot } from './light';
 import { PASS } from './locks';
 import type { TeamView } from './team';
-import { LOOKS, TONES } from './wall';
+import { LOOKS, pictureOf, TONES } from './wall';
 
 export const SUN = '#ffe9a0';
 const MINT = '#7dffd9';
@@ -22,6 +22,7 @@ const FRY = 0.26;
 /** Pictures in a row on the wall. */
 const APART = 1.15;
 const WALL_AGAIN = 7;
+const NTH = ['first', 'second', 'third', 'fourth'] as const;
 /** Beams there can be at once: one for each friend and one to the far lamp. */
 export const BEAMS = 7;
 
@@ -102,12 +103,15 @@ export function makePuzzleScene(w: World, level: CoopLevel): PuzzleScene {
   });
   const walls = gates.flatMap(({ wall }, door) => {
     if (!wall) return [];
-    const [x, y] = wall.at;
     const n = wall.shells.length;
-    group.add(makeTablet(x, y, n * APART + 0.9, 2));
+    const spots = wall.also ? [wall.at, wall.also] : [wall.at];
     return [{
-      door, at: wall.at, lamp: lampAt(wall.at, '#a9c4ff', 2, 2.6), told: '',
-      pictures: wall.shells.map((_, k) => makePearl(group, x + (k - (n - 1) / 2) * APART, y, 0.24 + (n - k) * 0.055, '#ffffff')),
+      door, told: '',
+      pictures: spots.map(([x, y], half) => {
+        group.add(makeTablet(x, y, n * APART + 0.9, 2));
+        lampAt([x, y], '#a9c4ff', 2, 2.6);
+        return { at: [x, y] as Point, shows: (k: number): boolean => spots.length < 2 || pictureOf(k) === half, orbs: wall.shells.map((_, k) => makePearl(group, x + (k - (n - 1) / 2) * APART, y, 0.24 + (n - k) * 0.055, '#ffffff')) };
+      }),
       shells: wall.shells.map((at, i) => ({ at, ring: makeGate(group, at[0], at[1], 0.95, TONES[i]!.color), orb: makePearl(group, at[0], at[1], 0.5, TONES[i]!.color), lamp: lampAt(at, TONES[i]!.color, 2, 2.4) })),
     }];
   });
@@ -118,12 +122,12 @@ export function makePuzzleScene(w: World, level: CoopLevel): PuzzleScene {
       const fish = makeFish(group, place.biome.player, place.biome.player, FRY);
       fish.root.position.set(herd.at[0], herd.at[1], 0);
       fish.base = 2.2;
-      fish.lamp = place.lamp(herd.at[0], herd.at[1], 1, '#9ffcff', 1.3, 1.6, { shine: 0.8, behind: 1.6 });
+      fish.lamp = place.lamp(herd.at[0], herd.at[1], 1, herd.follows ? '#ffd76a' : '#9ffcff', herd.follows ? 2.4 : 1.3, herd.follows ? 2.2 : 1.6, { shine: 0.8, behind: 1.6 });
       return fish;
     });
     const from = first;
     first += herd.count;
-    return [{ door, from, fry, home: herd.home, coral: makeCoralHome(place, herd.home), ring: makeGate(group, herd.home[0], herd.home[1], HOME_WIDE, MINT) }];
+    return [{ door, from, fry, led: false, follows: herd.follows === true, home: herd.home, coral: makeCoralHome(place, herd.home), ring: makeGate(group, herd.home[0], herd.home[1], HOME_WIDE, MINT) }];
   });
   let sayIn = 0;
 
@@ -140,13 +144,13 @@ export function makePuzzleScene(w: World, level: CoopLevel): PuzzleScene {
       w.say(known.length ? 'Not that colour! Begin again with the first one.' : 'Nobody looks at the wall, and its picture changes.', 3);
     }
   }
-  function hearHerd({ door, home, fry, coral }: (typeof herds)[number], v: TeamView, was: TeamView): void {
+  function hearHerd({ door, home, fry, coral, follows }: (typeof herds)[number], v: TeamView, was: TeamView): void {
     const [at, had] = [v.puzzles[door]!.at, was.puzzles[door]!.at];
     coral.full.value = at / fry.length;
     if (at <= had) return;
     place.burst(home[0], home[1], MINT, 60, 6);
     sound.play('fry', { pitch: 1.2 });
-    w.say(at === fry.length ? 'All the little ones are home!' : `One is home! ${fry.length - at} to go.`, 2.5);
+    w.say(at === fry.length ? `All the ${follows ? 'glowflies' : 'little ones'} are home!` : `One is home! ${fry.length - at} to go.`, 2.5);
   }
   function stepLight(l: (typeof lights)[number], dt: number, t: number, crew: readonly Shiner[], now: TeamView | null): void {
     const open = (now?.gates[l.door] ?? 0) > 0;
@@ -161,11 +165,14 @@ export function makePuzzleScene(w: World, level: CoopLevel): PuzzleScene {
     l.to.orb.lit.value = open ? 1 : 0.15 + filled * 0.85;
     setLamp(l.to.lamp, 0.6 + (open ? 1 : filled) * 3, 1.6 + (open ? 1 : filled) * 2.4);
   }
-  function stepWall(o: (typeof walls)[number], dt: number, now: TeamView | null): void {
+  function stepWall(o: (typeof walls)[number], dt: number, crew: readonly Shiner[], now: TeamView | null): void {
     const { order = [], at = 0 } = now?.puzzles[o.door] ?? {};
     const open = (now?.gates[o.door] ?? 0) > 0;
-    o.pictures.forEach(({ mesh, lit }, k) => {
-      const tone = TONES[order[k] ?? -1];
+    const split = o.pictures.length > 1;
+    for (const { at: [x, y], shows, orbs } of o.pictures) orbs.forEach(({ mesh, lit }, k) => {
+      // One of two pictures only shines for whoever is right at it.
+      const read = !split || open || crew.some((c) => Math.hypot(c.x - x, c.y - y) < LOOKS + you.size);
+      const tone = read && shows(k) ? TONES[order[k] ?? -1] : undefined;
       ((mesh.material as THREE.ShaderMaterial).uniforms['uC']!.value as THREE.Color).set(tone?.color ?? '#8090c0');
       lit.value += ((tone ? 1 : 0.1) - lit.value) * Math.min(1, dt * 5);
     });
@@ -176,19 +183,24 @@ export function makePuzzleScene(w: World, level: CoopLevel): PuzzleScene {
       setLamp(lamp, sung ? 3.6 : 1.6, sung ? 3.4 : 2);
     });
     if (open) return;
-    const names = order.map((i) => TONES[i]!.name).join(', then ');
-    if (names && far(o.at) < LOOKS && (sayIn <= 0 || names !== o.told)) {
+    const mine = o.pictures.find((p) => far(p.at) < LOOKS);
+    const names = mine ? order.flatMap((i, k) => (mine.shows(k) ? [split ? `${NTH[k]} ${TONES[i]!.name}` : TONES[i]!.name] : [])).join(split ? ' and ' : ', then ') : '';
+    if (names && (sayIn <= 0 || names !== o.told)) {
       o.told = names;
       sayIn = WALL_AGAIN;
-      w.say(`The wall shows ${names}. Tell your friends!`, 5);
+      w.say(split ? `This half shows ${names}. A friend has the other half!` : `The wall shows ${names}. Tell your friends!`, 5);
     } else if (!order.length && sayIn <= 0 && o.shells.some((s) => far(s.at) < 1)) {
       sayIn = WALL_AGAIN;
-      w.say('The shells only listen while a friend looks at the painted wall.', 3.5);
+      w.say('The shells only listen while a friend looks at a painted wall.', 3.5);
     }
   }
   function stepHerd(o: (typeof herds)[number], dt: number, t: number, now: TeamView | null): void {
     o.coral.step(dt, t);
     o.ring.open.value = 0.3;
+    if (o.follows && !o.led && o.fry.some((_, i) => Math.hypot(now?.fry[o.from + i]?.vx ?? 0, now?.fry[o.from + i]?.vy ?? 0) > 2)) {
+      o.led = true;
+      w.say('The glowflies follow the lantern! They wait where it is dark, and will not go near a hunter.', 5);
+    }
     o.fry.forEach((f, i) => {
       const at = now?.fry[o.from + i];
       if (!at) return;
@@ -210,14 +222,14 @@ export function makePuzzleScene(w: World, level: CoopLevel): PuzzleScene {
     step(dt, t, crew, now) {
       sayIn -= dt;
       for (const o of lights) stepLight(o, dt, t, crew, now);
-      for (const o of walls) stepWall(o, dt, now);
+      for (const o of walls) stepWall(o, dt, crew, now);
       for (const o of herds) stepHerd(o, dt, t, now);
     },
     marks(now) {
       const shut = (door: number): boolean => (now?.gates[door] ?? 0) < PASS;
       return [
         ...lights.filter((o) => shut(o.door)).flatMap((o) => [o.from.at, o.to.at].map((at) => ({ at, color: SUN }))),
-        ...walls.filter((o) => shut(o.door)).flatMap((o) => [{ at: o.at, color: '#a9c4ff' }, ...o.shells.map(({ at }, i) => ({ at, color: TONES[i]!.color }))]),
+        ...walls.filter((o) => shut(o.door)).flatMap((o) => [...o.pictures.map(({ at }) => ({ at, color: '#a9c4ff' })), ...o.shells.map(({ at }, i) => ({ at, color: TONES[i]!.color }))]),
         ...herds.filter((o) => shut(o.door)).flatMap((o) => [{ at: o.home, color: MINT }, ...o.fry.filter((_, i) => !now?.fry[o.from + i]?.home).map((f) => ({ at: [f.root.position.x, f.root.position.y] as Point, color: '#9ffcff' }))]),
       ];
     },
