@@ -25,6 +25,8 @@ export const TEMPERS: Readonly<Record<BiomeName, Temper>> = {
   ice: { notice: 2, speed: 3.1, burst: 0.9, breath: 3.2 },
   // Amber fish dart in short hops from pillar to pillar.
   city: { notice: 1.6, speed: 4, burst: 0.55, breath: 3.1 },
+  // Lantern fish of the warm halls are calm, and drift off more than they dart.
+  heart: { notice: 1.5, speed: 3.2, burst: 0.8, breath: 3.4 },
 };
 
 /** The mouth's reach, for size 1. */

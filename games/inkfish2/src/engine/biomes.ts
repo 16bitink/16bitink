@@ -5,10 +5,11 @@ import type { FlierName } from '../play/flierBodies';
 import type { PreySkin, Shape } from './fish';
 
 type Rgb = readonly [number, number, number];
-export type BiomeName = 'reef' | 'forest' | 'ice' | 'city';
-export type Plant = 'finger' | 'fan' | 'trumpet' | 'dome' | 'fern' | 'kelp' | 'pitcher' | 'lily' | 'plume' | 'lace' | 'bell' | 'star' | 'tubes' | 'goldfan' | 'lamps' | 'lotus';
+export type BiomeName = 'reef' | 'forest' | 'ice' | 'city' | 'heart';
+export type Plant = 'finger' | 'fan' | 'trumpet' | 'dome' | 'fern' | 'kelp' | 'pitcher' | 'lily' | 'plume' | 'lace' | 'bell' | 'star' | 'tubes' | 'goldfan' | 'lamps' | 'lotus' | 'bulbs' | 'rosefan' | 'curls' | 'pearlcup';
 
 export interface Biome {
+  readonly name: BiomeName;
   /** Picture far behind everything. */
   readonly backdrop: string;
   /** What walls and floors are made of: the sides, the tops, and the colour of the light side and of the wall behind. */
@@ -45,12 +46,15 @@ export interface Biome {
   /** The gentle animal over the water, and the one that hunts from there. `wide` is the width of the picture for an animal of size 1, `bank` how far its back leans away from us. */
   readonly flyer: { readonly picture: FlierName; readonly name: string; readonly many: string; readonly color: string; readonly wide: number; readonly bank: number };
   readonly raider: { readonly picture: FlierName; readonly name: string; readonly kind: RaiderKind; /** Said when it first shows itself. */ readonly hint: string; readonly wide: number; readonly bank: number };
+  /** Its own fish to play with, giant and flying animals are not made yet: these are those of another biome, and do not load with it. */
+  readonly borrows?: true;
   /** The small map. */
   readonly chart: { readonly rock: Rgb; readonly water: Rgb };
 }
 
 export const BIOMES: Readonly<Record<BiomeName, Biome>> = {
   reef: {
+    name: 'reef',
     backdrop: 'reef',
     rock: { side: 'rock', top: 'sand', tint: '#8a83d2', behind: '#5d58a6' },
     plants: ['finger', 'fan', 'trumpet', 'dome'],
@@ -66,6 +70,7 @@ export const BIOMES: Readonly<Record<BiomeName, Biome>> = {
     chart: { rock: [92, 82, 170], water: [38, 120, 235] },
   },
   forest: {
+    name: 'forest',
     backdrop: 'forest',
     rock: { side: 'bark', top: 'moss', tint: '#d8c8a8', behind: '#6f8a72' },
     plants: ['fern', 'kelp', 'pitcher', 'lily'],
@@ -81,6 +86,7 @@ export const BIOMES: Readonly<Record<BiomeName, Biome>> = {
     chart: { rock: [120, 92, 58], water: [22, 150, 124] },
   },
   ice: {
+    name: 'ice',
     backdrop: 'frozen',
     rock: { side: 'ice', top: 'frost', tint: '#c4dcff', behind: '#6d8fd0' },
     plants: ['plume', 'lace', 'bell', 'star'],
@@ -96,6 +102,7 @@ export const BIOMES: Readonly<Record<BiomeName, Biome>> = {
     chart: { rock: [150, 190, 230], water: [24, 96, 190] },
   },
   city: {
+    name: 'city',
     backdrop: 'city',
     rock: { side: 'masonry', top: 'mosaic', tint: '#e6dcc4', behind: '#a4c4d4' },
     plants: ['tubes', 'goldfan', 'lamps', 'lotus'],
@@ -110,11 +117,28 @@ export const BIOMES: Readonly<Record<BiomeName, Biome>> = {
     raider: { picture: 'stonewing', name: 'Stonewing', kind: 'slash', hint: 'A Stonewing! It cuts down through the water at a slant. Swim deep, or get out of its line.', wide: 4.4, bank: 1.05 },
     chart: { rock: [176, 158, 120], water: [20, 120, 150] },
   },
+  heart: {
+    name: 'heart',
+    backdrop: 'warmhall',
+    rock: { side: 'quartz', top: 'polyps', tint: '#e8c8d4', behind: '#b08aa8' },
+    plants: ['bulbs', 'rosefan', 'curls', 'pearlcup'],
+    flower: { plant: 'pearlcup', name: 'pearl flowers', count: 'Pearl flowers open', one: 'A pearl flower opens!', all: 'Every pearl flower is open!', shine: 1.2 },
+    light: {
+      fog: '#6a2a5c', sun: [1.15, 0.86, 0.78], low: [0.34, 0.12, 0.26], high: [0.72, 0.42, 0.5],
+      under: [[0.4, 0.12, 0.3], [0.95, 0.5, 0.5], [0.8, 0.5, 0.3]], over: [0.3, 0.1, 0.24], fade: [0.024, 0.05, 0.034],
+      shafts: ['#ffd0a0', '#ff9fc0', '#ffe0b0', '#ff8fa8'], jellies: ['#ffb46a', '#ff8fc0', '#ffd98a', '#ff9f8a'], plankton: ['#ffd98a', '#ffb0a0', '#ff9fd0', '#fff2c0', '#ffc070'],
+    },
+    fish: 'gildfin', player: 'gildfin', aura: '#ffd0a0', wake: ['#ffd05a', '#ff8fb0'], hunter: 'emberjaw', giant: { shape: 'warden', name: 'Warden', stops: 17, bores: true }, prey: { shape: 'blush', skins: ['blush', 'honey', 'plum'] },
+    flyer: { picture: 'kitefin', name: 'kitefin', many: 'kitefins', color: '#ffb46a', wide: 3, bank: 1.05 },
+    raider: { picture: 'stonewing', name: 'Stonewing', kind: 'slash', hint: 'A Stonewing! It cuts down through the water at a slant. Swim deep, or get out of its line.', wide: 4.4, bank: 1.05 },
+    borrows: true,
+    chart: { rock: [190, 120, 140], water: [150, 50, 100] },
+  },
 };
 export const biomeOf = (name: BiomeName = 'reef'): Biome => BIOMES[name];
 /** Pictures only this biome needs. They load after the game has started. */
 export const picturesOf = (name: BiomeName): readonly string[] => {
   const b = BIOMES[name];
-  const both = [...b.plants, b.player, b.hunter, b.giant.shape, b.prey.shape];
-  return [...new Set([b.backdrop, b.rock.side, b.rock.top, ...both, ...both.map((n) => `${n}_n`), ...b.prey.skins, b.flyer.picture, b.raider.picture])];
+  const both = [...b.plants, b.hunter, b.prey.shape, ...(b.borrows ? [] : [b.player, b.giant.shape])];
+  return [...new Set([b.backdrop, b.rock.side, b.rock.top, ...both, ...both.map((n) => `${n}_n`), ...b.prey.skins, ...(b.borrows ? [] : [b.flyer.picture, b.raider.picture])])];
 };

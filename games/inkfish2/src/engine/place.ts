@@ -29,6 +29,10 @@ export interface Place {
   /** 0 to 1, how bright the daylight is. */
   day: number;
   lamp(x: number, y: number, z: number, color: string, power: number, halo: number, look?: LampLook): Lamp;
+  /** Takes lamps away for good. */
+  douse(gone: ReadonlySet<Lamp>): void;
+  /** 0 by day, 1 at night: the sky over the water changes. Only where there is a sky. */
+  night(k: number): void;
   spark: ReturnType<typeof makeSparks>['add'];
   burst(x: number, y: number, color: string, count: number, speed: number, size?: number): void;
   /** A ring of light that runs outwards. */
@@ -49,7 +53,7 @@ export interface Place {
   dispose(): void;
 }
 
-const MAX_LAMPS = 640;
+const MAX_LAMPS = 800;
 interface PlantLook { readonly shape: readonly [aspect: number, depth: number]; readonly glow: number; readonly light: readonly [string, number]; readonly sway?: number }
 export const PLANT_LOOK: Readonly<Record<Plant, PlantLook>> = {
   finger: { shape: [1.31, 0.4], glow: 1.5, light: ['#25e6ff', 0.75] },
@@ -68,6 +72,10 @@ export const PLANT_LOOK: Readonly<Record<Plant, PlantLook>> = {
   goldfan: { shape: [1.19, 0.12], glow: 0.45, light: ['#ffcf4a', 0.6], sway: 1.2 },
   lamps: { shape: [0.81 * 1.5, 0.35], glow: 1.3, light: ['#c07bff', 0.75], sway: 0.6 },
   lotus: { shape: [1.5, 0.45], glow: 0.6, light: ['#ffb05a', 0.6] },
+  bulbs: { shape: [0.55 * 1.5, 0.35], glow: 0.9, light: ['#ffb84a', 0.85], sway: 0.6 },
+  rosefan: { shape: [1.27, 0.12], glow: 0.4, light: ['#ff8fb0', 0.6], sway: 1.2 },
+  curls: { shape: [0.57 * 1.5, 0.35], glow: 0.9, light: ['#ff9a5a', 0.8], sway: 0.7 },
+  pearlcup: { shape: [1.52, 0.45], glow: 0.5, light: ['#ffd98a', 0.6] },
 };
 const DROPS = ['#ffffff', '#8fe9ff', '#ff9fe0'] as const;
 
@@ -113,7 +121,7 @@ const GONE = new THREE.Matrix4().makeScale(0, 0, 0);
 interface Box { readonly left: number; readonly right: number; readonly bottom: number; readonly top: number }
 const BARE = 3.6;
 /** Plants on every ledge, or on those inside `within`. */
-function plantLedges(p: Place, within?: Box, fits: (x: number, y: number) => boolean = () => true): Uproot {
+export function plantLedges(p: Place, within?: Box, fits: (x: number, y: number) => boolean = () => true): Uproot {
   const { field, terrain, rnd } = p;
   const { left, right, bottom } = within ?? { ...terrain.world, left: terrain.world.left + 3, right: terrain.world.right - 3 };
   const top = Math.min(highestWater(terrain) - 2, terrain.world.top, within?.top ?? Infinity);
@@ -156,7 +164,7 @@ export const plantMaterial = (k: Plant, glow: { value: number }): THREE.Material
   seaMaterial({ map: tex(k), normals: tex(`${k}_n`), kind: 'relief', cut: true, sway: PLANT_LOOK[k].sway ?? 0, wet: 0.25, thin: PLANT_LOOK[k].sway ? 1 : 0.35, glow });
 
 /** Jellyfish in the open water, spread out. */
-function placeJellies(p: Place): Jelly[] {
+export function placeJellies(p: Place): Jelly[] {
   const { left, right, bottom, top } = p.terrain.world;
   const out: Jelly[] = [];
   const want = Math.round((right - left) / 13);
@@ -171,7 +179,7 @@ function placeJellies(p: Place): Jelly[] {
   return out;
 }
 
-function shaftsFor(p: Place): readonly (readonly [number, number, number, string])[] {
+export function shaftsFor(p: Place): readonly (readonly [number, number, number, string])[] {
   const out: [number, number, number, string][] = [];
   const { left, right } = p.terrain.world;
   for (let x = left + 6; x < right - 5; x += 10 + p.rnd() * 5) {
@@ -194,7 +202,7 @@ function placeVents(p: Place): Vent[] {
   return vents;
 }
 
-function disposeGroup(group: THREE.Group): void {
+export function disposeGroup(group: THREE.Group): void {
   group.removeFromParent();
   group.traverse((o) => {
     if (!(o instanceof THREE.Mesh || o instanceof THREE.Points)) return;
@@ -204,24 +212,42 @@ function disposeGroup(group: THREE.Group): void {
   });
 }
 
-/** Hands the biome's colours and far picture to every shader. */
-function paint({ light, backdrop }: Biome): void {
-  shared.uFog.value.set(light.fog);
-  shared.uSunC.value.set(...light.sun);
-  shared.uLow.value.set(...light.low);
-  shared.uHigh.value.set(...light.high);
-  shared.uFade.value.set(...light.fade);
-  shared.uUnderA.value.set(...light.under[0]);
-  shared.uUnderB.value.set(...light.under[1]);
-  shared.uUnderC.value.set(...light.under[2]);
-  shared.uOver.value.set(...light.over);
+type Rgb = readonly [number, number, number];
+/** Hands the biome's colours and far picture to every shader. Between two regions, `k` says how far you are into the next. */
+export function paint({ light, backdrop }: Biome, next?: Biome, k = 0): void {
+  const to = next?.light ?? light;
+  const mix = (v: { value: THREE.Vector3 }, [r, g, b]: Rgb, [r2, g2, b2]: Rgb): void => void v.value.set(r + (r2 - r) * k, g + (g2 - g) * k, b + (b2 - b) * k);
+  shared.uFog.value.set(light.fog).lerp(FOG.set(to.fog), k);
+  mix(shared.uSunC, light.sun, to.sun);
+  mix(shared.uLow, light.low, to.low);
+  mix(shared.uHigh, light.high, to.high);
+  mix(shared.uFade, light.fade, to.fade);
+  mix(shared.uUnderA, light.under[0], to.under[0]);
+  mix(shared.uUnderB, light.under[1], to.under[1]);
+  mix(shared.uUnderC, light.under[2], to.under[2]);
+  mix(shared.uOver, light.over, to.over);
   shared.uBack.value = tex(backdrop);
+  shared.uNext.value = tex((next ?? { backdrop }).backdrop);
+  shared.uNextK.value = next ? k : 0;
+}
+const FOG = new THREE.Color();
+
+/** A sea too big to be made at once. It brings its own rock, plants and jellyfish, a piece at a time. */
+export interface Streamed {
+  readonly field: Field;
+  /** The biome you are in now. */
+  readonly biome: Biome;
+  /** The place is ready to be filled. `lamps` are all lights in it: a piece that goes takes its own away. */
+  fill(place: Place, lamps: Lamp[]): void;
+  step(dt: number, t: number, x: number): void;
+  open(secret: number): void;
+  dispose(): void;
 }
 
-export function createPlace(stage: Stage, terrain: Terrain, seed: number, mayBreak = false): Place {
+export function createPlace(stage: Stage, terrain: Terrain, seed: number, mayBreak = false, stream?: Streamed): Place {
   const group = new THREE.Group();
-  const field = makeField(terrain);
-  const biome = biomeOf(terrain.biome);
+  const field = stream?.field ?? makeField(terrain);
+  const biome = stream?.biome ?? biomeOf(terrain.biome);
   const breaks = mayBreak && biome.giant.bores === true;
   paint(biome);
   const rnd = seeded(seed * 7919 + 11);
@@ -257,17 +283,15 @@ export function createPlace(stage: Stage, terrain: Terrain, seed: number, mayBre
   };
   const ice = terrain.ice ? makeIce(group, chunksOf(terrain.ice), terrain.surface, biome.rock) : undefined;
   const vents: Point[] = [];
-  const place: Place = { ...(ice ? { ice } : {}), vents, group, field, terrain, biome, rnd, day, lamp, spark: sparks.add, burst, ring: ring.show, splash, dig: () => false, openSecret: () => undefined, holes: 0, strike: () => sky?.strike(), update: () => undefined, dispose: () => undefined };
-  const rock = makeRock(group, terrain, field, biome.rock, breaks || (terrain.secrets?.length ?? 0) > 0);
+  const place: Place = { ...(ice ? { ice } : {}), vents, group, field, terrain, get biome() { return stream?.biome ?? biome; }, rnd, day, lamp, night: (k) => sky?.night(k), douse: (gone) => void lamps.splice(0, lamps.length, ...lamps.filter((l) => !gone.has(l))), spark: sparks.add, burst, ring: ring.show, splash, dig: () => false, openSecret: () => undefined, holes: 0, strike: () => sky?.strike(), update: () => undefined, dispose: () => undefined };
+  const rock = stream ? undefined : makeRock(group, terrain, field, biome.rock, breaks || (terrain.secrets?.length ?? 0) > 0);
   const surface = terrain.surface < terrain.world.top ? makeSurface(group, terrain) : undefined;
-  if (surface) {
-    makeShafts(group, shaftsFor(place));
-  }
-  const uproot = plantLedges(place);
+  if (surface && !stream) makeShafts(group, shaftsFor(place));
+  const uproot = stream ? () => undefined : plantLedges(place);
   if (breaks) {
     place.dig = (x, y, r) => {
       if (!field.dig(x, y, r)) return false;
-      rock.dug(x, y, r);
+      rock?.dug(x, y, r);
       uproot(x, y, r);
       place.holes++;
       place.onDig?.(x, r);
@@ -275,10 +299,11 @@ export function createPlace(stage: Stage, terrain: Terrain, seed: number, mayBre
     };
   }
   place.openSecret = (i) => {
+    if (stream) return stream.open(i);
     const at = field.open(i);
     if (!at) return;
     const { x, y, reach } = at;
-    rock.dug(x, y, reach);
+    rock?.dug(x, y, reach);
     uproot(x, y, reach);
     plantLedges(place, { left: x - reach, right: x + reach, bottom: y - reach, top: y + reach }, (px, py) => field.secretAt(px, py) === i);
     place.holes++;
@@ -286,9 +311,10 @@ export function createPlace(stage: Stage, terrain: Terrain, seed: number, mayBre
   };
   const hot = placeVents(place);
   vents.push(...hot.map((v): Point => [v.x, v.y]));
-  const moveJellies = makeJellies(group, placeJellies(place));
+  const moveJellies = stream ? undefined : makeJellies(group, placeJellies(place));
   const moveHalos = makeHalos(group, MAX_LAMPS);
   stage.scene.add(group);
+  stream?.fill(place, lamps);
 
   place.update = (dt, t, x, y) => {
     shared.uTime.value = t;
@@ -304,8 +330,9 @@ export function createPlace(stage: Stage, terrain: Terrain, seed: number, mayBre
     if (sky) shared.uSurf.value = terrain.surface;
     sky?.update(dt, stage.camera.position);
     ice?.step(dt);
-    rock.step();
-    moveJellies(t);
+    rock?.step();
+    moveJellies?.(t);
+    stream?.step(dt, t, x);
     sparks.step(dt);
     ring.step(dt);
     plankton.uPush.value.set(x, y, 0);
@@ -314,6 +341,7 @@ export function createPlace(stage: Stage, terrain: Terrain, seed: number, mayBre
   };
   place.dispose = () => {
     unfit();
+    stream?.dispose();
     light.dispose();
     disposeGroup(group);
   };

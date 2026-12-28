@@ -6,9 +6,9 @@ import { cutMouth, makeInside, type Cut, type MouthId } from './jaw';
 import { seaMaterial, type Val } from './sea';
 
 /** Each one has a model, a picture and a normal map under its own name. */
-export type Shape = MouthId | 'prey' | 'leaflet' | 'flurry' | 'amber';
-export type PreySkin = 'prey' | 'ember' | 'rose' | 'leaflet' | 'iris' | 'aqua' | 'flurry' | 'mint' | 'lilac' | 'amber' | 'jade' | 'azure';
-export const PREY_COLORS: Readonly<Record<PreySkin, string>> = { prey: '#a8ff3c', ember: '#ff8a2a', rose: '#ff4be0', leaflet: '#ff5a9e', iris: '#b07bff', aqua: '#5ff0ff', flurry: '#ffe04a', mint: '#5fffa8', lilac: '#b46aff', amber: '#ffa02a', jade: '#3cffb0', azure: '#5a8aff' };
+export type Shape = MouthId | 'prey' | 'leaflet' | 'flurry' | 'amber' | 'blush';
+export type PreySkin = 'prey' | 'ember' | 'rose' | 'leaflet' | 'iris' | 'aqua' | 'flurry' | 'mint' | 'lilac' | 'amber' | 'jade' | 'azure' | 'blush' | 'honey' | 'plum';
+export const PREY_COLORS: Readonly<Record<PreySkin, string>> = { prey: '#a8ff3c', ember: '#ff8a2a', rose: '#ff4be0', leaflet: '#ff5a9e', iris: '#b07bff', aqua: '#5ff0ff', flurry: '#ffe04a', mint: '#5fffa8', lilac: '#b46aff', amber: '#ffa02a', jade: '#3cffb0', azure: '#5a8aff', blush: '#ff8a6a', honey: '#ffd84a', plum: '#ff6af0' };
 /** How bright the markings are, how strongly nearby lamps light the skin, and whether the mouth opens. */
 interface Species { readonly glow: number; readonly near: number; readonly bites: boolean; /** How much a long body snakes. */ readonly wave?: number; /** A flat forehead: the photo folds back over the front, or it would smear there. */ readonly blunt?: number }
 const SPECIES: Readonly<Record<Shape, Species>> = {
@@ -18,6 +18,7 @@ const SPECIES: Readonly<Record<Shape, Species>> = {
   reefback: { glow: 1.7, near: 0.6, bites: true, blunt: 0.1 },
   icebreaker: { glow: 0.35, near: 0.2, bites: true }, frostjaw: { glow: 2.6, near: 0.7, bites: true }, flurry: { glow: 0.3, near: 0.28, bites: false },
   gildfin: { glow: 0.55, near: 0.22, bites: true }, wardjaw: { glow: 2.4, near: 0.7, bites: true, blunt: 0.09 }, amber: { glow: 0.3, near: 0.28, bites: false },
+  emberjaw: { glow: 2.2, near: 0.7, bites: true, blunt: 0.07 }, blush: { glow: 0.3, near: 0.28, bites: false },
   warden: { glow: 1.7, near: 0.55, bites: true, blunt: 0.09 },
   moonback: { glow: 1, near: 0.4, bites: true, blunt: 0.05 },
   duskmane: { glow: 0.9, near: 0.45, bites: true, blunt: 0.06 },
@@ -35,6 +36,8 @@ export interface Fish {
   readonly glow: Val<number>;
   /** 0 to 1: how red its edge is, because it is too big for you to eat. */
   readonly dread: Val<number>;
+  /** 0 to 1: how much of it has turned into light, from the tail. */
+  readonly fade: Val<number>;
   /** What `dread` takes from its glow, 0 to 1. */
   dim: number;
   readonly v: THREE.Vector2;
@@ -101,8 +104,9 @@ export function makeFish(parent: THREE.Object3D, kind: Shape, skin: string, size
   const fin = { value: 0 };
   const glow = { value: SPECIES[kind].glow };
   const dread = { value: 0 };
+  const fade = { value: 0 };
   const look = {
-    kind: 'fish' as const, gape, mark, glow, dread, map: tex(skin), normals: tex(`${kind}_n`), swim, wet: 1,
+    kind: 'fish' as const, gape, mark, glow, dread, gone: fade, map: tex(skin), normals: tex(`${kind}_n`), swim, wet: 1,
     near: SPECIES[kind].near, wave: SPECIES[kind].wave ?? 0, ...(kit ? { hinge: kit.body.line.hinge } : {}),
   };
   const body = new THREE.Mesh(kit ? kit.body.geometry : skinned(kind), seaMaterial(look));
@@ -117,7 +121,7 @@ export function makeFish(parent: THREE.Object3D, kind: Shape, skin: string, size
   root.scale.setScalar(size);
   parent.add(root);
   return {
-    root, inner, swim, gape, mark, fin, glow, dread, dim: 0, color, base: SPECIES[kind].glow, size, shown: size, v: new THREE.Vector2(), from: new THREE.Vector3(),
+    root, inner, swim, gape, mark, fin, glow, dread, fade, dim: 0, color, base: SPECIES[kind].glow, size, shown: size, v: new THREE.Vector2(), from: new THREE.Vector3(),
     yaw: 0, dir: 1, want: 0, shut: 0, chomp: 0, flash: 0, stun: 0, caught: null, speed: 1, bob: Math.random() * 6,
   };
 }

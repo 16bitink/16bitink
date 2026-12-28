@@ -544,7 +544,8 @@ export const GAMES: readonly CatalogGame[] = [
       'A sea at night where everything gives off light. You begin as one of its smallest fish. Eat what fits in your mouth, stay clear of what doesn’t, and choose a new ability each time you grow. Doors that were too strong for you break open once you are big enough, and you can leap right out of the water.',
       'Four chapters, each with its own waters, fishes and skills: the Glowing Reef, the Drowned Forest, the Frozen Sea and the Sunken City. Each ends with a giant.',
       'Play with friends: send a link and up to six of you share one sea. In Hunger Games the bigger fish eats the smaller, and the last one swimming wins. In Feast you have four minutes to eat the most, and a bite only costs you a size. In Together you solve 20 puzzle levels made for a team. Three small maps and the first three Together levels are free, and when anyone in the room has the full game, the rest open for everybody.',
-      'Chapter 1 is ten free levels, no sign-up. The full game is 40 levels, and chapter 5 comes later at no extra cost.',
+      'The open sea is one huge map with no levels, for one fish that you keep. Swim from the reef to the sunken city and grow through 12 sizes. Wake four ancient giants, meet talking sea creatures, open ancient gates, and find out what makes the deep thump that everybody hears. It is part of the full game.',
+      'Chapter 1 is ten free levels, no sign-up. The full game is 40 levels and the open sea, and chapter 5 comes later at no extra cost.',
     ],
     status: 'playable',
     cover: '/covers/inkfish2.png',
@@ -562,6 +563,7 @@ export const GAMES: readonly CatalogGame[] = [
     features: [
       '40 levels in 4 chapters: chapter 1 free, 10 levels, no sign-up',
       'Hidden rooms behind cracked walls, and stone doors that open when you touch glowing plates',
+      'The open sea, in the full game: one huge map, one fish you keep, 12 sizes, four ancient giants and a spoken story',
       'Play with up to 5 friends by sending a link, free, and talk while you play',
       'Together: 20 puzzle levels made for friends, the first 3 free, with more on the way',
       'Hunger Games: the bigger fish eats the smaller, the last one swimming wins',

@@ -61,6 +61,8 @@ export function makeSparks(scene: THREE.Object3D, max: number, u: { uPx: { value
   };
 }
 export function makeShafts(scene: THREE.Object3D, list: readonly (readonly [x: number, z: number, w: number, color: string])[]): void {
+  // With nothing to draw there are no colours either, and the shader would not compile.
+  if (!list.length) return;
   const m = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ ...ADD, side: THREE.DoubleSide, uniforms: shared,
     vertexShader: 'varying vec2 vU; varying float vP; varying vec3 vC,vW; void main(){ vU=uv; vC=instanceColor; vP=instanceMatrix[3].x; vec3 q=position; q.x*=mix(1.5,.6,uv.y); q.x+=(uv.y-.5)*-.9; vW=(modelMatrix*instanceMatrix*vec4(q,1.)).xyz; gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(q,1.); }',
     fragmentShader: `uniform float uTime,uDay,uSurf; varying vec2 vU; varying float vP; varying vec3 vC,vW; void main(){ if(cameraPosition.y+(vW.y-cameraPosition.y)*cameraPosition.z/(cameraPosition.z-vW.z)>uSurf) discard; float x=vU.x; float e=smoothstep(0.,.35,x)*smoothstep(1.,.65,x); float s=.55+.45*sin(x*19.+uTime*.35+vP)*sin(x*7.-uTime*.22+vP); gl_FragColor=vec4(vC*e*s*pow(vU.y,1.4)*(.6+.4*sin(uTime*.3+vP))*.2*uDay,1.);${OUT}}` }), list.length);
@@ -75,6 +77,7 @@ export function ribbon(width: number, length: number): THREE.BufferGeometry {
 }
 /** Jellyfish: a clear bell that beats, and ribbons that follow it. */
 export function makeJellies(scene: THREE.Object3D, jellies: readonly Jelly[]): (t: number) => void {
+  if (!jellies.length) return () => undefined;
   const pos: number[] = [], nor: number[] = [], kind: number[] = [], strip: number[] = [], idx: number[] = [];
   const push = (g: THREE.BufferGeometry, k: number): void => { const o = pos.length / 3; pos.push(...g.attributes.position!.array); nor.push(...g.attributes.normal!.array); for (let i = 0; i < g.attributes.position!.count; i++) { kind.push(k); strip.push(g.attributes.uv!.getX(i) * 2 - 1, 1 - g.attributes.uv!.getY(i)); } idx.push(...[...g.index!.array].map((i) => i + o)); };
   push(new THREE.LatheGeometry(BELL.getPoints(20), 40), 0);

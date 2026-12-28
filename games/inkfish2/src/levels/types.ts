@@ -86,6 +86,8 @@ export interface Crystal {
   readonly exit?: true;
   /** In a level for friends: too hard for one, two have to push it at the same time. */
   readonly pair?: true;
+  /** The open sea: a door of petals. It is never broken, it opens. */
+  readonly petals?: true;
   /** In a level for friends: only Stone breaker breaks it, at any size. */
   readonly ram?: true;
 }
@@ -152,8 +154,8 @@ export interface Terrain {
   readonly halls?: readonly Block[];
   /** Stone that stands inside halls and caves: pillars, steps, walls between rooms. */
   readonly pillars?: readonly Block[];
-  /** How rough the rock is: 1 when not set, near 0 for worked stone. */
-  readonly rough?: number;
+  /** How rough the rock is: 1 when not set, near 0 for worked stone. A line of [x, value] where it changes along the way. */
+  readonly rough?: number | readonly Point[];
   readonly secrets?: readonly Secret[];
   readonly caves: readonly Tunnel[];
   /** Narrow ways only a small fish fits. */
@@ -171,8 +173,8 @@ export interface Terrain {
   readonly sky?: number;
   /** Which sky. Sunset when not set. */
   readonly weather?: SkyName;
-  /** Light that never goes out, however deep or walled in: old lamps still burn in the halls. 0 to 1, 0 when not set. */
-  readonly lit?: number;
+  /** Light that never goes out, however deep or walled in: old lamps still burn in the halls. 0 to 1, 0 when not set. A line of [x, value] where it changes along the way. */
+  readonly lit?: number | readonly Point[];
   /** Daylight, 0 to 1. */
   readonly day?: number;
 }
@@ -187,8 +189,12 @@ export interface LevelDef extends Terrain {
   readonly brief: string;
   /** What is new here, one line. */
   readonly tip: string;
-  /** Growth sizes in this level: full size is 3 to 5. */
-  readonly full: 3 | 4 | 5;
+  /** Growth sizes in this level: full size is 3 to 5. Only the open sea has more. */
+  readonly full: 3 | 4 | 5 | 12;
+  /** Its own body sizes, where they are not the usual ones. */
+  readonly sizes?: readonly number[];
+  /** The points that reach each size, where they are not the usual ones. */
+  readonly points?: readonly number[];
   readonly start: Point;
   /** You begin inside the cave you left the last level through. */
   readonly fromCave?: true;

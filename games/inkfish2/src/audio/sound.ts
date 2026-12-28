@@ -3,6 +3,7 @@ import { RECIPES, SOUND_KEY, soundIsOn, type SfxId, type TrackId } from '../logi
 
 type LoopId = TrackId | 'water' | 'air';
 const LOOPS = import.meta.glob('./music/*.mp3', { query: '?url&inline', import: 'default' }) as Record<string, () => Promise<string>>;
+const VOICES = import.meta.glob('./voice/*.mp3', { query: '?url&inline', import: 'default' }) as Record<string, () => Promise<string>>;
 /** Extra sound on both sides of a loop, seconds. Must match PAD in dev/audio/prep.py. */
 const PAD = 0.2;
 const MASTER = 0.8;
@@ -12,6 +13,9 @@ const BED = 0.12;
 const HUSHED = 0.35;
 /** Music and water while a friend talks. */
 const YIELD = 0.3;
+/** Somebody of the story speaks. */
+const VOICE = 1;
+const BREAKS_OFF = 0.12;
 const FADE = 1.4;
 const STALL_MS = 1500;
 /** Under water the high notes are softened; in the air everything opens up. */
@@ -30,6 +34,10 @@ let on = soundIsOn(readSetting());
 let above = false;
 let hushed = false;
 let yielding = false;
+let speaking: { readonly source: AudioBufferSourceNode; readonly level: GainNode } | undefined;
+/** Counts what is said, so a line that loads too late is not said over the next. */
+let turn = 0;
+const voices = new Map<string, Promise<AudioBuffer>>();
 let wanted: TrackId = 'open';
 let playing: Loop | undefined;
 const effects = new Map<string, AudioBuffer>();
@@ -64,13 +72,31 @@ function startLoop(ctx: AudioContext, buffer: AudioBuffer, out: AudioNode): Audi
 /** Moves a value there softly. */
 const ease = (d: Desk, p: AudioParam, to: number, time = 0.25): void => void p.setTargetAtTime(to, d.ctx.currentTime, time);
 
+/** A line is fetched once, and again only when that failed. */
+function voiceOf(ctx: AudioContext, id: string): Promise<AudioBuffer> {
+  const had = voices.get(id);
+  if (had) return had;
+  const load = VOICES[`./voice/${id}.mp3`];
+  const got = load ? load().then((url) => decode(ctx, url)) : Promise.reject(new Error(`no voice ${id}`));
+  voices.set(id, got);
+  got.catch(() => voices.delete(id));
+  return got;
+}
+function breakOff(d: Desk): void {
+  if (!speaking) return;
+  ease(d, speaking.level.gain, 0, BREAKS_OFF / 3);
+  speaking.source.stop(d.ctx.currentTime + BREAKS_OFF);
+  speaking = undefined;
+}
+
 function mix(): void {
   if (!desk) return;
+  const soft = yielding || speaking !== undefined;
   ease(desk, desk.master.gain, on ? MASTER : 0, 0.03);
-  ease(desk, desk.music.gain, MUSIC * Math.min(hushed ? HUSHED : 1, yielding ? YIELD : 1));
+  ease(desk, desk.music.gain, MUSIC * Math.min(hushed ? HUSHED : 1, soft ? YIELD : 1));
   ease(desk, desk.tone.frequency, above ? OPEN_HZ : UNDER_HZ, 0.12);
-  ease(desk, desk.water.gain, hushed || above ? 0 : BED * (yielding ? YIELD : 1), 0.12);
-  ease(desk, desk.air.gain, !hushed && above ? BED * 1.3 * (yielding ? YIELD : 1) : 0, 0.12);
+  ease(desk, desk.water.gain, hushed || above ? 0 : BED * (soft ? YIELD : 1), 0.12);
+  ease(desk, desk.air.gain, !hushed && above ? BED * 1.3 * (soft ? YIELD : 1) : 0, 0.12);
 }
 
 function switchTrack(d: Desk): void {
@@ -129,7 +155,7 @@ function unlock(): void {
   if (document.hidden) return;
   if (desk && (desk.ctx.state === 'closed' || stalled(desk))) {
     desk.ctx.close().catch(() => undefined);
-    desk = playing = mark = undefined;
+    desk = playing = mark = speaking = undefined;
     last.clear();
   }
   if (desk) {
@@ -163,7 +189,7 @@ export const sound = {
       for (const g of GESTURES) window.removeEventListener(g, unlock, { capture: true });
       document.removeEventListener('visibilitychange', hidden);
       desk?.ctx.close().catch(warn);
-      desk = playing = mark = undefined;
+      desk = playing = mark = speaking = undefined;
       effects.clear();
       loaded = false;
       last.clear();
@@ -235,6 +261,41 @@ export const sound = {
     yielding = quiet;
     mix();
   },
+  /** Fetches lines that will be said soon. */
+  rehearse(ids: readonly string[]): void {
+    if (desk) for (const id of ids) voiceOf(desk.ctx, id).catch(warn);
+  },
+  /** Says one line of the story, instead of the one before. */
+  speak(id: string): void {
+    const now = ++turn;
+    const d = desk;
+    if (!d || !on) return;
+    breakOff(d);
+    voiceOf(d.ctx, id).then((buffer) => {
+      if (desk !== d || turn !== now || !on || d.ctx.state !== 'running') return;
+      const level = d.ctx.createGain();
+      level.gain.value = VOICE;
+      level.connect(d.master);
+      const source = d.ctx.createBufferSource();
+      source.buffer = buffer;
+      source.connect(level);
+      const said = { source, level };
+      source.onended = () => {
+        level.disconnect();
+        if (speaking === said) speaking = undefined;
+        mix();
+      };
+      speaking = said;
+      source.start();
+      mix();
+    }).catch(warn);
+  },
+  /** Nobody listens any more. */
+  silence(): void {
+    turn++;
+    if (desk) breakOff(desk);
+    mix();
+  },
   /** For the bots in dev/. */
-  state: () => ({ on, above, hushed, wanted, playing: playing?.id, effects: effects.size, ctx: desk?.ctx.state, desk }),
+  state: () => ({ on, speaking: speaking !== undefined, above, hushed, wanted, playing: playing?.id, effects: effects.size, ctx: desk?.ctx.state, desk }),
 };

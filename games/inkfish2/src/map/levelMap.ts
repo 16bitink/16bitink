@@ -10,7 +10,7 @@ import { button, el, soundButton } from '../ui/dom';
 import { pearlRow } from '../ui/panels';
 import { atlasOf } from './atlas';
 import { makeSeaMap, trail } from './seaMap';
-import { mapSwitch } from './mapSwitch';
+import { mapSwitch, type SeaDoor } from './mapSwitch';
 
 export interface LevelMap {
   frame(real: number, t: number): void;
@@ -19,6 +19,8 @@ export interface LevelMap {
 /** A level for friends to look forward to: its picture and what it wins. */
 export interface Teaser { readonly name: string; readonly picture: HTMLElement; readonly prize?: string }
 export interface MapEvents { play(level: LevelDef): void; go(chapter: Chapter): void; /** Over to the levels and maps for friends. */ friends(): void; exit(): void;
+  /** Out into the open sea. Absent where it can neither be played nor bought. */
+  readonly sea?: SeaDoor;
   /** Shows what the full game holds. Absent for owners, and where nothing may be sold. */
   offer?(): void;
   /** Loads the paid chapters again, for an owner. */
@@ -42,7 +44,7 @@ export function createLevelMap(stage: Stage, host: HTMLElement, chapter: Chapter
   const head = el('div', 'maphead');
   const name = el('h1', '', 'InkFish 2');
   name.append(el('small', '', ' Glowing Sea'));
-  head.append(name, el('p', '', `Chapter ${chapter.number}: ${chapter.name}`), el('p', 'count', `Pearls ${found} of ${total}`), mapSwitch(false, on.friends));
+  head.append(name, el('p', '', `Chapter ${chapter.number}: ${chapter.name}`), el('p', 'count', `Pearls ${found} of ${total}`), mapSwitch('alone', on));
   if (teaser) {
     const b = button('teaser', '', on.friends);
     const words = el('span', 'words');

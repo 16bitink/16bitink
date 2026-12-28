@@ -12,6 +12,10 @@ export interface HudState {
   readonly maxHearts: number;
   readonly step: number;
   readonly full: number;
+  /** The biggest size to be had here, when that is not `full`. */
+  readonly most?: number;
+  /** Stands beside your size once you are that big. */
+  readonly tag?: string;
   /** 0 to 1 towards full size. */
   readonly growth: number;
   readonly goal: string;
@@ -23,20 +27,25 @@ export interface HudState {
 export interface Hud {
   show(s: HudState): void;
   say(text: string, seconds?: number): void;
+  /** What you have with you for somebody. */
+  carry(things: readonly Carried[]): void;
   tick(dt: number, dashReady: boolean, charge: number): void;
   /** Moves the thumbstick's knob; undefined puts it back in the middle. */
   stick(knob: Vec | undefined): void;
   dispose(): void;
 }
 
+export interface Carried { readonly picture: string; readonly name: string; readonly light: string }
+
 export function makeHud(host: HTMLElement, chart: Chart, /** Where each size begins on the bar. */ marks: readonly number[], on: { dash(): void; pause(): void }): Hud {
   const info = el('div', 'info');
   const lives = el('div', 'lives');
   lives.setAttribute('role', 'img');
   const goal = el('div', 'goal');
+  const carried = el('div', 'carried');
   const owned = el('div', 'owned');
   const bar = growthBar(marks);
-  info.append(lives, bar.root, goal, owned);
+  info.append(lives, bar.root, goal, carried, owned);
   const side = el('div', 'side');
   const pearls = el('div', 'pearls');
   const msg = el('div', 'msg');
@@ -58,7 +67,7 @@ export function makeHud(host: HTMLElement, chart: Chart, /** Where each size beg
     show(s) {
       lives.replaceChildren(...Array.from({ length: s.maxHearts }, (_, i) => heart(i < s.hearts)));
       lives.setAttribute('aria-label', `${s.hearts} of ${s.maxHearts} lives`);
-      bar.show(s.growth, s.step, s.full);
+      bar.show(s.growth, s.step, s.full, s.most, s.tag);
       goal.textContent = s.goal;
       goal.classList.toggle('done', s.goalDone);
       pearls.textContent = `Pearls ${s.pearls} of ${s.maxPearls}`;
@@ -71,6 +80,17 @@ export function makeHud(host: HTMLElement, chart: Chart, /** Where each size beg
         chip.title = ABILITIES[k].name;
         chip.append(img);
         if (s.own[k] > 1) chip.append(el('b', '', String(s.own[k])));
+        return chip;
+      }));
+    },
+    carry(things) {
+      carried.replaceChildren(...things.map(({ picture, name, light }) => {
+        const chip = el('span');
+        chip.style.setProperty('--light', light);
+        const img = el('img');
+        img.src = picture;
+        img.alt = '';
+        chip.append(img, `You carry the ${name}`);
         return chip;
       }));
     },

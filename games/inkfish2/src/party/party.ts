@@ -13,6 +13,7 @@ import type { SaveData } from '../logic/save';
 import { bellState, signUp } from '../net/bell';
 import { enterRoom, ownRoom, type Link } from '../net/room';
 import { endLink, RoomError, setBell, type Trouble } from '../net/signal';
+import type { SeaDoor } from '../map/mapSwitch';
 import { createCrewMap, type CrewMap } from './crewMap';
 import { stopsFor, type Act, type CrewView } from './crewView';
 import { FIRST_MAP, mapOf } from './maps';
@@ -75,6 +76,8 @@ export interface PartyHost {
   show(make: () => Match | CrewMap): void;
   /** Goes to the levels for you alone. The room stays open. */
   alone(): void;
+  /** The way into the open sea, which is for you alone too. */
+  readonly sea?: SeaDoor;
   /** Something on the levels' map must not be interrupted. */
   held(): boolean;
   /** You have changed your mind, and stay here. */
@@ -89,7 +92,7 @@ export interface PartyHost {
 }
 export interface Party { /** Shows the map for friends. With `code`, somebody invited you to that room. */ open(code?: string): void; /** A screen for you alone is up. While you are in a room, `spot` gets the way back to it. */ beside(spot: Element, inLevel: boolean): void; /** Whether you may go: with friends in the room it warns you once. */ mayExit(): boolean; /** The game closes. */ quit(): void; readonly match: Match | undefined; readonly link: Link | undefined; readonly voice: Voice }
 
-export function createParty({ stage, host, owner, offer, openFishes, save, show, alone, held, stay, exit, track, coop, finished }: PartyHost): Party {
+export function createParty({ stage, host, owner, offer, openFishes, save, show, alone, sea: door, held, stay, exit, track, coop, finished }: PartyHost): Party {
   let link: Link | undefined;
   let match: Match | undefined;
   let map: CrewMap | undefined;
@@ -221,6 +224,12 @@ export function createParty({ stage, host, owner, offer, openFishes, save, show,
     };
   }
   const refresh = (): void => map?.update(view());
+  /** Without a room there is nothing to keep, and one that is still opening is not wanted any more. */
+  const loose = (): void => {
+    if (room) return;
+    link?.leave();
+    forget();
+  };
   /** The map for friends, in place of whatever is there. */
   function toMap(): void {
     match = undefined;
@@ -242,14 +251,15 @@ export function createParty({ stage, host, owner, offer, openFishes, save, show,
         },
         join: (code) => void connect(code),
         remove: (id) => link?.keeper?.remove(id),
-        alone() {
-          // Without a room there is nothing to keep, and one that is still opening is not wanted any more.
-          if (!room) {
-            link?.leave();
-            forget();
-          }
+        alone: () => {
+          loose();
           alone();
         },
+        // The offer opens over this map, so only an owner leaves it.
+        ...(door ? { sea: { locked: door.locked, go: () => {
+          if (!door.locked) loose();
+          door.go();
+        } } } : {}),
         exit: () => out(exit),
         async ring(on) {
           const { own, code } = link!;

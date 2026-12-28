@@ -22,14 +22,14 @@ function sees(solid: Solid, x: number, y: number, px: number, py: number): boole
   return true;
 }
 
-/** The hole it likes best to strike at this spot from, or none when you are out of its sight. */
-export function pickDen<D extends Den>(dens: readonly D[], solid: Solid, px: number, py: number, last?: D): D | undefined {
+/** The hole it likes best to strike at this spot from, or none when you are out of its sight. With more `room` it strikes from farther off. */
+export function pickDen<D extends Den>(dens: readonly D[], solid: Solid, px: number, py: number, last?: D, room = 1): D | undefined {
   let best: D | undefined;
   let score = Infinity;
   for (const h of dens) {
     const d = Math.hypot(px - h.x, py - h.y);
-    if (d < NEAREST || d > FARTHEST || ((px - h.x) * h.ux + (py - h.y) * h.uy) / d < TURN || !sees(solid, h.x + h.ux, h.y + h.uy, px, py)) continue;
-    const s = Math.abs(d - LIKED) + (h === last ? AGAIN : 0);
+    if (d < NEAREST || d > FARTHEST * room || ((px - h.x) * h.ux + (py - h.y) * h.uy) / d < TURN || !sees(solid, h.x + h.ux, h.y + h.uy, px, py)) continue;
+    const s = Math.abs(d - LIKED * room) + (h === last ? AGAIN : 0);
     if (s < score) [best, score] = [h, s];
   }
   return best;

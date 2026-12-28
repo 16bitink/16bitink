@@ -65,10 +65,12 @@ def fish(job, first='flurry', forms=FORMS):
         rows.append(tuple(round(v, 4) for v in ((x-W/2)/U, h/U, h*fat/U, (H/2-m)/U)))
     t = ', '.join(f'({x}, ell({h},{w},{c}))' for x,h,w,c in rows)
     open(f'{MOD}/{job}.sculta','w').write(f'# {job}: body stations measured from the photo by prep.py (x forward, z up).\ndef ell(h, w, up) = [(-up - h*cos(2*pi*i/24), w*sin(2*pi*i/24)) for i in range(24)]\nbody = loft([{t}]) | rot(0,90,0) | smooth(80)\n')
-def plants(names=('plume','lace','bell','star'), split=350, thin='lace'):
+def plants(names=('plume','lace','bell','star'), split=350, thin='lace', whole=False):
     im = Image.open(f'{P}/plants.png').convert('RGB')
     for i, n in enumerate(names):  # the lower row starts a little above the middle
-        c = im.crop((i%2*640, i//2*split, i%2*640+640, 720 if i > 1 else split-1)); rgb, a = cut(c, False)
+        c = im.crop((i%2*640, i//2*split, i%2*640+640, 720 if i > 1 else split-1)); rgb, a = cut(c, whole)
+        if whole and i < 3:  # light inside a plant is a little yellow, paper is not
+            paper = np.asarray(c, dtype=float); a = np.where(gauss(((paper.min(-1) > 240) & (np.ptp(paper, -1) < 9)).astype(float), 1) > .45, 0, a); rgb = bleed(paper, a)
         yy, xx = np.where(a > .5); b = (max(xx.min()-4,0), max(yy.min()-4,0), min(xx.max()+4,640), min(yy.max()+1,c.height))
         rgb, a = [v[b[1]:b[3], b[0]:b[2]] for v in (rgb, a)]; img = rgba(rgb, a).resize((512, 384), Image.LANCZOS)
         A = np.asarray(img, dtype=float); z = gauss(A[...,3]/255, 26)*(20 if n == thin else 60)

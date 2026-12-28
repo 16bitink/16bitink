@@ -42,7 +42,8 @@ describe('animals over each sea', () => {
     expect(new Set(all.map((b) => b.raider.kind)).size).toBe(4);
   });
   it('load with their own chapter', () => {
-    for (const [name, b] of Object.entries(BIOMES)) expect(picturesOf(name as keyof typeof BIOMES)).toEqual(expect.arrayContaining([b.flyer.picture, b.raider.picture]));
+    // The Warm Deep lies under solid rock: no sky, nothing that flies.
+    for (const [name, b] of Object.entries(BIOMES)) if (name !== 'heart') expect(picturesOf(name as keyof typeof BIOMES)).toEqual(expect.arrayContaining([b.flyer.picture, b.raider.picture]));
   });
 });
 

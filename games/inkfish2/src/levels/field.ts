@@ -1,4 +1,4 @@
-import { distanceField } from './distance';
+import { distanceField, type Rock } from './distance';
 import type { Block, Current, EelHole, Point, Root, Secret, Spring, Terrain, Tunnel } from './types';
 
 const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v));
@@ -12,6 +12,9 @@ function lineAt(line: readonly Point[], x: number): number {
   const k = clamp((x - ax) / (bx - ax), 0, 1);
   return ay + (by - ay) * k * k * (3 - 2 * k);
 }
+
+/** A number that is the same everywhere, or one that changes from left to right. */
+const along = (v: number | readonly Point[], x: number): number => (typeof v === 'number' ? v : lineAt(v, x));
 
 function toPath(path: readonly Point[], x: number, y: number): number {
   let best = Infinity;
@@ -107,25 +110,36 @@ export interface Field {
   daylight(x: number, y: number): number;
 }
 
+/** The outline as a formula: right about what is rock, but it reports too little room where shapes meet. */
+export const outlineOf = (t: Terrain): Pick<Field, 'uncut'> & { outline(x: number, y: number): number } => fieldOn(t, true, (at) => ({ at, carve: () => false }));
+
 /** With `opened`, every secret is open from the start. */
 export function makeField(t: Terrain, opened = false): Field {
   const { left, right, bottom, top } = t.world;
+  return fieldOn(t, opened, (outline) => distanceField(outline, { left: left - 1, right: right + 1, bottom: bottom - 1, top: Math.max(top, t.sky ?? top) + 1 }));
+}
+/** A field over rock that somebody else measures, a piece at a time. */
+export const fieldOver = (t: Terrain, at: (outline: (x: number, y: number) => number) => (x: number, y: number) => number): Field => fieldOn(t, false, (outline) => ({ at: at(outline), carve: () => false }));
+
+type Outline = (x: number, y: number) => number;
+function fieldOn(t: Terrain, opened: boolean, measure: (outline: Outline) => Pick<Rock, 'at' | 'carve'>): Field & { outline: Outline } {
+  const { left, right, bottom } = t.world;
   const edge = (line: readonly Point[], x: number, y: number): number =>
     (y - lineAt(line, x)) / Math.hypot(1, lineAt(line, x + 0.5) - lineAt(line, x - 0.5));
-  const bumps = t.rough ?? 1;
+  const bumps = (x: number): number => along(t.rough ?? 1, x);
   const uncut = (x: number, y: number): number => {
     let d = edge(t.ground, x, y);
     if (t.roof) d = Math.min(d, -edge(t.roof, x, y));
     for (const [mx, my, w, h] of t.masses) d = Math.min(d, (Math.hypot((x - mx) / w, (y - my) / h) - 1) * Math.min(w, h));
     for (const root of t.roots ?? []) d = Math.min(d, toRoot(root, x, y));
     for (const b of t.blocks ?? []) d = Math.min(d, toBlock(b, x, y));
-    return Math.min(d, x - left - 2, right - 2 - x) + rough(x, y) * bumps;
+    return Math.min(d, x - left - 2, right - 2 - x) + rough(x, y) * bumps(x);
   };
   const cut = (d: number, tunnel: Tunnel, x: number, y: number, noise: number, soft: number): number =>
     blend(d, tunnel.r - toPath(tunnel.path, x, y) + noise, soft);
   /** The water in the rooms of a secret, once they are open. */
   const room = (s: Secret, x: number, y: number): number => {
-    const noise = rough(x * 1.3, y * 1.3) * 0.45 * bumps;
+    const noise = rough(x * 1.3, y * 1.3) * 0.45 * bumps(x);
     let d = -Infinity;
     for (const c of s.caves ?? []) d = cut(d, c, x, y, noise, 0);
     for (const b of s.halls ?? []) d = Math.max(d, noise - toBlock(b, x, y));
@@ -133,7 +147,7 @@ export function makeField(t: Terrain, opened = false): Field {
   };
   const carved = (x: number, y: number): number => {
     let d = uncut(x, y);
-    const noise = rough(x * 1.3, y * 1.3) * 0.45 * bumps;
+    const noise = rough(x * 1.3, y * 1.3) * 0.45 * bumps(x);
     for (const c of t.caves) d = cut(d, c, x, y, noise, JOIN);
     for (const b of t.halls ?? []) d = blend(d, noise - toBlock(b, x, y), HALL_JOIN);
     for (const c of t.cracks ?? []) d = cut(d, c, x, y, 0, 0);
@@ -155,7 +169,7 @@ export function makeField(t: Terrain, opened = false): Field {
     }
     return Math.min(d, y - bottom - 1);
   };
-  const rock = distanceField(outline, { left: left - 1, right: right + 1, bottom: bottom - 1, top: Math.max(top, t.sky ?? top) + 1 });
+  const rock = measure(outline);
   const solid = rock.at;
   // What a bubble spring stands on stays.
   const feet = (t.springs ?? []).map((s) => ({ x: s.x, half: s.half + 1, y: firstRock(solid, s.x, s.y + 4) }));
@@ -172,10 +186,10 @@ export function makeField(t: Terrain, opened = false): Field {
     return rock.carve((x, y) => room(s, x, y), span.x, span.y, span.reach) ? span : undefined;
   };
   const daylight = (x: number, y: number): number =>
-    Math.max(t.lit ?? 0, clamp(1.05 - (t.surface - y) / 46, 0.1, 1) * Math.exp(Math.min(0, uncut(x, y) + 0.4) / 2.6));
+    Math.max(along(t.lit ?? 0, x), clamp(1.05 - (t.surface - y) / 46, 0.1, 1) * Math.exp(Math.min(0, uncut(x, y) + 0.4) / 2.6));
   const secretAt = (x: number, y: number): number => (t.secrets ?? []).findIndex((s) => room(s, x, y) > 0);
   const buried = (x: number, y: number): boolean => y < lineAt(t.ground, x) - 0.5 || (t.roof !== undefined && y > lineAt(t.roof, x) + 0.5);
-  return { solid, dig, buried, bed: (x) => lineAt(t.ground, x), open, secretAt, uncut, daylight, holes };
+  return { solid, dig, buried, bed: (x) => lineAt(t.ground, x), open, secretAt, uncut, daylight, holes, outline };
 }
 
 /** Drops a point to the first rock below it. */

@@ -3,8 +3,8 @@ import { el } from './dom';
 
 export interface GrowthBar {
   readonly root: HTMLElement;
-  /** `growth` runs from 0 to 1, full grown. */
-  show(growth: number, step: number, full: number): void;
+  /** `growth` runs from 0 to 1, full grown. `most` is the biggest size to be had here, when that is not `full`, and `tag` says why. */
+  show(growth: number, step: number, full: number, most?: number, tag?: string): void;
 }
 const CALM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SWELL: Keyframe[] = [{ transform: 'none' }, { transform: 'scale(1.03, 1.28)', filter: 'brightness(1.6)' }, { transform: 'none' }];
@@ -16,20 +16,31 @@ export function growthBar(marks: readonly number[]): GrowthBar {
   const tube = el('div', 'growth');
   const fill = el('div', 'grown');
   const size = el('div', 'size');
-  tube.append(fill, ...marks.map((m) => Object.assign(el('i'), { style: `left:${m * 100}%` })));
+  const count = el('span');
+  const max = el('b', 'max');
+  size.append(count, max);
+  /** The part of the tube that cannot be filled here. */
+  const shut = el('div', 'shut');
+  tube.append(shut, fill, ...marks.map((m) => Object.assign(el('i'), { style: `left:${m * 100}%` })));
   root.append(tube, size);
-  let was = { growth: 0, step: 1 };
+  let was = { growth: 0, step: 1, most: Infinity };
   return {
     root,
-    show(growth, step, full) {
+    show(growth, step, full, most = full, tag = 'Max') {
       const now = Math.min(1, growth);
       fill.style.width = `${now * 100}%`;
-      size.textContent = step < full ? `Size ${step} of ${full}` : 'Full size';
+      count.textContent = step < full ? `Size ${step} of ${full}` : 'Full size';
+      const grown = step >= most;
+      root.classList.toggle('maxed', grown);
+      max.textContent = grown ? tag : '';
+      shut.style.left = `${most < full ? ((most - 1) / (full - 1)) * 100 : 100}%`;
       if (!CALM && step > was.step) {
         tube.animate(GROW, { duration: 900, easing: 'ease-out' });
         size.animate([{ transform: 'none' }, { transform: 'scale(1.35)', color: '#fff', offset: 0.25 }, { transform: 'none' }], { duration: 900, easing: 'ease-out' });
       } else if (!CALM && now > was.growth) tube.animate(SWELL, { duration: 260, easing: 'ease-out' });
-      was = { growth: now, step };
+      // The shut part breaks open.
+      if (!CALM && most > was.most) shut.animate([{ filter: 'brightness(6)' }, { filter: 'none' }], { duration: 1200, easing: 'ease-out' });
+      was = { growth: now, step, most };
     },
   };
 }

@@ -524,6 +524,18 @@ export const GAME_ENTRIES: Readonly<Record<string, readonly ChangelogEntry[]>> =
   inkfish2: [
     {
       date: "2026-12-28",
+      title: "The open sea",
+      changes: [
+        "The open sea is here, in the full game. It is one huge map with no levels, and one fish that you keep for good. Choose Open sea at the top of the map.",
+        "Swim from the reef through the forest and the ice to the sunken city, and grow through 12 sizes. The fish are small in some waters and big in others, so you choose where to eat.",
+        "Four ancient giants sleep out there. Each has to be woken in its own way, and each one lets you grow bigger than before.",
+        "Something down there goes thump. Shelly the snail, Moss the turtle, Pebble the seal and Tock the crab each have an idea what it is, and they tell you aloud.",
+        "Find hidden pearls, strange sights and night fish for your sea book, and wake the ancient gates to travel far in a moment.",
+        "Your fish is saved on your device, and in your account when you are signed in.",
+      ],
+    },
+    {
+      date: "2026-12-28",
       title: "Together: the Drowned Forest is complete",
       changes: [
         "Five new levels for friends, 16 to 20, finish the second chapter. They open when anyone in the room has the full game.",

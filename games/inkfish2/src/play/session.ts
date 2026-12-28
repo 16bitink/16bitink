@@ -1,17 +1,12 @@
 import * as THREE from 'three';
 import { sound } from '../audio/sound';
-import { makeFish, mouthAt, pose, PREY_COLORS } from '../engine/fish';
-import { createPlace, type Place } from '../engine/place';
+import { makeFish, mouthAt, pose } from '../engine/fish';
+import { createPlace } from '../engine/place';
 import type { Stage } from '../engine/stage';
-import { makePearl, makeSpring } from '../engine/things';
-import { floorBelow } from '../levels/field';
 import type { LevelDef, Point } from '../levels/types';
-import { IN_PLACE } from '../logic/aside';
-import { CALM as UNAFRAID } from '../logic/flee';
 import { ABILITIES, deal, fresh, take, type AbilityId } from '../logic/evolve';
 import { margins, standAt } from '../logic/view';
-import { pointsFor, sizeOf } from '../logic/growth';
-import { SLEEPING } from '../logic/statue';
+import { pointsFor, sizeOf, standFor } from '../logic/growth';
 import { LIMP } from '../logic/sting';
 import { missionOf } from '../logic/mission';
 import { showCards } from '../ui/cards';
@@ -22,6 +17,7 @@ import { makeHud } from '../ui/hud';
 import { showLost, showPause } from '../ui/panels';
 import { keepApart } from './apart';
 import { drawIn, drift, gain, placePrey, seek } from './food';
+import { makePearls, makePredators, makeShoal, makeSprings } from './cast';
 import { makeCold } from './cold';
 import { makeCrabs } from './crabs';
 import { EXIT_COLOR, makeDoors, makeGates } from './doors';
@@ -35,11 +31,12 @@ import { isWon, makeGoal } from './goals';
 import { makeHelper } from './helper';
 import { piecesOf } from './ice';
 import { makeFrost, makeIcicles } from './icicles';
-import { haloOf, hunt } from './predators';
+import { makeMend } from './mend';
+import { hunt } from './predators';
 import { sign } from './sign';
 import { makeStingers } from './stingers';
 import { makeBlockDoors } from './warden';
-import { ABILITY_TINT, HEARTS, isFull, maxHearts, setLamp, speedOf, type Door, type PearlThing, type Predator, type Prey, type World } from './world';
+import { ABILITY_TINT, HEARTS, isFull, maxHearts, setLamp, speedOf, type World } from './world';
 import { canDash, dash, dashCharge, swimYou } from './you';
 
 export interface Session {
@@ -66,7 +63,6 @@ export interface SessionEvents {
   left(): void;
 }
 
-const SHOAL = 18;
 /** How fast the water rises, units a second. */
 const FLOOD_SPEED = 1.7;
 const RESUME_SAFE = 1;
@@ -74,50 +70,7 @@ const RESUME_SAFE = 1;
 const LAST_BITE = 0.9;
 const LAST_BITE_SPEED = 0.35;
 /** Seconds until the Warm heart brings a life back. */
-const MEND = 25;
 const CALM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-function makePearls(place: Place, level: LevelDef, had: readonly number[]): PearlThing[] {
-  return level.pearls.map(([x, y], i) => {
-    const { mesh, lit } = makePearl(place.group, x, y, 0.34);
-    // One you found on an earlier visit is a faint ghost: it can be taken again, but it is already yours.
-    lit.value = had.includes(i) ? 0.45 : 1;
-    return { x, y, mesh, lamp: place.lamp(x, y, 0.8, '#fff0c8', had.includes(i) ? 1 : 2.6, had.includes(i) ? 1.2 : 2.4, { behind: 1.2, shine: 0.6 }), taken: false };
-  });
-}
-function makePredators(place: Place, level: LevelDef): Predator[] {
-  return level.predators.map((d, i) => {
-    const color = d.marked ? '#ff2fc0' : '#ff5a1c';
-    const f = makeFish(place.group, place.biome.hunter, place.biome.hunter, d.size, color);
-    f.root.position.set(d.x, d.y, 0);
-    f.dir = i % 2 ? 1 : -1;
-    f.speed = 1.1;
-    f.bob = i * 2;
-    f.lamp = place.lamp(d.x, d.y, 0.9, color, 1.9, haloOf(d.size) * (d.marked ? 1.4 : 1), { shine: d.marked ? 0.8 : 0.35, behind: 2.4 });
-    if (d.marked) f.mark.value.set('#ff5fd8');
-    return Object.assign(f, { home: { x: d.x, y: d.y }, marked: d.marked ?? false, away: 0, eaten: false, frozen: 0, ...(d.asleep ? { statue: SLEEPING } : {}) });
-  });
-}
-function makeShoal(place: Place): Prey[] {
-  return Array.from({ length: SHOAL }, (_, i) => {
-    const { shape, skins } = place.biome.prey;
-    const skin = skins[i % 3]!;
-    const f = makeFish(place.group, shape, skin, 0.2, PREY_COLORS[skin]);
-    f.lamp = place.lamp(0, 0, 0, PREY_COLORS[skin], 0.8, 1, { shine: 0.7, behind: 1.7 });
-    f.dim = 0.65;
-    return Object.assign(f, { skin, nerve: UNAFRAID, aside: IN_PLACE });
-  });
-}
-
-/** The bubble springs, each with a light at its foot. */
-function makeSprings(place: Place, level: LevelDef): void {
-  for (const s of level.springs ?? []) {
-    const foot = floorBelow(place.field, s.x, s.y + 4);
-    makeSpring(place.group, s.x, foot, s.half, level.surface);
-    place.lamp(s.x, foot + 0.8, 0.6, '#8dffe6', 3, 3.6, { shine: 0.6 });
-    place.lamp(s.x, level.surface - 1, 0.4, '#c8fff2', 1.4, 2.6, { shine: 0.35 });
-  }
-}
 
 /** How much more sky you see just under the surface: what flies there, and what is about to strike. */
 const SKYWARD = 3.4;
@@ -252,17 +205,10 @@ export function createSession(stage: Stage, host: HTMLElement, def: LevelDef, ha
     click: () => !session.paused && dash(world),
   });
 
-  /** The Warm heart: a lost life grows back by itself. */
-  let mend = 0;
-  function heal(dt: number): void {
-    if (!world.own.regrow || world.hearts >= maxHearts(world)) return void (mend = 0);
-    if ((mend += dt) < MEND) return;
-    mend = 0;
-    world.hearts++;
-    you.flash = 1;
+  const heal = makeMend(world, () => {
     hud.say('A life back!');
     refresh();
-  }
+  });
 
   let wake = 0;
   const aura = new THREE.Color(place.biome.aura);
@@ -286,7 +232,7 @@ export function createSession(stage: Stage, host: HTMLElement, def: LevelDef, ha
     for (const q of world.pearls) if (!q.taken) q.mesh.position.y = q.y + Math.sin(l.p.x * 0.2 + performance.now() / 600) * 0.12;
   }
 
-  const eye = new THREE.Vector3(level.start[0], level.start[1], standAt(sizeOf(1) * 6.5 + 15.5, window.innerWidth, window.innerHeight));
+  const eye = new THREE.Vector3(level.start[0], level.start[1], standAt(standFor(sizeOf(1)), window.innerWidth, window.innerHeight));
   function look(dt: number, t: number): void {
     const p = you.root.position;
     const { left, right, bottom, top: roof } = level.world;
@@ -298,7 +244,7 @@ export function createSession(stage: Stage, host: HTMLElement, def: LevelDef, ha
     const clamp = THREE.MathUtils.clamp;
     eye.x += (clamp(p.x + you.v.x * 0.25, left + side, right - side) - eye.x) * k;
     eye.y += (clamp(p.y + you.v.y * 0.2 + 0.7, bottom + floor, high + up) - eye.y) * k;
-    eye.z += (standAt(15.5 + you.size * 6.5 + wide, w, h) - eye.z) * k;
+    eye.z += (standAt(standFor(you.size) + wide, w, h) - eye.z) * k;
     stage.look(eye.x, eye.y, eye.z, Math.min(1, (place.field.daylight(eye.x, Math.min(eye.y, 2)) + 0.1) * place.day), CALM ? 0 : world.kick, t);
   }
 

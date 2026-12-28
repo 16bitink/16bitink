@@ -8,7 +8,7 @@ import type { Stage } from '../engine/stage';
 import { makePearl } from '../engine/things';
 import type { Point } from '../levels/types';
 import { teamAtlasOf } from '../map/atlas';
-import { mapSwitch } from '../map/mapSwitch';
+import { mapSwitch, type SeaDoor } from '../map/mapSwitch';
 import { makeSeaMap, trail, type Swimmer } from '../map/seaMap';
 import { setLamp } from '../play/world';
 import { button, el, soundButton } from '../ui/dom';
@@ -21,7 +21,7 @@ import { modeOf } from './modes';
 import { fishOf, paintOf, skinOf } from './rules';
 
 export interface CrewMap { update(v: CrewView): void; frame(real: number, t: number): void; dispose(): void }
-export interface CrewMapEvents extends CrewPanelEvents { pick(id: string): void; /** Over to the levels for you alone. */ alone(): void; exit(): void }
+export interface CrewMapEvents extends CrewPanelEvents { pick(id: string): void; /** Over to the levels for you alone. */ alone(): void; /** Out into the open sea, as on the other map. */ readonly sea?: SeaDoor; exit(): void }
 
 const COLORS = { done: '#46d9ff', next: '#ffd98a', open: '#46d9ff', shut: '#6a6fb8' } as const;
 /** Where each of the crew keeps beside the chosen pearl. You are the first. */
@@ -44,7 +44,7 @@ function createPage(stage: Stage, host: HTMLElement, first: CrewView, voice: Pic
   const name = el('h1', '', 'InkFish 2');
   name.append(el('small', '', ' Glowing Sea'));
   const about = el('p', 'about');
-  head.append(name, about, mapSwitch(true, on.alone));
+  head.append(name, about, mapSwitch('friends', on));
   const side = el('div', 'mapside');
   side.append(soundButton('corner'), button('', 'Exit', on.exit));
   const panel = makeCrewPanel(ui, voice, on);

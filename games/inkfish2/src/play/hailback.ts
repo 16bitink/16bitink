@@ -79,6 +79,7 @@ export function makeHailback(place: Place, level: LevelDef, icicles: Icicles | u
       w.say('The ice is off its back. The Hailback is free!', 5);
       f.mark.value.set(FRIENDLY);
       f.lamp?.color.set(FRIENDLY);
+      f.stun = 0;
       go('free');
       return;
     }

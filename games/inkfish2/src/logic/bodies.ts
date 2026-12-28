@@ -1,3 +1,5 @@
+import type { Point } from '../levels/types';
+
 /** Fish are solid. A body is a line from tail to nose, half as thick as the fish is big. Plain numbers, so a test can check them. */
 export interface Body {
   readonly x: number;
@@ -19,6 +21,14 @@ const REACH = NOSE + THICK;
 
 export const bodyOf = (p: { readonly x: number; readonly y: number }, dir: number, tilt: number, size: number, front = NOSE): Body =>
   ({ x: p.x, y: p.y, ux: Math.cos(tilt) * (dir < 0 ? -1 : 1), uy: Math.sin(tilt), size, front });
+
+/** A body from one place to another, this thick to each side. */
+export function bodyBetween([ax, ay]: Point, [bx, by]: Point, half: number): Body {
+  const far = Math.hypot(bx - ax, by - ay);
+  const [ux, uy] = far > 0 ? [(bx - ax) / far, (by - ay) / far] : [1, 0];
+  const size = half / THICK;
+  return { x: ax + ux * BACK * size, y: ay + uy * BACK * size, ux, uy, size, front: far / size - BACK };
+}
 
 const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v));
 

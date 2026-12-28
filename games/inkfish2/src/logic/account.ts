@@ -9,7 +9,7 @@ export interface SaveBox { current(): SaveData; adopt(save: SaveData): void }
 export interface Account { pull(): Promise<void>; /** Something new is worth saving. */ changed(): void; /** Saves at once what still waits. */ flush(): void }
 
 const same = (a: SaveData, b: SaveData): boolean => {
-  const flat = (s: SaveData): string => JSON.stringify(Object.entries(s.levels).sort(([x], [y]) => (x < y ? -1 : 1)));
+  const flat = (s: SaveData): string => JSON.stringify([Object.entries(s.levels).sort(([x], [y]) => (x < y ? -1 : 1)), s.sea]);
   return flat(a) === flat(b);
 };
 const within = <T>(work: Promise<T>, ms: number): Promise<T> => new Promise((yes, no) => {

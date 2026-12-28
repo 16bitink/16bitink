@@ -2,7 +2,7 @@ import { sound } from '../audio/sound';
 import { pose, type Fish } from '../engine/fish';
 import { dashLeaps, GRAVITY, HOLD_UP, LATE_DASH, leapSpeed, SPRING_LEAP, wantsUp } from '../logic/leap';
 import { currentAt, springAt } from '../levels/field';
-import { bodyRadius, breaks, dashWait, pushOn, swimSpeed } from '../logic/growth';
+import { bodyRadius, breaks, dashWait, pushOn, swimSpeed, NEVER } from '../logic/growth';
 import { hopOffIce, LOST_ON_ICE, onIce, underIce } from './ice';
 import { freeze } from './icicles';
 import { BURST_FROZEN } from '../logic/icicle';
@@ -15,8 +15,6 @@ const DRIVE = 0.25;
 const BURST_REACH = 4.5;
 /** How long the Fast wake lasts. */
 const SURGE = 2;
-/** Crystals this hard are not for you at any size. */
-const NEVER = 9;
 const AIR_STEERING = 1.2;
 /** A leap at least this fast calls the lightning in a storm. */
 const STRIKE_FROM = 10;
@@ -141,7 +139,7 @@ function doors(w: World, you: Fish, r: number): void {
     sound.play('knock');
     w.place.burst(w.lips.x, w.lips.y, c.color, 10, 3);
     if (c.look === 'block') continue;
-    if (c.look === 'gate') {
+    if (c.look === 'gate' || c.look === 'petals') {
       w.say(c.hint ?? 'A stone door. Touch its glowing plates to open it.');
       continue;
     }
@@ -306,8 +304,8 @@ export function swimYou(w: World, dt: number): void {
   const fromY = p.y;
   you.v.lerp(w.wish, Math.min(1, dt * 4));
   if (springAt(w.springs, p.x, p.y)) you.v.y += (SPRING_LIFT - you.v.y) * Math.min(1, dt * SPRING_GRIP);
-  p.x += (you.v.x + current(w, you)) * dt;
-  p.y += you.v.y * dt;
+  p.x += (you.v.x + current(w, you) + (w.push?.x ?? 0)) * dt;
+  p.y += (you.v.y + (w.push?.y ?? 0)) * dt;
   surface(w, dt);
   const r = bodyRadius(you.size);
   // The head leads where the body points, so a fish swimming up or down a shaft is narrow.

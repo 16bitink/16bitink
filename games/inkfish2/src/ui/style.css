@@ -45,12 +45,20 @@ button.main:disabled { background: #6a74b8; }
 /* A glass tube that fills with light */
 .growth { position: relative; height: 24px; margin: 9px 0 6px; border-radius: 12px; overflow: hidden; background: #0a1463cc; border: 1.5px solid #a9f1ffb3; box-shadow: 0 4px 16px #05042e80, 0 0 16px #2f9cff59; transform-origin: 0 50%; }
 .growth::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(#ffffff80, #ffffff1a 38%, #ffffff00 46%); box-shadow: inset 0 0 10px #5fe3ff59; pointer-events: none; }
-.grown { height: 100%; width: 0; border-radius: 0 12px 12px 0; background: linear-gradient(90deg, #2fb8ff, #7d7bff 55%, #ff4be0); box-shadow: 0 0 16px #ff4be0b3, inset -5px 0 8px #ffffff8c; transition: width .3s ease-out; }
+.grown { position: relative; height: 100%; width: 0; border-radius: 0 12px 12px 0; background: linear-gradient(90deg, #2fb8ff, #7d7bff 55%, #ff4be0); box-shadow: 0 0 16px #ff4be0b3, inset -5px 0 8px #ffffff8c; transition: width .3s ease-out; }
+.shut { transition: left 1.2s ease-in-out; position: absolute; top: 0; bottom: 0; right: 0; background: repeating-linear-gradient(120deg, #03062ee6 0 6px, #1c2560e6 6px 12px); }
+.maxed .growth { border-color: var(--gold); box-shadow: 0 4px 16px #05042e80, 0 0 18px #ffc85a8c; }
+.maxed .grown { background: linear-gradient(90deg, #ff9d2f, #ffd76a 60%, #fff2b8); box-shadow: 0 0 16px #ffc85ab3, inset -5px 0 8px #ffffff8c; }
+.max { display: inline-block; white-space: nowrap; margin-left: 8px; padding: 1px 9px 2px; border-radius: 12px; background: var(--gold); color: #2a1600; font-size: .86em; text-shadow: none; }
+.max:empty { display: none; }
 .growth i { position: absolute; top: 0; bottom: 0; width: 2px; background: #ffffffb3; }
 .size { width: max-content; transform-origin: 0 50%; }
 .goal { color: var(--gold); }
 .goal.done { color: #7dffd9; }
 .goal.done::after { content: ' ✓'; }
+.carried { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
+.carried span { display: flex; align-items: center; gap: 8px; margin-top: 7px; padding: 3px 14px 3px 3px; border-radius: 26px; background: #0d1250cc; border: 1.5px solid var(--light); box-shadow: 0 0 14px color-mix(in srgb, var(--light) 55%, transparent); animation: pops .45s ease-out; }
+.carried img { width: 44px; height: 44px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--light) 45%, transparent), transparent 75%); }
 .owned { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .owned span { position: relative; width: 38px; height: 38px; border-radius: 12px; background: #0d1250cc; border: 1.5px solid #5fe3ff73; }
 .owned img { width: 100%; height: 100%; padding: 4px; display: block; }
@@ -129,6 +137,8 @@ button:disabled { cursor: default; }
 /* Alone or with friends: two maps, one switch. */
 .mapturn { display: flex; width: max-content; margin-top: 10px; padding: 4px; gap: 4px; border-radius: 28px; background: #05042ec0; border: 1.5px solid #5fe3ff73; pointer-events: auto; text-shadow: none; }
 .mapturn button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: none; box-shadow: none; font-size: 16px; }
+.mapturn button { line-height: 1.1; white-space: nowrap; }
+.mapturn .full { display: block; font-size: 14px; font-weight: 700; color: var(--gold); }
 .mapturn [aria-pressed=true] { background: #2546a8; box-shadow: 0 0 0 2px #fff; }
 .node { position: fixed; left: 0; top: 0; width: 64px; height: 64px; padding: 0; border: 0; border-radius: 50%; background: none; font-size: 26px; font-weight: 800; text-shadow: 0 1px 3px #05042e, 0 0 12px #05042e; }
 .node:hover { background: #ffffff1f; }
@@ -163,6 +173,7 @@ button:disabled { cursor: default; }
   .mapcard { gap: 12px; padding: 14px 16px; }
 }
 @media (max-height: 460px) {
+  .mapturn button { padding: 0 12px; }
   .panel h2 { font-size: 24px; }
   .evolve .sub { display: none; }
   .cards { margin-top: 6px; }
@@ -223,3 +234,47 @@ button:disabled { cursor: default; }
 .offer .main { margin: 0; }
 @media (max-height: 460px) { .mapside { flex-direction: row-reverse; } }
 }
+
+/* The open sea */
+.seabook { justify-content: flex-start; gap: 12px; background: #05042ef7; overflow: hidden; }
+.seabook header { width: min(920px, 100%); display: flex; align-items: center; gap: 18px; }
+.seabook header .main { margin-left: auto; min-width: 120px; min-height: 48px; }
+.pages { width: min(920px, 100%); flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; text-align: left; }
+.pages h3 { margin: 14px 0 8px; font-size: 19px; color: var(--gold); }
+.pages ul { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 10px; }
+.pages li { padding: 8px 8px 10px; border-radius: 16px; background: #0a0d4299; border: 1.5px solid #5fe3ff26; display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center; }
+.pages li.met { background: linear-gradient(#1b2a86, #0c1150); border-color: #5fe3ff73; }
+.pages li b { font-size: 15px; }
+.pages li:not(.met) b { color: #a9b4ee; font-weight: 600; }
+.pages li small { font-size: 14px; line-height: 1.25; color: #c4ccff; }
+.shot { height: 84px; width: 100%; display: flex; align-items: center; justify-content: center; font-size: 34px; font-weight: 800; color: #6f7fd8; overflow: hidden; }
+.shot img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.use-gate { position: fixed; left: 50%; bottom: calc(150px + var(--sb)); transform: translateX(-50%); min-height: 52px; padding: 0 26px; z-index: 2; }
+.use-gate[hidden], .play:has(.panel) .use-gate, .play:has(.evolve) .use-gate { display: none; }
+.touch .use-gate { bottom: auto; top: calc(14px + var(--st)); }
+.travel .actions button { min-height: 48px; }
+.bubble { position: fixed; z-index: 3; transform: translate(-50%, -100%) scale(.9); width: max-content; max-width: min(330px, 74vw); padding: 11px 18px 12px; border-radius: 22px; background: #f4fbfff2; color: #14205a; font-weight: 700; font-size: 17px; line-height: 1.3; text-align: center; text-shadow: none; text-wrap: balance; box-shadow: 0 6px 22px #05042e90; opacity: 0; transition: opacity .25s, transform .25s; pointer-events: none; }
+.bubble::after { content: ''; position: absolute; left: 50%; bottom: -9px; width: 20px; height: 20px; transform: translateX(-50%) rotate(45deg); border-radius: 0 0 5px; background: inherit; clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+.bubble.on { opacity: 1; transform: translate(-50%, -100%); }
+.play:has(.bubble.on) .msg { opacity: 0; }
+.play:has(.panel) .bubble { opacity: 0; }
+.touch .bubble { font-size: 15px; padding: 8px 14px 9px; }
+.veil { position: fixed; inset: 0; z-index: 8; pointer-events: none; opacity: 0; transition: opacity .5s; background: radial-gradient(circle at 50% 45%, #2a2f9c, #05042e 75%); }
+.veil.on { opacity: 1; }
+@media (max-width: 640px) {
+  .touch .use-gate { top: calc(170px + var(--st)); }
+  .pages ul { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); }
+}
+/* The end of the story of the open sea */
+.ending { position: fixed; inset: 0; z-index: 9; background: #01020a; animation: dawn 1.2s ease-out; pointer-events: auto; }
+.ending canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ending .told { position: absolute; left: 50%; bottom: calc(9% + var(--sb)); transform: translateX(-50%); width: min(680px, 86vw); margin: 0; text-align: center; text-wrap: balance; font-size: clamp(19px, 2.6vw, 28px); font-weight: 700; line-height: 1.35; color: #eaf8ff; text-shadow: 0 2px 14px #01020a, 0 0 4px #01020a; opacity: 0; transition: opacity .5s; }
+.ending .told.on { opacity: 1; }
+.ending .credits { position: absolute; left: 0; right: 0; bottom: calc(5% + var(--sb)); text-align: center; opacity: 0; visibility: hidden; transition: opacity 1s; }
+.ending.over .credits { opacity: 1; visibility: visible; }
+.ending .credits h2 { margin: 0 0 6px; font-size: clamp(26px, 4vw, 44px); color: var(--gold); }
+.ending .credits p { margin: 0 0 4px; font-size: clamp(15px, 1.8vw, 19px); }
+.ending .credits button { margin-top: 12px; min-height: 48px; }
+.veil.gold { background: radial-gradient(circle at 50% 45%, #fff3cf, #ffb45a 45%, #7a2a1c 100%); transition-duration: 1.2s; }
+@keyframes pops { from { transform: scale(.3); opacity: 0; } 70% { transform: scale(1.12); opacity: 1; } to { transform: none; } }
+@keyframes dawn { from { opacity: 0; } }

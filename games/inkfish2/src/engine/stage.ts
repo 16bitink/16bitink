@@ -40,8 +40,8 @@ function makeBackdrop(scene: THREE.Scene): (x: number, y: number, day: number) =
       depthWrite: false,
       uniforms: { ...shared, uDeep: deep },
       vertexShader: 'varying vec2 vU; void main(){ vU=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-      fragmentShader: `uniform sampler2D uBack; uniform float uDeep,uTime; varying vec2 vU; void main(){
-        vec3 c=texture2D(uBack,vU+vec2(sin(vU.y*14.+uTime*.5),cos(vU.x*11.+uTime*.4))*.0009).rgb*1.25; float lit=smoothstep(.25,.7,max(c.r,max(c.b,c.g*.8)));
+      fragmentShader: `uniform sampler2D uBack,uNext; uniform float uDeep,uTime,uNextK; varying vec2 vU; void main(){
+        vec2 at=vU+vec2(sin(vU.y*14.+uTime*.5),cos(vU.x*11.+uTime*.4))*.0009; vec3 c=mix(texture2D(uBack,at).rgb,texture2D(uNext,at).rgb,uNextK)*1.25; float lit=smoothstep(.25,.7,max(c.r,max(c.b,c.g*.8)));
         gl_FragColor=vec4(mix(c*(.10+lit*.5),c,uDeep)*smoothstep(-.12,.5,uDeep),1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

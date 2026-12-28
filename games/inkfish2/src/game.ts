@@ -8,6 +8,7 @@ import { readPaid } from './levels/paid';
 import type { LevelDef } from './levels/types';
 import { makeAccount } from './logic/account';
 import { browserStore, finish, isDone, loadSave, nextLevel, pearlsOf, storeSave, useStore } from './logic/save';
+import type { SeaDoor } from './map/mapSwitch';
 import { createLevelMap, type LevelMap, type Teaser } from './map/levelMap';
 import type { CrewMap } from './party/crewMap';
 import type { Match } from './party/match';
@@ -16,6 +17,8 @@ import { mapPictureOf } from './party/mapPicture';
 import type { FishId } from './logic/evolve';
 import { FISHES, openFishes, teamFishes } from './party/rules';
 import { createSession, type Session } from './play/session';
+import { keptSea, loadSea, renewSea, storeSea, type SeaSave } from './sea/seaSave';
+import type { SeaSession } from './sea/seaSession';
 import { button, el } from './ui/dom';
 import { blockPinchZoom } from './ui/noZoom';
 import { showOffer } from './ui/offer';
@@ -26,7 +29,7 @@ import './party/style.css';
 const MAX_FRAME = 0.05;
 /** How long the graphics may stay away before the player is asked to reload. */
 const PICTURE_WAIT = 6000;
-type Screen = LevelMap | Session | Match | CrewMap;
+type Screen = LevelMap | Session | Match | CrewMap | SeaSession;
 
 /** What the dev page and its bots may touch. The site only gets `destroy`. */
 export interface Game {
@@ -37,12 +40,20 @@ export interface Game {
   toMap(n?: number): void;
   /** The map of the levels for friends. */
   toFriends(): void;
+  /** The open sea, for owners only. */
+  toSea(): void;
   openAll(): void;
   save(): ReturnType<typeof loadSave>;
   frame(ms: number): void;
 }
 export interface Running { destroy(): void; readonly ready: Promise<Game | undefined> }
 
+/** Milliseconds. */
+const SEA_SENDS = 45000;
+/** The site takes no longer visit than this, in seconds. */
+const LONGEST = 4 * 3600;
+/** The open sea in the site's numbers. It is no level, so it comes after all of them. */
+const SEA_REF: LevelRef = { level: 'open-sea', n: 200, name: 'The open sea' };
 const refOf = (l: LevelDef): LevelRef => ({ level: l.id, n: l.number, name: l.name });
 
 /** Runs the whole game inside `parent` until `destroy`. */
@@ -78,12 +89,26 @@ async function run(root: HTMLElement, host: GameHost, over: () => boolean, onEnd
   const store = browserStore();
   let save = loadSave(store);
   const account = makeAccount(host.progress, {
-    current: () => save,
-    adopt(both) {
-      save = both;
+    current() {
+      const sea = keptSea(store);
+      return sea ? { ...save, sea } : save;
+    },
+    adopt({ sea, ...levels }) {
+      save = levels;
       storeSave(store, save);
+      if (sea) storeSea(store, sea);
     },
   });
+  /** The open sea is saved here every moment, and to the account now and then. */
+  let seaWaits: ReturnType<typeof setTimeout> | undefined;
+  const sendSea = (): void => {
+    if (seaWaits === undefined) return;
+    clearTimeout(seaWaits);
+    seaWaits = undefined;
+    account.changed();
+    account.flush();
+  };
+  onEnd(sendSea);
   onEnd(account.flush);
   installPaid([]);
   /** Brings the paid chapters. The site only gives them to owners. */
@@ -143,9 +168,12 @@ async function run(root: HTMLElement, host: GameHost, over: () => boolean, onEnd
   /** Goes there now, or as soon as that chapter's pictures are here. The screen you are on stays until then. */
   const enter = (chapter: Chapter, then: () => void): void => {
     if (hasBiome(chapter.biome)) return then();
+    waitFor(chapter.name, () => loadBiome(chapter.biome), then);
+  };
+  const waitFor = (name: string, load: () => Promise<unknown>, then: () => void): void => {
     if (stopWaiting) return;
     const from = screen;
-    const note = tell(`Loading ${chapter.name}…`);
+    const note = tell(`Loading ${name}…`);
     let wanted = true;
     const stop = (): void => {
       wanted = false;
@@ -153,19 +181,19 @@ async function run(root: HTMLElement, host: GameHost, over: () => boolean, onEnd
       note.remove();
     };
     stopWaiting = stop;
-    loadBiome(chapter.biome).then(() => {
+    load().then(() => {
       if (!wanted || over()) return;
       stop();
       // You may have gone somewhere else while it loaded.
       if (screen === from) then();
     }).catch((err: unknown) => {
-      console.error('[inkfish2] could not load a chapter', err);
+      console.error('[inkfish2] could not load', name, err);
       if (!wanted || over()) return;
       stop();
       // Right after the game opens there is no screen to stay on: chapter 1 is always here.
       if (!screen) toMap(CHAPTERS[0]!);
       host.filesMissing?.();
-      const sorry = tell('This chapter could not load. Check your connection and try again.');
+      const sorry = tell(`${name} could not load. Check your connection and try again.`);
       setTimeout(() => sorry.remove(), 5000);
     });
   };
@@ -191,6 +219,11 @@ async function run(root: HTMLElement, host: GameHost, over: () => boolean, onEnd
     const prize = fish && (fish.together === level.number ? `Win the ${fish.name}` : `The ${fish.name} waits at level ${fish.together}`);
     return level && { name: level.name, picture: mapPictureOf(level.id), ...(prize ? { prize } : {}) };
   };
+  /** The open sea is a part of the full game. Everybody sees it on the switch where the full game can be bought. */
+  const seaDoor = (): SeaDoor | undefined => {
+    if (host.unlocked || allOpen) return { locked: false, go: () => toSea(loadSea) };
+    return canBuy ? { locked: true, go: () => offer('map') } : undefined;
+  };
   const toMap = (chapter: Chapter): void => enter(chapter, () => {
     sound.track('open');
     sound.surface(false);
@@ -199,6 +232,7 @@ async function run(root: HTMLElement, host: GameHost, over: () => boolean, onEnd
       play,
       go: toMap,
       friends: () => party.open(),
+      ...(seaDoor() ? { sea: seaDoor()! } : {}),
       exit() {
         if (!party.mayExit()) return;
         account.flush();
@@ -258,6 +292,7 @@ async function run(root: HTMLElement, host: GameHost, over: () => boolean, onEnd
     stage, host: root,
     save: () => save,
     alone: homeMap,
+    ...(seaDoor() ? { sea: seaDoor()! } : {}),
     held: () => offering,
     stay: () => stopWaiting?.(),
     exit() {
@@ -305,6 +340,34 @@ async function run(root: HTMLElement, host: GameHost, over: () => boolean, onEnd
     };
   }));
 
+  /** What the open sea is made of. It comes when somebody who has the full game goes there. */
+  let seaCode: typeof import('./sea/seaSession') | undefined;
+  function toSea(fish: (from: typeof store) => SeaSave): void {
+    if (!host.unlocked && !allOpen) return;
+    if (seaCode) return dive(seaCode, fish);
+    waitFor('The open sea', async () => (seaCode = await import('./sea/seaSession')), () => dive(seaCode!, fish));
+  }
+  function dive({ createSeaSession }: NonNullable<typeof seaCode>, fish: (from: typeof store) => SeaSave): void {
+    // The old sea is gone and saved before the fish of the next one is read.
+    swap(() => {
+      const session = createSeaSession(stage, root, fish(store), {
+        save(now) {
+          storeSea(store, now);
+          seaWaits ??= setTimeout(sendSea, SEA_SENDS);
+        },
+        leave() {
+          host.track?.({ type: 'level_end', ...SEA_REF, result: 'quit', seconds: Math.min(LONGEST, Math.round(session.seconds)), progress: `size ${session.world.step}` });
+          homeMap();
+          sendSea();
+        },
+        anew: () => toSea(renewSea),
+      });
+      host.track?.({ type: 'level_start', ...SEA_REF });
+      return session;
+    });
+    party.beside(root.querySelector('.play .info')!, true);
+  }
+
   let before = 0;
   const frame = (ms: number): void => {
     const real = (ms - before) / 1000 || 1 / 60;
@@ -322,6 +385,7 @@ async function run(root: HTMLElement, host: GameHost, over: () => boolean, onEnd
     play: (n) => play(LEVELS[n - 1]!),
     toMap: (n = 1) => toMap(CHAPTERS[n - 1]!),
     toFriends: () => party.open(),
+    toSea: () => toSea(loadSea),
     openAll() {
       allOpen = true;
       homeMap();

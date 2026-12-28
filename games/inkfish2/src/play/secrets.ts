@@ -43,7 +43,13 @@ function makeCracks(w: World): Secrets {
   const cracks = (w.level.secrets ?? []).map((s, i) => {
     const [ux, uy] = intoRock(w, s.x, s.y);
     const lamp = place.lamp(s.x - ux * 0.5, s.y - uy * 0.5, 1.2, WARM, 0.9, 1.1, { shine: 0.5, behind: 1.6 });
-    return { ...s, i, ux, uy, lamp, ...makeCrack(place.group, s.x, s.y, s.r, ux, uy), ring: Math.random() * RING_EVERY, told: false };
+    const crack = makeCrack(place.group, s.x, s.y, s.r, ux, uy);
+    // In the open sea it may have been found on another day.
+    if (w.found.has(i)) {
+      crack.mesh.visible = false;
+      setLamp(lamp, 0, 0);
+    }
+    return { ...s, i, ux, uy, lamp, ...crack, ring: Math.random() * RING_EVERY, told: false };
   });
   let hot = 0;
   const shut = (): typeof cracks => cracks.filter((c) => !w.found.has(c.i));

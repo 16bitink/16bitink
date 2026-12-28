@@ -39,8 +39,16 @@ export function dropCrumbs(raw: Float32Array, W: number, cell: number): Float32A
 /** Water within this of a new hole gets its distances measured again. Farther off they may stay too small, which nobody can feel. */
 const AROUND = 4.5;
 
+/** The measured rock as plain numbers, so it can be made in a worker and read on the page. */
+export interface RockGrid {
+  readonly box: Box;
+  readonly dist: Float32Array;
+  readonly nx: Float32Array;
+  readonly ny: Float32Array;
+}
 export interface Rock {
   readonly at: Shape;
+  readonly grid: RockGrid;
   /** Takes away all rock where `hole` is above 0. It must lie within `reach` of the middle. False when there was none. */
   carve(hole: Shape, x: number, y: number, reach: number): boolean;
 }
@@ -155,7 +163,15 @@ export function distanceField(shape: Shape, box: Box): Rock {
     return true;
   }
 
-  const at = (x: number, y: number): number => {
+  const grid: RockGrid = { box, dist, nx, ny };
+  return { at: readRock(grid), grid, carve };
+}
+
+/** Distance to the rock anywhere in a measured box. */
+export function readRock({ box, dist, nx, ny }: RockGrid): Shape {
+  const W = Math.ceil((box.right - box.left) / CELL) + 1;
+  const H = Math.ceil((box.top - box.bottom) / CELL) + 1;
+  return (x, y) => {
     const u = Math.max(0, Math.min(W - 1.001, (x - box.left) / CELL));
     const v = Math.max(0, Math.min(H - 1.001, (y - box.bottom) / CELL));
     const i = Math.floor(u);
@@ -170,5 +186,4 @@ export function distanceField(shape: Shape, box: Box): Rock {
     for (const c of [k, k + 1, k + W, k + W + 1]) best = Math.min(best, Math.hypot(nx[c]! - u, ny[c]! - v));
     return even + (best * CELL - even) * Math.min(1, (even - CLOSE) / CLOSE);
   };
-  return { at, carve };
 }

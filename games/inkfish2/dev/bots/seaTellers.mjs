@@ -1,0 +1,42 @@
+// The other three who tell the story of the open sea: WHO=1 Moss, 2 Pebble, 3 Tock. Listens, finds what they miss, brings it back and hears the answer. Shelly has her own bot, seaTale.mjs. `SIZE=844x390 TOUCH=1` for a phone. Run `npx vite build` first.
+import { open } from './open.mjs';
+const n = Number(process.env.WHO ?? 1);
+// Places of the plan. `by` is where you stand to talk, as in seaHolds.mjs.
+const [id, by, item, home, step] = [[], ['moss', [440, -1.5], [566.5, -37], [440, 3], 6], ['pebble', [826, -6], [1060.5, -30.8], [832, -2], 7], ['tock', [1197, -8.8], [1377.5, -39.5], [1202, -9], 9]][n];
+const problems = [];
+const check = (what, ok, more = '') => { console.log(ok ? 'ok  ' : 'FAIL', what, more); if (!ok) problems.push(what); };
+const { page, shot, close } = await open();
+page.on('pageerror', (e) => problems.push(`page error ${e.message}`));
+setTimeout(() => { console.log('Out of time.'); process.exit(2); }, 110000).unref();
+await page.evaluate(() => inkfish2.toSea());
+const ready = () => page.waitForFunction(() => inkfish2.screen().ready, null, { timeout: 25000 });
+await ready();
+const tag = `${process.env.TOUCH ? 'phone-' : ''}teller-${id}-`;
+const says = () => page.evaluate(() => document.querySelector('.bubble.on')?.textContent ?? '');
+const swim = (x, y, until, ms = 15000) => page.evaluate(([px, py, until, ms]) => new Promise((done) => {
+  const [x, y] = inkfish2.put(px, py);
+  const s = inkfish2.screen(); const w = s.world; const f = new Function('s', `return ${until}`); const t = performance.now();
+  const tick = () => { w.safe = 1; w.pending = 0; w.hearts = 3; const p = w.you.root.position; const d = Math.hypot(x - p.x, y - p.y); const k = d > 1 ? 3 : 0.02; s.steerTo(p.x + (x - p.x) * k, p.y + (y - p.y) * k); const ok = f(s); if (ok || performance.now() - t > ms) done(!!ok); else requestAnimationFrame(tick); }; tick();
+}), [x, y, until, ms]);
+const go = async (x, y) => { await page.evaluate(([x, y]) => inkfish2.screen().moveTo(...inkfish2.put(x, y)), [x, y]); await ready(); };
+await page.evaluate((a) => { const w = inkfish2.screen().world; w.points = w.level.points[a - 1]; w.step = a; w.you.size = w.level.sizes[a - 1]; w.pending = 0; }, step);
+const near = by;
+await go(...home);
+check('speaks', await swim(...near, `document.querySelector('.bubble.on')`), await says());
+await swim(...near, 'false', 1600);
+await shot(`${tag}1-hello`);
+check('to the end', await swim(...near, `s.tale.has('${id}-met')`, 25000));
+await go(item[0] - 3, item[1] + 1.2);
+await page.waitForTimeout(700);
+await shot(`${tag}2-item`);
+check('takes it', await swim(...item, `s.tale.has('${id}-item')`, 8000));
+await go(...home);
+await swim(home[0], home[1], 'false', 1200);
+check('gives it', await swim(...near, `s.tale.has('${id}-done')`));
+await swim(...near, 'false', 900);
+await shot(`${tag}3-plays`);
+check('is answered', await swim(...near, `s.tale.has('${id}-done') && document.querySelector('.bubble.on') && /back!|still/.test(document.querySelector('.bubble.on').textContent)`, 12000), await says());
+await shot(`${tag}4-answered`);
+console.log(problems.length ? `PROBLEMS: ${problems.join(' | ')}` : 'all ok');
+await Promise.race([close(), new Promise((r) => setTimeout(r, 3000))]);
+process.exit(problems.length ? 1 : 0);

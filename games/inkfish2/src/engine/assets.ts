@@ -9,7 +9,7 @@ const urls = (files: Record<string, unknown>): Record<string, string> =>
 const TEX = urls(import.meta.glob('../art/tex/*.webp', { eager: true, query: '?url', import: 'default' }));
 const GLB = urls(import.meta.glob('../art/models/*.glb', { eager: true, query: '?url&inline', import: 'default' }));
 /** Pictures that tile, and pictures that hold numbers instead of colours. */
-const TILES = new Set(['sand', 'rock', 'caustic', 'bark', 'moss', 'ice', 'frost', 'masonry', 'mosaic']);
+const TILES = new Set(['sand', 'rock', 'caustic', 'bark', 'moss', 'ice', 'frost', 'masonry', 'mosaic', 'quartz', 'polyps']);
 const isData = (name: string): boolean => name.endsWith('_n') || name === 'caustic';
 
 const textures = new Map<string, THREE.Texture>();
@@ -44,7 +44,7 @@ async function loadShape(name: string, url: string): Promise<void> {
 }
 
 /** Pictures that wait until the game runs, with the skies that belong to them. */
-const LATER: Readonly<Partial<Record<BiomeName, readonly string[]>>> = { forest: [...picturesOf('forest'), 'sky_canopy', 'sky_fireflies', 'sky_rain', 'sky_moon'], ice: [...picturesOf('ice'), 'sky_aurora', 'sky_halo', 'sky_comet', 'sky_snowstorm'], city: [...picturesOf('city'), 'door', 'door_n', 'crown', 'cup', 'sundisc', 'idol', 'sky_ringed', 'sky_galaxy', 'sky_twinsuns', 'sky_meteors'] };
+const LATER: Readonly<Partial<Record<BiomeName, readonly string[]>>> = { forest: [...picturesOf('forest'), 'sky_canopy', 'sky_fireflies', 'sky_rain', 'sky_moon'], ice: [...picturesOf('ice'), 'sky_aurora', 'sky_halo', 'sky_comet', 'sky_snowstorm'], city: [...picturesOf('city'), 'door', 'door_n', 'crown', 'cup', 'sundisc', 'idol', 'sky_ringed', 'sky_galaxy', 'sky_twinsuns', 'sky_meteors'], heart: picturesOf('heart') };
 /** Pictures that only one level needs. It asks for them itself. */
 const ON_CALL = ['moonback', 'moonback_n', 'duskmane', 'duskmane_n'] as const;
 const loads = new Map<BiomeName, Promise<void>>();
@@ -82,11 +82,11 @@ export function showDyed(img: HTMLImageElement, name: string, color: string): vo
 }
 
 /** A skin in another colour for the sea. Returns its name for `tex`. Made once. */
-export function dyed(name: string, color: string): string {
-  const id = `${name} ${color}`;
+export function dyed(name: string, color: string, width?: number): string {
+  const id = `${name} ${color}${width ? ` ${width}` : ''}`;
   if (textures.has(id)) return id;
   const from = tex(name);
-  const t = new THREE.CanvasTexture(dye(from.image as HTMLImageElement | ImageBitmap, color));
+  const t = new THREE.CanvasTexture(dye(from.image as HTMLImageElement | ImageBitmap, color, width));
   t.colorSpace = from.colorSpace;
   t.anisotropy = from.anisotropy;
   textures.set(id, t);
@@ -111,7 +111,8 @@ export async function loadPictures(names: readonly string[]): Promise<void> {
 
 /** Everything chapter 1 needs. `progress` hears how much is here, from 0 to 1. */
 export async function loadAssets(progress: (done: number) => void = () => undefined): Promise<void> {
-  const later = new Set([...Object.values(LATER).flat(), ...ON_CALL]);
+  // The landmarks of the open sea load with their region.
+  const later = new Set([...Object.values(LATER).flat(), ...ON_CALL, ...Object.keys(TEX).filter((n) => n.startsWith('sight_') || n.startsWith('fig_'))]);
   const all = [...Object.entries(TEX).filter(([n]) => !later.has(n) && !textures.has(n)).map(([n, u]) => loadTexture(n, u)), ...Object.entries(GLB).map(([n, u]) => loadShape(n, u))];
   let here = 0;
   await Promise.all(all.map((p) => p.then(() => progress(++here / all.length))));

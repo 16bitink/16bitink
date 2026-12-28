@@ -1,142 +1,41 @@
 import * as THREE from 'three';
-import { dropCrumbs } from '../levels/distance';
 import type { Field } from '../levels/field';
 import type { Terrain } from '../levels/types';
 import type { Biome } from './biomes';
 import { tex } from './assets';
-import { seaMaterial, shared } from './sea';
+import { backLayer, CELL, CHUNK, frontLayer, traceRock, type Layer, type RockArrays } from './rockShape';
+import { seaMaterial, shared, type SeaLook } from './sea';
 
-const FRONT = 1.25;
-const BACK = -5;
-const CELL = 0.4;
-/** Cells to a chunk, so rock off the screen is never drawn. */
-const CHUNK = 40;
-const WALL_STEPS = 4;
-type Vec = [number, number, number];
-type Corner = [x: number, y: number, d: number];
-type Shade = (x: number, y: number) => number;
-
-const wobble = (x: number, y: number, z: number): number =>
-  Math.sin(x * 1.7 + z * 1.3) * Math.cos(y * 1.9 - z * 0.9) + 0.5 * Math.sin(x * 3.7 - y * 3.1 + z * 2.3);
-
-interface Layer {
-  readonly f: Shade;
-  readonly front: number;
-  readonly back: number;
-  /** How dark the face gets far inside the rock. */
-  readonly deepest: number;
-  readonly skip?: (x: number, y: number) => boolean;
-}
 /** Marks the rock around a new hole. It is drawn again a piece at a time, in `step`. */
 export interface RockView { dug(x: number, y: number, r: number): void; step(): void }
 /** This far into the rock, the light of a new hole still shows. */
 const GLOW_IN = 2.5;
 
-/** Collects triangles for one chunk of rock. */
-class Chunk {
-  private readonly pos: number[] = [];
-  private readonly nor: number[] = [];
-  private readonly col: number[] = [];
-  constructor(private readonly layer: Layer) {}
-
-  private put(p: Vec, n: Vec, c: number): void {
-    this.pos.push(...p);
-    this.nor.push(...n);
-    this.col.push(c, c, c);
-  }
-  /** A corner of the front face: a little rounded and bumpy, darker deeper into the rock. */
-  face([x, y, d]: Corner): void {
-    const { front, deepest } = this.layer;
-    const w = wobble(x, y, 0);
-    const a = ((wobble(x + 0.3, y, 0) - w) / 0.3) * 0.22;
-    const b = ((wobble(x, y + 0.3, 0) - w) / 0.3) * 0.22;
-    const l = Math.hypot(a, b, 1);
-    const z = front + Math.min(0.5, Math.max(0, -d) * 0.35) * (0.6 + 0.4 * w);
-    this.put([x, y, z], [-a / l, -b / l, 1 / l], deepest + (1 - deepest) * Math.exp(Math.min(0, d) * 0.75));
-  }
-  private slope(x: number, y: number): [number, number] {
-    const { f } = this.layer;
-    const gx = f(x + 0.25, y) - f(x - 0.25, y);
-    const gy = f(x, y + 0.25) - f(x, y - 0.25);
-    const l = Math.hypot(gx, gy) || 1;
-    return [gx / l, gy / l];
-  }
-  /** A wall from the outline back into the picture, dented a little into the rock. */
-  wall(p: Corner, q: Corner): void {
-    const { front, back } = this.layer;
-    const edge = ([x, y]: Corner): [Vec, Vec][] => {
-      const [gx, gy] = this.slope(x, y);
-      return Array.from({ length: WALL_STEPS + 1 }, (_, s) => {
-        const z = front + ((back - front) * s) / WALL_STEPS;
-        const dent = s ? 0.22 + 0.2 * wobble(x, y, z) : 0;
-        return [[x - gx * dent, y - gy * dent, z], [gx * 0.95 + 0.25 * wobble(y, z, x), gy * 0.95 + 0.25 * wobble(z, x, y), 0.25]];
-      });
-    };
-    const ring = [edge(p), edge(q)] as const;
-    for (let s = 0; s < WALL_STEPS; s++) {
-      for (const [r, t] of [[0, s], [0, s + 1], [1, s], [1, s], [0, s + 1], [1, s + 1]] as const) this.put(...ring[r][t]!, 1);
-    }
-  }
-  mesh(material: THREE.Material): THREE.Mesh | undefined {
-    if (!this.pos.length) return undefined;
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
-    const m = new THREE.Mesh(g, material);
-    m.receiveShadow = true;
-    m.castShadow = this.layer.front > 0;
-    return m;
-  }
-}
-
-/** Marching squares on one cell: the filled part of the face, and the wall where water meets rock. */
-function cell(chunk: Chunk, c: readonly [Corner, Corner, Corner, Corner]): void {
-  const poly: Corner[] = [];
-  const cut: { at: Corner; leaving: boolean }[] = [];
-  c.forEach((a, e) => {
-    const b = c[(e + 1) % 4]!;
-    if (a[2] < 0) poly.push(a);
-    if (a[2] < 0 === b[2] < 0) return;
-    const t = a[2] / (a[2] - b[2]);
-    const at: Corner = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, 0];
-    poly.push(at);
-    cut.push({ at, leaving: a[2] < 0 });
-  });
-  for (let e = 2; e < poly.length; e++) [poly[0]!, poly[e - 1]!, poly[e]!].forEach((q) => chunk.face(q));
-  for (let e = 0; e + 1 < cut.length; e += 2) {
-    const [p, q] = cut[e]!.leaving ? [cut[e]!, cut[e + 1]!] : [cut[e + 1]!, cut[e]!];
-    chunk.wall(p.at, q.at);
-  }
+export function rockMesh({ pos, nor, col }: RockArrays, material: THREE.Material, front: boolean): THREE.Mesh {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const m = new THREE.Mesh(g, material);
+  m.receiveShadow = true;
+  m.castShadow = front;
+  return m;
 }
 
 function rockLayer(parent: THREE.Object3D, world: Terrain['world'], material: THREE.Material, layer: Layer): RockView {
-  const nx = Math.ceil((world.right - world.left) / CELL);
-  const ny = Math.ceil((world.top - world.bottom) / CELL);
-  const X = (i: number): number => world.left + i * CELL;
-  const Y = (j: number): number => world.bottom + j * CELL;
-  const traced = new Float32Array((nx + 1) * (ny + 1));
-  for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) traced[j * (nx + 1) + i] = layer.f(X(i), Y(j));
-  const d = dropCrumbs(traced, nx + 1, CELL);
-  const corner = (i: number, j: number): Corner => [X(i), Y(j), d[j * (nx + 1) + i]!];
+  const trace = traceRock(world, layer);
+  const { nx, ny } = trace;
   const made = new Map<string, THREE.Mesh>();
   const stale = new Map<string, readonly [number, number]>();
   const build = (cx: number, cy: number): void => {
-    const chunk = new Chunk(layer);
-    for (let j = cy; j < Math.min(ny, cy + CHUNK); j++) {
-      for (let i = cx; i < Math.min(nx, cx + CHUNK); i++) {
-        const c = [corner(i, j), corner(i + 1, j), corner(i + 1, j + 1), corner(i, j + 1)] as const;
-        if (c.every((q) => q[2] >= 0) || layer.skip?.(X(i), Y(j))) continue;
-        cell(chunk, c);
-      }
-    }
     const key = `${cx},${cy}`;
     const old = made.get(key);
     old?.removeFromParent();
     old?.geometry.dispose();
     made.delete(key);
-    const m = chunk.mesh(material);
-    if (!m) return;
+    const arrays = trace.build(cx, cy);
+    if (!arrays) return;
+    const m = rockMesh(arrays, material, layer.front > 0);
     parent.add(m);
     made.set(key, m);
   };
@@ -146,7 +45,7 @@ function rockLayer(parent: THREE.Object3D, world: Terrain['world'], material: TH
       const reach = r + GLOW_IN;
       const [i0, i1] = [Math.max(0, Math.floor((x - reach - world.left) / CELL)), Math.min(nx, Math.ceil((x + reach - world.left) / CELL))];
       const [j0, j1] = [Math.max(0, Math.floor((y - reach - world.bottom) / CELL)), Math.min(ny, Math.ceil((y + reach - world.bottom) / CELL))];
-      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) d[j * (nx + 1) + i] = layer.f(X(i), Y(j));
+      trace.again(i0, i1, j0, j1);
       // A corner belongs to the cells on both sides of it.
       const first = (n: number): number => Math.floor(Math.max(0, n - 1) / CHUNK) * CHUNK;
       for (let cy = first(j0); cy < Math.min(ny, j1 + 1); cy += CHUNK) for (let cx = first(i0); cx < Math.min(nx, i1 + 1); cx += CHUNK) stale.set(`${cx},${cy}`, [cx, cy]);
@@ -160,22 +59,29 @@ function rockLayer(parent: THREE.Object3D, world: Terrain['world'], material: TH
   };
 }
 
+/** `meets`: near a border the rock turns into that of the next region. */
+export function rockMaterials(rock: Biome['rock'], meets?: { readonly rock: Biome['rock']; readonly at: number; readonly over: number }, pulses = false): readonly [front: THREE.Material, back: THREE.Material] {
+  const look = { map: tex(rock.side), top: tex(rock.top), kind: 'rock' as const, scale: 0.21, tint: rock.tint, pulses };
+  const other = (tint: string): Pick<SeaLook, 'meets'> => (meets ? { meets: { map: tex(meets.rock.side), top: tex(meets.rock.top), tint, at: meets.at, over: meets.over } } : {});
+  const front = seaMaterial({ ...look, ...other(meets?.rock.tint ?? '') });
+  const back = seaMaterial({ ...look, tint: rock.behind, ...other(meets?.rock.behind ?? '') });
+  front.side = back.side = THREE.DoubleSide;
+  return [front, back];
+}
 /** With `breaks`, the wall behind is there from the start, for the holes to come. */
 export function makeRock(parent: THREE.Object3D, t: Terrain, field: Field, rock: Biome['rock'], breaks: boolean): RockView {
-  const look = { map: tex(rock.side), top: tex(rock.top), kind: 'rock' as const, scale: 0.21, tint: rock.tint };
-  const front = seaMaterial(look);
-  const back = seaMaterial({ ...look, tint: rock.behind });
-  front.side = back.side = THREE.DoubleSide;
+  const [front, back] = rockMaterials(rock);
   const box = { ...t.world, top: t.sky ?? t.world.top };
-  const view = rockLayer(parent, box, front, { f: field.solid, front: FRONT, back: BACK, deepest: 0.12 });
-  rockLayer(parent, box, back, { f: field.uncut, front: BACK, back: BACK - 5, deepest: 0.8, ...(breaks ? {} : { skip: (x: number, y: number) => field.solid(x, y) < -1.4 }) });
+  const view = rockLayer(parent, box, front, frontLayer(field.solid));
+  rockLayer(parent, box, back, backLayer(field.solid, field.uncut, breaks));
   return view;
 }
 
 /** Daylight as a small picture of the whole level, read by every material. Returns the texture so it can be freed. */
 export function makeLight(t: Terrain, field: Field): THREE.DataTexture {
   const { left, right, bottom, top } = t.world;
-  const w = 264;
+  // The usual level is no wider than this many units.
+  const w = Math.max(264, Math.round(right - left));
   const h = 92;
   const d = new Uint8Array(w * h);
   for (let j = 0; j < h; j++) {

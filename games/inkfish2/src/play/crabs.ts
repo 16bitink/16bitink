@@ -4,8 +4,8 @@ import { floorBelow } from '../levels/field';
 import type { CrabHome } from '../levels/types';
 import { crabAt, pinchReach, shut, stepCrab, trackOf, type Crab, type Track } from '../logic/crab';
 import { AMBER, crabShapes, makeCrabBody, MIDDLE, type CrabBody } from './crabBody';
-import { edible, gain, pullIn, relish, seek } from './food';
-import { crystalAt, hurt, type World } from './world';
+import { edible, gain, HUNTER, pullIn, relish, seek, worth } from './food';
+import { crystalAt, hurt, inSight, type World } from './world';
 
 const WORTH = 3;
 /** Seconds until another one comes, once you are out of sight. */
@@ -46,7 +46,8 @@ export function makeCrabs(w: World, homes: readonly CrabHome[]): (dt: number, lo
     c.show(false);
     w.eaten++;
     w.say('Crunch! A lantern crab!');
-    gain(w, WORTH);
+    gain(w, w.sizesAt ? worth(c.home.size, HUNTER) * (w.feast ?? 1) : WORTH);
+    w.met?.('crab');
   }
 
   /** True while it is gone. */
@@ -54,7 +55,7 @@ export function makeCrabs(w: World, homes: readonly CrabHome[]): (dt: number, lo
     if (c.away <= 0) return false;
     c.away = Math.max(0.01, c.away - dt);
     const p = you.root.position;
-    if (c.away > 0.01 || Math.hypot(p.x - c.home.x, p.y - c.floor) < UNSEEN) return true;
+    if (c.away > 0.01 || (w.sight ? inSight(w, c.home.x, c.floor, c.size) : Math.hypot(p.x - c.home.x, p.y - c.floor) < UNSEEN)) return true;
     c.away = 0;
     c.state = crabAt(c.home.x);
     c.floor = floorAt(c.home.x, c.home.y);

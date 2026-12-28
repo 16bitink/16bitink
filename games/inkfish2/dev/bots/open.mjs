@@ -5,7 +5,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 
-const DIST = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../dist');
+// DIST=<folder> plays another build.
+const DIST = process.env.DIST ?? path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../dist');
 const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', webp: 'image/webp', glb: 'model/gltf-binary' };
 export const SHOTS = process.env.SHOTS ?? path.resolve(DIST, '../dev/shots');
 fs.mkdirSync(SHOTS, { recursive: true });

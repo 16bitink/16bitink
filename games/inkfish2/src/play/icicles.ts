@@ -23,9 +23,9 @@ export function freeze(w: World, f: Predator, seconds: number): void {
 }
 
 /** Draws the ice around frozen hunters and thaws them. */
-export function makeFrost(w: World): (dt: number, t: number) => void {
-  const shells = w.predators.map(() => makeShell(w.place.group));
-  return (dt, t) => w.predators.forEach((f, i) => {
+export function makeFrost(w: World, hunters = w.predators): (dt: number, t: number) => void {
+  const shells = hunters.map(() => makeShell(w.place.group));
+  return (dt, t) => hunters.forEach((f, i) => {
     const m = shells[i]!;
     const was = f.frozen;
     f.frozen = f.away > 0 ? 0 : Math.max(0, f.frozen - dt);
@@ -47,11 +47,14 @@ export interface Icicles {
   ready(): readonly Point[];
   /** Something huge passes below: the ones near `x` come down at once. */
   shake(x: number, y: number, reach: number): void;
+  /** They tremble first and then come down, as if you had passed below. */
+  rattle(x: number, reach: number): void;
   /** Tells a giant about every icicle that falls. It answers whether it was hit. */
   watch(hit: (x: number, y: number) => boolean): void;
 }
 
-export function makeIcicles(w: World): Icicles {
+/** `calm`: they do not mind you passing below. */
+export function makeIcicles(w: World, calm = false): Icicles {
   const { field, group, rnd } = w.place;
   const all = (w.level.icicles ?? []).map(([x, y]) => {
     const lid = lidOver(w.ice, x, 0);
@@ -80,6 +83,9 @@ export function makeIcicles(w: World): Icicles {
     shake(x, y, reach) {
       for (const q of all) if ((q.state.phase === 'hang' || q.state.phase === 'shake') && Math.abs(q.x - x) < reach && y < q.top) q.state = falling;
     },
+    rattle(x, reach) {
+      for (const q of all) if (q.state.phase === 'hang' && Math.abs(q.x - x) < reach) q.state = { ...hanging, phase: 'shake' };
+    },
     watch(hit) {
       giant = hit;
     },
@@ -87,7 +93,7 @@ export function makeIcicles(w: World): Icicles {
       const r = bodyRadius(w.you.size);
       for (const q of all) {
         const before = q.state.phase;
-        const under = w.steering && w.air <= 0 && wakes(p.x - q.x, q.top - ICICLE_LONG - p.y + r, q.fall + 1.5);
+        const under = !calm && w.steering && w.air <= 0 && wakes(p.x - q.x, q.top - ICICLE_LONG - p.y + r, q.fall + 1.5);
         q.state = stepIcicle(q.state, dt, under, q.fall);
         const { phase, drop } = q.state;
         if (phase === 'shake' && before === 'hang') sound.play('knock', { pitch: 1.7, gain: 0.7 });

@@ -62,9 +62,18 @@ function shuffle<T>(list: readonly T[], random: () => number): T[] {
 }
 
 /** Different cards, with at least one special and one plain, so a hand is never all numbers. A pool must be big enough to fill every hand. */
-export function deal(fish: FishId, own: Owned, random: () => number = Math.random): AbilityId[] {
-  const left = shuffle(POOLS[fish].filter((k) => own[k] < ABILITIES[k].max), random);
+export function deal(fish: FishId, own: Owned, random: () => number = Math.random, pool: readonly AbilityId[] = POOLS[fish]): AbilityId[] {
+  const left = shuffle(pool.filter((k) => own[k] < ABILITIES[k].max), random);
   if (left.length < CHOICES) throw new Error(`${fish} has only ${left.length} cards left, every hand needs ${CHOICES}`);
   const first = (['special', 'plain'] as const).flatMap((kind) => left.find((k) => ABILITIES[k].kind === kind) ?? []);
   return shuffle([...first, ...left.filter((k) => !first.includes(k))].slice(0, CHOICES), random);
+}
+
+/** There is no ice to slide on in the open sea. */
+const NO_USE: readonly AbilityId[] = ['slide'];
+/** The open sea: a region teaches its own fish's skills. When one fish has learned nearly all of them, those of the first fish fill the hand, and at last those of all. */
+export function dealAtSea(fish: FishId, own: Owned, random: () => number = Math.random): AbilityId[] {
+  const useful = POOLS[fish].filter((k) => !NO_USE.includes(k));
+  const pools = [useful, [...new Set([...useful, ...POOLS.ribbonfin])], (Object.keys(ABILITIES) as AbilityId[]).filter((k) => !NO_USE.includes(k))];
+  return deal(fish, own, random, pools.find((pool) => pool.filter((k) => own[k] < ABILITIES[k].max).length >= CHOICES));
 }

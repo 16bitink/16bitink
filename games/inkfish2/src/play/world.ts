@@ -1,3 +1,4 @@
+import type { Body } from '../logic/bodies';
 import * as THREE from 'three';
 import { sound } from '../audio/sound';
 import { mouthAt, type Fish } from '../engine/fish';
@@ -10,7 +11,7 @@ import type { Aside } from '../logic/aside';
 import type { Nerve } from '../logic/flee';
 import type { Statue } from '../logic/statue';
 import { ABILITIES, POOLS, type AbilityId, type Owned } from '../logic/evolve';
-import { force, swimSpeed } from '../logic/growth';
+import { force, stride, swimSpeed } from '../logic/growth';
 
 export const HEARTS = 3;
 /** What each Winter coat adds to the time nothing can bite you after a bite, in seconds. */
@@ -19,10 +20,30 @@ export const MIRROR_EVERY = 20;
 /** What each Fast wake adds to your speed after a dash. */
 const WAKE = 0.3;
 
-export interface Prey extends Fish { readonly skin: string; nerve: Nerve; aside: Aside }
-export interface Predator extends Fish { readonly home: { readonly x: number; readonly y: number }; readonly marked: boolean; away: number; eaten: boolean; /** Seconds left in a block of ice. */ frozen: number; /** Only for stone hunters that sleep. */ statue?: Statue; /** Its glow when it is awake. */ awake?: number }
-export interface Door { readonly x: number; readonly y: number; readonly r: number; readonly need: number; readonly exit?: true; readonly look: 'crystal' | 'knot' | 'gate' | 'block'; /** Two friends have to push it at the same time: the host says when it breaks. */ readonly pair?: true; /** Only Stone breaker breaks it. */ readonly ram?: true; /** Said to whoever bumps into it. */ readonly hint?: string; /** Rolls a stone door aside, from 0 to 1. */ readonly roll?: (k: number) => void; readonly color: string; readonly mesh: THREE.Object3D; readonly hit: { value: number }; readonly lamp: Lamp; broken: boolean }
+export interface Prey extends Fish {
+  readonly skin: string; nerve: Nerve; aside: Aside;
+  /** Its page in the sea book of the open sea. */
+  readonly page?: string;
+  /** The open sea: a special fish that keeps its own size, is worth this many times more, and does not come back once eaten. */
+  readonly treat?: { readonly size: number; readonly times: number };
+  gone?: boolean;
+  /** The hunter that has it in its mouth, when that is not you. */
+  taker?: Predator;
+  /** What it swims away from. */
+  threat?: { readonly x: number; readonly y: number };
+  /** Seconds until it may turn with its shoal again. */
+  turned?: number;
+}
+export interface Predator extends Fish { readonly home: { readonly x: number; readonly y: number }; readonly marked: boolean; away: number; eaten: boolean; readonly page?: string; /** The open sea: the small fish it is after, seconds left of that chase, until it is hungry again, and in which it leaves you alone. */ quarry?: Prey | undefined; chasing?: number; fed?: number; content?: number; /** Frightened: it swims away from you. */ fright?: number; /** Seconds left in a block of ice. */ frozen: number; /** Only for stone hunters that sleep. */ statue?: Statue; /** Its glow when it is awake. */ awake?: number }
+export interface Door { readonly x: number; readonly y: number; readonly r: number; readonly need: number; readonly exit?: true; readonly look: 'crystal' | 'knot' | 'gate' | 'block' | 'petals'; /** Two friends have to push it at the same time: the host says when it breaks. */ readonly pair?: true; /** Only Stone breaker breaks it. */ readonly ram?: true; /** Said to whoever bumps into it. */ readonly hint?: string; /** Rolls a stone door aside, from 0 to 1. */ readonly roll?: (k: number) => void; readonly color: string; readonly mesh: THREE.Object3D; readonly hit: { value: number }; readonly lamp: Lamp; broken: boolean }
 export interface PearlThing { readonly x: number; readonly y: number; readonly mesh: THREE.Mesh; readonly lamp: Lamp; taken: boolean }
+
+/** The part of the water on the screen: its middle, and half its width and height. */
+export interface Sight { x: number; y: number; across: number; up: number }
+/** Whether something this long, with its glow, would show. Always false in a level, which has rules of its own. */
+export const inSight = (w: Pick<World, 'sight'>, x: number, y: number, size: number): boolean =>
+  w.sight !== undefined && Math.abs(x - w.sight.x) < w.sight.across + GLOW + size * 2 && Math.abs(y - w.sight.y) < w.sight.up + GLOW + size;
+const GLOW = 1.2;
 
 /** Everything the rules read and change while a level is being played. */
 export interface World {
@@ -33,6 +54,16 @@ export interface World {
   readonly you: Fish;
   readonly yourLamp: Lamp;
   readonly shoal: readonly Prey[];
+  /** The open sea: how big the small fish are in each place, whatever your own size. In a level they fit you. */
+  readonly sizesAt?: (x: number, y: number) => readonly [least: number, most: number];
+  /** The open sea: what the screen shows now. Nothing comes or goes inside it. */
+  readonly sight?: Sight;
+  /** The open sea: writes whoever you eat into the sea book. */
+  met?(page: string): void;
+  /** The open sea: how many times more every meal is worth now. */
+  feast?: number;
+  /** The open sea: lives a beaten giant gave you. */
+  armour?: number;
   readonly predators: readonly Predator[];
   /** Root eels in their holes. */
   readonly eels: readonly Fish[];
@@ -82,6 +113,14 @@ export interface World {
   hearts: number;
   own: Owned;
   eaten: number;
+  /** The open sea: the biggest size your body can reach now. A bigger fish keeps its size. */
+  readonly most?: number;
+  /** The Warm Deep: the wave that carries you now. */
+  push?: THREE.Vector2;
+  /** Where nobody hunts: somebody is telling a story there. */
+  calm?: readonly THREE.Vector2[];
+  /** Those of the story near you. They stay where they are, and nobody swims through them. */
+  firm?: () => readonly Body[];
   /** Seconds left in which nothing can bite you. */
   safe: number;
   dash: number;
@@ -98,9 +137,11 @@ export interface World {
   changed(): void;
 }
 
-export const speedOf = (w: World): number => swimSpeed(w.own) * (w.surge > 0 ? 1 + w.own.surge * WAKE : 1);
-export const maxHearts = (w: World): number => HEARTS + w.own.life;
+export const speedOf = (w: World): number => swimSpeed(w.own) * stride(w.you.size) * (w.surge > 0 ? 1 + w.own.surge * WAKE : 1);
+export const maxHearts = (w: World): number => HEARTS + w.own.life + (w.armour ?? 0);
 export const isFull = (w: World): boolean => w.step >= w.level.full;
+/** As big as you can get here. In the open sea that changes with the giants you wake. */
+export const isGrown = (w: World): boolean => w.step >= (w.most ?? w.level.full);
 export const freeWater = (w: World, x: number, y: number, r: number): boolean =>
   x > w.level.world.left + 2 && x < w.level.world.right - 2 && y < w.level.surface - 0.6 && w.place.field.solid(x, y) > r;
 

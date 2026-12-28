@@ -5,7 +5,7 @@ import type { Place } from '../engine/place';
 import { drills, snoutAt } from '../logic/bore';
 import { SETTING_OUT, STANDS_BACK, steer } from '../logic/chase';
 import { follow, laneThrough } from '../levels/lane';
-import type { LevelDef } from '../levels/types';
+import type { LevelDef, Point } from '../levels/types';
 import { breakIce } from './ice';
 import { smash } from './you';
 import { bitten, isFull, keepOut, sees, type World } from './world';
@@ -41,6 +41,10 @@ export interface Giant {
   readonly frozen?: boolean;
   /** An icicle came down at this spot. True when it hit. */
   strike?(w: World, x: number, y: number): boolean;
+  /** How far its head is before its middle, for a long one. */
+  readonly long?: number;
+  /** Where to go now, for the map. */
+  target?(): readonly Point[];
 }
 
 export function makeBeast(place: Place, size: number, x: number, y: number, shape: Shape = place.biome.giant.shape): Fish {
@@ -172,9 +176,12 @@ export const PATIENCE = 2.5;
 /** It never leaves the water: the air is yours. */
 const UNDER = 2;
 
-/** Circles, glows, then charges in a straight line. Only a crystal hurts it. */
-export function makeBoss(place: Place): Giant {
-  const f = makeBeast(place, 2.7, 60, -5);
+/** The water a giant of the open sea keeps to: where its middle may go. */
+export interface Arena { readonly left: number; readonly right: number; readonly low: number; readonly high: number }
+/** Circles, glows, then charges in a straight line. Only a crystal hurts it. In the open sea it keeps to its `arena`. */
+export function makeBoss(place: Place, arena?: Arena): Giant {
+  const f = makeBeast(place, 2.7, arena?.right ?? 60, -5);
+  const { low, high } = arena ?? { low: -11, high: 3 };
   const line = new THREE.Vector2(1, 0);
   let mood: Mood = 'away';
   let left = 0;
@@ -188,10 +195,11 @@ export function makeBoss(place: Place): Giant {
   const circle = (w: World, dt: number, t: number): void => {
     const p = w.you.root.position;
     const q = f.root.position;
-    const side = Math.sign(q.x - p.x) || 1;
+    let side = Math.sign(q.x - p.x) || 1;
+    if (arena && (p.x + side * 8 < arena.left || p.x + side * 8 > arena.right)) side = -side;
     const room = w.level.world.right - 6;
-    const tx = THREE.MathUtils.clamp(p.x + side * 13, -room, room);
-    const ty = THREE.MathUtils.clamp(p.y + Math.sin(t * 0.9) * 4, -11, 3);
+    const tx = THREE.MathUtils.clamp(p.x + side * 13, arena?.left ?? -room, arena?.right ?? room);
+    const ty = THREE.MathUtils.clamp(p.y + Math.sin(t * 0.9) * 4, low, high);
     f.v.set(THREE.MathUtils.clamp((tx - q.x) * 1.4, -11, 11), THREE.MathUtils.clamp((ty - q.y) * 1.2, -6, 6));
     f.dir = Math.sign(p.x - q.x) || f.dir;
     q.x += f.v.x * dt;
@@ -244,8 +252,9 @@ export function makeBoss(place: Place): Giant {
       const goal = w.level.goal;
       if (goal.kind === 'giant' && hits >= goal.hits && mood !== 'gone') go('gone');
       if (mood === 'away' && isFull(w) && !w.pending) {
-        const side = w.you.root.position.x > 0 ? -1 : 1;
-        f.root.position.set(side * 38, -3, 0);
+        const middle = arena ? (arena.left + arena.right) / 2 : 0;
+        const side = w.you.root.position.x > middle ? -1 : 1;
+        f.root.position.set(arena ? (side < 0 ? arena.left : arena.right) : side * 38, arena ? high : -3, 0);
         w.say('Here it comes! Put a crystal between you and it.', 5);
         go('circle', 3.5);
       }
