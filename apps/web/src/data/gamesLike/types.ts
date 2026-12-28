@@ -51,6 +51,8 @@ export interface GamesLikePage {
   readonly sections: readonly Section[];
   /** Why ours is on the list, in a paragraph or two, after the comparison table. */
   readonly oursWhy: readonly string[];
+  /** Another game of ours that fits too, by its catalog slug, linked under the main pick with a sentence or two on why. */
+  readonly alsoOurs?: { readonly game: string; readonly why: string };
   readonly compare: readonly CompareRow[];
   /** Other games like the classic, best first; ours is listed above them. */
   readonly alternatives: readonly Alternative[];

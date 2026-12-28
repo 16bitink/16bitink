@@ -30,6 +30,9 @@ Never title a page as if our game were the classic ("Play Zuma online"). Name th
 | Tank Trouble (honest that ours is single-player; couch and online tank games for friends) | InkTanks | Built Nov 15, 2026 |
 | diep.io (tank upgrades without other players; .io and online tank games) | InkTanks | Built Nov 15, 2026 |
 | Breakout (the h1 leads with "block breaker", the name people type; Arkanoid, DX-Ball, BlackBerry BrickBreaker, Google's Block Breaker and Idle Breakout as sections, not pages of their own) | InkBrick | Built Nov 29, 2026 |
+| Feed and Grow: Fish (the 3D, play-with-friends angle; a different list from Feeding Frenzy's except SHARK! SHARK!) | InkFish 2 | Built Dec 28, 2026 |
+
+A page may point to a second game of ours with `alsoOurs` (Feeding Frenzy leads to InkFish and mentions InkFish 2).
 
 Each page: an opening answer of 60 words at most naming our game and the classic, ours first with a Play button, 3+ honest alternatives with official links (competitors too), a comparison table with an **Ads** row, the classic's history and where to play it now, an FAQ, and sources. Tests in `apps/web/test/gamesLike.test.ts` hold these rules.
 
@@ -40,6 +43,10 @@ Each page: an opening answer of 60 words at most naming our game and the classic
 ## Games without ads hub
 
 `/games-without-ads` (data in `apps/web/src/data/noAdsGames.ts`, page in `apps/web/src/pages/games-without-ads.astro`): our games straight from the catalog, each linking to its "games like" pages, then other places with no ads (Apple Arcade, Netflix Games, Google Play Pass, Lichess), each in its maker's own words. Why free games have ads, how to tell before you play, kids. Linked from every page's footer. Built Nov 29, 2026. Only list a place whose own page (or a solid source) says it has no ads: itch.io allows developer ads and NYT Games shows ads, so neither is on it. Tests in `apps/web/test/noAdsGames.test.ts`.
+
+## Games to play with friends hub
+
+`/games-to-play-with-friends` (data in `apps/web/src/data/friendsGames.ts`, page in `apps/web/src/pages/games-to-play-with-friends.astro`): our games with rooms, from the catalog's `friends` field, then other makers' browser games, a different kind each, with players, price and ads. Linked from every page's footer. Built Dec 28, 2026. A new game of ours with rooms joins by itself once it has `friends`, which also adds two FAQ answers to its page and marks it multiplayer in its structured data. Tests in `apps/web/test/friendsGames.test.ts`.
 
 ## How it's drawn (the page other sites can link to)
 
@@ -61,6 +68,17 @@ From keyword research on Nov 29, 2026 with the free-seo tools: Google autocomple
 | 1 ✅ built Nov 29 | Breakout, the block breaker (Atari 1976 → Arkanoid → DX-Ball → BlackBerry BrickBreaker → Google's versions) | InkBrick | block breaker 4,540; atari breakout 1,173; brick breaker 634; breakout game 413; breakout games 409; arkanoid 163; brick breaker game 144; block breaker game 116; dx ball 51. About 7,600 a month | The biggest cluster, and InkBrick is out. Interest follows the school year: "block breaker" ran ~340 a week in June, ~210 in July and ~1,090 in November. Lead with the name people type ("block breaker", "brick breaker"), not "games like Breakout": that results page is full of Arena Breakout. Since Jan 2025 a Google search for "block breaker" shows Google's own playable game, so on Google the head term mostly ends there; list it honestly in "where to play it now", next to the removed 2013 Atari Breakout image-search egg. Another ~3,500 searches a month look for Google's game by name ("google block breaker" 1,438, "block breaker google" 691, "google games block breaker" 298, "google doodle block breaker" 207 and smaller variants); don't target them. |
 | 2 ✅ built Nov 29 | Games without ads (a hub, not a "games like" page) | All | games no ads 306; games with no ads 235; free games no ads 233; free games with no ads 205; no ads games 192; ad free games 190; no ad games 154; free games without ads 118; games without ads 96; online games no ads 65. About 1,800 a month | Steady all year (~60–80 a week on "games no ads"). Use the short phrases: the long ones from autocomplete ("browser games no ads", "for kids", "no download") are all 0 on Bing. Many searchers want solitaire, mahjong or phone apps, so the page answers "browser games, no download" in its first line. One honest page, not one per game (scaled content policy). Skip "free online games no download" (8,521): Arkadium and MSN card games own it. |
 | 3 | Mini Motorways (and Mini Metro) | InkRoad | mini metro 225; mini motorways 194; traffic game 54; mini motorways free 15. Every "games like mini motorways" phrase is 0 | Small and flat (~50 a week). Both head terms are people looking for the game itself. Build last; hide with `coming: 'InkRoad'` until InkRoad is in the catalog, as with HoMM3. |
+
+From research on Dec 28, 2026 for InkFish 2 (Bing US, Nov 28 to Dec 28):
+
+| # | Page | Target phrases (Bing searches / 30 days) | Notes |
+|---|---|---|---|
+| 4 ✅ built Dec 28 | Feed and Grow: Fish | feed and grow fish 1,034; fish feed and grow 194; feed and grow fish free 152. About 1,600 a month | The closest match to InkFish 2. |
+| 5 ✅ built Dec 28 | Games to play with friends (hub) | games to play with friends 710; online games to play with friends 375; multiplayer browser games 326; browser games to play with friends 103. About 2,900 a month | Many small sites compete. Skip "2 player games" (33,620): the portals own it. |
+| 6 | Fireboy and Watergirl | fireboy and watergirl 12,328; "games like…" is 0 | For the Together levels. Google suggests "for 2 players online", but most searchers want the original. |
+| 7 | Hungry Shark | hungry shark evolution 699; hungry shark 565; hungry shark world 366. About 1,700 a month | Thin, generated results. It would change the rule above that it stays a mention on the fish pages. |
+
+Dropped then: Deeeep.io (about 1,900): those players want matches with strangers, and it would overlap the Agar.io page.
 
 Dropped:
 - **Idle Breakout as its own page.** "idle breakout" has 3,144 searches, but its related searches are "idle breakout codes" (238), "unblocked" (128), "hooda math" (64) and "cheats" (28): players looking for that idle game, at school. "games like idle breakout" is 0 on Bing. Bing also lists Idle Breakout among the top related searches for "brick breaker", so two InkBrick pages would compete for the same searches. Give it a section on the Breakout page instead (what it is, where to play it, and that InkBrick isn't an idle game).

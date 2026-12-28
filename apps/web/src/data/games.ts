@@ -37,6 +37,13 @@ export interface CatalogGame {
    * to compare, never as if this were one of them.
    */
   readonly fansOf?: { readonly games: readonly string[]; readonly how: string };
+  /**
+   * Can be played with friends: how many share one room, and the answers to what people ask about it.
+   * Puts the game on /games-to-play-with-friends and the questions in its FAQ.
+   */
+  readonly friends?: { readonly upTo: number; readonly how: string; readonly cost: string };
+  /** The results-page description, when the first paragraph of `description` leaves out something people search for. */
+  readonly searchDescription?: string;
   /** Genres for search engines' structured data. */
   readonly genre?: readonly string[];
   /** A path to type from a video, e.g. "fish" for 16bit.ink/fish: it opens the game page and is counted as its own source. */
@@ -524,12 +531,19 @@ export const GAMES: readonly CatalogGame[] = [
       games: ['Feeding Frenzy', 'Hungry Shark'],
       how: 'You eat smaller fish, keep away from bigger ones and grow, as in Feeding Frenzy. InkFish 2 has open levels with caves and islands, a new ability to choose each time you grow, and rounds with up to five friends.',
     },
+    friends: {
+      upTo: 6,
+      how: 'Yes, up to six of you in one sea. Open Multiplayer on the map, invite your friends and send them the link: they join from their own browser, on a computer, phone or tablet. In Hunger Games the bigger fish eats the smaller, in Feast the most points after four minutes wins, and in Together you solve puzzle levels as a team.',
+      cost: 'No. Three small maps and the first three Together levels are free for everybody. When anyone in the room has the full game, the bigger maps and the rest of the Together levels open for the whole room.',
+    },
+    searchDescription:
+      'A free 3D fish-eat-fish game in your browser: start small, eat, grow and choose your abilities. Play 10 levels free, or send a link and share one sea with up to 5 friends. No ads.',
     genre: ['Action', 'Arcade', 'Casual'],
     short: 'fish2',
     description: [
       'A sea at night where everything gives off light. You begin as one of its smallest fish. Eat what fits in your mouth, stay clear of what doesn’t, and choose a new ability each time you grow. Doors that were too strong for you break open once you are big enough, and you can leap right out of the water.',
       'Four chapters, each with its own waters, fishes and skills: the Glowing Reef, the Drowned Forest, the Frozen Sea and the Sunken City. Each ends with a giant.',
-      'Play with friends: send a link and up to six of you share one sea. In Hunger Games the bigger fish eats the smaller, and the last one swimming wins. In Feast everybody eats and grows together. In Together you solve 20 puzzle levels made for a team. Three small maps and the first three Together levels are free, and when anyone in the room has the full game, the rest open for everybody.',
+      'Play with friends: send a link and up to six of you share one sea. In Hunger Games the bigger fish eats the smaller, and the last one swimming wins. In Feast you have four minutes to eat the most, and a bite only costs you a size. In Together you solve 20 puzzle levels made for a team. Three small maps and the first three Together levels are free, and when anyone in the room has the full game, the rest open for everybody.',
       'Chapter 1 is ten free levels, no sign-up. The full game is 40 levels, and chapter 5 comes later at no extra cost.',
     ],
     status: 'playable',
@@ -628,6 +642,10 @@ export const playableGames = (): CatalogGame[] => GAMES.filter((g) => g.status =
 
 /** What the home page and the sitemap list: playable games whose release day has come. */
 export const listedGames = (now: Date): CatalogGame[] => playableGames().filter((g) => isOut(g, now));
+
+/** Listed games that friends can play together. */
+export const friendsGames = (now: Date): (CatalogGame & { friends: NonNullable<CatalogGame['friends']> })[] =>
+  listedGames(now).filter((g): g is CatalogGame & { friends: NonNullable<CatalogGame['friends']> } => Boolean(g.friends));
 
 /** A release day as a timestamp; NaN when undated or unreadable. */
 const releasedAt = (game: CatalogGame): number => (game.released ? Date.parse(`${game.released}T00:00:00Z`) : Number.NaN);

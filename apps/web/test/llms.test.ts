@@ -24,7 +24,7 @@ describe('llms.txt', () => {
 
   it('lists every published "games like" page and the guides', () => {
     for (const p of listedGamesLike(NOW)) expect(text).toContain(`(https://16bit.ink/games-like/${p.slug})`);
-    for (const path of ['/flash-games', '/games-without-ads', '/how-its-drawn']) expect(text).toContain(`(https://16bit.ink${path})`);
+    for (const path of ['/flash-games', '/games-without-ads', '/games-to-play-with-friends', '/how-its-drawn']) expect(text).toContain(`(https://16bit.ink${path})`);
   });
 
   it('never promises a weekly game', () => {

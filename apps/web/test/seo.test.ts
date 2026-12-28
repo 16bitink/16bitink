@@ -142,6 +142,7 @@ describe('game FAQ', () => {
       const faq = gameFaq(g);
       expect(faq.map((f) => f.q), g.slug).toEqual([
         `Is ${g.title} free to play?`,
+        ...(g.friends ? [`Can I play ${g.title} with friends?`, `Do my friends need to buy ${g.title}?`] : []),
         ...(g.fansOf ? [`Is ${g.title} like ${g.fansOf.games[0]}?`] : []),
         `Do I need to download ${g.title}?`,
         'Does my progress save?',

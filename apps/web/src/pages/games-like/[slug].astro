@@ -1,7 +1,7 @@
 ---
 import GameTitle from '../../components/GameTitle.astro';
 import Base from '../../layouts/Base.astro';
-import { findGame, isPurchasable } from '../../data/games';
+import { findGame, isPurchasable, listedGames } from '../../data/games';
 import { FLASH_GAMES } from '../../data/flashGames';
 import { findGamesLike, listedGamesLike } from '../../data/gamesLike';
 import { coverSrcset, coverVariant } from '../../lib/covers';
@@ -18,6 +18,7 @@ Astro.response.headers.set('cache-control', 'public, max-age=3600');
 
 const site = Astro.site ?? Astro.url;
 const faq = gamesLikeFaq(page);
+const also = page.alsoOurs && listedGames(new Date()).find((g) => g.slug === page.alsoOurs?.game);
 const cover = game.cover ?? '/covers/inkfish.png';
 const offer = isPurchasable(game) ? `${game.demo ?? 'Free demo'} · full game ${game.price} one-time` : `${game.demo ?? 'Free demo'}`;
 // A Flash-era classic links to the roundup of Flash games you can still play.
@@ -50,6 +51,7 @@ const longDate = (day: string): string =>
           <a class="btn btn-ink" href={`/play/${game.slug}`}>Play {game.title} free</a>
           <a href={`/games/${game.slug}`}>More about {game.title}</a>
         </div>
+        {also && <p class="also">{page.alsoOurs?.why} <a href={`/games/${also.slug}`}>More about {also.title}</a></p>}
       </div>
     </section>
 
@@ -123,6 +125,7 @@ const longDate = (day: string): string =>
   .shot img { display: block; width: 100%; height: auto; border-radius: 2px; }
   .num { color: var(--ink-faint); }
   .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; margin-top: 18px; }
+  .also { margin-top: 18px; }
   .alts { padding-left: 1.6em; margin: 0; }
   .alts li { margin-bottom: 26px; }
   .alts li::marker { font-family: var(--font-hand); font-size: 1.6rem; color: var(--ink-faint); }

@@ -6,11 +6,12 @@
 
 import { allUpdates, latestUpdate } from '../data/changelog';
 import { COMPANY } from '../data/company';
-import { findGame, isPurchasable, listedGames, type CatalogGame } from '../data/games';
+import { findGame, isPurchasable, friendsGames, listedGames, type CatalogGame } from '../data/games';
 import { FLASH_GAMES, FLASH_PAGE } from '../data/flashGames';
 import { listedGamesLike, ourTitle, type GamesLikePage } from '../data/gamesLike';
 import { HOW_ITS_DRAWN } from '../data/howItsDrawn';
 import { AD_FREE_ELSEWHERE, NO_ADS_PAGE } from '../data/noAdsGames';
+import { FRIENDS_PAGE, FRIENDS_PICKS } from '../data/friendsGames';
 
 /** Pages that are private, per player or for machines: nothing to find in a search. */
 const PRIVATE_PATHS = ['/admin', '/api/', '/account', '/redeem', '/purchase/', '/auth/', '/unsubscribe'] as const;
@@ -49,6 +50,7 @@ export function sitemapXml(
     ...gamesLike.map((p) => urlEntry(new URL(`/games-like/${p.slug}`, site), p.updated)),
     urlEntry(new URL('/flash-games', site), FLASH_PAGE.updated),
     urlEntry(new URL('/games-without-ads', site), NO_ADS_PAGE.updated),
+    urlEntry(new URL('/games-to-play-with-friends', site), FRIENDS_PAGE.updated),
     urlEntry(new URL('/how-its-drawn', site), HOW_ITS_DRAWN.updated),
     ...INFO_PATHS.map((p) => urlEntry(new URL(p, site))),
   ];
@@ -92,7 +94,8 @@ export function gameJsonLd(game: CatalogGame, site: URL): Record<string, unknown
     gamePlatform: 'Web browser',
     applicationCategory: 'Game',
     operatingSystem: 'Any (runs in a web browser)',
-    playMode: 'SinglePlayer',
+    playMode: game.friends ? ['SinglePlayer', 'MultiPlayer', 'CoOp'] : 'SinglePlayer',
+    ...(game.friends ? { numberOfPlayers: { '@type': 'QuantitativeValue', minValue: 1, maxValue: game.friends.upTo } } : {}),
     isAccessibleForFree: true,
     ...(game.released ? { datePublished: game.released } : {}),
     ...(game.updated ? { dateModified: game.updated } : {}),
@@ -133,6 +136,15 @@ function fansOfFaq(game: CatalogGame): readonly FaqEntry[] {
   return [{ q: `Is ${game.title} like ${games[0]}?`, a: `${how} ${game.title} is our own game and isn’t made by or connected to the makers of ${listOf(games, 'or')}.` }];
 }
 
+/** "Can I play InkFish 2 with friends?" and who has to pay, for a game with rooms. */
+function friendsFaq(game: CatalogGame): readonly FaqEntry[] {
+  if (!game.friends) return [];
+  return [
+    { q: `Can I play ${game.title} with friends?`, a: game.friends.how },
+    { q: `Do my friends need to buy ${game.title}?`, a: game.friends.cost },
+  ];
+}
+
 /** The questions people ask before playing a browser game, answered from the catalog. */
 export function gameFaq(game: CatalogGame): readonly FaqEntry[] {
   const price =
@@ -141,6 +153,7 @@ export function gameFaq(game: CatalogGame): readonly FaqEntry[] {
       : ' The rest of the game is coming soon.';
   return [
     { q: `Is ${game.title} free to play?`, a: `Yes. The whole first chapter is free, with no sign-up and no ads.${price}` },
+    ...friendsFaq(game),
     ...fansOfFaq(game),
     {
       q: `Do I need to download ${game.title}?`,
@@ -269,33 +282,54 @@ export function flashJsonLd(site: URL): readonly Record<string, unknown>[] {
 
 export const noAdsTitle = (): string => 'Free Games With No Ads, in Your Browser | 16bit.ink';
 
-/** An Article (who wrote it and when) and the list it recommends: our games first, then the other ad-free places. */
-export function noAdsJsonLd(site: URL, games: readonly CatalogGame[] = listedGames(new Date())): readonly Record<string, unknown>[] {
-  const url = new URL('/games-without-ads', site).href;
+interface GuidePage {
+  readonly heading: string;
+  readonly description: string;
+  readonly author: string;
+  readonly published: string;
+  readonly updated: string;
+}
+
+/** A guide as an Article (who wrote it and when) and the list it recommends: our games first, then other makers'. */
+function guideJsonLd(
+  page: GuidePage,
+  path: string,
+  site: URL,
+  games: readonly CatalogGame[],
+  others: readonly { readonly name: string; readonly url: string }[],
+): readonly Record<string, unknown>[] {
   const items = [
     ...games.map((g) => ({ name: g.title, url: new URL(`/games/${g.slug}`, site).href })),
-    ...AD_FREE_ELSEWHERE.map((o) => ({ name: o.name, url: o.url })),
+    ...others.map((o) => ({ name: o.name, url: o.url })),
   ];
   return [
     {
       '@context': 'https://schema.org',
       '@type': 'Article',
-      headline: NO_ADS_PAGE.heading,
-      description: NO_ADS_PAGE.description,
-      url,
-      datePublished: NO_ADS_PAGE.published,
-      dateModified: NO_ADS_PAGE.updated,
-      author: { '@type': 'Person', name: NO_ADS_PAGE.author, url: new URL('/about', site).href },
+      headline: page.heading,
+      description: page.description,
+      url: new URL(path, site).href,
+      datePublished: page.published,
+      dateModified: page.updated,
+      author: { '@type': 'Person', name: page.author, url: new URL('/about', site).href },
       publisher: publisher(site),
     },
     {
       '@context': 'https://schema.org',
       '@type': 'ItemList',
-      name: NO_ADS_PAGE.heading,
+      name: page.heading,
       itemListElement: items.map((item, i) => ({ '@type': 'ListItem', position: i + 1, ...item })),
     },
   ];
 }
+
+export const noAdsJsonLd = (site: URL, games: readonly CatalogGame[] = listedGames(new Date())): readonly Record<string, unknown>[] =>
+  guideJsonLd(NO_ADS_PAGE, '/games-without-ads', site, games, AD_FREE_ELSEWHERE);
+
+export const friendsTitle = (): string => 'Browser Games to Play With Friends, No Download | 16bit.ink';
+
+export const friendsJsonLd = (site: URL, games: readonly CatalogGame[] = friendsGames(new Date())): readonly Record<string, unknown>[] =>
+  guideJsonLd(FRIENDS_PAGE, '/games-to-play-with-friends', site, games, FRIENDS_PICKS);
 
 export const howItsDrawnTitle = (): string => 'Pen-and-Ink Game Art Drawn in Code, No Image Files | 16bit.ink';
 

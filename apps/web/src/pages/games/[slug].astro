@@ -52,7 +52,7 @@ const others = homeGames(new Date()).filter((g) => g.slug !== game.slug);
 // The newest changelog entry, with a link to the rest.
 const latest = latestUpdate(game.slug);
 ---
-<Base title={gameTitle(game)} description={game.description[0] ?? game.tagline} image={game.cover} user={user} jsonLd={[gameJsonLd(game, site), faqJsonLd(faq)]}>
+<Base title={gameTitle(game)} description={game.searchDescription ?? game.description[0] ?? game.tagline} image={game.cover} user={user} jsonLd={[gameJsonLd(game, site), faqJsonLd(faq)]}>
   <article class="game">
     <div class="shot paper-card tape">
       <picture>

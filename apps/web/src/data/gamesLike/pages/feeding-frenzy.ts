@@ -13,6 +13,10 @@ export const feedingFrenzy: GamesLikePage = {
     'InkFish plays the same way: you start as a doodle-sized fry and eat anything smaller than you, until the fish that hunted you are the ones you eat. Chain meals quickly and you build an Ink Frenzy, our own take on the frenzy bonus.',
     'Each level has its own surprises: fishing hooks and jellyfish drift through, and things sink from above, like a battery that shocks predators or a plastic bag you really shouldn’t eat. There are a hundred levels across ten zones, playable in any browser on a computer or phone, with no ads: the first ten levels are free and the rest is a one-time $4.99.',
   ],
+  alsoOurs: {
+    game: 'inkfish2',
+    why: 'Want it in 3D, or with friends? In InkFish 2 you eat and grow in a glowing sea, choose an ability each time you grow, and up to six of you can share one sea by sending a link. The first ten levels are free.',
+  },
   alternatives: [
     {
       name: 'Feeding Frenzy 2: Shipwreck Showdown',
@@ -95,7 +99,7 @@ export const feedingFrenzy: GamesLikePage = {
     },
     {
       q: 'What games are like Feeding Frenzy?',
-      a: 'InkFish, which you can play free in a browser, plus Feeding Frenzy 2, SHARK! SHARK!, Hungry Shark World, Feed and Grow: Fish and Osmos.',
+      a: 'InkFish and the 3D InkFish 2, which both start free in a browser, plus Feeding Frenzy 2, SHARK! SHARK!, Hungry Shark World, Feed and Grow: Fish and Osmos.',
     },
   ],
   sources: [
@@ -110,5 +114,5 @@ export const feedingFrenzy: GamesLikePage = {
   ],
   author: 'Hayk',
   published: '2026-10-27',
-  updated: '2026-10-27',
+  updated: '2026-12-28',
 };
