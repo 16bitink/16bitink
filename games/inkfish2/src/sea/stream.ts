@@ -1,6 +1,8 @@
 /** Brings the open sea a piece at a time: what lies ahead is shaped in a worker and put up over several frames, what lies far behind is dropped. */
 import * as THREE from 'three';
-import { hasBiome, loadBiome, tex } from '../engine/assets';
+import { hasBiome, loadBiome, loadPictures, tex } from '../engine/assets';
+import { wallGardens } from './wallGarden';
+import { HALLS, insideOf } from './warmHalls';
 import { biomeOf, picturesOf, type Biome, type BiomeName } from '../engine/biomes';
 import { makeJellies, makeShafts, type Lamp } from '../engine/glow';
 import { disposeGroup, paint, placeJellies, plantLedges, seeded, shaftsFor, type Place, type Streamed } from '../engine/place';
@@ -40,6 +42,8 @@ export interface SeaStream extends Streamed {
   readonly here: readonly number[];
 }
 
+/** The last region is so roomy that its plants have to be bigger, or nobody sees them. */
+const TALL = 2;
 export function makeSeaStream(stage: Stage, sea: Terrain, opened: readonly number[]): SeaStream {
   const { world } = sea;
   const shaper = makeShaper(sea);
@@ -119,18 +123,32 @@ export function makeSeaStream(stage: Stage, sea: Terrain, opened: readonly numbe
       fits: (x: number, y: number): boolean => chance(x, y) < shareOf(n + 1, x) === (k === 1),
     }));
     return [
-      ...edges.slice(1).flatMap((right, k) => both.map((b) => () => void plantLedges(b.view, { left: edges[k]!, right, bottom: world.bottom, top: world.top }, b.fits))),
+      ...edges.slice(1).flatMap((right, k) => both.flatMap(inHalls).map((b) => () => void plantLedges(b.view, { left: edges[k]!, right, bottom: world.bottom, top: world.top }, b.fits, b.view.biome.name === 'heart' || b.hall ? TALL : 1))),
+      ...(biomesAt(p.i).includes('heart') ? wallGardens(view, box.left, box.right) : []),
       () => makeShafts(p.group, shaftsFor(view)),
       () => void (p.jellies = makeJellies(p.group, placeJellies(view))),
     ];
   }
+
+  /** Each hall of the Warm Deep has the plants of the sea it remembers. */
+  function inHalls(b: { readonly view: Place; readonly fits: ((x: number, y: number) => boolean) | undefined }): { readonly view: Place; readonly fits: ((x: number, y: number) => boolean) | undefined; readonly hall?: true }[] {
+    if (b.view.biome.name !== 'heart') return [b];
+    const { left, right } = b.view.terrain.world;
+    const halls = HALLS.filter((h) => h.at[0] + h.half[0] > left && h.at[0] - h.half[0] < right);
+    const plain = (x: number, y: number): boolean => (b.fits?.(x, y) ?? true) && !halls.some((h) => insideOf(h, [x, y]) > 0);
+    return [{ view: b.view, fits: plain }, ...halls.map((h) => ({ view: Object.create(b.view, { biome: { value: biomeOf(h.key) } }) as Place, fits: (x: number, y: number): boolean => insideOf(h, [x, y]) > 0, hall: true as const }))];
+  }
+  const hallPlants = (i: number): string[] => {
+    const box = pieceBox(sea, i);
+    return HALLS.filter((h) => h.at[0] + h.half[0] > box.left && h.at[0] - h.half[0] < box.right).flatMap((h) => biomeOf(h.key).plants.flatMap((n) => [n, `${n}_n`]));
+  };
 
   async function fetch(i: number): Promise<void> {
     const p: Piece = { i, group: new THREE.Group(), lamps: [], todo: [], done: false };
     pieces.set(i, p);
     const name = biomeAt(i);
     try {
-      const [shape] = await Promise.all([shaper.ask(i, open), ...biomesAt(i).map(loadBiome)]);
+      const [shape] = await Promise.all([shaper.ask(i, open), ...biomesAt(i).map(loadBiome), loadPictures(hallPlants(i))]);
       if (over || pieces.get(i) !== p) return;
       const biome = biomeOf(name);
       p.solid = readRock(shape.grid);

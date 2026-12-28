@@ -13,7 +13,8 @@ import { glide, pickTail, pullAt, ROOM, STREAM, TAIL_NEAREST } from '../src/logi
 import { PAGES } from '../src/sea/book';
 import { linesFor, LAST_WORDS, nextLine, nextSpot, stepOf, strength, swell, TELLERS } from '../src/sea/tale';
 import { carries, HEART_MARKS, heartLine, heartSpot, heartStep, mayOpen, passes, WAVE, WAY, WOKE } from '../src/sea/warmTale';
-import { PETALS, SONGS, SOURCE, VEINS } from '../src/sea/warmDeep';
+import { PETALS, SOURCE, VEINS } from '../src/sea/warmDeep';
+import { FLEES, fleesTo, hallNow, HALLS, insideOf, PEARL, UNWOUND, wind, woundUp } from '../src/sea/warmHalls';
 import { clipOf, spokenBy, timeOf } from '../src/sea/voices';
 import { limitFor, limitGoal, limitNews, limitOpens, LIMITS } from '../src/sea/limits';
 import { apart, bodyBetween, bodyOf } from '../src/logic/bodies';
@@ -539,44 +540,91 @@ describe('how big you can get', () => {
 });
 
 describe('the end of the story', () => {
-  const songs = SONGS.map((s) => `heart-${s.key}`);
+  const woken = HALLS.map((h) => `heart-${h.key}`);
   it('goes step by step', () => {
     expect(heartStep(new Set(), false, false)).toBe('before');
     expect(heartStep(new Set(), true, false)).toBe('way');
-    expect(heartStep(new Set([WAY]), true, false)).toBe('songs');
-    expect(heartStep(new Set([WAY, ...songs]), true, false)).toBe('last');
-    expect(heartStep(new Set([WAY, ...songs]), true, true)).toBe('touch');
+    expect(heartStep(new Set([WAY]), true, false)).toBe('pearls');
+    expect(heartStep(new Set([WAY, ...woken]), true, false)).toBe('last');
+    expect(heartStep(new Set([WAY, ...woken]), true, true)).toBe('touch');
     expect(heartStep(new Set(HEART_MARKS), true, true)).toBe('woke');
     expect(heartStep(new Set([WOKE]), false, false)).toBe('woke');
   });
   it('always says and shows what comes next', () => {
-    for (const step of ['way', 'songs', 'last', 'touch'] as const) {
+    for (const step of ['way', 'pearls', 'last', 'touch'] as const) {
       expect(heartLine(step, new Set([WAY])), step).toBeTruthy();
       expect(heartSpot(step, new Set([WAY]), [0, 0]), step).toBeDefined();
     }
-    expect(heartLine('songs', new Set([WAY, songs[0]!]))).toContain('1 of 4');
+    expect(heartLine('pearls', new Set([WAY, woken[0]!]))).toContain('1 of 4');
   });
-  it('leads to the nearest song that is still missing', () => {
-    const [a, b] = [SONGS[0], SONGS[1]];
-    expect(heartSpot('songs', new Set(), a.at)).toEqual(a.at);
-    expect(heartSpot('songs', new Set([songs[0]!]), [b.at[0], b.at[1]])).toEqual(b.at);
+  it('leads to the nearest pearl that still sleeps', () => {
+    const [a, b] = [HALLS[0]!, HALLS[1]!];
+    expect(heartSpot('pearls', new Set(), a.at)).toEqual(a.at);
+    expect(heartSpot('pearls', new Set([woken[0]!]), [b.at[0], b.at[1]])).toEqual(b.at);
   });
   it('opens the petals in their turn', () => {
     const last = PETALS.length - 1;
     expect(PETALS.map((_, i) => mayOpen(i, 'before'))[0]).toBe(false);
     expect(mayOpen(0, 'way')).toBe(true);
-    expect(mayOpen(1, 'songs')).toBe(true);
-    expect(mayOpen(last, 'songs')).toBe(false);
+    expect(mayOpen(1, 'pearls')).toBe(true);
+    expect(mayOpen(last, 'pearls')).toBe(false);
     expect(mayOpen(last, 'last')).toBe(true);
   });
   it('sends each wave past every place once', () => {
-    const far = Math.hypot(SONGS[0].at[0] - SOURCE[0], SONGS[0].at[1] - SOURCE[1]) / WAVE;
-    expect(passes(SONGS[0].at, far - 0.01, far + 0.01)).toBe(true);
-    expect(passes(SONGS[0].at, far + 0.01, far + 0.03)).toBe(false);
+    const far = Math.hypot(HALLS[0]!.at[0] - SOURCE[0], HALLS[0]!.at[1] - SOURCE[1]) / WAVE;
+    expect(passes(HALLS[0]!.at, far - 0.01, far + 0.01)).toBe(true);
+    expect(passes(HALLS[0]!.at, far + 0.01, far + 0.03)).toBe(false);
   });
   it('carries you along its ways, and nowhere else', () => {
     for (const { path } of VEINS) for (const p of path) expect(carries(...p)).toBeDefined();
     expect(carries(10, 0)).toBeUndefined();
+  });
+  it('keeps what somebody had found before the pearls', () => {
+    const read = readSea(JSON.stringify({ ...NEW_FISH, tale: ['heart-way', 'heart-horn', 'heart-hand', 'nonsense', 3] }));
+    expect(read.tale).toEqual(['heart-way', 'heart-reef', 'heart-ice']);
+  });
+});
+
+describe('the four halls', () => {
+  const r = bodyRadius(SEA_SIZES[SEA_SIZES.length - 1]!);
+  it('leave room round the pearl for the biggest fish', () => {
+    for (const { at: [x, y], name } of HALLS) for (let k = 0; k < 24; k++) {
+      const a = (k / 24) * Math.PI * 2;
+      expect(solid(x + Math.cos(a) * (PEARL + r + 1), y + Math.sin(a) * (PEARL + r + 1)), `${name} at ${k}`).toBeGreaterThan(r);
+    }
+  });
+  it('keep their things in open water, inside the hall or just before it', () => {
+    for (const h of HALLS) for (const s of h.spots) {
+      expect(solid(...s), `${h.name} ${s}`).toBeGreaterThan(1.2);
+      if (h.job === 'chase') expect(insideOf(h, s), `${h.name} ${s}`).toBeGreaterThan(0.12);
+    }
+  });
+  it('stay yours until you have really left', () => {
+    const [h] = HALLS;
+    const beside: Point = [h!.at[0] + h!.half[0] * 1.2, h!.at[1]];
+    expect(hallNow(undefined, h!.at)).toBe(h);
+    expect(hallNow(undefined, beside)).toBeUndefined();
+    expect(hallNow(h, beside)).toBe(h);
+    for (const q of HALLS) for (const s of q.spots) expect(hallNow(q, s), `${q.name} ${s}`).toBe(q);
+  });
+  it('do not run into each other', () => {
+    for (const a of HALLS) for (const b of HALLS) if (a !== b) expect(insideOf(a, b.at)).toBe(0);
+  });
+  it('wind up whichever way you swim, and never unwind', () => {
+    const swim = (turns: number, way: number, from = UNWOUND): typeof UNWOUND => Array.from({ length: turns * 40 + 1 }, (_, i) => (i / 40) * Math.PI * 2 * way).reduce((w, a) => wind(w, Math.cos(a) * 6, Math.sin(a) * 6), from);
+    expect(woundUp(swim(3, 1))).toBeCloseTo(12);
+    expect(woundUp(swim(3, -1))).toBeCloseTo(12);
+    const half = swim(1, 1);
+    expect(woundUp(swim(1, -1, half))).toBeGreaterThanOrEqual(woundUp(half));
+    expect(woundUp(wind(wind(UNWOUND, 40, 0), 0, 40))).toBe(0);
+  });
+  it('send the runaway light away from you, and always to another place', () => {
+    const { spots } = HALLS.find((h) => h.job === 'chase')!;
+    for (const s of spots) {
+      const to = fleesTo(spots, s, s);
+      expect(to).not.toEqual(s);
+      expect(Math.hypot(to[0] - s[0], to[1] - s[1])).toBeGreaterThan(FLEES);
+    }
   });
 });
 

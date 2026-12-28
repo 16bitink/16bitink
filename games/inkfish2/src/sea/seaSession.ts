@@ -34,7 +34,7 @@ import { PAGES, pageOf } from './book';
 import { makeEvents, type EventKind, type SeaEvents as Happenings } from './events';
 import { makeGiants, type Giants } from './giants';
 import { LAIRS, type BossId, type Lair } from './lairs';
-import { areaAt, type Area, HOMES, OPEN_SEA, REGIONS, STORIES } from './openSea';
+import { shareOf, areaAt, type Area, HOMES, OPEN_SEA, REGIONS, STORIES } from './openSea';
 import { makeGates, type Gates } from './gates';
 import { LAST_WORDS, MARKS, nextLine, nextSpot, tellerNow } from './tale';
 import { makeTalk, timeFor, type Talk } from './talk';
@@ -79,8 +79,8 @@ export interface SeaEvents { save(fish: SeaSave): void; leave(): void; /** Begin
 const WAKE = 56;
 /** Exploring feeds you far better than small fish do, and more in each region: from the reef to the city. */
 const PEARL_POINTS = [40, 90, 160, 240, 340] as const;
-/** For each of the four songs in the Warm Deep. */
-const SONG_POINTS = 500;
+/** For each of the four great pearls in the Warm Deep. */
+const GREAT_POINTS = 500;
 const STORY_POINTS = [150, 400, 700, 1000] as const;
 const SIGHT_POINTS = [25, 60, 110, 160, 240] as const;
 const RUNE_POINTS = [30, 70, 130, 190, 260] as const;
@@ -104,6 +104,8 @@ const DAWN = 1300;
 /** You have to be this long in an area before its name is shown, in seconds, so its border does not chatter. */
 const SETTLED = 1.2;
 const CHART_EVERY = 0.2;
+/** How much farther back you look from in the last region. */
+const ROOMY = 0.3;
 /** You reach a coral home from this near. */
 const HOME = 2.6;
 /** The fish is written down at least this often while something changed, in seconds. */
@@ -260,7 +262,7 @@ export function createSeaSession(stage: Stage, host: HTMLElement, had: SeaSave, 
       refresh();
       save();
     },
-    song: () => gain(world, SONG_POINTS),
+    pearl: () => gain(world, GREAT_POINTS),
     light: () => finale(),
   });
   let tenants = tale.has(WOKE) ? makeTenants(place, you) : undefined;
@@ -347,7 +349,7 @@ export function createSeaSession(stage: Stage, host: HTMLElement, had: SeaSave, 
     if (stuck) return limitGoal(stuck)!;
     const now = tellerNow(tale, bosses);
     if (now && !sideJob()) return nextLine(now, tale, bosses, world.step + force(world.own));
-    const last = heartLine(heart.step, tale);
+    const last = heart.job()?.line ?? heartLine(heart.step, tale);
     if (last && !sideJob()) return last;
     const region = regionOf(you.root.position.x);
     const r = regions[region];
@@ -692,7 +694,9 @@ export function createSeaSession(stage: Stage, host: HTMLElement, had: SeaSave, 
     eye.x += (clamp(p.x + you.v.x * 0.25, left + side, right - side) - eye.x) * k;
     eye.y += (clamp(p.y + you.v.y * 0.2 + 0.7, bottom + floor, high + up) - eye.y) * k;
     // It steps back slowly, so you can watch the sea become smaller.
-    eye.z += (standAt(standFor(you.size), w, h) - eye.z) * Math.min(1, dt * 1.6);
+    // The last halls are great rooms, and want to be seen.
+    const wide = 1 + ROOMY * shareOf(REGIONS.length - 1, p.x);
+    eye.z += (standAt(standFor(you.size), w, h) * wide - eye.z) * Math.min(1, dt * 1.6);
     see();
     stage.look(eye.x, eye.y, eye.z, Math.min(1, (place.field.daylight(eye.x, Math.min(eye.y, 2)) + 0.1) * place.day), CALM ? 0 : world.kick, t);
   }
@@ -704,7 +708,7 @@ export function createSeaSession(stage: Stage, host: HTMLElement, had: SeaSave, 
   function live(dt: number, t: number): void {
     controls.read(world.wish, you.root.position, speedOf(world));
     if (you.stun > 0) world.wish.multiplyScalar(LIMP);
-    // The songs play now, so your fish stays and listens.
+    // The pearls sing now, so your fish stays and listens.
     if (heart.ending) world.wish.set(...heart.rests([you.root.position.x, you.root.position.y]));
     swimYou(world, dt);
     mouthAt(you, world.lips);
@@ -745,7 +749,7 @@ export function createSeaSession(stage: Stage, host: HTMLElement, had: SeaSave, 
     const r = regions[regionOf(p.x)];
     if (hint?.found()) hint = undefined;
     const part = tellerNow(tale, bosses);
-    const spot = stopped()?.wake?.wake ?? (part ? nextSpot(part, tale, bosses) : heartSpot(heart.step, tale, [p.x, p.y]));
+    const spot = stopped()?.wake?.wake ?? (part ? nextSpot(part, tale, bosses) : heart.job()?.at ?? heartSpot(heart.step, tale, [p.x, p.y]));
     const hunted = giants.fight && !giants.fight.won ? giants.fight.giant.target?.() ?? [] : undefined;
     const job = hunted ?? (r?.story && !stories.has(r.story.def.id) ? r.story.goal.finds(world).map((f) => f.at) : sleeper(regionOf(p.x)) ? [sleeper(regionOf(p.x))!.wake] : shutWay() ? [shutWay()!.at] : LAIRS.filter((l) => !bosses.has(l.id)).slice(0, 1).map((l) => l.wake));
     const sensed = bosses.has('oldeel') ? [...pearls.filter((q) => !q.taken), ...level.secrets!.filter((_, i) => !world.found.has(i))].filter((q) => Math.abs(q.x - p.x) < SENSE).map((q): Point => [q.x, q.y]) : [];

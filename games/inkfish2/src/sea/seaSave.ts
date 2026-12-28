@@ -8,6 +8,7 @@ import { LAIRS, type BossId } from './lairs';
 import { HOMES, OPEN_SEA, STORIES } from './openSea';
 import { GATES, RUNES } from './sights';
 import { MARKS } from './tale';
+import { ONCE } from './warmTale';
 import { put } from './wide';
 
 export const SEA_KEY = 'inkfish2:sea';
@@ -84,6 +85,11 @@ function mapFrom(old: Older, seen: readonly number[]): number[] {
 /** The size these points have reached. Size and points can then never disagree. */
 const stepFor = (points: number): number => OPEN_SEA.points!.filter((p) => points >= p).length;
 
+const marksOf = (v: unknown): string[] => {
+  const has = new Set(Array.isArray(v) ? v.map((m: unknown) => (typeof m === 'string' ? ONCE[m] ?? m : '')) : []);
+  return MARKS.filter((m) => has.has(m));
+};
+
 /** Reads untrusted storage; anything malformed falls back to a new fish's. */
 export function readSea(raw: string | null): SeaSave {
   if (!raw) return NEW_FISH;
@@ -106,7 +112,7 @@ export function readSea(raw: string | null): SeaSave {
       stories: STORIES.map((s) => s.id).filter((id) => Array.isArray(d.stories) && d.stories.includes(id)), been,
       met: Array.isArray(d.met) ? [...new Set(d.met.filter((p): p is string => typeof p === 'string' && pageOf(p) !== undefined))] : [],
       bosses: LAIRS.map((l) => l.id).filter((id) => Array.isArray(d.bosses) && d.bosses.includes(id)),
-      runes: indexes(d.runes, GATES.length * RUNES), tale: MARKS.filter((m) => Array.isArray(d.tale) && d.tale.includes(m)), clock: whole(d.clock, 0, DAY), born: whole(d.born, 0, 1e15),
+      runes: indexes(d.runes, GATES.length * RUNES), tale: marksOf(d.tale), clock: whole(d.clock, 0, DAY), born: whole(d.born, 0, 1e15),
     };
   } catch {
     return NEW_FISH;

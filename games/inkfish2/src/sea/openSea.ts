@@ -79,7 +79,7 @@ const WATER: Terrain = {
   vents: all.flatMap(({ map, by }) => (map.vents ?? []).map(at(by))),
   // The city is worked stone, and its old lamps still burn. It begins inside the last mountain.
   rough: [[0, 1], [1078, 1], [1098, 0.15], [1388, 0.15], [1430, 0.35], [WARM_TO, 0.35]],
-  lit: [[0, 0], [1078, 0], [1130, 0.34], [1388, 0.34], [1440, 0.55], [WARM_TO, 0.55]],
+  lit: [[0, 0], [1078, 0], [1130, 0.34], [1388, 0.34], [1440, 0.85], [WARM_TO, 0.85]],
   }),
 };
 
@@ -176,8 +176,8 @@ export const AREAS: readonly Area[] = [
   plan('The Throne Room', [2, 2.75], 1200, 1408, -48.9),
   plan('The Old Halls', [1.75, 2.5], 1148, 1408, -24.5),
   plan('The Lamp Streets', [1.5, 2.25], 1088, 1408),
-  plan('The Golden Deep', [2.2, 3.2], WARM_FROM, WARM_TO, -37),
-  plan('The Warm Halls', [2, 2.9], WARM_FROM, WARM_TO),
+  plan('The Violet Deep', [1.7, 2.95], WARM_FROM, WARM_TO, -37),
+  plan('The Warm Halls', [1.4, 2.6], WARM_FROM, WARM_TO),
 ];
 export const areaAt = (x: number, y: number): Area => AREAS.find((a) => x >= a.from && x < a.to && (a.under === undefined || y < a.under)) ?? AREAS[17]!;
 

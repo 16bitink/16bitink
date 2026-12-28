@@ -120,13 +120,13 @@ export const BIOMES: Readonly<Record<BiomeName, Biome>> = {
   heart: {
     name: 'heart',
     backdrop: 'warmhall',
-    rock: { side: 'quartz', top: 'polyps', tint: '#e8c8d4', behind: '#b08aa8' },
+    rock: { side: 'quartz', top: 'polyps', tint: '#ffffff', behind: '#a8a2cc' },
     plants: ['bulbs', 'rosefan', 'curls', 'pearlcup'],
     flower: { plant: 'pearlcup', name: 'pearl flowers', count: 'Pearl flowers open', one: 'A pearl flower opens!', all: 'Every pearl flower is open!', shine: 1.2 },
     light: {
-      fog: '#6a2a5c', sun: [1.15, 0.86, 0.78], low: [0.34, 0.12, 0.26], high: [0.72, 0.42, 0.5],
-      under: [[0.4, 0.12, 0.3], [0.95, 0.5, 0.5], [0.8, 0.5, 0.3]], over: [0.3, 0.1, 0.24], fade: [0.024, 0.05, 0.034],
-      shafts: ['#ffd0a0', '#ff9fc0', '#ffe0b0', '#ff8fa8'], jellies: ['#ffb46a', '#ff8fc0', '#ffd98a', '#ff9f8a'], plankton: ['#ffd98a', '#ffb0a0', '#ff9fd0', '#fff2c0', '#ffc070'],
+      fog: '#3f2a9c', sun: [1.12, 0.95, 1], low: [0.3, 0.16, 0.5], high: [0.6, 0.55, 0.95],
+      under: [[0.4, 0.12, 0.3], [0.95, 0.5, 0.5], [0.8, 0.5, 0.3]], over: [0.3, 0.1, 0.24], fade: [0.034, 0.038, 0.024],
+      shafts: ['#ffd0a0', '#ff9fc0', '#ffe0b0', '#ff8fa8'], jellies: ['#ffb46a', '#ff6fd0', '#5fe8ff', '#b08bff'], plankton: ['#ffd98a', '#7de8ff', '#ff9fe0', '#fff2c0', '#b79bff'],
     },
     fish: 'gildfin', player: 'gildfin', aura: '#ffd0a0', wake: ['#ffd05a', '#ff8fb0'], hunter: 'emberjaw', giant: { shape: 'warden', name: 'Warden', stops: 17, bores: true }, prey: { shape: 'blush', skins: ['blush', 'honey', 'plum'] },
     flyer: { picture: 'kitefin', name: 'kitefin', many: 'kitefins', color: '#ffb46a', wide: 3, bank: 1.05 },

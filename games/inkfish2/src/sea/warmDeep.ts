@@ -48,9 +48,3 @@ export const VEINS: readonly Tunnel[] = ([
   { path: [[1648, -46], [1640, -30], [1624, -19], [1600, -19], [1578, -21], [1558, -20], [1528, -20], [1506, -23], [1464, -23]], r: 7 },
 ] as readonly Tunnel[]).map(putWay);
 export const WARM_CRABS: readonly CrabHome[] = [{ x: 1512, y: -58, size: 1.6 }, { x: 1612, y: -22, size: 1.6 }];
-
-/** What the friends of the story played is still heard down here: four songs, each in its own hall. */
-const at = (x: number, y: number): Point => put([x, y]);
-export const SONGS = [
-  { key: 'horn', of: 'Shelly', at: at(1511, -52.5) }, { key: 'pipe', of: 'Pebble', at: at(1586, -48.5) }, { key: 'hand', of: 'Tock', at: at(1612, -16) }, { key: 'seed', of: 'Moss', at: at(1476, -19.5) },
-] as const satisfies readonly { readonly key: 'horn' | 'seed' | 'pipe' | 'hand'; readonly of: string; readonly at: Point }[];

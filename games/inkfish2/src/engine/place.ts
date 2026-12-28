@@ -120,8 +120,8 @@ const GONE = new THREE.Matrix4().makeScale(0, 0, 0);
 
 interface Box { readonly left: number; readonly right: number; readonly bottom: number; readonly top: number }
 const BARE = 3.6;
-/** Plants on every ledge, or on those inside `within`. */
-export function plantLedges(p: Place, within?: Box, fits: (x: number, y: number) => boolean = () => true): Uproot {
+/** Plants on every ledge, or on those inside `within`. `tall`: so many times their usual size. */
+export function plantLedges(p: Place, within?: Box, fits: (x: number, y: number) => boolean = () => true, tall = 1): Uproot {
   const { field, terrain, rnd } = p;
   const { left, right, bottom } = within ?? { ...terrain.world, left: terrain.world.left + 3, right: terrain.world.right - 3 };
   const top = Math.min(highestWater(terrain) - 2, terrain.world.top, within?.top ?? Infinity);
@@ -130,14 +130,14 @@ export function plantLedges(p: Place, within?: Box, fits: (x: number, y: number)
   const byVent = (x: number, y: number): boolean => terrain.cold !== undefined && (terrain.vents ?? []).some(([vx, vy]) => Math.abs(vx - x) < 2.2 && Math.abs(vy - y) < 6);
   const bare = (x: number, y: number): boolean => (terrain.bare ?? []).some(([bx, by]) => Math.abs(bx - x) < BARE && Math.abs(by - y) < 5);
   let n = 0;
-  for (let x = left; x < right; x += 0.75) {
+  for (let x = left; x < right; x += 0.75 * tall) {
     for (let y = bottom + 1; y < top; y += 0.2) {
       if (field.solid(x, y) >= 0 || field.solid(x, y + 0.2) < 0 || !fits(x, y + 0.8)) continue;
       const room = field.solid(x, y + 1.1);
       const steep = Math.abs(field.solid(x + 0.4, y + 0.1) - field.solid(x - 0.4, y + 0.1)) >= 0.62;
       if (room <= 0.6 || steep || byVent(x, y) || bare(x, y) || rnd() > (field.daylight(x, y + 0.5) < 0.25 ? 0.4 : 0.66)) continue;
       const { kind, spots, lit } = beds[Math.floor((Math.sin(x * 0.21) * 0.5 + 0.5 + rnd() * 0.9) * 2.1) % 4]!;
-      const size = Math.min(1 + rnd() * 1.5, room * 1.1 + 0.4);
+      const size = Math.min((1 + rnd() * 1.5) * tall, room * 1.1 + 0.4);
       const z = -4 + rnd() * 3;
       const px = x + (rnd() - 0.5) * 0.5;
       spots.push([px, y + 0.05 - 0.12 * size, z, size, (rnd() - 0.5) * 0.7]);

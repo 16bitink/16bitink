@@ -524,6 +524,15 @@ export const GAME_ENTRIES: Readonly<Record<string, readonly ChangelogEntry[]>> =
   inkfish2: [
     {
       date: "2026-12-28",
+      title: "Four great pearls in the open sea",
+      changes: [
+        "The last waters of the open sea have new colours: four great halls, each with its own plants, coral gardens and tiny fish.",
+        "A great pearl sleeps in each hall. Lead little fish home, chase a runaway light, break thick ice or wind a pearl up like a clock to wake them all.",
+        "The way to the end of the story is easier to follow: the line at the top always says what to do. What you had already found there still counts.",
+      ],
+    },
+    {
+      date: "2026-12-28",
       title: "The open sea",
       changes: [
         "The open sea is here, in the full game. It is one huge map with no levels, and one fish that you keep for good. Choose Open sea at the top of the map.",

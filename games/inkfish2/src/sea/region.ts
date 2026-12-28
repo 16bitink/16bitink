@@ -37,6 +37,9 @@ const FRENZY = 1.4;
 const SUPPLY = 2.5;
 /** The bigger seas have as much more room as their fish are bigger. */
 const crowdOf = ([, most]: readonly [number, number], room: number): number => Math.max(FEW, Math.round(Math.min((CROWD * room) / most, ROOM * (room / most) ** 2)));
+/** The last sea has tiny shoals and pearls to look at, so fewer big fish cross your view. */
+const CALM = 0.7;
+const crowdIn = (index: number, x: number, y: number): number => Math.round(crowdOf(areaAt(x, y).sizes, roomIn(index)) * (index === REGIONS.length - 1 ? CALM : 1));
 /** The gentle animals over the water, against the small fish below them. Two of three are a little smaller than the biggest fish there, one is bigger. */
 const FLYERS = [0.8, 0.95, 1.25] as const;
 
@@ -118,7 +121,7 @@ export function wakeRegion(w: World, index: number, has: { readonly stories: Rea
   /** Lets fish come and go out of sight until there are as many as this water holds. */
   function fill(world: World): void {
     const p = world.you.root.position;
-    const most = Math.min(shoal.length, Math.round(shareOf(index, p.x) * crowdOf(areaAt(p.x, p.y).sizes, roomIn(index)) * ((world.feast ?? 1) > 1 ? FRENZY : 1)));
+    const most = Math.min(shoal.length, Math.round(shareOf(index, p.x) * crowdIn(index, p.x, p.y) * ((world.feast ?? 1) > 1 ? FRENZY : 1)));
     if (swims.length > most) {
       const gone = swims.find((f) => f.caught === null && !inSight(world, f.root.position.x, f.root.position.y, f.size));
       if (!gone) return;
@@ -172,7 +175,7 @@ export function wakeRegion(w: World, index: number, has: { readonly stories: Rea
       while (todo.length) todo.shift()!();
       // You arrive in water that is already full of life.
       const { x, y } = w.you.root.position;
-      for (let n = crowdOf(areaAt(x, y).sizes, roomIn(index)) + swims.length; n > 0; n--) fill(w);
+      for (let n = crowdIn(index, x, y) + swims.length; n > 0; n--) fill(w);
     },
     get near() {
       return near;

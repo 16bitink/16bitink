@@ -15,6 +15,8 @@ export interface SeaLook {
 }
 export interface Meeting { readonly map: THREE.Texture; readonly top: THREE.Texture; readonly tint: string; readonly at: number; readonly over: number }
 export const LAMPS = 8;
+/** Four, and the last one. */
+const HALLS = 5;
 export const shared = {
   uTime: { value: 0 }, uDay: { value: 1 }, uLight: { value: null as THREE.Texture | null }, uBox: { value: new THREE.Vector4() }, uCaustic: { value: null as THREE.Texture | null },
   /** Height of the water, for things that must stop there, and the last splash: x, seconds ago, strength. */
@@ -24,6 +26,8 @@ export const shared = {
   uFog: { value: new THREE.Color('#1c3fc0') },
   /** The wave of the Warm Deep: where it comes from, how far it has got, and how strong it is. Nothing west of `uPulseFrom` feels it. */
   uPulse: { value: new THREE.Vector4() }, uPulseFrom: { value: 0 },
+  /** The halls of the Warm Deep: the middle and half of the width and height, then the colour of the rock and how much of it shows. The last one is the light at the end. */
+  uHalls: { value: Array.from({ length: HALLS }, () => new THREE.Vector4(0, 0, 1, 1)) }, uHallC: { value: Array.from({ length: HALLS }, () => new THREE.Vector4()) },
   // Set by the biome: sun, fill light from below and above, what distance takes away, the surface from below and above, and the far picture.
   uSunC: { value: new THREE.Vector3() }, uLow: { value: new THREE.Vector3() }, uHigh: { value: new THREE.Vector3() }, uFade: { value: new THREE.Vector3() },
   uUnderA: { value: new THREE.Vector3() }, uUnderB: { value: new THREE.Vector3() }, uUnderC: { value: new THREE.Vector3() }, uOver: { value: new THREE.Vector3() }, uBack: { value: null as THREE.Texture | null }, /** Between two regions: the far picture of the next, and how much of it shows. */ uNext: { value: null as THREE.Texture | null }, uNextK: { value: 0 },
@@ -39,6 +43,15 @@ const MEET = `
           vec2 q = vW.xy+vW.z*vec2(.6,.4); float patches = sin(q.x*.55+2.1*sin(q.y*.31))+sin(q.y*.62+q.x*.23+1.7*sin(q.x*.37))+.5*sin(q.x*1.7+q.y*1.3);
           float take = smoothstep(.36, .64, reach+patches*.13+(dot(t2.rgb,vec3(.33))-dot(tx.rgb,vec3(.33)))*.3);
           tx.rgb = mix(tx.rgb, t2.rgb*uTint2/max(diffuse, vec3(.01)), take);
+        }
+        `;
+/** The rock of the Warm Deep keeps its grain and its gold, and takes the colour of the hall it stands in: violet between them. */
+const HUES = `
+        float warm = smoothstep(uPulseFrom+12., uPulseFrom+80., vW.x);
+        if (warm > 0.) {
+          float g = dot(tx.rgb, vec3(.33)), gold = smoothstep(.3, .52, tx.r-tx.b); vec3 hue = vec3(.62,.36,1.); float lift = .8;
+          for (int i=0;i<${HALLS};i++) { float at = 1.-smoothstep(.72, 1.2, length((vW.xy-uHalls[i].xy)/uHalls[i].zw)+.07*sin(vW.x*.5+vW.z)*sin(vW.y*.7)); hue = mix(hue, uHallC[i].rgb, at); lift = mix(lift, uHallC[i].w, at); }
+          tx.rgb = mix(tx.rgb, mix(pow(g, .62)*1.45*hue*lift, tx.rgb*vec3(1.5,1.25,.8), gold), warm);
         }
         `;
 /** 0 to 1: how much of the wave is here now. It comes with a sharp front and leaves slowly. */
@@ -75,11 +88,11 @@ export function seaMaterial({ map, normals = null, kind = 'solid', wet = 0, swim
       vW = (wm*vec4(transformed,1.)).xyz; vNW = normalize(mat3(wm)*normal); vM = mat3(wm);`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
       uniform float uSurf, uTime, uDay, uWet, uScale, uThin, uGlow, uNear, uDread, uGone; uniform sampler2D uLight, uTop; uniform vec4 uBox; uniform vec3 uMark; uniform sampler2D uCaustic, uN; uniform vec3 uFog, uSun, uDry, uSunC, uLow, uHigh, uFade; uniform float uFlash; uniform vec4 uLamps[8]; uniform vec3 uLampCol[8];
-      varying vec3 vO, vW, vNW; varying mat3 vM; vec3 gN;${meets ? ' uniform sampler2D uMap2, uTop2; uniform vec3 uTint2; uniform vec2 uMeet;' : ''}${pulses ? PULSE : ''}`)
+      varying vec3 vO, vW, vNW; varying mat3 vM; vec3 gN;${meets ? ' uniform sampler2D uMap2, uTop2; uniform vec3 uTint2; uniform vec2 uMeet;' : ''}${pulses ? `${PULSE} uniform vec4 uHalls[${HALLS}], uHallC[${HALLS}];` : ''}`)
       .replace('#include <map_fragment>', solid ? `
         vec3 nw = normalize(vNW); float topness = smoothstep(.5,.8,nw.y), sideness = smoothstep(.55,.8,abs(nw.x))*(1.-topness);
         vec4 tx = mix(mix(texture2D(map, vW.xy*uScale), texture2D(map, vW.zy*uScale), sideness), texture2D(uTop, vW.xz*uScale)*1.25, topness);${lid ? ' tx = mix(tx, texture2D(map, vW.xz*uScale), smoothstep(.4,.75,-nw.y));' : ''}
-        ${meets ? MEET : ''}float grain = dot(tx.rgb, vec3(.33)); diffuseColor *= tx; gN = nw;` : kind === 'body' ? `
+        ${meets ? MEET : ''}${pulses ? HUES : ''}float grain = dot(tx.rgb, vec3(.33)); diffuseColor *= tx; gN = nw;` : kind === 'body' ? `
         vec4 tx = texture2D(map, vMapUv); diffuseColor *= tx;
         vec3 on = texture2D(uN, vMapUv).xyz*2.-1.; gN = normalize(normalize(vNW) + normalize(vM[0])*on.x + vec3(0.,on.y,0.));` : `
         vec4 tx = texture2D(map, vMapUv); diffuseColor *= tx;
