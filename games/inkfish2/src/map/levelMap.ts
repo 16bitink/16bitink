@@ -10,7 +10,8 @@ import { button, el, soundButton } from '../ui/dom';
 import { pearlRow } from '../ui/panels';
 import { atlasOf } from './atlas';
 import { makeSeaMap, trail } from './seaMap';
-import { mapSwitch, type SeaDoor } from './mapSwitch';
+import { mapSwitch } from './mapSwitch';
+import { seaCard, type SeaDoor } from './seaCard';
 
 export interface LevelMap {
   frame(real: number, t: number): void;
@@ -45,13 +46,16 @@ export function createLevelMap(stage: Stage, host: HTMLElement, chapter: Chapter
   const name = el('h1', '', 'InkFish 2');
   name.append(el('small', '', ' Glowing Sea'));
   head.append(name, el('p', '', `Chapter ${chapter.number}: ${chapter.name}`), el('p', 'count', `Pearls ${found} of ${total}`), mapSwitch('alone', on));
+  const cards = el('div', 'mapcards');
+  if (on.sea) cards.append(seaCard(on.sea));
   if (teaser) {
     const b = button('teaser', '', on.friends);
     const words = el('span', 'words');
     words.append(el('small', '', 'Only with a friend'), el('b', '', teaser.name), ...(teaser.prize ? [el('small', 'prize', teaser.prize)] : []));
     b.append(teaser.picture, words);
-    head.append(b);
+    cards.append(b);
   }
+  if (cards.childElementCount) head.append(cards);
   const panel = el('div', 'mapcard');
   const side = el('div', 'mapside');
   side.append(soundButton('corner'));
@@ -61,7 +65,7 @@ export function createLevelMap(stage: Stage, host: HTMLElement, chapter: Chapter
   const at = levels.findIndex((l) => l.id === next);
   const everything = levels.every((l) => isDone(save, l.id));
   let chosen = at >= 0 ? at : everything ? levels.length - 1 : 0;
-  const sea = makeSeaMap(stage, atlas, 2 + chapter.number, NODES[chosen]!, [head, side]);
+  const sea = makeSeaMap(stage, atlas, 2 + chapter.number, NODES[chosen]!, [head, side], { head, floor: panel });
   const { place, pin } = sea;
 
   const nodes: Node[] = levels.map((level, i) => {

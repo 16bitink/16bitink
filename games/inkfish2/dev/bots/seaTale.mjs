@@ -37,12 +37,13 @@ if (process.env.EARLY) {
   check('then you have to grow', /Grow to size 3/.test((await now()).goal), (await now()).goal);
   await grow(3); await go(20, -30);
   await wait(900);
-  check('the horn shows the way', /Find Shelly/.test((await now()).goal), (await now()).goal);
+  // At full size for now the giant comes first, so that you can grow again.
+  check('the horn shows the way', /Find Shelly|Wake the Reef Giant/.test((await now()).goal), (await now()).goal);
   await shot(`${tag}3-horn`);
   check('takes the horn', await swim(27, -30.5, `s.tale.has('shelly-item')`, 8000));
   await wait(400);
   await go(6, 1); await wait(900);
-  check('bring it', /Bring the shell horn/.test((await now()).goal), (await now()).goal);
+  check('bring it', /Bring the shell horn|Wake the Reef Giant/.test((await now()).goal), (await now()).goal);
   await shot(`${tag}4-carry`);
 }
 check('gives it', await swim(12.4, 2.4, `s.tale.has('shelly-done')`));

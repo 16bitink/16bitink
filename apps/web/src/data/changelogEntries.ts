@@ -523,6 +523,15 @@ export const GAME_ENTRIES: Readonly<Record<string, readonly ChangelogEntry[]>> =
   ],
   inkfish2: [
     {
+      date: "2026-12-29",
+      title: "The open sea on the single player map",
+      changes: [
+        "The open sea has its own card on the single player map, with the size of your fish and a Play button. The switch at the top is only for single player and multiplayer.",
+        "On phones, the level you chose no longer hides behind the cards on the map.",
+        "The picture on the start screen has its full size again.",
+      ],
+    },
+    {
       date: "2026-12-28",
       title: "Four great pearls in the open sea",
       changes: [
@@ -535,7 +544,7 @@ export const GAME_ENTRIES: Readonly<Record<string, readonly ChangelogEntry[]>> =
       date: "2026-12-28",
       title: "The open sea",
       changes: [
-        "The open sea is here, in the full game. It is one huge map with no levels, and one fish that you keep for good. Choose Open sea at the top of the map.",
+        "The open sea is here, in the full game. It is one huge map with no levels, and one fish that you keep for good. Choose Open sea on the single player map.",
         "Swim from the reef through the forest and the ice to the sunken city, and grow through 12 sizes. The fish are small in some waters and big in others, so you choose where to eat.",
         "Four ancient giants sleep out there. Each has to be woken in its own way, and each one lets you grow bigger than before.",
         "Something down there goes thump. Shelly the snail, Moss the turtle, Pebble the seal and Tock the crab each have an idea what it is, and they tell you aloud.",

@@ -185,6 +185,11 @@
 .teaser b { font-size: 17px; }
 .teaser small { font-size: 14px; font-weight: 600; color: #c4ccff; }
 .teaser .prize { color: var(--gold); }
+.mapcards { display: flex; flex-direction: column; align-items: flex-start; }
+.seacard { background: linear-gradient(#0d1250f2, #0d1250f2) padding-box, linear-gradient(90deg, #5fe3ff, #2f7bff) border-box; }
+/* It starts a game, so it looks like it does. */
+.seacard .go { margin-left: 6px; padding: 9px 18px; border-radius: 22px; background: var(--aqua); color: #05042e; font-size: 16px; font-weight: 800; }
+.seacard .full { background: none; padding: 9px 12px; box-shadow: inset 0 0 0 1.5px var(--gold); color: var(--gold); }
 
 /* Your room, while you play alone */
 .seat small { font-size: 14px; font-weight: 600; color: #c4ccff; white-space: nowrap; }
@@ -249,6 +254,8 @@
   .crewcard[data-maps] .moderow[hidden] + .stoprow { flex: 1 1 100%; }
   .teaser img { width: 64px; height: 44px; }
   .teaser .prize { display: none; }
+  .mapcards { flex-direction: row; gap: 8px; }
+  .seacard small { display: none; }
   .ranks li { font-size: 14px; }
 }
 }

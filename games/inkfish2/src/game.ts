@@ -8,7 +8,7 @@ import { readPaid } from './levels/paid';
 import type { LevelDef } from './levels/types';
 import { makeAccount } from './logic/account';
 import { browserStore, finish, isDone, loadSave, nextLevel, pearlsOf, storeSave, useStore } from './logic/save';
-import type { SeaDoor } from './map/mapSwitch';
+import type { SeaDoor } from './map/seaCard';
 import { createLevelMap, type LevelMap, type Teaser } from './map/levelMap';
 import type { CrewMap } from './party/crewMap';
 import type { Match } from './party/match';
@@ -17,6 +17,7 @@ import { mapPictureOf } from './party/mapPicture';
 import type { FishId } from './logic/evolve';
 import { FISHES, openFishes, teamFishes } from './party/rules';
 import { createSession, type Session } from './play/session';
+import { SEA_SIZES } from './sea/openSea';
 import { keptSea, loadSea, renewSea, storeSea, type SeaSave } from './sea/seaSave';
 import type { SeaSession } from './sea/seaSession';
 import { button, el } from './ui/dom';
@@ -219,9 +220,12 @@ async function run(root: HTMLElement, host: GameHost, over: () => boolean, onEnd
     const prize = fish && (fish.together === level.number ? `Win the ${fish.name}` : `The ${fish.name} waits at level ${fish.together}`);
     return level && { name: level.name, picture: mapPictureOf(level.id), ...(prize ? { prize } : {}) };
   };
-  /** The open sea is a part of the full game. Everybody sees it on the switch where the full game can be bought. */
+  /** The open sea is a part of the full game. Everybody sees it on the map for one player where the full game can be bought. */
   const seaDoor = (): SeaDoor | undefined => {
-    if (host.unlocked || allOpen) return { locked: false, go: () => toSea(loadSea) };
+    if (host.unlocked || allOpen) {
+      const fish = keptSea(store);
+      return { locked: false, ...(fish ? { fish: [fish.step, SEA_SIZES.length] as const } : {}), go: () => toSea(loadSea) };
+    }
     return canBuy ? { locked: true, go: () => offer('map') } : undefined;
   };
   const toMap = (chapter: Chapter): void => enter(chapter, () => {
@@ -292,7 +296,6 @@ async function run(root: HTMLElement, host: GameHost, over: () => boolean, onEnd
     stage, host: root,
     save: () => save,
     alone: homeMap,
-    ...(seaDoor() ? { sea: seaDoor()! } : {}),
     held: () => offering,
     stay: () => stopWaiting?.(),
     exit() {

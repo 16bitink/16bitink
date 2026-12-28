@@ -19,7 +19,7 @@ setTimeout(() => { console.log('Out of time.'); process.exit(2); }, 110_000).unr
 process.on('unhandledRejection', (e) => { console.log('STOPPED', String(e).slice(0, 700)); process.exit(1); });
 const [width, height] = (process.env.SIZE ?? '960x600').split('x').map(Number);
 const touch = process.env.TOUCH ? { hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : {};
-const DOOR = '.mapturn button:has-text("Open sea")';
+const DOOR = '.seacard';
 /** Somebody who has finished level 1, so the game begins on the map. */
 async function visit(query) {
   const page = await (await browser.newContext({ viewport: { width, height }, ...touch })).newPage();
@@ -42,6 +42,8 @@ await free.shot('free');
 const at = await boxes(free.page);
 check('every button is on the screen and big enough', at.every(([l, t, r, b]) => l >= 0 && t >= 0 && r <= width && b <= height && b - t >= 40), JSON.stringify(at));
 check('no two buttons lie on each other', at.every((a, i) => at.every((b, k) => k <= i || a[2] <= b[0] || b[2] <= a[0] || a[3] <= b[1] || b[3] <= a[1])));
+const chosen = await free.page.$eval('.node.chosen', (n) => { const r = n.getBoundingClientRect(); return { seen: n.style.visibility !== 'hidden', x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2), floor: Math.round(document.querySelector('.mapcard').getBoundingClientRect().top) }; });
+check('the chosen level is in sight', chosen.seen && chosen.x > 30 && chosen.x < width - 30 && chosen.y + 20 < chosen.floor, JSON.stringify(chosen));
 await free.page.click(DOOR);
 await free.page.waitForSelector('.offer');
 await free.shot('offer');
@@ -54,9 +56,7 @@ await free.page.click('.mapturn button:has-text("Multiplayer")');
 await free.page.waitForSelector('.crewmap .mapturn');
 await free.page.waitForTimeout(700);
 await free.shot('free-crew');
-await free.page.click(DOOR);
-await free.page.waitForSelector('.offer');
-check('the same offer on the map for friends', true);
+check('the map for friends has no open sea, it is for one player', (await free.page.$(DOOR)) === null);
 await free.page.context().close();
 
 const shut = await visit('?free&noshop');
@@ -79,11 +79,12 @@ await owner.page.waitForSelector('.mapturn');
 const events = await owner.page.evaluate(() => window.inkfish2.events.filter((e) => e.level === 'open-sea'));
 check('the site hears of the visit', events.length === 2 && events[1].type === 'level_end', JSON.stringify(events));
 check('the fish is kept', await owner.page.evaluate(() => Boolean(localStorage.getItem('inkfish2:sea'))));
-await owner.page.click('.mapturn button:has-text("Multiplayer")');
-await owner.page.waitForSelector('.crewmap .mapturn');
+check('the card knows your fish', (await owner.page.textContent(DOOR)).includes('size 1 of 12'), await owner.page.textContent(DOOR));
+await owner.page.waitForTimeout(900);
+await owner.shot('back');
 await owner.page.click(DOOR);
 await owner.page.waitForFunction(() => window.inkfish2.screen()?.ready, null, { timeout: 40000 });
-check('and in again from the map for friends', await inSea(owner.page));
+check('and in again', await inSea(owner.page));
 
 await Promise.race([browser.close(), new Promise((done) => setTimeout(done, 3000))]);
 console.log(problems.length ? `PROBLEMS: ${problems.join(', ')}` : 'all ok');

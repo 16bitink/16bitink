@@ -7,6 +7,7 @@ import type { Stage } from '../engine/stage';
 import type { Point } from '../levels/types';
 import { makePasserBy } from '../play/giant';
 import type { Atlas } from './atlas';
+import { clearOf } from './clear';
 import { slopeAt } from './slope';
 
 /** A fish that keeps beside the chosen pearl. */
@@ -59,8 +60,8 @@ function makeExtras(place: Place, nodes: readonly Point[]): Fish[] {
 /** How far the camera stands off, and how far under the pearls it looks. */
 const eye = (): { far: number; drop: number } => (window.innerHeight > window.innerWidth ? { far: 62, drop: 3.4 } : { far: 31, drop: 1.6 });
 
-/** `covers` are the words and buttons at the top that labels must not run into. */
-export function makeSeaMap(stage: Stage, atlas: Atlas, seed: number, start: Point, covers: readonly HTMLElement[]): SeaMap {
+/** `covers` are the words and buttons at the top that labels must not run into. With `between`, the chosen pearl stands clear of the title above and the card below. */
+export function makeSeaMap(stage: Stage, atlas: Atlas, seed: number, start: Point, covers: readonly HTMLElement[], between?: { readonly head: HTMLElement; readonly floor: HTMLElement }): SeaMap {
   const { terrain, nodes, door, back } = atlas;
   const place = createPlace(stage, terrain, seed);
   const extras = makeExtras(place, nodes);
@@ -89,6 +90,14 @@ export function makeSeaMap(stage: Stage, atlas: Atlas, seed: number, start: Poin
   window.addEventListener('pointermove', move);
   window.addEventListener('pointerup', up);
   canvas.addEventListener('wheel', wheel, { passive: true });
+
+  /** How far the camera moves over for that, in the sea. */
+  function clear({ far, drop }: ReturnType<typeof eye>): Point {
+    if (!between) return [0, 0];
+    const unit = (2 * far * Math.tan(Math.PI / 12)) / window.innerHeight;
+    const by = clearOf({ wide: window.innerWidth, high: window.innerHeight, head: between.head.getBoundingClientRect(), floor: between.floor.getBoundingClientRect().top }, window.innerHeight / 2 - drop / unit);
+    return [by.x * unit, by.y * unit];
+  }
 
   const v = new THREE.Vector3();
   function swim(dt: number, t: number): void {
@@ -138,7 +147,8 @@ export function makeSeaMap(stage: Stage, atlas: Atlas, seed: number, start: Poin
       swim(real, t);
       passBy(real, t, height);
       const { far, drop } = eye();
-      stage.look(pan, height - drop, far, Math.min(1, place.field.daylight(pan, height) + 0.15));
+      const [aside, down] = clear({ far, drop });
+      stage.look(pan - aside, height - drop + down, far, Math.min(1, place.field.daylight(pan, height) + 0.15));
       after();
       place.update(real, t, to[0], to[1] + 1.75);
     },

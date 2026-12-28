@@ -2,6 +2,8 @@
 @keyframes glow { to { box-shadow: 0 0 14px #5fe3ff50; } }
 @keyframes nudge { to { translate: 7px 0; } }
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+@keyframes pops { from { transform: scale(.3); opacity: 0; } 70% { transform: scale(1.12); opacity: 1; } to { transform: none; } }
+@keyframes dawn { from { opacity: 0; } }
 .inkfish2 {
 & {
   color-scheme: dark;
@@ -138,7 +140,6 @@ button:disabled { cursor: default; }
 .mapturn { display: flex; width: max-content; margin-top: 10px; padding: 4px; gap: 4px; border-radius: 28px; background: #05042ec0; border: 1.5px solid #5fe3ff73; pointer-events: auto; text-shadow: none; }
 .mapturn button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: none; box-shadow: none; font-size: 16px; }
 .mapturn button { line-height: 1.1; white-space: nowrap; }
-.mapturn .full { display: block; font-size: 14px; font-weight: 700; color: var(--gold); }
 .mapturn [aria-pressed=true] { background: #2546a8; box-shadow: 0 0 0 2px #fff; }
 .node { position: fixed; left: 0; top: 0; width: 64px; height: 64px; padding: 0; border: 0; border-radius: 50%; background: none; font-size: 26px; font-weight: 800; text-shadow: 0 1px 3px #05042e, 0 0 12px #05042e; }
 .node:hover { background: #ffffff1f; }
@@ -235,8 +236,9 @@ button:disabled { cursor: default; }
 @media (max-height: 460px) { .mapside { flex-direction: row-reverse; } }
 }
 
-/* The open sea */
-.seabook { justify-content: flex-start; gap: 12px; background: #05042ef7; overflow: hidden; }
+/* The open sea. `:where` keeps these as light as they are, so the rules above still win over them. */
+:where(.inkfish2) {
+.panel.seabook { justify-content: flex-start; gap: 12px; background: #05042ef7; overflow: hidden; }
 .seabook header { width: min(920px, 100%); display: flex; align-items: center; gap: 18px; }
 .seabook header .main { margin-left: auto; min-width: 120px; min-height: 48px; }
 .pages { width: min(920px, 100%); flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; text-align: left; }
@@ -276,5 +278,4 @@ button:disabled { cursor: default; }
 .ending .credits p { margin: 0 0 4px; font-size: clamp(15px, 1.8vw, 19px); }
 .ending .credits button { margin-top: 12px; min-height: 48px; }
 .veil.gold { background: radial-gradient(circle at 50% 45%, #fff3cf, #ffb45a 45%, #7a2a1c 100%); transition-duration: 1.2s; }
-@keyframes pops { from { transform: scale(.3); opacity: 0; } 70% { transform: scale(1.12); opacity: 1; } to { transform: none; } }
-@keyframes dawn { from { opacity: 0; } }
+}
