@@ -52,6 +52,8 @@ const eventSchema = new Schema<StoredEvent>(
     where: String,
     signedIn: Boolean,
     pass: Boolean,
+    invite: String,
+    by: String,
     app: Boolean,
     input: String,
     inputs: Boolean,

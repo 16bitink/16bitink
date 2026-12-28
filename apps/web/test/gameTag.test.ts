@@ -35,6 +35,11 @@ describe('fromGameEvent', () => {
     expect(fromGameEvent(tag, { type: 'level_end', level: 'a', n: 1, result: 'quit', seconds: 5, progress: 'p'.repeat(70) })).toMatchObject({ progress: 'p'.repeat(60) });
   });
 
+  it('passes on links sent and rooms joined', () => {
+    expect(fromGameEvent(tag, { type: 'invite_send', invite: 'abcd1234', by: 'copy' })).toEqual({ type: 'invite_send', invite: 'abcd1234', by: 'copy', ...tag });
+    expect(fromGameEvent(tag, { type: 'invite_join', by: 'code' })).toEqual({ type: 'invite_join', by: 'code', ...tag });
+  });
+
   it('trims level events and drops ones with no level number', () => {
     expect(fromGameEvent(tag, { type: 'level_start', level: 'x'.repeat(50), n: 2 })).toMatchObject({ level: 'x'.repeat(40), n: 2, game: 'inkfish' });
     expect(fromGameEvent(tag, { type: 'level_start', level: 'a', n: 0 })).toBeNull();

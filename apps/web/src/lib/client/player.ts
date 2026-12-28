@@ -1,7 +1,7 @@
 import { isGameModule, isOfferPlace, type GameModule, type KeyValueStore } from '@16bitink/game-sdk';
 import { GAME_LOADERS } from '../../games/loaders';
 import { BUY_PARAM, isPendingBuy, signInUrl } from '../buyFlow';
-import { flushAnalytics, gameTag, track, trackGameEvent, trackLevelInput, trackPlayTime, trackSignIn, type LoadStage } from './analytics';
+import { flushAnalytics, gameTag, track, trackGameEvent, trackLevelInput, trackPlayTime, trackSignIn, watchInvites, type LoadStage } from './analytics';
 import { canBuyHere, closeInApp, inApp, storePrice, syncAppPurchases, watchAppPurchases } from './appBilling';
 import { buyFullGame, fetchMe, resumeCheckout } from './checkout';
 import { offerText } from './storeOffer';
@@ -135,6 +135,7 @@ export function bootPlayer(game: string, fonts: readonly string[]): void {
   if (!stage || !splash || !play || !status) throw new Error('Player markup missing');
   if (isIos()) document.getElementById('ios-hint')?.removeAttribute('hidden');
 
+  watchInvites(game);
   // Start the ownership check and engine download while the player reads the splash.
   const accessP = checkAccess(game);
   void accessP.then(({ unlocked }) => showOwned(game, unlocked));

@@ -1,4 +1,4 @@
-import { isOfferPlace, type GameEvent, type OfferPlace } from '@16bitink/game-sdk';
+import { inviteIn, isOfferPlace, type GameEvent, type OfferPlace } from '@16bitink/game-sdk';
 import { pageviewRef } from '../shortLinks';
 import type { LevelInput } from './levelInput';
 
@@ -44,6 +44,7 @@ type Event =
   | { readonly type: 'checkout_open'; readonly game: string }
   | { readonly type: 'checkout_fail'; readonly game: string; readonly error: string }
   | { readonly type: 'app_install' }
+  | { readonly type: 'invite_open'; readonly game: string; readonly invite: string }
   | (GameEvent & GameTag & { readonly inputs?: true })
   | (LevelInput & GameTag);
 
@@ -188,6 +189,7 @@ const PROGRESS_MAX = 60;
 /** A game's event, trimmed to what the server accepts; null when the server would refuse it anyway. */
 export function fromGameEvent(tag: GameTag, e: GameEvent): Event | null {
   if (e.type === 'offer_view') return isOfferPlace(e.where) ? { type: 'offer_view', where: e.where, ...tag } : null;
+  if (e.type === 'invite_send' || e.type === 'invite_join') return { ...e, ...tag };
   if (!Number.isInteger(e.n) || e.n < 1) return null;
   // A checkpoint is only its note: without one there is nothing to send.
   if (e.type === 'level_progress' && !e.progress) return null;
@@ -199,7 +201,7 @@ export function fromGameEvent(tag: GameTag, e: GameEvent): Event | null {
   };
 }
 
-/** Records an event a game reported: its levels and checkpoints in them, and the offers it showed. */
+/** Records an event a game reported: its levels and checkpoints in them, the offers it showed, and invitations. */
 export function trackGameEvent(tag: GameTag, e: GameEvent): void {
   const event = fromGameEvent(tag, e);
   if (event) track(event);
@@ -209,6 +211,19 @@ export function trackGameEvent(tag: GameTag, e: GameEvent): void {
 export function trackLevelInput(tag: GameTag, e: LevelInput): void {
   if (!Number.isInteger(e.n) || e.n < 1) return;
   track({ ...e, ...tag, level: e.level.slice(0, 40), ...(e.name ? { name: e.name.slice(0, 80) } : {}) });
+}
+
+/**
+ * The play page was opened with a friend's link, or gets one while it is open. Counted here and not in the
+ * game, so people who leave before it loads show up too.
+ */
+export function watchInvites(game: string): void {
+  const read = (): void => {
+    const invite = inviteIn(location.hash);
+    if (invite) track({ type: 'invite_open', game, invite });
+  };
+  read();
+  window.addEventListener('hashchange', read);
 }
 
 /** A buy offer was taken, from a game or the game's page. */

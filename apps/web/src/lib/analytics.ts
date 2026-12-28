@@ -1,4 +1,4 @@
-import { OFFER_PLACES } from '@16bitink/game-sdk';
+import { INVITE_WAYS, JOIN_WAYS, OFFER_PLACES, type InviteWay, type JoinWay } from '@16bitink/game-sdk';
 import { z } from 'zod';
 import { MAX_STACK } from './stackText';
 
@@ -70,6 +70,10 @@ const Event = z.discriminatedUnion('type', [
   z.object({ type: z.literal('signin_click'), at: At, game: Game.optional(), where: z.enum(SIGN_IN_PLACES) }),
   z.object({ type: z.literal('checkout_open'), at: At, game: Game, ...Pass }),
   z.object({ type: z.literal('checkout_fail'), at: At, game: Game, error: ErrorText, ...Pass }),
+  /** Playing together: a link was sent, its page opened (before the game loads), or a friend's room joined. `invite`: the id in the link. */
+  z.object({ type: z.literal('invite_send'), at: At, game: Game, invite: Id, by: z.enum(INVITE_WAYS), ...Version }),
+  z.object({ type: z.literal('invite_open'), at: At, game: Game, invite: Id }),
+  z.object({ type: z.literal('invite_join'), at: At, game: Game, invite: Id.optional(), by: z.enum(JOIN_WAYS), ...Version }),
   /** The browser installed the site as an app. */
   z.object({ type: z.literal('app_install'), at: At }),
   /** `inputs`: the page watches this run for its first press (a `level_input`), so a run without one had none. */
@@ -201,6 +205,9 @@ export interface StoredEvent extends Visit {
   readonly signedIn?: boolean;
   /** Buy and checkout steps for the All Games Pass. */
   readonly pass?: true;
+  /** Invitations: the id in the link, and how it was sent or the friend's room joined. */
+  readonly invite?: string;
+  readonly by?: InviteWay | JoinWay;
   /** A page opened as the installed app. */
   readonly app?: true;
   /** level_start: its first press is watched for. */

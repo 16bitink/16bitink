@@ -264,6 +264,7 @@ async function run(root: HTMLElement, host: GameHost, over: () => boolean, onEnd
       account.flush();
       host.onExit();
     },
+    track: host.track,
     coop: coopDone,
     finished(level, pearls) {
       save = finish(save, level, pearls);

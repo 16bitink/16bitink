@@ -16,6 +16,7 @@ import { breakdown, gameStats, levelFunnel, overview, playDays } from './db/even
 import { dailyPlayDays } from './db/dailyPlayRepo';
 import { ALL_GAMES, RUN_BUCKETS, streakRows, type StreakRow } from './returnStreaks';
 import { countApiKeysSince, createKey, listKeys } from './db/keyRepo';
+import { viralStats } from './db/inviteRepo';
 import { levelDetail, type LevelReport } from './db/levelRepo';
 import { firstFrames } from './stackText';
 import { loadReport, SLOW_GAME_MS, SLOW_PAGE_MS } from './db/loadRepo';
@@ -28,6 +29,7 @@ import { API_KEYS_PER_DAY, API_MAX_KEY_USES, parseIssueRequest } from './keysApi
 import { formatPlayerId } from './playerId';
 import type { LevelMark, PlayerStats, Tally } from './playerStats';
 import type { UserId } from './userId';
+import { FRIEND_DAYS } from './virality';
 
 const DAY_MS = 86_400_000;
 const KEYS_SCANNED = 500;
@@ -232,6 +234,21 @@ export function buildMcpServer(admin: McpAdmin, origin: string): McpServer {
       runs: Object.fromEntries(RUN_BUCKETS.map((b, i) => [b.label, buckets[i] ?? 0])),
     }));
     return ok({ days, games: rows(streakRows(games, today)), dailies: rows(streakRows(dailies, today)) });
+  }));
+
+  server.registerTool('virality', {
+    title: 'Invitations and K factor',
+    description: 'How far each game with invitations spreads by them. `kFactor`: new players each player brings; above 1 the game grows by itself. '
+      + `It is measured on \`cohort\`: players who were new at least ${FRIEND_DAYS} days ago (from ${FRIEND_DAYS} days before the last N days on, and not before invitations were first recorded), each given `
+      + `${FRIEND_DAYS} days after their first game to bring friends; \`brought\` is the new players who came with their links. Null until a game has such players. `
+      + 'The rest covers the last N days up to now: `players`, `newPlayers` (their first game of it ever), `senders` and links `sent`, visitors who `opened` a friend\'s link '
+      + 'and who `joined` a friend\'s room (link or typed code), `invitedNew` (new players who came by invitation) and `unknownInviter`, those of them whose inviter '
+      + 'isn\'t known (typed code, or statistics off): K leaves them out, so the real K is a little higher.',
+    inputSchema: { days: z.number().int().min(1).max(365).optional().describe('How many days back (default 30)') },
+    annotations: { readOnlyHint: true },
+  }, async (args) => guarded('virality', async () => {
+    const days = args.days ?? 30;
+    return ok({ days, games: await viralStats(rangeFor(days, new Date())) });
   }));
 
   server.registerTool('levels', {

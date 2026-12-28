@@ -55,6 +55,18 @@ describe('parseBatch', () => {
     expect(parseBatch(raw)).toBeNull();
   });
 
+  it('keeps invitations with their id, and stores it; refuses a malformed one', () => {
+    const parsed = parseBatch(batch([
+      { type: 'invite_send', at: 1, game: 'inkfish', invite: 'abcd1234', by: 'share', version: '1.0.0' },
+      { type: 'invite_open', at: 2, game: 'inkfish', invite: 'abcd1234' },
+      { type: 'invite_join', at: 3, game: 'inkfish', by: 'code' },
+      { type: 'invite_open', at: 4, game: 'inkfish', invite: '$ne' },
+      { type: 'invite_send', at: 5, game: 'inkfish', invite: 'abcd1234', by: 'pigeon' },
+    ]))!;
+    expect(parsed.events.map((e) => e.type)).toEqual(['invite_send', 'invite_open', 'invite_join']);
+    expect(toStoredEvents(parsed, VISIT, NOW, isGame)[0]).toMatchObject({ meta: { event: 'invite_send', game: 'inkfish' }, invite: 'abcd1234', by: 'share' });
+  });
+
   it("keeps a level's progress note", () => {
     const parsed = parseBatch(batch([{ type: 'level_end', at: 1, game: 'inkcrab', level: 'margin-wall', n: 2, result: 'quit', seconds: 90, progress: 'size 3/4 full, finds 1/3' }]));
     expect(parsed?.events[0]).toMatchObject({ progress: 'size 3/4 full, finds 1/3' });

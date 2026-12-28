@@ -7,6 +7,8 @@
  * the host. That keeps games portable (web, Capacitor, a dev harness).
  */
 
+import type { InviteWay, JoinWay } from './invite';
+
 /** Minimal storage API (a subset of `window.localStorage`). */
 export interface KeyValueStore {
   getItem(key: string): string | null;
@@ -213,10 +215,15 @@ export const isOfferPlace = (value: unknown): value is OfferPlace => (OFFER_PLAC
 /**
  * What a game reports: each level it starts, checkpoints inside long ones, how that level ended, and each
  * time it puts the full-game offer in front of the player (`offer_view`:
- * once per showing, not per frame).
+ * once per showing, not per frame). Games to play together also report each
+ * link sent and each friend's room joined.
  */
 export type GameEvent =
   | { readonly type: 'offer_view'; readonly where: OfferPlace }
+  /** The player sent a link to play together; `invite` is the id in that link (see invite.ts). */
+  | { readonly type: 'invite_send'; readonly invite: string; readonly by: InviteWay }
+  /** The player got into a friend's room; `invite` is the id in the link they came with, if it had one. */
+  | { readonly type: 'invite_join'; readonly by: JoinWay; readonly invite?: string }
   | (LevelRef & { readonly type: 'level_start' })
   /**
    * A checkpoint inside a long level (an InkHeroes day): how far the run has got so far, so the
@@ -259,6 +266,7 @@ export function isGameModule(value: unknown): value is GameModule {
   return typeof value === 'object' && value !== null && typeof (value as GameModule).mount === 'function';
 }
 
+export { INVITE_PARAM, INVITE_WAYS, inviteIn, JOIN_WAYS, newInvite, type InviteWay, type JoinWay } from './invite';
 export { NO_SAFE_AREA, safeAreaIn, type SafeArea } from './safeArea';
 export { runInSlices, yieldToBrowser, type SliceJob, type SliceOptions } from './slices';
 export {

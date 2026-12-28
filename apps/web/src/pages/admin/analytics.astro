@@ -6,8 +6,10 @@ import { cameFromLabel, countryName, formatDuration, funnelRows, parsePeriod, pe
 import { registeredPlayers } from '../../lib/db/playerStatsRepo';
 import { entryStats, homeClicks, playFunnel, QUICK_LEAVE_MS, topErrors } from '../../lib/db/diagnosticsRepo';
 import { breakdown, daily, gameStats, levelFunnel, overview, playDays, recentSessions, type Dimension } from '../../lib/db/eventRepo';
+import { viralStats } from '../../lib/db/inviteRepo';
 import { dailyPlayDays } from '../../lib/db/dailyPlayRepo';
 import { ALL_GAMES, RUN_BUCKETS, streakRows, type PlayerDays, type StreakRow } from '../../lib/returnStreaks';
+import { FRIEND_DAYS } from '../../lib/virality';
 import { countSubscribers } from '../../lib/db/subscriberRepo';
 
 export const prerender = false;
@@ -29,7 +31,7 @@ const orNull = <T,>(what: string, p: Promise<T>): Promise<T | null> => p.catch((
   console.error(`[admin] could not read ${what}`, err);
   return null;
 });
-const [totals, perDay, perGame, funnels, shares, recent, entries, plays, errors, home, subscribers, registered, gameDays, dailyDays] = await Promise.all([
+const [totals, perDay, perGame, funnels, shares, recent, entries, plays, errors, home, subscribers, registered, gameDays, dailyDays, viral] = await Promise.all([
   overview(range),
   daily(range),
   gameStats(range),
@@ -48,6 +50,7 @@ const [totals, perDay, perGame, funnels, shares, recent, entries, plays, errors,
   }),
   orNull('play days', playDays(range)),
   orNull('daily play days', dailyPlayDays(range)),
+  orNull('invitations', viralStats(range)),
 ]);
 const today = range.to.toISOString().slice(0, 10);
 const streaks = (rows: PlayerDays[] | null): readonly StreakRow[] | null => rows && streakRows(rows, today);
@@ -248,6 +251,25 @@ const when = (d: Date): string => d.toISOString().slice(0, 16).replace('T', ' ')
       </table>
     </div>
     {perGame.length === 0 && <p class="empty">No games played yet.</p>}
+
+    <h2>Invitations</h2>
+    <p class="note">K factor: how many new players each player brings with links to play together. Above 1, a game grows by itself. It is measured on players who were new at least {FRIEND_DAYS} days ago, each given {FRIEND_DAYS} days to bring friends; "–" until there are any. The other columns cover the last {days} days. Inviter unknown: came with a typed code, or the inviter's statistics are off; K leaves them out.</p>
+    {viral === null ? <p class="empty">Couldn't be read.</p> : viral.length === 0 ? <p class="empty">No invitations yet.</p> : (
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Game</th><th>K factor</th><th>Measured on</th><th>Players</th><th>Invited friends</th><th>Links sent</th><th>Opened a link</th><th>Joined a friend</th><th>New players</th><th>By invitation</th><th>Inviter unknown</th></tr></thead>
+          <tbody>
+            {viral.map((v) => (
+              <tr>
+                <td>{title(v.game)}</td><td><strong>{v.kFactor === null ? '–' : v.kFactor.toFixed(2)}</strong></td><td>{v.cohort.brought} brought by {v.cohort.players}</td>
+                <td>{v.players}</td><td>{share(v.senders, v.players)}</td><td>{v.sent}</td><td>{v.opened}</td><td>{v.joined}</td>
+                <td>{v.newPlayers}</td><td>{share(v.invitedNew, v.newPlayers)}</td><td>{v.unknownInviter}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )}
 
     <h2>Return streaks</h2>
     <p class="note">Admin only: players never see a streak. Each player counts once, in the bucket of their longest run of back-to-back days in the period. Came back = played on 2+ days. Going = on a run of 2+ days that reaches today or yesterday.</p>

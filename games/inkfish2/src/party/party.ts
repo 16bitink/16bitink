@@ -1,4 +1,5 @@
 /** Leads from the map for friends into the rounds and back. A room opens by itself once you invite somebody. */
+import { INVITE_PARAM, inviteIn, newInvite, type GameEvent } from '@16bitink/game-sdk';
 import { sound } from '../audio/sound';
 import { COOP_LEVELS, coopOf, coopOpen } from '../coop/levels';
 import { showTeamResult } from '../coop/panels';
@@ -45,7 +46,8 @@ export function invitedTo(hash: string): string | undefined {
   const code = new URLSearchParams(hash.slice(1)).get('room')?.toUpperCase();
   return code && isCode(code) ? code : undefined;
 }
-const linkTo = (code: string): string => `${location.origin}${location.pathname}${location.search}#room=${code}`;
+/** Every link sent has an id of its own, so the site can count who came with it. */
+const linkTo = (code: string, invite: string): string => `${location.origin}${location.pathname}${location.search}#room=${code}&${INVITE_PARAM}=${invite}`;
 
 /** After these the same link still leads somewhere. */
 const GOES_ON: ReadonlySet<Trouble> = new Set<Trouble>(['left', 'lost', 'taken']);
@@ -78,6 +80,8 @@ export interface PartyHost {
   /** You have changed your mind, and stay here. */
   stay(): void;
   exit(): void;
+  /** Tells the site about links sent and rooms joined. */
+  readonly track?: ((e: GameEvent) => void) | undefined;
   /** The highest level for friends this player has finished. */
   coop(): number;
   /** The team made it, with these hidden pearls. */
@@ -85,7 +89,7 @@ export interface PartyHost {
 }
 export interface Party { /** Shows the map for friends. With `code`, somebody invited you to that room. */ open(code?: string): void; /** A screen for you alone is up. While you are in a room, `spot` gets the way back to it. */ beside(spot: Element, inLevel: boolean): void; /** Whether you may go: with friends in the room it warns you once. */ mayExit(): boolean; /** The game closes. */ quit(): void; readonly match: Match | undefined; readonly link: Link | undefined; readonly voice: Voice }
 
-export function createParty({ stage, host, owner, offer, openFishes, save, show, alone, held, stay, exit, coop, finished }: PartyHost): Party {
+export function createParty({ stage, host, owner, offer, openFishes, save, show, alone, held, stay, exit, track, coop, finished }: PartyHost): Party {
   let link: Link | undefined;
   let match: Match | undefined;
   let map: CrewMap | undefined;
@@ -105,6 +109,8 @@ export function createParty({ stage, host, owner, offer, openFishes, save, show,
   /** A locked pearl you only look at. */
   let peek: string | undefined;
   let invited: string | undefined;
+  /** You are on the way into a friend's room: how, for the site's statistics. */
+  let came: Extract<GameEvent, { type: 'invite_join' }> | undefined;
   let busy: string | undefined;
   let note: CrewView['note'];
   /** Only the newest try to connect may change the screen. */
@@ -277,7 +283,7 @@ export function createParty({ stage, host, owner, offer, openFishes, save, show,
   function forget(): void {
     voice.exit();
     tries++;
-    link = room = peek = invited = busy = note = then = undefined;
+    link = room = peek = invited = came = busy = note = then = undefined;
     ended = sure = aside = away = false;
     paintBar();
     round = 0;
@@ -338,14 +344,16 @@ export function createParty({ stage, host, owner, offer, openFishes, save, show,
   /** Phones open their own list of apps to send the link with. Elsewhere it is copied. */
   function share(): void {
     const { code } = link!;
-    const url = linkTo(code);
+    const invite = newInvite();
+    const url = linkTo(code, invite);
     const say = (text: string): void => {
       note = { text };
       refresh();
     };
-    const sent = window.matchMedia('(pointer: coarse)').matches && navigator.share ? navigator.share({ title: 'InkFish 2: Glowing Sea', text: `Come and swim with me! Room ${code}`, url }) : (navigator.clipboard?.writeText(url) ?? Promise.reject(new Error('no clipboard'))).then(() => say('Link copied. Send it to your friends.'));
+    const sheet = window.matchMedia('(pointer: coarse)').matches && navigator.share !== undefined;
+    const sent = sheet ? navigator.share({ title: 'InkFish 2: Glowing Sea', text: `Come and swim with me! Room ${code}`, url }) : (navigator.clipboard?.writeText(url) ?? Promise.reject(new Error('no clipboard'))).then(() => say('Link copied. Send it to your friends.'));
     // Some browsers only allow this right after a tap, and opening the room took a moment.
-    sent.catch((err: unknown) => (err instanceof Error && err.name === 'AbortError' ? undefined : say(`Your room is open. Tell your friends the code ${code}, or tap Invite again to send the link.`)));
+    sent.then(() => track?.({ type: 'invite_send', invite, by: sheet ? 'share' : 'copy' })).catch((err: unknown) => (err instanceof Error && err.name === 'AbortError' ? undefined : say(`Your room is open. Tell your friends the code ${code}, or tap Invite again to send the link.`)));
   }
   /** Into the room with this code, or into one of your own. */
   async function connect(code?: string): Promise<void> {
@@ -357,6 +365,9 @@ export function createParty({ stage, host, owner, offer, openFishes, save, show,
     refresh();
     try {
       const known = myLink();
+      const invite = byLink && invitedTo(location.hash) === code ? inviteIn(location.hash) : undefined;
+      // Going back to a room of your own is no invitation.
+      came = code && known?.code !== code ? { type: 'invite_join', by: byLink ? 'link' : 'code', ...(invite ? { invite } : {}) } : undefined;
       const made = await (code ? enterRoom(code, { hear, over }, known?.code === code ? known.owner : undefined) : ownRoom({ hear, over }, known));
       if (tries !== mine) return made.leave();
       link = made;
@@ -462,6 +473,8 @@ export function createParty({ stage, host, owner, offer, openFishes, save, show,
     const before = room;
     room = m;
     busy = invited = undefined;
+    if (came) track?.(came);
+    came = undefined;
     if (before && before.players.length !== m.players.length) {
       note = undefined;
       sure = false;
