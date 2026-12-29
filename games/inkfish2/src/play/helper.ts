@@ -9,6 +9,8 @@ import { isFull, type World } from './world';
 
 /** So close you can see it: the arrow has done its job. */
 const ARRIVED = 3;
+/** What flies is moving, so the arrow turns up to it a little earlier. */
+const LEAP_FROM = 1.5;
 const LOOK_EVERY = 0.15;
 /** New holes in the rock are new ways, looked at no more often than this, in seconds. */
 const HOLES_EVERY = 3;
@@ -50,6 +52,14 @@ export function makeHelper(w: World, goal: Goal, guide: Guide): Helper {
   let shown: { find: Find; angle: number; side?: number } | undefined;
   let angle: number | undefined;
 
+  const toward = ([x, y]: Point): number => Math.atan2(y - w.you.root.position.y, x - w.you.root.position.x);
+  /** In the air the arrow stays on the animal you leapt for. */
+  function follow(): void {
+    const { x, y } = w.you.root.position;
+    const far = ({ aim: [ax, ay] = [Infinity, 0] }: Find): number => Math.hypot(ax - x, ay - y);
+    const find = goal.finds(w).filter((f) => f.aim).sort((a, b) => far(a) - far(b))[0];
+    if (find) shown = { find, angle: toward(find.aim!) };
+  }
   function look(): void {
     finds = goal.finds(w);
     const shut = w.doors.filter((d) => !d.broken && !breaks(d, w.step, w.own));
@@ -75,6 +85,8 @@ export function makeHelper(w: World, goal: Goal, guide: Guide): Helper {
     const straight = way?.([p.x, p.y]);
     const now = straight ?? toPlates?.([p.x, p.y]);
     const find = now && (straight ? finds : plates)[now.target];
+    // Right under it: now up, and catch it.
+    if (now && find?.aim && now.left < ARRIVED + LEAP_FROM) return void (shown = { find, angle: toward(find.aim) });
     if (!find || now.left < ARRIVED) {
       shown = undefined;
       return;
@@ -113,6 +125,7 @@ export function makeHelper(w: World, goal: Goal, guide: Guide): Helper {
       holesIn -= dt;
       // In the air over a root: the pool behind it is that way.
       if (w.air > 0 && shown?.side) shown = { ...shown, angle: shown.side > 0 ? 0 : Math.PI };
+      if (w.air > 0 && shown?.find.aim) follow();
       if (idle < wait || (lookIn -= dt) > 0 || w.air > 0 || w.rising > 0) return;
       lookIn = LOOK_EVERY;
       look();

@@ -18,6 +18,8 @@ export interface RoomBar {
   /** Says this for a few seconds. `bad` for trouble and warnings. */
   tell(text: string, bad?: boolean): void;
   hush(): void;
+  /** Where the microphone goes: beside the loudspeaker, where there is one. Otherwise it is in the bar. */
+  seatMic(spot: Element | undefined): void;
 }
 const LONG = 6000;
 
@@ -45,6 +47,7 @@ export function makeRoomBar(mic: HTMLElement, back: () => void): RoomBar {
   root.append(go);
   let view: BarView | undefined;
   let said: { readonly text: string; readonly bad: boolean } | undefined;
+  let spot: Element | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   function paint(): void {
     root.hidden = !view && !said;
@@ -54,8 +57,9 @@ export function makeRoomBar(mic: HTMLElement, back: () => void): RoomBar {
     root.classList.toggle('bad', said?.bad === true);
     root.classList.toggle('calls', view?.round === true);
     // The same button serves in a round, so it is fetched back each time.
-    if (view && mic.parentElement !== root) root.append(mic);
-    if (!view && mic.parentElement === root) mic.remove();
+    const home = spot ?? root;
+    if (view && mic.parentElement !== home) home.append(mic);
+    if (!view && mic.parentElement === home) mic.remove();
   }
   function hush(): void {
     clearTimeout(timer);
@@ -64,6 +68,7 @@ export function makeRoomBar(mic: HTMLElement, back: () => void): RoomBar {
   }
   return {
     root, hush,
+    seatMic: (to) => void (spot = to),
     update(v) {
       view = v;
       paint();

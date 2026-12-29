@@ -53,6 +53,7 @@ export function makeFlyers(w: World, flock?: Flock): (dt: number, t: number) => 
     light(f, true);
     return f;
   });
+  w.meals = () => flyers.filter((f) => f.root.visible && canEat(f.size, you.size, w.own));
   /** Said twice at most: another message may have hidden the first. */
   let told = 0;
   let quiet = 0;

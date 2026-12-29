@@ -15,7 +15,7 @@ export interface CoopGate extends Gate {
   /** Open only while somebody is at one of its plates. */
   readonly hold?: true;
   /** Light that has to spring from the first lamp over the friends to the second. */
-  readonly light?: { readonly from: Point; readonly to: Point };
+  readonly light?: { readonly from: Point; readonly to: Point; /** Where two friends can stand, one of them with Mirror scales. Shown to a team that gets nowhere. */ readonly stand?: readonly [Point, Point] };
   /** A painted wall and the shells that sing its colours. */
   readonly wall?: WallDef;
   /** Shy little ones that have to be driven home. */
@@ -228,7 +228,7 @@ export const COOP_LEVELS: readonly CoopLevel[] = [
   {
     // Everything of the chapter once more, one bay after the other.
     ...COMMON, id: 't-the-great-light', number: 10, name: 'The Great Light', size: 'medium', paid: true, begin: 1, full: 5, few: 1,
-    brief: 'The Moonback sleeps badly under a crust of dark crystal. Make it run into a crystal, bring light to the crack, and push the loose piece off together. Each of its three pieces is trickier than the last!', tip: 'It is not evil. Set it free!',
+    brief: 'The Moonback sleeps badly under a crust of dark crystal. Hide behind a crystal so it crashes, then push a piece of the crust off together. The signs show where to go. There are three pieces!', tip: 'Once it has crashed, it lies still. Take your time!',
     world: { left: -132, right: 96, bottom: -42, top: 9 }, weather: 'sunset', start: [-122, 0],
     ground: [
       [-132, -7], [-118, -13], [-104, -16], [-96, -12], [-91, 21], [-81, 21], [-76, -13], [-63, -17], [-50, -12], [-45, 21], [-35, 21], [-30, -14], [-14, -20], [8, -23], [30, -20], [44, -14],
@@ -239,11 +239,11 @@ export const COOP_LEVELS: readonly CoopLevel[] = [
       { path: [[-99, -7], [-73, -7]], r: 2 }, { path: [[-53, -7], [-27, -8]], r: 2 }, { path: [[41, -8], [67, -7]], r: 2 }, { path: [[-105, -14], [-110, -24], [-97, -29]], r: 2 },
       { path: [[-19, -17], [-21, -27], [-11, -32]], r: 1.9 }, { path: [[31, -17], [35, -27], [25, -32]], r: 1.9 },
     ],
-    gates: [{ x: -86, y: -7, r: 2.4, plates: [], light: { from: [-97, -28.6], to: [-97, 2.6] } }, { x: -40, y: -7.5, r: 2.4, plates: [], herd: { at: [-57, -4], home: [-71, -12.8], count: 3 } }, { x: 54, y: -7.5, r: 2.4, plates: [], boss: true }],
+    gates: [{ x: -86, y: -7, r: 2.4, plates: [], light: { from: [-97, -28.6], to: [-97, 2.6], stand: [[-110, -22], [-101, -6]] } }, { x: -40, y: -7.5, r: 2.4, plates: [], herd: { at: [-57, -4], home: [-71, -12.8], count: 3 } }, { x: 54, y: -7.5, r: 2.4, plates: [], boss: true }],
     // The boss breaks them, and they grow back.
     crystals: [{ x: -15, y: -10, r: 2.3, need: 99 }, { x: 8, y: -10.5, r: 2.3, need: 99 }, { x: 31, y: -10, r: 2.3, need: 99 }], vents: [[-122, -10], [76, -15]], predators: hunters([-118, -8], [70, -9]),
     crabs: [{ x: -114, y: -11, size: 0.5 }, { x: -58, y: -13, size: 0.66 }], pearls: [[25, -32], [-56, 10.4], [-11, -32]],
-    giant: { nest: [19.5, -10], left: -24, right: 38 }, boss: { name: 'Moonback', lamps: [[-4, 3.4], [22, 3.4], [8, -18.6]], back: [-33, -7.7] }, exit: [78, -3],
+    giant: { nest: [19.5, -10], left: -24, right: 38 }, boss: { name: 'Moonback', lamps: [[-20, 3.4], [-9, 3.4], [2, 3.4], [13, 3.4], [24, 3.4], [35, 3.4]], back: [-33, -7.7] }, exit: [78, -3],
     gifts: [{ id: 'mirror', at: [-114, 3] }, { id: 'lure', at: [-68, -5] }],
     homes: [[-122, 0], [-126, 2.6], [-118, 4], [-124, -4], [-117, -2], [-128, -1.6]],
   },

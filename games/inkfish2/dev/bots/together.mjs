@@ -1121,53 +1121,27 @@ const SPOTS = {
   d: [[-110, -22], [-101, -6]],
   e: [[6, -15], [13, -6]],
 };
-/** Where the two have to be so that the light of this round reaches the boss, near where they are now. Yours first. */
-const chain = (page, friend) => page.evaluate(([lamps, other, own]) => {
-  const m = inkfish2.party.match;
-  const { boss, giant: g, skills } = m.team.now;
-  const far = (id) => (skills.some((s) => s.id === id && s.skill === 'mirror') ? 22 : 12);
-  const solid = (x, y) => m.world.doors.reduce((d, c) => (c.broken ? d : Math.min(d, Math.hypot(x - c.x, y - c.y) - c.r)), m.world.place.field.solid(x, y));
-  const sees = (a, b, most) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l > most) return false; for (let d = 0.4; d < l; d += 0.4) if (solid(a[0] + ((b[0] - a[0]) * d) / l, a[1] + ((b[1] - a[1]) * d) / l) < 0.1) return false; return true; };
-  const spots = [];
-  for (let x = -26; x <= 40; x += 2) for (let y = -20; y <= 4; y += 2) if (solid(x, y) > 1.6 && Math.hypot((x - g.x) / 7, (y - g.y) / 4) > 1) spots.push([x, y]);
-  const p = m.world.you.root.position;
-  const q = m.friends.get(other).fish.root.position;
-  const boss2 = [g.x, g.y];
-  const gap = (a, b) => Math.hypot(a[0] - b.x, a[1] - b.y);
-  let best;
-  const keep = (mine, theirs, l) => { if (!best || l < best[2]) best = [mine, theirs, l]; };
-  if (boss.round === 1) {
-    for (const [a, b] of [[0, 1], [1, 0]]) {
-      const ends = [[a, own, p], [b, other, q]].map(([k, id, at]) => spots.filter((s) => sees(lamps[k], s, far(id)) && sees(s, boss2, far(id))).sort((s, o) => gap(s, at) - gap(o, at))[0]);
-      if (ends[0] && ends[1]) keep(ends[0], ends[1], Math.max(gap(ends[0], p), gap(ends[1], q)));
-    }
-    return best;
-  }
-  const lamp = lamps[boss.round];
-  const first = spots.filter((s) => sees(lamp, s, 12));
-  const last = spots.filter((s) => sees(s, boss2, 12));
-  for (const a of first) for (const b of last) if (a !== b && sees(a, b, 12)) keep(b, a, Math.max(gap(b, p), gap(a, q)));
-  return best;
-}, [[[-4, 3.4], [22, 3.4], [8, -18.6]], friend, all.indexOf(page)]);
+/** The signs in the sea, as the players see them. */
+const signs = (page) => page.evaluate(() => inkfish2.party.match.team.hints().map((h) => [h.x, h.y]));
 const mood = (page) => page.evaluate(() => inkfish2.party.match?.team.now?.boss.mood);
-/** One round with the boss, tried again when it wakes up too early. */
+/** One piece of the boss. Both only do what the signs say. */
 async function piece(sweet, friend, round) {
   const off = async () => (await now(ana)).boss.round > round;
-  for (let turn = 1; turn <= 5 && !(await off()); turn++) {
-    for (let n = 0; n < 8 && await mood(ana) === 'hunts'; n++) await crash(sweet, [[-15, -10, 0], [8, -10.5, 1], [31, -10, 2]], 14000);
-    if (await mood(ana) !== 'cracked') continue;
-    if (!round) await shot(ana, '10-cracked');
-    const spots = await chain(sweet, all.indexOf(friend));
-    if (!spots) { console.log('     no way for the light', JSON.stringify((await now(ana)).giant)); await ana.waitForTimeout(3000); continue; }
-    await both(go(sweet, spots[0], 10), go(friend, spots[1], 12));
+  for (let n = 0; n < 12 && await mood(ana) === 'hunts'; n++) await crash(sweet, [[-15, -10, 0], [8, -10.5, 1], [31, -10, 2]], 14000);
+  await ana.waitForTimeout(400);
+  if (await mood(ana) === 'cracked') {
+    await both(shot(ana, `10-cracked-${round}`), shot(ben, `10-cracked-${round}-friend`));
+    const [a, b] = await signs(sweet);
+    await both(go(sweet, a, 15), b ? go(friend, b, 15) : undefined);
     await both(shot(ana, `10-beam-${round}`), shot(ben, `10-beam-${round}-friend`));
-    if (!await seen(ana, () => inkfish2.party.match.team.now.boss.mood === 'loose', null, 6000)) { console.log('     no light, try', turn, JSON.stringify(spots), JSON.stringify((await now(ana)).boss)); continue; }
-    if (!round) await shot(ana, '10-loose');
-    const { giant: g } = await now(ana);
-    await both(go(sweet, [g.x + 3, g.y + 1.2], 6), go(friend, [g.x - 3, g.y + 1.2], 6), seen(ana, (r) => inkfish2.party.match.team.now.boss.round > r, round, 7000));
-    if (!await off()) console.log('     no push, try', turn, JSON.stringify((await now(ana)).boss));
-    if (await off() && round < 2) await go(friend, [-31, -7.8], 9);
+    if (!await seen(ana, () => inkfish2.party.match.team.now.boss.mood === 'loose', null, 8000)) console.log('     no light', JSON.stringify([a, b]), JSON.stringify((await now(ana)).boss));
+    await ana.waitForTimeout(300);
   }
+  await both(shot(ana, `10-loose-${round}`), shot(ben, `10-loose-${round}-friend`));
+  const [a, b] = await signs(sweet);
+  if (!a || !b) return off();
+  await both(go(sweet, a, 12), go(friend, b, 12), seen(ana, (r) => inkfish2.party.match.team.now.boss.round > r, round, 14000));
+  if (await off() && round < 2) await go(friend, [-31, -7.8], 9);
   return off();
 }
 /** Ana keeps ahead of the giant's mouth and hides at one end and the other. */

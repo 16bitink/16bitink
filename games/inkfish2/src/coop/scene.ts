@@ -13,6 +13,7 @@ import { makeBeast } from '../play/giant';
 import { setLamp, type World } from '../play/world';
 import { GIANT_SIZE } from './giant';
 import { goalLines } from './goalLines';
+import { HINT_WIDE, type Hint, type TeamHint } from './hint';
 import { makeBossScene } from './bossScene';
 import { makeDuskScene } from './duskScene';
 import { makeBudScene } from './budScene';
@@ -51,6 +52,8 @@ const PEARL = 0.62;
 const AT_IT = 2.2;
 const TELL_AGAIN = 5;
 const GROWL_EVERY = 6;
+/** Seconds a team tries a door with light by itself before signs come up. */
+const HELP_AFTER = 40;
 
 export interface Mark { readonly at: Point; readonly color: string }
 export interface Held { readonly fish: Fish; /** Seconds until the bubble pops by itself. */ readonly left: number }
@@ -67,6 +70,8 @@ export interface TeamScene {
   dispose(): void;
   /** What still has to be done, for so many players. */
   goals(players: number): readonly string[];
+  /** Where somebody should be now, for the signs in the sea. */
+  hints(): readonly TeamHint[];
   /** Places worth swimming to, for the small map. */
   marks(): readonly Mark[];
 }
@@ -284,6 +289,32 @@ export function makeTeamScene(w: World, level: CoopLevel, me: number, nameOf: (i
     k.lamp.p.set(k.mesh.position.x, k.mesh.position.y, 1.2);
     k.lamp.power = 3.4;
   }
+  /** Signs in the sea. A door with light only gets them after a while: finding out is the fun of it. */
+  let hints: readonly TeamHint[] = [];
+  let lightFor = 0;
+  let lightLeft = 0;
+  function doorHints(dt: number): readonly Hint[] {
+    const i = (level.gates ?? []).findIndex((_, k) => !gates[k]?.broken);
+    const stand = level.gates?.[i]?.light?.stand;
+    if (!now || !stand) return [];
+    // The light that gets through is getting somewhere.
+    const lit = now.puzzles[i]?.at ?? 0;
+    lightFor = lit > lightLeft ? Math.min(lightFor, HELP_AFTER) : lightFor + dt;
+    lightLeft = lit;
+    if (lightFor < HELP_AFTER) return [];
+    const mirror = level.gifts.find((g) => g.id === 'mirror');
+    if (mirror && !now.skills.some((s) => s.skill === 'mirror')) return [{ x: mirror.at[0], y: mirror.at[1], text: 'Take the Mirror scales' }];
+    return stand.map(([x, y]) => ({ x, y, text: 'Stand here' }));
+  }
+  function tendHints(dt: number, crew: readonly { readonly id: number; readonly fish: Fish }[]): void {
+    const door = (level.gates ?? []).findIndex((_, k) => !gates[k]?.broken);
+    const atBoss = door < 0 || level.gates![door]!.boss === true;
+    const all = atBoss ? (boss?.hints?.(now) ?? []) : doorHints(dt);
+    hints = all.map((h) => {
+      const there = crew.filter(({ fish: { root: { position: p }, size } }) => Math.hypot(p.x - h.x, p.y - h.y) < HINT_WIDE + size);
+      return { ...h, taken: there.length > 0, yours: there.some((c) => c.id === me) };
+    });
+  }
   function stepGiant(dt: number, show: number): void {
     const at = track.at(show);
     if (!beast || !at || !now?.giant) return;
@@ -316,6 +347,7 @@ export function makeTeamScene(w: World, level: CoopLevel, me: number, nameOf: (i
       buds.step(dt, t, crew.map(({ id, fish: { root } }) => ({ x: root.position.x, y: root.position.y, mine: id === me, lantern: now !== null && skillIn(now, id) === 'lantern' })), now);
       for (const b of wakers) tendWaker(b, dt);
       boss?.step(dt, t, shiners, now);
+      tendHints(dt, crew);
       plates.forEach((b, i) => (b.lit.value += ((now?.plates[i] ? 1 : 0) - b.lit.value) * Math.min(1, dt * 6)));
       for (const s of shrinkers) s.mesh.position.set(s.x, s.y + Math.sin(t * 1.6 + s.x) * 0.16, 0.7);
       const mine = now && skillIn(now, me);
@@ -353,6 +385,7 @@ export function makeTeamScene(w: World, level: CoopLevel, me: number, nameOf: (i
         m.scale.setScalar(h.fish.shown * 1.75 + 0.5);
       }
     },
+    hints: () => hints,
     skillOf: (id) => (now ? skillIn(now, id) : null),
     dispose: () => gifts.forEach((g) => g.icon.dispose()),
     goals: (players) => (now ? goalLines(level, now, players) : []),
@@ -363,6 +396,7 @@ export function makeTeamScene(w: World, level: CoopLevel, me: number, nameOf: (i
       ...buds.marks(now),
       ...wakers.map((b): Mark => ({ at: [b.x, b.y], color: b.held ? GOLD : AQUA })),
       ...(boss?.marks(now) ?? []),
+      ...hints.map((h): Mark => ({ at: [h.x, h.y], color: h.taken ? GOLD : AQUA })),
       ...crystals.filter((c) => !c.broken).map((c): Mark => ({ at: [c.x, c.y], color: c.color })),
       ...shrinkers.filter((s) => s.mesh.visible).map((s): Mark => ({ at: [s.x, s.y], color: PINK })),
       ...gifts.filter((g) => g.mesh.visible).map((g): Mark => ({ at: [g.x, g.y], color: skillOf(g.id).color })),

@@ -11,7 +11,8 @@ import { teamAtlasOf } from '../map/atlas';
 import { mapSwitch } from '../map/mapSwitch';
 import { makeSeaMap, trail, type Swimmer } from '../map/seaMap';
 import { setLamp } from '../play/world';
-import { button, el, soundButton } from '../ui/dom';
+import { button, el } from '../ui/dom';
+import { soundKey } from '../ui/soundPanel';
 import type { Voice } from './voice';
 import { makeCrewPanel, type CrewPanelEvents } from './crewPanel';
 import type { CrewView } from './crewView';
@@ -35,7 +36,7 @@ const LONG = TEAM_CHAPTER;
 interface Crew { readonly look: string; readonly by: Swimmer; readonly tag: HTMLElement }
 
 /** One chapter of it. `turn` goes to another one. */
-function createPage(stage: Stage, host: HTMLElement, first: CrewView, voice: Pick<Voice, 'row' | 'key'>, on: CrewMapEvents, chapter: number, turn: (chapter: number) => void): CrewMap {
+function createPage(stage: Stage, host: HTMLElement, first: CrewView, voice: Pick<Voice, 'key' | 'mutes'>, on: CrewMapEvents, chapter: number, turn: (chapter: number) => void): CrewMap {
   const atlas = teamAtlasOf(chapter, LONG);
   const stopsOf = (v: CrewView): CrewView['stops'] => (modeOf(v.mode).team ? v.stops.filter((s) => teamChapterOf(s.number ?? 1) === chapter) : v.stops);
   const ui = el('div', 'map crewmap');
@@ -46,8 +47,13 @@ function createPage(stage: Stage, host: HTMLElement, first: CrewView, voice: Pic
   const about = el('p', 'about');
   head.append(name, about, mapSwitch('friends', on));
   const side = el('div', 'mapside');
-  side.append(soundButton('corner'), button('', 'Exit', on.exit));
-  const panel = makeCrewPanel(ui, voice, on);
+  // What you hear, and beside it whether the others hear you.
+  const keys = el('div', 'keys');
+  keys.append(soundKey({ mutes: voice.mutes }));
+  const corner = el('div', 'corner');
+  corner.append(keys, button('', 'Exit', on.exit));
+  side.append(corner);
+  const panel = makeCrewPanel(ui, on);
   const labels = el('div', 'labels');
   const board = makeMapBoard(on.pick);
   ui.append(labels, board.root, head, side, panel.root);
@@ -183,6 +189,9 @@ function createPage(stage: Stage, host: HTMLElement, first: CrewView, voice: Pic
   }
   function update(v: CrewView): void {
     view = v;
+    // The same microphone button serves in the round and at your own levels, so it is fetched back.
+    if (v.code && voice.key.parentElement !== keys) keys.append(voice.key);
+    if (!v.code && voice.key.parentElement === keys) voice.key.remove();
     panel.update(v);
     paintStops();
     settle();
@@ -218,7 +227,7 @@ function createPage(stage: Stage, host: HTMLElement, first: CrewView, voice: Pic
 }
 
 /** The map for friends, a page for each chapter. It opens at the chosen level and follows it. */
-export function createCrewMap(stage: Stage, host: HTMLElement, first: CrewView, voice: Pick<Voice, 'row' | 'key'>, on: CrewMapEvents): CrewMap {
+export function createCrewMap(stage: Stage, host: HTMLElement, first: CrewView, voice: Pick<Voice, 'key' | 'mutes'>, on: CrewMapEvents): CrewMap {
   const chapterIn = (v: CrewView): number => (modeOf(v.mode).team ? teamChapterOf(v.stops.find((s) => s.id === v.chosen)?.number ?? 1) : 1);
   let view = first;
   let wanted = chapterIn(first);

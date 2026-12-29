@@ -24,6 +24,7 @@ import { button, el } from './ui/dom';
 import { blockPinchZoom } from './ui/noZoom';
 import { showOffer } from './ui/offer';
 import { showIntro, showWin } from './ui/panels';
+import { soundShortcuts } from './ui/soundPanel';
 import './ui/style.css';
 import './party/style.css';
 
@@ -235,6 +236,7 @@ async function run(root: HTMLElement, host: GameHost, over: () => boolean, onEnd
     swap(() => createLevelMap(stage, root, chapter, save, allOpen, party.link ? undefined : teaser(), {
       play,
       go: toMap,
+      ...(party.link ? { mutes: party.voice.mutes } : {}),
       friends: () => party.open(),
       ...(seaDoor() ? { sea: seaDoor()! } : {}),
       exit() {
@@ -319,6 +321,7 @@ async function run(root: HTMLElement, host: GameHost, over: () => boolean, onEnd
     },
   });
   onEnd(party.quit);
+  onEnd(soundShortcuts(root, party.voice.toggle));
 
   const invited = invitedTo(location.hash);
   if (invited) party.open(invited);

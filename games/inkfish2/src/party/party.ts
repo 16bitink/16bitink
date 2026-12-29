@@ -14,7 +14,7 @@ import { bellState, signUp } from '../net/bell';
 import { enterRoom, ownRoom, type Link } from '../net/room';
 import { endLink, RoomError, setBell, type Trouble } from '../net/signal';
 import { createCrewMap, type CrewMap } from './crewMap';
-import { stopsFor, type Act, type CrewView } from './crewView';
+import { otherOf, stopsFor, type Act, type CrewView } from './crewView';
 import { FIRST_MAP, mapOf } from './maps';
 import { modeOf, type ModeId } from './modes';
 import { createMatch, type Match } from './match';
@@ -216,7 +216,7 @@ export function createParty({ stage, host, owner, offer, openFishes, save, show,
     const said = note ?? waiting;
     return {
       mode: now, chosen: peek ?? chosen, stops: stopsFor(now, players, save(), fishesNow()), you: room?.you ?? NOBODY, players, leads, fishes: fishesNow(), owner, sells: offer !== undefined,
-      ...(link && room ? { code: link.code } : {}), ...(invited ? { invited } : {}), ...(busy ? { busy } : {}), ...(round ? { round } : {}), ...(said ? { note: said } : {}),
+      ...(link && room ? { code: link.code } : {}), ...(invited ? { invited } : {}), ...(busy ? { busy } : {}), ...(round ? { round, ends: link?.keeper !== undefined } : {}), ...(said ? { note: said } : {}),
       ...(own && !ended ? { own: { bell: own.bell ? bellState() : 'no' as const, rings: own.rings } } : {}),
     };
   }
@@ -339,6 +339,7 @@ export function createParty({ stage, host, owner, offer, openFishes, save, show,
     if (what === 'offer') return offer?.();
     if (what === 'join') return void connect(invited);
     if (what === 'back') return back();
+    if (what === 'stop') return link?.keeper?.lobby();
     if (link) return what === 'invite' ? share() : link.keeper?.start();
     then = what === 'invite' ? 'share' : 'start';
     void connect();
@@ -431,7 +432,7 @@ export function createParty({ stage, host, owner, offer, openFishes, save, show,
     };
     const level = coopOf(room?.map ?? '');
     const where = level ? `Level ${level.number} · ${level.name}` : `${modeOf(room?.mode ?? mode).name} · ${mapOf(room?.map ?? '')?.name ?? 'Your sea'}`;
-    put(showMenu(match.ui, where, link?.keeper !== undefined, (room?.players ?? []).filter((p) => p.id !== room?.you), voice.row, { resume, leave: leaveRound, remove: (id) => link?.keeper?.remove(id) }));
+    put(showMenu(match.ui, where, link?.keeper !== undefined, (room?.players ?? []).filter((p) => p.id !== room?.you), voice, { resume, leave: leaveRound, ...(link?.keeper ? { other: { text: otherOf(room?.mode ?? mode), go: () => link?.keeper?.lobby() } } : {}), remove: (id) => link?.keeper?.remove(id) }));
   }
   /** Whether the level after this one is open to the room. */
   const goesOn = (done: number): boolean => {
@@ -475,6 +476,7 @@ export function createParty({ stage, host, owner, offer, openFishes, save, show,
     const before = room;
     room = m;
     busy = invited = undefined;
+    if (before?.phase === 'play' && m.phase === 'lobby' && !link.keeper && !away) note = { text: 'The host ended the round to choose something else.' };
     if (came) track?.(came);
     came = undefined;
     if (before && before.players.length !== m.players.length) {
@@ -534,6 +536,7 @@ export function createParty({ stage, host, owner, offer, openFishes, save, show,
       aside = true;
       if (level) sayAway(true);
       else if (room.phase !== 'play') sayAway(false);
+      bar.seatMic(level ? undefined : (host.querySelector('.mapside .keys') ?? undefined));
       spot.append(bar.root);
       paintBar();
     },

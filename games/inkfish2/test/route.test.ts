@@ -5,7 +5,8 @@ import { flooded } from '../src/levels/flood';
 import { makeRoutes, type Way } from '../src/levels/route';
 import type { LevelDef, Point } from '../src/levels/types';
 import { fresh } from '../src/logic/evolve';
-import { breaks } from '../src/logic/growth';
+import { bodyRadius, breaks, sizeOf } from '../src/logic/growth';
+import { chunksOf, lidOver, SOLID } from '../src/logic/ice';
 import { missionOf } from '../src/logic/mission';
 
 const PICTURES = Object.keys(import.meta.glob('../src/art/finds/*.webp'));
@@ -15,7 +16,15 @@ function targetsOf(level: LevelDef): readonly Point[] {
   const g = level.goal;
   if (g.kind === 'fry' || g.kind === 'lanterns') return g.at;
   if (g.kind === 'cave' || g.kind === 'escape') return [g.at];
-  if (g.kind === 'rays') return (level.springs ?? []).map((s): Point => [s.x, level.surface - 2]);
+  if (g.kind === 'rays') {
+    // Under the animals as they fly along, and on the springs.
+    const { left, right } = level.world;
+    const under = Array.from({ length: Math.floor((right - left - 10) / 8) }, (_, i): Point => [Math.round((left + 5 + i * 8) / 4) * 4, level.surface - 2]);
+    const field = makeField(level);
+    const lids = chunksOf(level.ice).filter((c) => c.need >= SOLID || !breaks(c, level.full, fresh()));
+    const r = bodyRadius(sizeOf(level.full));
+    return [...(level.springs ?? []).map((s): Point => [s.x, level.surface - 2]), ...under.filter(([x, y]) => field.solid(x, y) > r && lidOver(lids, x, r) === 0)];
+  }
   if (g.kind === 'hunt') return level.predators.filter((p) => p.marked).map((p): Point => [p.x, p.y]);
   return level.crystals.map((c): Point => [c.x, c.y]);
 }

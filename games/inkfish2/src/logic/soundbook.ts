@@ -20,7 +20,3 @@ export const RECIPES: Readonly<Record<SfxId, Recipe>> = {
 /** Small bites have three takes, and a bigger mouth sounds deeper. */
 export const biteFor = (roll: number): SfxId => (['bite1', 'bite2', 'bite3'] as const)[Math.min(2, Math.floor(roll * 3))]!;
 export const bitePitch = (size: number): number => Math.max(0.72, Math.min(1.25, 1.35 - size * 0.45));
-
-export const SOUND_KEY = 'inkfish2:sound';
-/** Sound is on unless the player turned it off. Reads untrusted storage. */
-export const soundIsOn = (raw: string | null | undefined): boolean => raw !== 'off';

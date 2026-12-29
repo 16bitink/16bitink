@@ -9,7 +9,7 @@ import { modeOf, type ModeId } from './modes';
 import { FISHES, MAX_PLAYERS } from './rules';
 
 export interface Stop { readonly id: string; readonly name: string; readonly sub: string; readonly brief: string; readonly state: 'done' | 'next' | 'open' | 'shut'; /** Only levels have a number and pearls. */ readonly number?: number; /** The fish you win here, until you have it. */ readonly prize?: FishId; readonly pearls?: { readonly found: readonly number[]; readonly of: number } }
-export type Act = 'start' | 'alone' | 'invite' | 'offer' | 'join' | 'back';
+export type Act = 'start' | 'alone' | 'invite' | 'offer' | 'join' | 'back' | 'stop';
 export interface Choice { readonly act: Act | null; readonly text: string }
 export interface CrewView {
   readonly mode: ModeId;
@@ -24,6 +24,8 @@ export interface CrewView {
   readonly leads: boolean;
   /** A round is on, and you left it or did not join. */
   readonly round?: boolean;
+  /** That round is yours to end. */
+  readonly ends?: boolean;
   /** The room somebody invited you to. */
   readonly invited?: string;
   /** What is going on right now, while nothing can be pressed. */
@@ -69,11 +71,14 @@ function sold({ chosen, players }: CrewView): boolean {
   return !level || needsFull(level, players.some((p) => p.full));
 }
 
+/** What ends a round for everybody, so the host can pick something else. */
+export const otherOf = (mode: ModeId): string => (modeOf(mode).team ? 'Choose another level' : 'Choose another map');
+
 /** What the buttons of the panel do. The first one is the main one. */
 export function choices(v: CrewView): readonly Choice[] {
   if (v.busy) return [{ act: null, text: v.busy }];
   if (v.invited) return [{ act: 'join', text: 'Join' }];
-  if (v.round) return [{ act: 'back', text: 'Join the round' }];
+  if (v.round) return [{ act: 'back', text: 'Join the round' }, ...(v.ends ? [{ act: 'stop', text: otherOf(v.mode) } as const] : [])];
   if (!v.leads) return [{ act: null, text: `Waiting for ${v.players[0]?.name ?? 'the host'}…` }];
   if (v.stops.find((s) => s.id === v.chosen)?.state === 'shut') return [sold(v) && v.sells ? { act: 'offer', text: 'See the full game' } : { act: null, text: 'Locked' }];
   if (v.players.length > 1) {

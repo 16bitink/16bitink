@@ -21,7 +21,7 @@ export function missionOf(level: LevelDef, full: boolean): readonly MissionPart[
     case 'hunt': return level.icicles ? [part('icicle', 'Lure them under the icicles'), part('marked', 'Eat the marked fish while they are frozen'), ...grow] : [part('marked', 'Eat the marked fish'), ...grow];
     case 'lanterns': return [part('flower', `Touch ${g.at.length} sleeping ${flower.name}`), ...grow];
     case 'relics': return [part('crack', 'Dash through cracked walls'), part('relic', `Find ${g.at.length} golden treasures`), ...grow];
-    case 'rays': return [part('spring', 'Ride a bubble spring'), part('ray', `Catch ${g.count} ${flyer.many}`), ...grow];
+    case 'rays': return [part('ray', `Leap up and catch ${g.count} ${flyer.many}`), part('spring', 'A bubble spring throws you even higher'), ...grow];
     case 'cave': return [part('golden', 'Break the golden crystal and swim in'), ...grow];
     case 'escape': return [part('giant', `Get away from the ${giant}`), part('golden', 'Break the golden crystal and hide'), ...grow];
     case 'giant':

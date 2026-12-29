@@ -106,6 +106,8 @@ export interface World {
   readonly leaptFrom: THREE.Vector2;
   /** The Skipping stone jump of this flight is used up. */
   skipped: boolean;
+  /** The gentle flying animals over the water that you can eat now. */
+  meals?: () => readonly { readonly x: number; readonly y: number }[];
   /** Gentle flying animals caught in this visit. */
   rays: number;
   step: number;

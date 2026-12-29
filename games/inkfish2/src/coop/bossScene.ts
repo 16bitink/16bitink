@@ -6,9 +6,12 @@ import type { Lamp } from '../engine/glow';
 import { makeCrystalStar, makeGate, makePearl } from '../engine/things';
 import type { Point } from '../levels/types';
 import { setLamp, type World } from '../play/world';
-import { bossLight, ROUNDS, trialOf } from './boss';
+import { atBody, bossLight, lampsFor, ROUNDS, trialOf } from './boss';
+import { bossHints } from './bossHints';
+import type { Hint } from './hint';
 import type { CoopLevel } from './levels';
 import type { LightWay, Shiner } from './light';
+import { partySize } from '../party/rules';
 import { BEAMS, makeBeam, solidIn, SUN } from './puzzleScene';
 import type { TeamView } from './team';
 
@@ -27,6 +30,8 @@ export interface BossScene {
   hear(v: TeamView, was: TeamView | null): void;
   step(dt: number, t: number, crew: readonly Shiner[], now: TeamView | null): void;
   marks(now: TeamView | null): readonly { readonly at: readonly [number, number]; readonly color: string }[];
+  /** Where to go now. */
+  hints?(now: TeamView | null): readonly Hint[];
 }
 
 export function makeBossScene(w: World, level: CoopLevel, at: readonly Point[], beast: Fish): BossScene {
@@ -47,6 +52,9 @@ export function makeBossScene(w: World, level: CoopLevel, at: readonly Point[], 
   let toldIn = 0;
   /** What is still wrong with the light, in words. */
   let advice = '';
+  let hints: readonly Hint[] = [];
+  /** What the signs were worked out for: that takes a moment, so only when something changed. */
+  let hintsFor = '';
 
   const spotOf = (i: number): THREE.Vector3 => crust[i]!.mesh.getWorldPosition(new THREE.Vector3());
   function hear(v: TeamView, was: TeamView | null): void {
@@ -70,22 +78,23 @@ export function makeBossScene(w: World, level: CoopLevel, at: readonly Point[], 
       w.say('It let you go. Get ready and try this piece again!', 4.5);
     } else if (now.mood === 'cracked' && had.mood === 'hunts') {
       toldIn = TELL_LIGHT;
-      w.say(trialOf(now.round).lamps.length > 1 ? 'Crash! Now two lamps shine. One of you for each, both at once!' : 'Crash! Its crust is cracked. Pass the light on: lamp, friend, friend, crack!', TELL_LIGHT);
-    } else if (now.mood === 'hunts' && now.hits > had.hits) {
-      toldIn = TELL_AGAIN;
-      w.say('Crash! This last piece is thick. Make it crash once more!', 5);
-    } else if (now.mood === 'loose' && had.mood === 'cracked') {
+      w.say(trialOf(now.round).lamps > 1 ? 'Crash! Two lamps shine now. One of you into the light of each!' : 'Crash! A lamp shines. Stand between it and the Moonback, so the light jumps over!', TELL_LIGHT);
+    } else if (now.mood === 'loose' && had.mood !== 'loose') {
       toldIn = TELL_AGAIN;
       sound.play('lantern', { pitch: 1.4 });
-      w.say(trialOf(now.round).sides ? 'The last piece is loose! One of you pushes from the left, one from the right!' : 'The piece is loose! Push against it, two of you together!', 5);
-    } else if (now.mood === 'hunts' && had.mood !== 'hunts') w.say('It woke up, and the crack is shut again. Make it crash once more!', 4);
+      w.say(trialOf(now.round).sides ? 'The last piece is loose! One of you pushes from the left, one from the right!' : `${had.mood === 'hunts' ? 'Crash! ' : ''}A piece is loose! Push against its body, two of you together!`, 5);
+    }
   }
   function stepLight(crew: readonly Shiner[], now: TeamView): void {
     const boss = now.boss!;
     const to = beast.root.position;
     const wet = crew.filter((c) => c.y < level.surface);
     const way: LightWay = boss.mood === 'cracked' ? bossLight(solid, at, boss.round, { x: to.x, y: to.y }, wet, crew.length < 2) : { links: [], ids: [], done: false };
-    advice = way.done || !way.ids.length ? '' : trialOf(boss.round).lamps.length > 1 ? 'Each lamp needs its own friend. Mirror scales reach the far one!' : way.ids.length === 1 ? 'The light stops at one of you. The other one passes it on to the crack!' : '';
+    const pushing = boss.mood === 'loose' ? wet.filter((c) => atBody(to, c, partySize(now.food))).length : 0;
+    advice = pushing === 1 ? 'Stay there and push! Now your friend has to push too.'
+      : pushing > 1 && trialOf(boss.round).sides ? 'You are all on one side. Somebody has to push from the other one!'
+      : boss.mood !== 'cracked' || way.done ? ''
+      : trialOf(boss.round).lamps > 1 ? 'Both lamps at once: each of you at a sign of your own!' : 'The light has to jump: lamp, fish, Moonback. Follow the sign!';
     beams.forEach((b, i) => (way.links[i] ? b.lay(way.links[i].a, way.links[i].b, way.done ? 1.25 : 0.7) : b.hide()));
     if (way.links.length > links) sound.play('lantern', { pitch: 0.9 + way.links.length * 0.12 });
     links = way.links.length;
@@ -97,6 +106,14 @@ export function makeBossScene(w: World, level: CoopLevel, at: readonly Point[], 
       if (!boss) return;
       toldIn -= dt;
       stepLight(crew, now);
+      const p = beast.root.position;
+      const shines = boss.mood === 'cracked' ? lampsFor(at, boss.round, p) : [];
+      // While it hunts, only the side of the crystals it is on matters.
+      const key = JSON.stringify([boss.mood, boss.round, now.broken, boss.mood === 'hunts' ? Math.round(p.x) : [Math.round(p.x * 2), Math.round(p.y * 2)]]);
+      if (key !== hintsFor) {
+        hintsFor = key;
+        hints = bossHints(boss, { x: p.x, y: p.y }, { lamps: at, surface: level.surface, crystals: level.crystals, broken: now.broken, solid }, hints);
+      }
       const ease = Math.min(1, dt * 5);
       crust.forEach((c, i) => {
         const at = i === boss.round;
@@ -108,7 +125,7 @@ export function makeBossScene(w: World, level: CoopLevel, at: readonly Point[], 
       beast.base = boss.mood === 'free' ? 4.5 : 1 + boss.round * 0.55;
       if (beast.lamp) beast.lamp.color.set(boss.mood === 'free' ? GLOW : boss.mood === 'hunts' ? '#ff5a8c' : SUN);
       lamps.forEach(({ ring, orb, lamp }, i) => {
-        const on = boss.mood === 'cracked' && trialOf(boss.round).lamps.includes(i);
+        const on = shines.includes(i);
         ring.open.value += ((on ? 0.5 + Math.sin(t * 5) * 0.1 : 0.12) - ring.open.value) * ease;
         orb.lit.value += ((on ? 1 : 0.15) - orb.lit.value) * ease;
         setLamp(lamp, on ? 4 : 0.8, on ? 4 : 1.6);
@@ -120,7 +137,8 @@ export function makeBossScene(w: World, level: CoopLevel, at: readonly Point[], 
     },
     marks(now) {
       const boss = now?.boss;
-      return boss?.mood === 'cracked' ? trialOf(boss.round).lamps.map((i) => ({ at: lamps[i]!.at, color: SUN })) : [];
+      return boss?.mood === 'cracked' && now?.giant ? lampsFor(at, boss.round, now.giant).map((i) => ({ at: lamps[i]!.at, color: SUN })) : [];
     },
+    hints: (now) => (now?.boss ? hints : []),
   };
 }

@@ -6,7 +6,8 @@ import { makeGate, makePearl } from '../engine/things';
 import { CHAPTERS, LEVELS, type Chapter } from '../levels/chapters';
 import type { LevelDef, Point } from '../levels/types';
 import { isDone, isOpen, nextLevel, pearlsOf, type SaveData } from '../logic/save';
-import { button, el, soundButton } from '../ui/dom';
+import { button, el } from '../ui/dom';
+import { soundKey } from '../ui/soundPanel';
 import { pearlRow } from '../ui/panels';
 import { atlasOf } from './atlas';
 import { makeSeaMap, trail } from './seaMap';
@@ -27,7 +28,9 @@ export interface MapEvents { play(level: LevelDef): void; go(chapter: Chapter): 
   /** Loads the paid chapters again, for an owner. */
   retry?(): void;
   /** Keeps the progress in an account. Absent when there is nothing to keep yet. */
-  signIn?(): void }
+  signIn?(): void;
+  /** Buttons that mute single friends, while you are in a room. */
+  readonly mutes?: HTMLElement }
 interface Node { readonly level: LevelDef; readonly at: Point; readonly tag: HTMLButtonElement; readonly lamp: Lamp; readonly state: 'done' | 'next' | 'open' | 'shut' }
 
 const COLORS = { done: '#46d9ff', next: '#ffd98a', open: '#46d9ff', shut: '#6a6fb8' } as const;
@@ -58,9 +61,13 @@ export function createLevelMap(stage: Stage, host: HTMLElement, chapter: Chapter
   if (cards.childElementCount) head.append(cards);
   const panel = el('div', 'mapcard');
   const side = el('div', 'mapside');
-  side.append(soundButton('corner'));
+  // What you hear, and beside it your microphone while you are in a room.
+  const keys = el('div', 'keys');
+  keys.append(soundKey({ story: on.sea?.locked === false, ...(on.mutes ? { mutes: on.mutes } : {}) }));
+  const corner = el('div', 'corner');
+  corner.append(keys, button('', 'Exit', on.exit));
+  side.append(corner);
   if (on.signIn) side.append(button('', 'Sign in to save', on.signIn));
-  side.append(button('', 'Exit', on.exit));
   ui.append(head, panel, side);
   const at = levels.findIndex((l) => l.id === next);
   const everything = levels.every((l) => isDone(save, l.id));
@@ -123,7 +130,8 @@ export function createLevelMap(stage: Stage, host: HTMLElement, chapter: Chapter
 
   const key = (e: KeyboardEvent): void => {
     const by = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
-    if (by) choose(THREE.MathUtils.clamp(chosen + by, 0, nodes.length - 1));
+    // On a slider the arrow keys belong to the slider.
+    if (by && !(e.target instanceof HTMLInputElement)) choose(THREE.MathUtils.clamp(chosen + by, 0, nodes.length - 1));
   };
   window.addEventListener('keydown', key);
 

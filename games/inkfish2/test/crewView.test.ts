@@ -65,6 +65,12 @@ describe('what the big button does', () => {
   it('leads back into a round that goes on, for the host too', () => {
     expect(acts(view({ players: [card(0, { away: true }), card(1)], round: true }))).toEqual(['back']);
   });
+  it('lets the host end a round that goes on, to choose something else', () => {
+    const on = { players: [card(0, { away: true }), card(1)], round: true, ends: true };
+    expect(acts(view(on))).toEqual(['back', 'stop']);
+    expect(choices(view(on))[1]!.text).toBe('Choose another level');
+    expect(choices(view({ ...on, mode: 'hunger' }))[1]!.text).toBe('Choose another map');
+  });
   it('says what is wanted of a guest', () => {
     expect(acts(view({ invited: 'ABCDE' }))).toEqual(['join']);
     expect(choices(view({ players: [card(0), card(1)], you: 1, leads: false }))).toEqual([{ act: null, text: 'Waiting for Fish 0…' }]);

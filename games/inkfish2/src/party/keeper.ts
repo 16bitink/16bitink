@@ -29,7 +29,7 @@ export interface Keeper {
   hears(listener: number, speaker: number): boolean;
   /** Tells everybody who is talking, when that changes. */
   talking(ids: readonly number[]): void;
-  /** Back to the room after a round. */
+  /** Back to the room, all of them. In the middle of a round that ends it, and nobody has won. */
   lobby(): void;
   /** Call many times a second, with the time in milliseconds. */
   tick(now: number): void;
@@ -275,7 +275,8 @@ export function makeKeeper(mapId = FIRST_MAP.id, random: () => number = Math.ran
       tellAll({ k: 'talk', ids: now }, true);
     },
     lobby() {
-      if (phase !== 'end') return;
+      if (phase === 'lobby') return;
+      sea = undefined;
       phase = 'lobby';
       tellRoom();
     },

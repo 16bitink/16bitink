@@ -1,7 +1,9 @@
 /** The screens over a round: the menu and the result. */
-import { button, el, soundButton } from '../ui/dom';
+import { button, el } from '../ui/dom';
+import { soundRows } from '../ui/soundPanel';
 import type { PlayerCard } from './messages';
 import { modeOf, type ModeId } from './modes';
+import type { Voice } from './voice';
 
 export function panel(host: HTMLElement, kind: string, label: string): { root: HTMLElement; box: HTMLElement; close(): void } {
   const p = el('div', `panel friends ${kind}`);
@@ -29,16 +31,13 @@ export function removeRow(others: readonly PlayerCard[], remove: (id: number) =>
 }
 
 /** `where`: what is being played, over the title. */
-export function showMenu(host: HTMLElement, where: string, isHost: boolean, others: readonly PlayerCard[], voices: HTMLElement, on: { resume(): void; leave(): void; remove(id: number): void }): () => void {
+export function showMenu(host: HTMLElement, where: string, isHost: boolean, others: readonly PlayerCard[], voice: Pick<Voice, 'row' | 'mutes'>, on: { resume(): void; leave(): void; /** Ends the round for everybody. Only the host can. */ readonly other?: { readonly text: string; go(): void }; remove(id: number): void }): () => void {
   const { box, close } = panel(host, 'paused', 'Menu');
   const actions = el('div', 'actions');
   const resume = button('main', 'Keep playing', on.resume);
-  actions.append(button('', 'Leave the round', on.leave), resume);
-  // What you hear, and who hears you, is one row.
-  const audio = el('div', 'audiorow');
-  audio.append(soundButton(), voices);
+  actions.append(button('', 'Leave the round', on.leave), ...(on.other ? [button('', on.other.text, on.other.go)] : []), resume);
   const together = others.some((p) => !p.away);
-  box.append(el('p', 'sub', where), el('h2', '', 'The sea goes on'), el('p', 'tip', together ? 'Your friends play on while you look at this. If you leave the round, you stay in the room with them.' : 'The sea does not stop while you look at this. If you leave the round, you stay in the room.'), actions, audio);
+  box.append(el('p', 'sub', where), el('h2', '', 'The sea goes on'), el('p', 'tip', together ? `Your friends play on while you look at this. If you leave the round, you stay in the room with them.${on.other ? ` “${on.other.text}” ends the round for everybody.` : ''}` : 'The sea does not stop while you look at this. If you leave the round, you stay in the room.'), actions, soundRows({ mutes: voice.mutes }), voice.row);
   if (isHost && others.length) {
     const list = el('div', 'actions others');
     list.append(...removeRow(others, on.remove));

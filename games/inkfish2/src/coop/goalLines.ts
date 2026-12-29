@@ -19,11 +19,11 @@ function doorLine(gate: CoopGate, at: number, springs: boolean, boss: string): s
   if (gate.hold) return 'Hold the doors open for each other';
   return 'Open the door with its two plates';
 }
-function bossLine({ mood, round, hits }: BossAt): string {
-  const { lamps, crashes, sides } = trialOf(round);
-  if (mood === 'cracked') return lamps.length > 1 ? 'Light from both lamps at once, one of you for each' : 'Pass the light to its crust, over two friends';
-  if (mood === 'loose') return sides ? 'Push from the left and the right together!' : 'Push the loose piece together!';
-  return crashes > 1 ? `Make it crash into crystals: ${hits} of ${crashes}` : 'Make it crash into a crystal';
+function bossLine({ mood, round }: BossAt): string {
+  const { lamps, sides } = trialOf(round);
+  if (mood === 'cracked') return lamps > 1 ? 'Two lamps shine: one of you in the light of each' : 'Stand between the lamp and the Moonback';
+  if (mood === 'loose') return sides ? 'Push it from both sides together' : 'Push it, two of you together';
+  return 'Hide behind a crystal, so it crashes';
 }
 function duskLine({ mood, round, hits }: BossAt): string {
   if (mood === 'free') return 'It shines again, and opens the way';

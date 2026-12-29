@@ -19,8 +19,8 @@ export interface Link {
   say(m: ToHost, sure?: boolean): void;
   /** Your microphone, or nothing. */
   speak(mic: MediaStream | undefined): void;
-  /** Whether you want to hear the others. */
-  listen(on: boolean): void;
+  /** How loud you want to hear the others, 0 to 1. */
+  listen(level: number): void;
   /** Leaves. The host closes the room for everybody. */
   leave(): void;
 }

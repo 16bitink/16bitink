@@ -3,6 +3,8 @@ import { sound } from '../audio/sound';
 import { canSpeak, closeMic, MicError, openMic, type MicTrouble } from '../net/mic';
 import { useAudio } from '../net/desk';
 import type { Link } from '../net/room';
+import { browserStore } from '../logic/save';
+import { levelOf } from '../logic/volumes';
 import { button, el, pressButton } from '../ui/dom';
 import type { PlayerCard } from './messages';
 
@@ -11,6 +13,23 @@ const TROUBLE: Readonly<Record<MicTrouble, string>> = {
   none: 'No microphone found.',
   busy: 'The microphone did not start. Another app may be using it.',
 };
+
+const HINT_KEY = 'inkfish2:michint';
+const HINT_MS = 9000;
+function seenHint(): boolean {
+  try {
+    return browserStore()?.getItem(HINT_KEY) === '1';
+  } catch {
+    return true;
+  }
+}
+function keepHint(): void {
+  try {
+    browserStore()?.setItem(HINT_KEY, '1');
+  } catch (err) {
+    console.warn('[inkfish2] could not remember the hint', err);
+  }
+}
 
 export type Speech = 'off' | 'on' | 'talks';
 /** A small microphone beside a name. */
@@ -21,9 +40,11 @@ export function speechSign(speech: Speech): HTMLElement {
   return sign;
 }
 export interface Voice {
-  /** For the panels: your microphone, the others' voices, and whom to mute. It moves to the panel that is open. */
+  /** For the panels: your microphone, and what is wrong with it. It moves to the panel that is open. */
   readonly row: HTMLElement;
-  /** The round button while playing. */
+  /** For the sliders: one button for each friend you may want to mute. It moves too. */
+  readonly mutes: HTMLElement;
+  /** The round button on the maps and while playing. */
   readonly key: HTMLElement;
   /** You are in a room now. */
   enter(link: Link): void;
@@ -40,7 +61,6 @@ export function makeVoice(say: (text: string) => void): Voice {
   let link: Link | undefined;
   let mic: MediaStream | undefined;
   let asking = false;
-  let hearing = true;
   let you = -1;
   let players: readonly PlayerCard[] = [];
   let talking: ReadonlySet<number> = new Set();
@@ -49,21 +69,17 @@ export function makeVoice(say: (text: string) => void): Voice {
   const own = button('micro', '', () => toggle());
   const key = pressButton('round mic', '', () => toggle());
   key.setAttribute('aria-label', 'Microphone');
+  key.title = 'Microphone (V)';
   // After a touch or a click the space bar must dash again, not press this. Who came with the keyboard stays here.
   key.addEventListener('pointerup', () => key.blur());
-  const others = button('hearing', '', () => {
-    hearing = !hearing;
-    paint();
-  });
-  const buttons = el('div', 'actions');
+  const hint = el('span', 'michint', 'Friends can’t hear you. Tap to talk.');
   const mutes = el('div', 'actions mutes');
   const muteButtons = new Map<number, HTMLButtonElement>();
   const note = el('p', 'note bad');
   note.setAttribute('role', 'status');
   const row = el('div', 'voices');
-  if (canSpeak()) buttons.append(own);
-  buttons.append(others);
-  row.append(buttons, mutes, note);
+  if (canSpeak()) row.append(own);
+  row.append(note);
   key.hidden = !canSpeak();
 
   const of = (id: number): Speech => (!players.some((p) => p.id === id && p.mic) || muted.has(id) ? 'off' : talking.has(id) ? 'talks' : 'on');
@@ -92,19 +108,22 @@ export function makeVoice(say: (text: string) => void): Voice {
   }
   function paint(): void {
     const on = mic !== undefined;
-    own.textContent = asking ? 'Asking…' : on ? 'Mic on' : 'Mic off';
-    others.textContent = hearing ? 'Voices on' : 'Voices off';
-    others.classList.toggle('lit', hearing);
+    own.textContent = asking ? 'Asking for your microphone…' : on ? 'Friends can hear you' : 'Friends can’t hear you';
+    own.setAttribute('aria-pressed', String(on));
     key.setAttribute('aria-pressed', String(on));
     for (const b of [own, key]) {
       b.classList.toggle('lit', on);
       b.classList.toggle('talks', on && talking.has(you));
     }
     paintMutes();
+    tune();
+  }
+  function tune(): void {
+    const level = levelOf(sound.volumes, 'friends');
     // Voices play only while somebody could speak.
-    link?.listen(hearing && players.some((p) => p.id !== you && p.mic));
+    link?.listen(players.some((p) => p.id !== you && p.mic) ? level : 0);
     // The game steps back while a friend talks.
-    sound.yield(hearing && [...talking].some((id) => id !== you && !muted.has(id)));
+    sound.yield(level > 0 && [...talking].some((id) => id !== you && !muted.has(id)));
   }
   function silence(): void {
     closeMic(mic);
@@ -143,23 +162,37 @@ export function makeVoice(say: (text: string) => void): Voice {
       paint();
     }
   }
+  let hinted: ReturnType<typeof setTimeout> | undefined;
+  /** Once, when the first friend is here: the microphone starts off. */
+  function teach(): void {
+    if (hinted || mic || !canSpeak() || players.length < 2 || !key.isConnected || seenHint()) return;
+    keepHint();
+    key.append(hint);
+    hinted = setTimeout(() => hint.remove(), HINT_MS);
+  }
   function toggle(): void {
+    hint.remove();
     if (!link || asking || !canSpeak()) return;
     if (!mic) return void speak();
     silence();
     paint();
   }
+  // The button may be off the screen, but whoever makes a voice keeps it as long as the game runs.
+  sound.onVolume(tune);
   paint();
   return {
-    row, key, of, toggle,
+    row, key, mutes, of, toggle,
     enter(next) {
       link = next;
+      sound.company(true);
       useAudio('playback');
       paint();
     },
     exit() {
       closeMic(mic);
       useAudio('auto');
+      sound.company(false);
+      hint.remove();
       link = mic = undefined;
       players = [];
       talking = new Set();
@@ -173,6 +206,7 @@ export function makeVoice(say: (text: string) => void): Voice {
       muted = new Set([...muted].filter((id) => list.some((p) => p.id === id)));
       talking = new Set([...talking].filter((id) => list.some((p) => p.id === id && p.mic)));
       paint();
+      teach();
     },
     talk(ids) {
       talking = new Set(ids);

@@ -1,0 +1,77 @@
+// The loudspeaker and the microphone on every screen, in pictures and with checks: node dev/bots/soundUi.mjs. Run `pnpm build` first.
+// SIZE=390x844 TOUCH=1 for a phone.
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright-core';
+import { preview } from 'vite';
+import { SHOTS } from './open.mjs';
+import { openRoom } from './room.mjs';
+
+const tag = `sound-${process.env.SIZE ?? '1280x720'}`;
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const server = await preview({ root, logLevel: 'error', preview: { port: 0, host: '127.0.0.1' } });
+const browser = await chromium.launch({ timeout: 20000, channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu'] });
+const [width, height] = (process.env.SIZE ?? '1280x720').split('x').map(Number);
+const page = await browser.newPage({ viewport: { width, height }, ...(process.env.TOUCH ? { hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : {}) });
+page.setDefaultTimeout(8000);
+page.on('pageerror', (e) => { console.log('PAGE ERROR', e.message); bad++; });
+const shot = (name) => page.screenshot({ path: path.join(SHOTS, `${name}.png`) });
+process.on('unhandledRejection', (e) => { console.log('STOPPED', String(e).slice(0, 600)); process.exit(1); });
+await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/`, { waitUntil: 'domcontentloaded' });
+await page.waitForFunction(() => window.inkfish2, null, { timeout: 20000 });
+let bad = 0;
+const ok = (name, yes, more = '') => { console.log(yes ? 'ok  ' : 'FAIL', name, more); if (!yes) bad++; };
+/** Those that lie over each other or stick out of the window. */
+const clash = (selectors) => page.evaluate((all) => {
+  const boxes = all.flatMap((s) => [...document.querySelectorAll(s)].filter((e) => e.checkVisibility()).map((e) => [s, e.getBoundingClientRect()]));
+  const out = boxes.filter(([, r]) => r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1).map(([s]) => `${s} outside`);
+  return [...out, ...boxes.flatMap(([s, a], i) => boxes.slice(i + 1).filter(([, b]) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1).map(([o]) => `${s} over ${o}`))].join(', ');
+}, selectors);
+const small = () => page.evaluate(() => [...document.querySelectorAll('.speaker, .mic, .soundbox input, .soundbox button')].filter((e) => e.checkVisibility()).map((e) => [e.className, Math.round(e.getBoundingClientRect().height)]).filter(([, h]) => h < 40).join(' '));
+const TOP = ['.speaker', '.keys .mic', '.corner > button', '.mapturn', '.levelmap h1', '.crewmap h1', '.info .pause'];
+
+await page.evaluate(() => inkfish2.toMap());
+await page.waitForTimeout(900);
+await shot(`${tag}-map`);
+ok('nothing overlaps on the map', !(await clash(TOP)), await clash(TOP));
+await page.click('.speaker');
+await page.waitForSelector('.soundbox');
+await shot(`${tag}-map-open`);
+ok('the sliders fit in the window', !(await clash(['.soundbox'])), await clash(['.soundbox']));
+ok('alone there is no slider for friends', await page.locator('.soundbox .volume:visible', { hasText: 'Friends' }).count() === 0);
+ok('everything is big enough to tap', !(await small()), await small());
+await page.keyboard.press('Escape');
+ok('Esc closes the sliders', await page.locator('.soundbox').count() === 0);
+await page.keyboard.press('m');
+ok('M mutes, and the icon says so', await page.locator('.speaker.silent').count() === 1);
+await page.keyboard.press('m');
+await openRoom(page, 'Ana', 'Hunger Games');
+await page.waitForTimeout(700);
+await shot(`${tag}-room`);
+ok('nothing overlaps in a room', !(await clash(TOP)), await clash(TOP));
+ok('the microphone is beside the loudspeaker', await page.isVisible('.keys .mic') && await page.isVisible('.keys .speaker'));
+await page.click('.keys .speaker');
+await shot(`${tag}-room-open`);
+ok('in a room friends have a slider', await page.locator('.soundbox .volume:visible', { hasText: 'Friends' }).count() === 1);
+await page.keyboard.press('Escape');
+await page.evaluate(() => { inkfish2.party.link.keeper.choose('hunger'); inkfish2.party.link.keeper.start(); });
+await page.waitForFunction(() => inkfish2.party.match, null, { timeout: 20000 });
+await page.waitForTimeout(900);
+await shot(`${tag}-round`);
+ok('nothing overlaps in a round', !(await clash(['.keys button', '.ranks', '.dash'])), await clash(['.keys button', '.ranks', '.dash']));
+await page.keyboard.press('Escape');
+await page.waitForSelector('.paused');
+await page.waitForTimeout(300);
+await shot(`${tag}-round-menu`);
+await page.click('.paused >> text="Leave the round"');
+await page.evaluate(() => inkfish2.toMap());
+await page.evaluate(() => inkfish2.play(1));
+await page.click('.intro button.main');
+await page.waitForTimeout(700);
+await page.keyboard.press('Escape');
+await page.waitForSelector('.paused');
+await page.waitForTimeout(300);
+await shot(`${tag}-pause`);
+console.log(bad ? `${bad} PROBLEMS` : 'all ok');
+await browser.close();
+process.exit(bad ? 1 : 0);

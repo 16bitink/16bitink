@@ -2,8 +2,9 @@ import type { LevelDef } from '../levels/types';
 import { ABILITIES, type AbilityId, type Owned } from '../logic/evolve';
 import { iconOf } from './cards';
 import type { MissionPart } from '../logic/mission';
-import { button, el, soundButton } from './dom';
+import { button, el } from './dom';
 import { picOf } from './finds';
+import { soundRows } from './soundPanel';
 
 export function pearlRow(found: readonly number[], total: number): HTMLElement {
   const row = el('div', 'pearlrow');
@@ -60,7 +61,7 @@ export function showPause(host: HTMLElement, level: LevelDef, state: PauseState,
   panel.setAttribute('aria-label', 'Paused');
   const resume = button('main', 'Resume', on.resume);
   const choices = el('div', 'actions');
-  choices.append(resume, button('', 'Start again', on.again), button('', 'Level map', on.map), soundButton());
+  choices.append(resume, button('', 'Start again', on.again), button('', 'Level map', on.map));
   box.append(el('p', 'sub', `Paused · Level ${level.number}`), el('h2', '', level.name));
   if (state.mission.length && !state.finished) box.append(missionRow(state.mission));
   if (state.goal) box.append(el('p', 'goal', state.goal));
@@ -78,7 +79,7 @@ export function showPause(host: HTMLElement, level: LevelDef, state: PauseState,
     }));
     box.append(list);
   }
-  box.append(choices, el('p', 'tip', state.finished ? 'This level is finished, and your pearls are saved.' : 'Leave now, and this level starts over next time.'));
+  box.append(choices, soundRows(), el('p', 'tip', state.finished ? 'This level is finished, and your pearls are saved.' : 'Leave now, and this level starts over next time.'));
   panel.append(box);
   host.append(panel);
   resume.focus({ focusVisible: false } as FocusOptions);

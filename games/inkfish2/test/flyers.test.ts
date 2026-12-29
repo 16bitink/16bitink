@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BIOMES, picturesOf } from '../src/engine/biomes';
 import type { Point } from '../src/levels/types';
 import { fresh } from '../src/logic/evolve';
-import { flyerSize, nearestOpen } from '../src/logic/flyer';
+import { flyerSize, hopsFor, nearestOpen } from '../src/logic/flyer';
 import { canEat, LOOKS_BIGGER, sizeOf } from '../src/logic/growth';
 import { CRUISE, inReach, isOpen, LOCKED, raiderAt, raiderSize, REST, stepRaider, strikeAt, TAKES, WARN, type Raider, type RaiderKind, type RaiderSense } from '../src/logic/raider';
 
@@ -23,6 +23,21 @@ describe('gentle flyers', () => {
     expect(flyerSize(2, 1, 4)).toBeGreaterThan(sizeOf(1) * 1.2);
     expect(canEat(flyerSize(2, 1, 4), sizeOf(2), fresh())).toBe(true);
     expect(canEat(flyerSize(2, 4, 4), sizeOf(4), fresh())).toBe(true);
+  });
+});
+
+describe('where to leap for them', () => {
+  const always = (): boolean => true;
+  it('is right under the nearest low one, not at a spring', () => {
+    const all = [{ x: 31, y: S + 2 }, { x: 9, y: S + 3 }, { x: 1, y: S + 6 }];
+    expect(hopsFor(all, 0, S, [-20], always)).toEqual([{ x: 8, aim: [9, S + 3] }, { x: 32, aim: [31, S + 2] }]);
+  });
+  it('is not under rock or thick ice', () => {
+    expect(hopsFor([{ x: 9, y: S + 3 }, { x: 31, y: S + 2 }], 0, S, [], (x) => x > 20).map((h) => h.x)).toEqual([32]);
+  });
+  it('is a spring only when all of them are too high, and still points at the animal', () => {
+    expect(hopsFor([{ x: 9, y: S + 6 }], 0, S, [-20, 14], always)).toEqual([{ x: 14, aim: [9, S + 6] }]);
+    expect(hopsFor([], 0, S, [-20], always)).toEqual([]);
   });
 });
 

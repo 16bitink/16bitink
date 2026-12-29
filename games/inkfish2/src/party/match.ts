@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { coopOf } from '../coop/levels';
 import { ownOf, skillOf } from '../coop/skills';
+import { makeSigns } from '../coop/signs';
 import { doorHint, makeTeamScene, type Held, type TeamScene } from '../coop/scene';
 import { sound } from '../audio/sound';
 import { dyed } from '../engine/assets';
@@ -62,7 +63,7 @@ export interface Match {
   steerTo(x: number, y: number): void;
   dispose(): void;
 }
-export interface MatchEvents { say(m: ToHost, sure?: boolean): void; menu(): void; readonly voice: Pick<Voice, 'key' | 'of' | 'toggle'> }
+export interface MatchEvents { say(m: ToHost, sure?: boolean): void; menu(): void; readonly voice: Pick<Voice, 'key' | 'of' | 'mutes'> }
 
 /** Where the tail of a fish of size 1 is, behind its middle. */
 const TAIL = 1.6;
@@ -100,7 +101,7 @@ export function createMatch(stage: Stage, host: HTMLElement, map: PartyMap, play
   const ui = el('div', `play party open${isTouch() ? ' touch' : ''}`);
   host.append(ui);
   const chart = makeChart(map, place.field, place.biome.chart, true);
-  const hud = makePartyHud(ui, chart, { dash: () => press(), menu: on.menu, mic: on.voice.key }, level?.full);
+  const hud = makePartyHud(ui, chart, { dash: () => press(), menu: on.menu, mic: on.voice.key, mutes: on.voice.mutes }, level?.full);
   const small = makeSmallFish(place, preySizes(map.size));
   const hunters = makeHunters(place, map.predators.map((q) => q.size));
   const friends = makeFriends(place, ui);
@@ -115,6 +116,7 @@ export function createMatch(stage: Stage, host: HTMLElement, map: PartyMap, play
 
   const critters = makeCritters(world, map);
   const team = level && makeTeamScene(world, level, me.id, (id) => nameOf(id), () => friends.all);
+  const signs = team && makeSigns(place.group, ui);
   /** Seconds until your bubble pops by itself, while you are in one. */
   let trap = 0;
   const extras = makeExtras(place, ui);
@@ -531,6 +533,7 @@ export function createMatch(stage: Stage, host: HTMLElement, map: PartyMap, play
     sound.surface(world.air > 0);
     place.update(real, t, you.root.position.x, you.root.position.y);
     friends.pin(stage.camera, out ? undefined : you, { crown, dark: event === 'dark', team: team !== undefined });
+    if (team) signs?.pin(stage.camera, team.hints());
     extras.crown(stage.camera, crown === me.id && !out && !caught ? you : undefined);
     hud.tick(real, (out || (canDash(world) && you.stun <= 0 && trap <= 0)) && !match.covered, dashCharge(world));
     hud.stick(controls.knob());
@@ -547,7 +550,6 @@ export function createMatch(stage: Stage, host: HTMLElement, map: PartyMap, play
 
   const key = (e: KeyboardEvent): void => {
     if (e.code === 'Escape' && !e.repeat) return on.menu();
-    if (e.code === 'KeyV' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) return on.voice.toggle();
     if (e.code !== 'Space' || match.covered) return;
     e.preventDefault();
     press();

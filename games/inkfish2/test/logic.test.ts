@@ -4,7 +4,7 @@ import { breaks, canEat, dashWait, noticed, pushOn, swimSpeed } from '../src/log
 import { dashLeaps, heightOf, leapSpeed, RUN_UP, SPRING_LEAP, wantsUp } from '../src/logic/leap';
 import { makeLightning, REST } from '../src/logic/lightning';
 import { EMPTY, finish, isDone, isOpen, loadSave, nextLevel, parseSave, pearlsOf, storeSave } from '../src/logic/save';
-import { biteFor, bitePitch, RECIPES, soundIsOn } from '../src/logic/soundbook';
+import { biteFor, bitePitch, RECIPES } from '../src/logic/soundbook';
 
 describe('cards', () => {
   it.each(Object.keys(POOLS) as FishId[])('always deals %s three different ones, with a boost and a special, in every order of picks', (fish) => {
@@ -132,9 +132,6 @@ describe('lightning', () => {
 });
 
 describe('sound', () => {
-  it('is on unless the player turned it off', () => {
-    expect([null, undefined, 'on', '{broken', 'off'].map(soundIsOn)).toEqual([true, true, true, true, false]);
-  });
   it('has a file for every effect and an effect for every file', () => {
     const files = Object.keys(import.meta.glob('../src/audio/sfx/*.mp3')).map((f) => f.split('/').pop()!.replace('.mp3', ''));
     expect(files.sort()).toEqual(Object.keys(RECIPES).sort());

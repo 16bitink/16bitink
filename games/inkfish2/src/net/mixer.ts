@@ -17,8 +17,8 @@ export interface Mouth {
 export interface Mixer {
   /** Brings the mix up to date. Returns who is talking. Call a few times a second. */
   tune(mouths: readonly Mouth[], hears: (listener: number, speaker: number) => boolean, now: number): number[];
-  /** Whether the host wants to hear the others. */
-  listen(on: boolean): void;
+  /** How loud the host wants to hear the others, 0 to 1. */
+  listen(level: number): void;
   close(): void;
 }
 
@@ -133,8 +133,8 @@ export function makeMixer(desk: AudioContext | undefined): Mixer {
       for (const m of mouths) m.speak?.(heard.has(m.id) ? (listeners.get(m.id)?.track ?? null) : null);
       return [...channels].flatMap(([id, c]) => (c.ear.talks(loudness(c), now) ? [id] : []));
     },
-    listen(on) {
-      if (desk) here!.gain.setTargetAtTime(on ? 1 : 0, desk.currentTime, SOFT);
+    listen(level) {
+      if (desk) here!.gain.setTargetAtTime(level, desk.currentTime, SOFT);
     },
     close() {
       stop();

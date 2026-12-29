@@ -7,8 +7,9 @@ import { PLANT_LOOK, plantMaterial, relief, type Place } from '../engine/place';
 import { makeRelic } from '../engine/stone';
 import { floorBelow } from '../levels/field';
 import type { LevelDef, Point } from '../levels/types';
-import { breaks, force } from '../logic/growth';
-import { SMASH_UP } from '../logic/ice';
+import { hopsFor } from '../logic/flyer';
+import { bodyRadius, breaks, force, sizeOf } from '../logic/growth';
+import { lidOver, SMASH_UP, SOLID } from '../logic/ice';
 import type { FindKind, FindPic } from '../logic/mission';
 import { makeCoralHome } from './coral';
 import { edible, gain } from './food';
@@ -21,7 +22,7 @@ import { makeWarden, type Warden } from './warden';
 import { isFull, type Door, type World } from './world';
 
 /** Something to go to now, with the picture that shows it. */
-export interface Find { readonly at: Point; readonly pic: FindPic }
+export interface Find { readonly at: Point; readonly pic: FindPic; /** Not in the water: `at` is where to leap, and this is what you leap for. */ readonly aim?: Point }
 
 /** The job of a level, on top of growing. */
 export interface Goal {
@@ -41,6 +42,16 @@ const GOLD = '#ffd98a';
 const TREASURE = 5;
 /** Icicles this near a marked fish's home can hit it. */
 const LURE = 12;
+/** So deep under an animal of the air you get ready to leap. */
+const UNDER = 2;
+/** The animals over the water that you can catch now, and where to leap for them. */
+function hopFinds(w: World): readonly Find[] {
+  const { level, place, step, own, you } = w;
+  const r = bodyRadius(sizeOf(step));
+  const lids = w.ice.filter((c) => c.need >= SOLID || !breaks(c, step, own));
+  const open = (x: number): boolean => place.field.solid(x, level.surface - UNDER) > r && lidOver(lids, x, r) === 0;
+  return hopsFor(w.meals?.() ?? [], you.root.position.x, level.surface, (level.springs ?? []).map((s) => s.x), open).map(({ x, aim }) => ({ ...find(level, 'ray', [x, level.surface - UNDER]), aim }));
+}
 const find = (level: LevelDef, kind: FindKind, at: Point): Find => ({ at, pic: `${kind}-${level.biome ?? 'reef'}` });
 const knots = (w: World): Find[] => w.doors.filter((d) => !d.broken).map((d) => find(w.level, d.look === 'knot' ? 'knot' : 'crystal', [d.x, d.y]));
 const crystals = (w: World): Find[] => w.doors.filter((d) => !d.broken && !d.exit && breaks(d, w.step, w.own)).map((d) => find(w.level, 'crystal', [d.x, d.y]));
@@ -323,7 +334,7 @@ export function makeGoal(place: Place, level: LevelDef, icicles?: Icicles): Goal
     case 'lanterns': return lanternGoal(place, level, g.at);
     case 'relics': return relicGoal(place, level, g.at);
     case 'rays':
-      return { label: (w) => `${place.biome.flyer.many.replace(/^./, (c) => c.toUpperCase())} caught: ${Math.min(w.rays, g.count)} of ${g.count}`, done: (w) => w.rays >= g.count, marks: () => [], finds: () => (level.springs ?? []).map((s) => find(level, 'spring', [s.x, level.surface - 3])), step: nothing };
+      return { label: (w) => `${place.biome.flyer.many.replace(/^./, (c) => c.toUpperCase())} caught: ${Math.min(w.rays, g.count)} of ${g.count}`, done: (w) => w.rays >= g.count, marks: (w) => (w.meals?.() ?? []).map((f): Point => [f.x, f.y]), finds: (w) => hopFinds(w), step: nothing };
     case 'cave': return caveGoal(place, g.at);
     case 'escape': return caveGoal(place, g.at, makeChaser(place, level));
     case 'giant': {

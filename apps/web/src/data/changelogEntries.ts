@@ -524,6 +524,16 @@ export const GAME_ENTRIES: Readonly<Record<string, readonly ChangelogEntry[]>> =
   inkfish2: [
     {
       date: "2026-12-29",
+      title: "Clearer sound, and a new Moonback",
+      changes: [
+        "Sound has its own sliders for music, effects, story voices and your friends' voices. The loudspeaker and the microphone now sit side by side.",
+        "Together, level 10: freeing the Moonback works in a new way. Signs in the sea show where to hide, stand and push, and there is no time limit once it has crashed.",
+        "The host can end a round at any time and choose another level or map for everybody.",
+        "In levels where you catch flying animals, the arrow leads to the animals and no longer to the bubble springs.",
+      ],
+    },
+    {
+      date: "2026-12-29",
       title: "The open sea on the single player map",
       changes: [
         "The open sea has its own card on the single player map, with the size of your fish and a Play button. The switch at the top is only for single player and multiplayer.",

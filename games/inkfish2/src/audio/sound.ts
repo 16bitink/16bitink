@@ -1,5 +1,6 @@
 import { browserStore } from '../logic/save';
-import { RECIPES, SOUND_KEY, soundIsOn, type SfxId, type TrackId } from '../logic/soundbook';
+import { RECIPES, type SfxId, type TrackId } from '../logic/soundbook';
+import { isSilent, levelOf, OLD_KEY, readVolumes, setVolume, switchAll, VOLUMES_KEY, type Channel, type Volumes } from '../logic/volumes';
 
 type LoopId = TrackId | 'water' | 'air';
 const LOOPS = import.meta.glob('./music/*.mp3', { query: '?url&inline', import: 'default' }) as Record<string, () => Promise<string>>;
@@ -17,6 +18,7 @@ const YIELD = 0.3;
 const VOICE = 1;
 const BREAKS_OFF = 0.12;
 const FADE = 1.4;
+const TRY_MS = 1500;
 const STALL_MS = 1500;
 /** Under water the high notes are softened; in the air everything opens up. */
 const UNDER_HZ = 5200;
@@ -27,10 +29,17 @@ const GESTURES = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'] as
 
 export interface PlayOptions { readonly pitch?: number; readonly gain?: number; readonly delay?: number; readonly muffled?: boolean }
 interface Loop { readonly id: TrackId; readonly level: GainNode; readonly source: AudioBufferSourceNode }
-interface Desk { readonly ctx: AudioContext; readonly master: GainNode; readonly music: GainNode; readonly tone: BiquadFilterNode; readonly water: GainNode; readonly air: GainNode }
+interface Desk { readonly ctx: AudioContext; readonly master: GainNode; readonly effects: GainNode; readonly story: GainNode; readonly music: GainNode; readonly tone: BiquadFilterNode; readonly water: GainNode; readonly air: GainNode }
 
 let desk: Desk | undefined;
-let on = soundIsOn(readSetting());
+let volumes = readSetting();
+/** In a room there are friends to hear too. */
+let inRoom = false;
+/** The music is as loud as in the game for a moment, so its slider can be judged in the pause menu. */
+let trying: ReturnType<typeof setTimeout> | undefined;
+/** The voices of friends lie on another desk, which has to hear of their volume. */
+let voicesTuned: () => void = () => undefined;
+const watchers = new Map<HTMLElement, () => void>();
 let above = false;
 let hushed = false;
 let yielding = false;
@@ -43,12 +52,33 @@ let playing: Loop | undefined;
 const effects = new Map<string, AudioBuffer>();
 const last = new Map<SfxId, number>();
 
-function readSetting(): string | null | undefined {
+function readSetting(): Volumes {
   try {
-    return browserStore()?.getItem(SOUND_KEY);
+    const store = browserStore();
+    return readVolumes(store?.getItem(VOLUMES_KEY), store?.getItem(OLD_KEY));
   } catch {
-    return undefined;
+    return readVolumes(undefined, undefined);
   }
+}
+/** What has left the screen is forgotten. */
+function forget(): void {
+  for (const e of [...watchers.keys()]) if (!e.isConnected) watchers.delete(e);
+}
+/** Tells everything on the screen that shows a volume. */
+function tellAll(): void {
+  voicesTuned();
+  forget();
+  for (const paint of [...watchers.values()]) paint();
+}
+function change(to: Volumes): void {
+  volumes = to;
+  mix();
+  try {
+    browserStore()?.setItem(VOLUMES_KEY, JSON.stringify(to));
+  } catch (err) {
+    warn(err);
+  }
+  tellAll();
 }
 const warn = (err: unknown): void => console.warn('[inkfish2] sound', err);
 
@@ -92,8 +122,10 @@ function breakOff(d: Desk): void {
 function mix(): void {
   if (!desk) return;
   const soft = yielding || speaking !== undefined;
-  ease(desk, desk.master.gain, on ? MASTER : 0, 0.03);
-  ease(desk, desk.music.gain, MUSIC * Math.min(hushed ? HUSHED : 1, soft ? YIELD : 1));
+  ease(desk, desk.master.gain, volumes.muted ? 0 : MASTER, 0.03);
+  ease(desk, desk.effects.gain, levelOf(volumes, 'effects'), 0.03);
+  ease(desk, desk.story.gain, levelOf(volumes, 'story'), 0.03);
+  ease(desk, desk.music.gain, MUSIC * levelOf(volumes, 'music') * Math.min(hushed && !trying ? HUSHED : 1, soft ? YIELD : 1), trying ? 0.05 : 0.25);
   ease(desk, desk.tone.frequency, above ? OPEN_HZ : UNDER_HZ, 0.12);
   ease(desk, desk.water.gain, hushed || above ? 0 : BED * (soft ? YIELD : 1), 0.12);
   ease(desk, desk.air.gain, !hushed && above ? BED * 1.3 * (soft ? YIELD : 1) : 0, 0.12);
@@ -136,7 +168,8 @@ function open(): Desk {
   tone.type = 'lowpass';
   tone.frequency.value = UNDER_HZ;
   tone.connect(master);
-  return { ctx, master, tone, music: gain(tone, MUSIC), water: gain(master, 0), air: gain(master, 0) };
+  const effects = gain(master, levelOf(volumes, 'effects'));
+  return { ctx, master, tone, effects, story: gain(master, levelOf(volumes, 'story')), music: gain(tone, 0), water: gain(effects, 0), air: gain(effects, 0) };
 }
 
 /** All effects are there. They outlive the desk they were made on. */
@@ -190,6 +223,8 @@ export const sound = {
       document.removeEventListener('visibilitychange', hidden);
       desk?.ctx.close().catch(warn);
       desk = playing = mark = speaking = undefined;
+      voicesTuned = () => undefined;
+      watchers.clear();
       effects.clear();
       loaded = false;
       last.clear();
@@ -197,26 +232,53 @@ export const sound = {
   },
   /** The setting may lie in another storage than when the page loaded. */
   reread(): void {
-    on = soundIsOn(readSetting());
+    volumes = readSetting();
     mix();
+    tellAll();
   },
-  get on(): boolean {
-    return on;
+  get volumes(): Volumes {
+    return volumes;
   },
-  toggle(): boolean {
-    on = !on;
-    mix();
-    try {
-      browserStore()?.setItem(SOUND_KEY, on ? 'on' : 'off');
-    } catch (err) {
-      warn(err);
+  get inRoom(): boolean {
+    return inRoom;
+  },
+  /** Nothing can be heard: neither the game nor friends. */
+  get silent(): boolean {
+    return isSilent(volumes, inRoom);
+  },
+  set(channel: Channel, to: number): void {
+    if (channel === 'music') {
+      clearTimeout(trying);
+      trying = setTimeout(() => {
+        trying = undefined;
+        mix();
+      }, TRY_MS);
     }
-    return on;
+    change(setVolume(volumes, channel, to));
+  },
+  /** Mutes everything, friends too, or brings it all back. */
+  toggleAll(): void {
+    change(switchAll(volumes, inRoom));
+  },
+  /** You are in a room with friends, or out of it. */
+  company(on: boolean): void {
+    if (inRoom === on) return;
+    inRoom = on;
+    tellAll();
+  },
+  onVolume(tune: () => void): void {
+    voicesTuned = tune;
+  },
+  /** Calls `paint` whenever a volume changes, for as long as `e` is on the screen. */
+  watch(e: HTMLElement, paint: () => void): void {
+    watchers.set(e, paint);
+    // The screens before this one are gone by then, and this one is there.
+    setTimeout(forget, 1000);
   },
   play(id: SfxId, { pitch = 1, gain = 1, delay = 0, muffled = false }: PlayOptions = {}): void {
     const buffer = effects.get(id);
-    if (!desk || !buffer || !on || desk.ctx.state !== 'running') return;
-    const { ctx, master } = desk;
+    if (!desk || !buffer || !levelOf(volumes, 'effects') || desk.ctx.state !== 'running') return;
+    const { ctx, effects: out } = desk;
     const recipe = RECIPES[id];
     if (ctx.currentTime - (last.get(id) ?? -9) < recipe.gap) return;
     last.set(id, ctx.currentTime);
@@ -225,7 +287,7 @@ export const sound = {
     source.playbackRate.value = pitch * (1 + (Math.random() * 2 - 1) * recipe.vary);
     const level = ctx.createGain();
     level.gain.value = recipe.gain * gain;
-    level.connect(master);
+    level.connect(out);
     if (muffled) {
       const f = ctx.createBiquadFilter();
       f.type = 'lowpass';
@@ -269,13 +331,13 @@ export const sound = {
   speak(id: string): void {
     const now = ++turn;
     const d = desk;
-    if (!d || !on) return;
+    if (!d || !levelOf(volumes, 'story')) return;
     breakOff(d);
     voiceOf(d.ctx, id).then((buffer) => {
-      if (desk !== d || turn !== now || !on || d.ctx.state !== 'running') return;
+      if (desk !== d || turn !== now || !levelOf(volumes, 'story') || d.ctx.state !== 'running') return;
       const level = d.ctx.createGain();
       level.gain.value = VOICE;
-      level.connect(d.master);
+      level.connect(d.story);
       const source = d.ctx.createBufferSource();
       source.buffer = buffer;
       source.connect(level);
@@ -297,5 +359,5 @@ export const sound = {
     mix();
   },
   /** For the bots in dev/. */
-  state: () => ({ on, speaking: speaking !== undefined, above, hushed, wanted, playing: playing?.id, effects: effects.size, ctx: desk?.ctx.state, desk }),
+  state: () => ({ on: !isSilent(volumes, inRoom), volumes, speaking: speaking !== undefined, above, hushed, wanted, playing: playing?.id, effects: effects.size, ctx: desk?.ctx.state, desk }),
 };

@@ -579,6 +579,7 @@ export const GAMES: readonly CatalogGame[] = [
       'Mouse: point to swim · click to dash',
       'WASD / arrows: swim · Space: dash',
       'Esc / P / Pause: pause',
+      'M: mute all · V: microphone, with friends',
     ],
   },
   {

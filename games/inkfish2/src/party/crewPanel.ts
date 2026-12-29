@@ -12,7 +12,7 @@ import { mapPictureOf } from './mapPicture';
 import { MODES, modeOf, type ModeId } from './modes';
 import { removeRow } from './panels';
 import { fishOf, NAME_LONG, paintOf, skinOf, type PartyFish } from './rules';
-import { speechSign, type Voice } from './voice';
+import { speechSign } from './voice';
 
 export interface CrewPanelEvents extends LinkEvents {
   act(what: Act): void;
@@ -27,7 +27,7 @@ export interface CrewPanel { readonly root: HTMLElement; update(v: CrewView): vo
 type Side = 'play' | 'you' | 'room';
 
 /** `windows` is where the window for a code opens. */
-export function makeCrewPanel(windows: HTMLElement, voice: Pick<Voice, 'row' | 'key'>, on: CrewPanelEvents): CrewPanel {
+export function makeCrewPanel(windows: HTMLElement, on: CrewPanelEvents): CrewPanel {
   const root = el('div', 'crewcard');
   let view!: CrewView;
   let side: Side = 'play';
@@ -129,7 +129,7 @@ export function makeCrewPanel(windows: HTMLElement, voice: Pick<Voice, 'row' | '
         on.leave();
       }), button('main', 'Done', () => turn('play')));
       top.append(big, leave);
-      return [top, voice.row, people, ...(view.own ? [linkRow(view.own, on)] : [])];
+      return [top, people, ...(view.own ? [linkRow(view.own, on)] : [])];
     },
   };
 
@@ -200,11 +200,8 @@ export function makeCrewPanel(windows: HTMLElement, voice: Pick<Voice, 'row' | '
     if (side !== 'play') return;
     paintSeats(v);
     codeText.textContent = v.code ?? '';
-    chip.setAttribute('aria-label', `Room ${v.code?.split('').join(' ') ?? ''}. Voices, link and leaving`);
+    chip.setAttribute('aria-label', `Room ${v.code?.split('').join(' ') ?? ''}. Link and leaving`);
     chip.hidden = !v.code;
-    // The same microphone button serves in the round and at your own levels, so it is fetched back.
-    if (v.code && voice.key.parentElement !== crew) chip.before(voice.key);
-    if (!v.code && voice.key.parentElement === crew) voice.key.remove();
     enter.hidden = Boolean(v.code ?? v.invited ?? v.busy);
     if (enter.hidden) closeCode?.();
     modes.hidden = !v.leads || v.invited !== undefined;

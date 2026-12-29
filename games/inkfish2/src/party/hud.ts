@@ -7,6 +7,7 @@ import { iconOf } from '../ui/cards';
 import { skillOf, type SkillId } from '../coop/skills';
 import { boostOf, type BoostId } from './boosts';
 import { eventOf, type EventId } from './events';
+import { soundKey } from '../ui/soundPanel';
 import { button, el, heart } from '../ui/dom';
 import { speechSign, type Speech } from './voice';
 import { FULL, GROW_AT, stepFor } from './rules';
@@ -36,7 +37,7 @@ function crownSign(): HTMLElement {
 }
 export const clockText = (s: number): string => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
-export function makePartyHud(host: HTMLElement, chart: Chart, on: { dash(): void; menu(): void; /** The microphone's button. */ readonly mic: HTMLElement }, full = FULL): PartyHud {
+export function makePartyHud(host: HTMLElement, chart: Chart, on: { dash(): void; menu(): void; /** The microphone's button. */ readonly mic: HTMLElement; /** For the sliders: whom to mute. */ readonly mutes: HTMLElement }, full = FULL): PartyHud {
   const TOP = GROW_AT[full - 1]!;
   const info = el('div', 'info');
   const time = el('div', 'clock');
@@ -58,7 +59,9 @@ export function makePartyHud(host: HTMLElement, chart: Chart, on: { dash(): void
   const menu = button('round pause', '', on.menu);
   menu.setAttribute('aria-label', 'Menu');
   const map = mapButton(host, chart);
-  side.append(map.root, on.mic, menu);
+  const keys = el('div', 'keys');
+  keys.append(soundKey({ mutes: on.mutes }), on.mic, menu);
+  side.append(map.root, keys);
   const msg = el('div', 'msg');
   msg.setAttribute('role', 'status');
   const stick = el('div', 'stick');
