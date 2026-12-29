@@ -85,7 +85,8 @@ const signInHref = known ? signInPageUrl(Astro.url.pathname + Astro.url.search) 
   account-menu { display: flex; align-items: center; font-size: 0.95rem; }
   .account-user { display: inline-flex; align-items: baseline; gap: 12px; }
   .account-user[hidden] { display: none; }
-  .account-name { text-decoration: none; font-family: var(--font-hand); font-size: 1.35rem; color: var(--blue-ink); max-width: 14ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* Caveat leans past its own box: the padding keeps the last letter from being clipped, the margin takes the space back. */
+  .account-name { text-decoration: none; font-family: var(--font-hand); font-size: 1.35rem; color: var(--blue-ink); max-width: 14ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-inline: 0.25em; margin-inline: -0.25em; }
   .account-signout {
     font: inherit; color: var(--ink-soft); background: none; border: 0; padding: 0; cursor: pointer;
     text-decoration: underline dashed var(--ink-faint); text-underline-offset: 4px;
