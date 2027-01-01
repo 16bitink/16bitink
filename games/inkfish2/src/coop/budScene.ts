@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { sound } from '../audio/sound';
 import { PLANT_LOOK, plantMaterial, relief } from '../engine/place';
-import { makeGate } from '../engine/things';
+import { makeSeep } from '../engine/things';
 import { floorBelow, roofAbove } from '../levels/field';
 import type { Point } from '../levels/types';
 import { setLamp, type World } from '../play/world';
@@ -56,7 +56,7 @@ export function makeBudScene(w: World, level: CoopLevel): BudScene {
     // Hanging ones look down.
     mesh.rotation.z = stands ? 0 : Math.PI;
     group.add(mesh, makeStalk(spot, stands ? floor - 0.3 : Math.min(Number.isFinite(roof) ? roof + 0.3 : Infinity, y + VINE)));
-    return { door, i, at: spot, mesh, skin, glow, open: 0, ring: makeGate(group, x, y, 1.25, NIGHT), lamp: place.lamp(x, y, 1, NIGHT, 1.6, 2, { shine: 0.6, behind: 1.5 }) };
+    return { door, i, at: spot, mesh, skin, glow, open: 0, ring: makeSeep(group, x, y, 1.25, NIGHT), lamp: place.lamp(x, y, 1, NIGHT, 1.6, 2, { shine: 0.6, behind: 1.5 }) };
   }));
   const isAwake = (v: TeamView | null, o: (typeof buds)[number]): boolean => v?.puzzles[o.door]?.order.includes(o.i) ?? false;
   let sayIn = 0;

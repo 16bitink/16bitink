@@ -26,6 +26,7 @@ import { makeChart } from '../ui/chart';
 import { button, el, isTouch } from '../ui/dom';
 import { showEnding } from '../ui/ending';
 import { makeHud } from '../ui/hud';
+import { makeHealthBars } from '../play/health';
 import { daylightAt, DAY, isNight, nightAt } from '../logic/day';
 import { FRIGHT } from '../logic/foodChain';
 import { showSeaBook } from '../ui/seaBook';
@@ -136,6 +137,7 @@ export function createSeaSession(stage: Stage, host: HTMLElement, had: SeaSave, 
 
   // Never the class `sea`: that is the canvas, and this layer would lie over it and take the mouse.
   const ui = el('div', `play open${isTouch() ? ' touch' : ''}`);
+  const health = makeHealthBars(ui);
   host.append(ui);
   const chart = makeChart(level, place.field, place.biome.chart, false, true);
   const been = new Set(had.been);
@@ -805,6 +807,8 @@ export function createSeaSession(stage: Stage, host: HTMLElement, had: SeaSave, 
     world.grew = Math.max(0, world.grew - dt);
     if (dt) live(dt, t);
     look(real, t);
+    const { fight } = giants;
+    health.pin(stage.camera, fight && !fight.won ? [{ fish: fight.giant.fish, left: 1 - fight.giant.hits / fight.lair.count }] : []);
     sound.track(giants.fight && !giants.fight.won ? 'chase' : you.root.position.y < DEEP ? 'deep' : 'open');
     sound.surface(world.air > 0);
     sound.hush(session.paused);

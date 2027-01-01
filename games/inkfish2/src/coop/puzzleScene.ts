@@ -5,7 +5,7 @@ import { tex } from '../engine/assets';
 import { makeFish, pose, type Fish } from '../engine/fish';
 import type { Lamp } from '../engine/glow';
 import { shared } from '../engine/sea';
-import { makeGate, makePearl } from '../engine/things';
+import { makeSeep, makePearl } from '../engine/things';
 import type { Point } from '../levels/types';
 import { makeCoralHome } from '../play/coral';
 import { setLamp, type World } from '../play/world';
@@ -98,7 +98,7 @@ export function makePuzzleScene(w: World, level: CoopLevel): PuzzleScene {
 
   const lights = gates.flatMap(({ light }, door) => {
     if (!light) return [];
-    const spots = [light.from, light.to].map((at) => ({ at, ring: makeGate(group, at[0], at[1], 0.95, SUN), orb: makePearl(group, at[0], at[1], 0.5, SUN), lamp: lampAt(at, SUN, 3, 3) }));
+    const spots = [light.from, light.to].map((at) => ({ at, ring: makeSeep(group, at[0], at[1], 0.95, SUN), orb: makePearl(group, at[0], at[1], 0.5, SUN), lamp: lampAt(at, SUN, 3, 3) }));
     return [{ door, from: spots[0]!, to: spots[1]!, beams: Array.from({ length: BEAMS }, () => makeBeam(group)), links: 0 }];
   });
   const walls = gates.flatMap(({ wall }, door) => {
@@ -106,13 +106,13 @@ export function makePuzzleScene(w: World, level: CoopLevel): PuzzleScene {
     const n = wall.shells.length;
     const spots = wall.also ? [wall.at, wall.also] : [wall.at];
     return [{
-      door, told: '',
+      door, told: '', key: '', read: new Set<number>(),
       pictures: spots.map(([x, y], half) => {
         group.add(makeTablet(x, y, n * APART + 0.9, 2));
         lampAt([x, y], '#a9c4ff', 2, 2.6);
         return { at: [x, y] as Point, shows: (k: number): boolean => spots.length < 2 || pictureOf(k) === half, orbs: wall.shells.map((_, k) => makePearl(group, x + (k - (n - 1) / 2) * APART, y, 0.24 + (n - k) * 0.055, '#ffffff')) };
       }),
-      shells: wall.shells.map((at, i) => ({ at, ring: makeGate(group, at[0], at[1], 0.95, TONES[i]!.color), orb: makePearl(group, at[0], at[1], 0.5, TONES[i]!.color), lamp: lampAt(at, TONES[i]!.color, 2, 2.4) })),
+      shells: wall.shells.map((at, i) => ({ at, ring: makeSeep(group, at[0], at[1], 0.95, TONES[i]!.color), orb: makePearl(group, at[0], at[1], 0.5, TONES[i]!.color), lamp: lampAt(at, TONES[i]!.color, 2, 2.4) })),
     }];
   });
   let first = 0;
@@ -127,22 +127,16 @@ export function makePuzzleScene(w: World, level: CoopLevel): PuzzleScene {
     });
     const from = first;
     first += herd.count;
-    return [{ door, from, fry, led: false, follows: herd.follows === true, home: herd.home, coral: makeCoralHome(place, herd.home), ring: makeGate(group, herd.home[0], herd.home[1], HOME_WIDE, MINT) }];
+    return [{ door, from, fry, led: false, follows: herd.follows === true, home: herd.home, coral: makeCoralHome(place, herd.home), ring: makeSeep(group, herd.home[0], herd.home[1], HOME_WIDE, MINT) }];
   });
   let sayIn = 0;
 
   function hearWall({ door, shells }: (typeof walls)[number], v: TeamView, was: TeamView): void {
     const [at, had] = [v.puzzles[door]!.at, was.puzzles[door]!.at];
-    if (at === had) return;
-    const known = v.puzzles[door]!.order;
-    if (at > had) {
-      const s = shells[known[at - 1] ?? -1];
-      if (s) place.burst(s.at[0], s.at[1], TONES[shells.indexOf(s)]!.color, 60, 6, 1.2);
-      sound.play('pearl', { pitch: 0.9 + at * 0.14 });
-    } else {
-      sound.play('knock');
-      w.say(known.length ? 'Not that colour! Begin again with the first one.' : 'Nobody looks at the wall, and its picture changes.', 3);
-    }
+    if (at <= had) return;
+    const s = shells[v.puzzles[door]!.order[at - 1] ?? -1];
+    if (s) place.burst(s.at[0], s.at[1], TONES[shells.indexOf(s)]!.color, 60, 6, 1.2);
+    sound.play('pearl', { pitch: 0.9 + at * 0.14 });
   }
   function hearHerd({ door, home, fry, coral, follows }: (typeof herds)[number], v: TeamView, was: TeamView): void {
     const [at, had] = [v.puzzles[door]!.at, was.puzzles[door]!.at];
@@ -165,10 +159,15 @@ export function makePuzzleScene(w: World, level: CoopLevel): PuzzleScene {
     l.to.orb.lit.value = open ? 1 : 0.15 + filled * 0.85;
     setLamp(l.to.lamp, 0.6 + (open ? 1 : filled) * 3, 1.6 + (open ? 1 : filled) * 2.4);
   }
-  function stepWall(o: (typeof walls)[number], dt: number, crew: readonly Shiner[], now: TeamView | null): void {
+  function stepWall(o: (typeof walls)[number], dt: number, t: number, crew: readonly Shiner[], now: TeamView | null): void {
     const { order = [], at = 0 } = now?.puzzles[o.door] ?? {};
     const open = (now?.gates[o.door] ?? 0) > 0;
     const split = o.pictures.length > 1;
+    // Each picture tells of its own shells, for as long as somebody has seen it in this order.
+    const key = order.join();
+    if (key !== o.key) [o.key, o.read] = [key, new Set()];
+    o.pictures.forEach(({ at: [x, y] }, half) => crew.some((c) => Math.hypot(c.x - x, c.y - y) < LOOKS + you.size) && o.read.add(half));
+    const called = order.length && o.read.has(split ? pictureOf(at) : 0) ? order[at] : undefined;
     for (const { at: [x, y], shows, orbs } of o.pictures) orbs.forEach(({ mesh, lit }, k) => {
       // One of two pictures only shines for whoever is right at it.
       const read = !split || open || crew.some((c) => Math.hypot(c.x - x, c.y - y) < LOOKS + you.size);
@@ -179,8 +178,12 @@ export function makePuzzleScene(w: World, level: CoopLevel): PuzzleScene {
     o.shells.forEach(({ orb, ring, lamp }, i) => {
       const sung = open || order.slice(0, at).includes(i);
       orb.lit.value += ((sung ? 1 : 0.4) - orb.lit.value) * Math.min(1, dt * 6);
-      ring.open.value = sung ? 0.6 : 0.16;
-      setLamp(lamp, sung ? 3.6 : 1.6, sung ? 3.4 : 2);
+      // While a friend looks at the picture, the next shell glows. Nobody has to say a colour.
+      const next = !open && i === called;
+      const beat = next ? 0.5 + Math.sin(t * 6) * 0.5 : 0;
+      ring.open.value = sung ? 0.6 : 0.16 + beat * 0.6;
+      if (next) orb.lit.value = 0.6 + beat * 0.4;
+      setLamp(lamp, sung ? 3.6 : 1.6 + beat * 4, sung ? 3.4 : 2 + beat * 3);
     });
     if (open) return;
     const mine = o.pictures.find((p) => far(p.at) < LOOKS);
@@ -188,7 +191,7 @@ export function makePuzzleScene(w: World, level: CoopLevel): PuzzleScene {
     if (names && (sayIn <= 0 || names !== o.told)) {
       o.told = names;
       sayIn = WALL_AGAIN;
-      w.say(split ? `This half shows ${names}. A friend has the other half!` : `The wall shows ${names}. Tell your friends!`, 5);
+      w.say(split ? `This half shows ${names}. Those shells glow for your friends!` : `The wall shows ${names}. Stay, and the next shell glows for your friends!`, 5);
     } else if (!order.length && sayIn <= 0 && o.shells.some((s) => far(s.at) < 1)) {
       sayIn = WALL_AGAIN;
       w.say('The shells only listen while a friend looks at a painted wall.', 3.5);
@@ -222,7 +225,7 @@ export function makePuzzleScene(w: World, level: CoopLevel): PuzzleScene {
     step(dt, t, crew, now) {
       sayIn -= dt;
       for (const o of lights) stepLight(o, dt, t, crew, now);
-      for (const o of walls) stepWall(o, dt, crew, now);
+      for (const o of walls) stepWall(o, dt, t, crew, now);
       for (const o of herds) stepHerd(o, dt, t, now);
     },
     marks(now) {

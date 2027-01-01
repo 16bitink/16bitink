@@ -1,4 +1,4 @@
-/** The page of `pnpm dev`: plays the game without the site. `?free` plays it without the paid levels, `?all` opens every level, `?sea` goes to the open sea, `?noshop` sells nothing. */
+/** The page of `pnpm dev`: plays the game without the site. `?free` plays it without the paid levels, `?all` opens every level, `?sea` goes to the open sea, `?noshop` sells nothing, `?account` is signed in to an account that a bot keeps (`readAccount`, `writeAccount`). */
 import type { GameHost } from '@16bitink/game-sdk';
 import { sound } from '../src/audio/sound';
 import { loadBiome, loadPictures } from '../src/engine/assets';
@@ -9,6 +9,7 @@ import { put } from '../src/sea/wide';
 
 const asked = new URLSearchParams(location.search);
 const events: unknown[] = [];
+const account = window as unknown as { readAccount(): Promise<unknown>; writeAccount(data: unknown): Promise<void> };
 const host: GameHost = {
   unlocked: !asked.has('free'),
   loadContent: async () => JSON.parse(JSON.stringify((await import('../content/paid')).INKFISH2_PAID_LEVELS)),
@@ -20,6 +21,7 @@ const host: GameHost = {
   canBuy: !asked.has('noshop'),
   allLevelsOpen: asked.has('all'),
   storage: localStorage,
+  ...(asked.has('account') ? { progress: { load: () => account.readAccount(), save: async (data: unknown, merge: (theirs: unknown) => unknown) => account.writeAccount(merge(await account.readAccount()) ?? data) } } : {}),
   track: (e) => void events.push(e),
   loading: { progress: () => undefined, ready: () => document.getElementById('loading')?.remove() },
 };

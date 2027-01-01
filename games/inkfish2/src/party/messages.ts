@@ -8,6 +8,7 @@ import { EEL_MOODS } from '../logic/eel';
 import { SKILLS } from '../coop/skills';
 import { TONES } from '../coop/wall';
 import type { GiantAt } from '../coop/giant';
+import { FLOWER_MOODS, QUARRY_MOODS } from '../coop/quarry';
 import { BOSS_MOODS, ROUNDS, type BossAt } from '../coop/boss';
 import type { TeamNews, TeamView } from '../coop/team';
 import { cleanName, FISHES, MAX_PLAYERS, NAME_LONG, PAINTS } from './rules';
@@ -17,7 +18,7 @@ import { EVENTS, type EventId } from './events';
 import { isMode, type ModeId } from './modes';
 
 export type Phase = 'lobby' | 'play' | 'end';
-export interface PlayerCard { readonly id: number; readonly name: string; readonly fish: FishId; /** Which of the paints. Nobody else in the room has it. */ readonly color: number; /** Their microphone is on. */ readonly mic: boolean; /** They have the full game, which opens every map for the room. */ readonly full: boolean; /** The number of the last level for friends it has finished. */ readonly coop: number; /** In a level of its own right now: rounds go on without it. */ readonly away?: boolean }
+export interface PlayerCard { readonly id: number; readonly name: string; readonly fish: FishId; /** Which of the paints. Nobody else in the room has it. */ readonly color: number; /** Their microphone is on. */ readonly mic: boolean; /** They have the full game, which opens every map for the room. */ readonly full: boolean; /** The number of the last level for friends it has finished. */ readonly coop: number; /** In a level of its own right now: rounds go on without it. */ readonly away?: boolean; /** Wants the round to start. */ readonly ready?: boolean }
 /** How a level for friends ended. */
 export interface TeamEnd { readonly won: boolean; readonly seconds: number; /** Hidden pearls the team found. */ readonly pearls: readonly number[] }
 export interface Swimmer { readonly id: number; readonly x: number; readonly y: number; readonly vx: number; readonly vy: number; readonly dir: number; readonly points: number; readonly safe: boolean; /** Goes up with every return after a bite. */ readonly life: number; /** 0: out of this round, and only watching. */ readonly lives: number; /** The power-up it has, and for how many seconds. */ readonly boost: BoostId | null; readonly boostFor: number; /** Seconds it cannot move. */ readonly stun: number; /** Seconds left in a bubble that a friend can pop. */ readonly trap: number; /** Seconds left of being tiny. */ readonly tiny: number }
@@ -44,6 +45,8 @@ export type ToHost =
   | { readonly k: 'mic'; readonly on: boolean }
   /** You play a level alone, and the room stays open. Or you are back. */
   | { readonly k: 'away'; readonly on: boolean }
+  /** You want the round to start, on the map your screen shows. Or not yet. */
+  | { readonly k: 'ready'; readonly on: boolean; readonly map: string }
   /** You do not want to hear this one. Nobody else notices. */
   | { readonly k: 'mute'; readonly id: number; readonly on: boolean }
   | { readonly k: 'me'; readonly n: number; readonly life: number; readonly x: number; readonly y: number; readonly vx: number; readonly vy: number; readonly dir: number; /** Which moment of the host's sea was on your screen. */ readonly seen: number }
@@ -53,7 +56,7 @@ export type ToHost =
   | { readonly k: 'bye' };
 /** From the host to everybody. */
 export type ToPlayer =
-  | { readonly k: 'room'; readonly you: number; readonly phase: Phase; readonly map: string; readonly mode: ModeId; readonly players: readonly PlayerCard[]; readonly round: number; readonly result: readonly { readonly id: number; readonly name: string; readonly points: number; readonly place: number }[]; readonly end: TeamEnd | null }
+  | { readonly k: 'room'; readonly you: number; readonly phase: Phase; readonly map: string; /** What is played after this round. Before one: the same as `map`. */ readonly next: string; readonly mode: ModeId; readonly players: readonly PlayerCard[]; readonly round: number; readonly result: readonly { readonly id: number; readonly name: string; readonly points: number; readonly place: number }[]; readonly end: TeamEnd | null }
   | { readonly k: 'sea'; readonly t: number; readonly left: number; readonly swimmers: readonly Swimmer[]; /** Two halves take turns, so messages stay short: every second one from 0 or from 1. Null: all of them. */ readonly half: 0 | 1 | null; readonly prey: readonly Morsel[]; /** With the first half. */ readonly flyers: readonly FlyerAt[] | null; /** With the second. */ readonly crabs: readonly CrabAt[] | null; readonly hunters: readonly HunterAt[]; readonly pearls: readonly PearlAt[]; readonly bubbles: readonly Bubble[]; /** Who leads and wears the crown. */ readonly crown: number | null; readonly event: { readonly id: EventId; readonly left: number } | null; /** What a team has done so far. */ readonly team: TeamView | null }
   | TeamNews
   | { readonly k: 'ate'; readonly by: number; readonly what: Food | 'pearl'; readonly i: number; /** Which life of it. */ readonly turn: number }
@@ -65,6 +68,8 @@ export type ToPlayer =
   | { readonly k: 'bitten'; readonly id: number; /** The friend who did it, -1 for a hunter, -2 for nobody: they walked away. */ readonly by: number; readonly x: number; readonly y: number; readonly life: number; readonly lives: number }
   /** A crab pinched somebody: a size smaller, but still there. */
   | { readonly k: 'pinch'; readonly id: number; readonly i: number }
+  /** Hunter `id` ate small fish `i`. */
+  | { readonly k: 'gulp'; readonly id: number; readonly i: number; readonly turn: number }
   /** Who is talking right now. */
   | { readonly k: 'talk'; readonly ids: readonly number[] }
   | { readonly k: 'bye'; readonly why: 'left' | 'full' | 'version' | 'removed' };
@@ -137,6 +142,7 @@ export function readToHost(raw: unknown): ToHost | undefined {
     case 'fish': return isFish(d['fish']) ? { k: 'fish', fish: d['fish'] } : undefined;
     case 'name': return typeof d['name'] === 'string' && cleanName(d['name']) ? { k: 'name', name: cleanName(d['name']) } : undefined;
     case 'away': return typeof d['on'] === 'boolean' ? { k: 'away', on: d['on'] } : undefined;
+    case 'ready': return typeof d['on'] === 'boolean' && typeof d['map'] === 'string' && mapOf(d['map']) ? { k: 'ready', on: d['on'], map: d['map'] } : undefined;
     case 'mic': return typeof d['on'] === 'boolean' ? { k: 'mic', on: d['on'] } : undefined;
     case 'mute': return isId(d['id']) && typeof d['on'] === 'boolean' ? { k: 'mute', id: d['id'], on: d['on'] } : undefined;
     case 'me': {
@@ -173,17 +179,33 @@ export function writeToPlayer(m: ToPlayer): string {
 
 const morsel = (r: number[]): Morsel | undefined => (near(r[0]!, r[1]!, r[2]!, r[3]!) ? { x: r[0]! / 100, y: r[1]! / 100, vx: r[2]! / 100, vy: r[3]! / 100, turn: r[4]! } : undefined);
 const bits = (all: readonly boolean[]): number[] => all.map(Number);
-const writeTeam = (v: TeamView): unknown[] => [pack(v.food), bits(v.plates), v.gates.map(pack), bits(v.broken), bits(v.keys), bits(v.pearls), bits(v.shrinkers), v.open ? 1 : 0, v.inside, v.giant && [pack(v.giant.x), pack(v.giant.y), pack(v.giant.vx), pack(v.giant.vy), v.giant.dir, v.giant.facing, pack(v.giant.want), v.giant.after ?? -1], v.skills.map((s) => [s.id, SKILLS.findIndex((o) => o.id === s.skill)]), bits(v.gifts), v.loads.map((l) => [l.by ?? -1, pack(l.x), pack(l.y)]), v.puzzles.map((p) => [pack(p.at), ...p.order]), v.fry.map((f) => [pack(f.x), pack(f.y), pack(f.vx), pack(f.vy), Number(f.home)]), v.boss && [BOSS_MOODS.indexOf(v.boss.mood), v.boss.round, pack(v.boss.lit), Math.ceil(Math.max(0, v.boss.left)), v.boss.tries, v.boss.hits], v.seeds.map((s) => [pack(s.x), pack(s.y), s.hands]), bits(v.blows), v.eels.map((m) => EEL_MOODS.indexOf(m))];
+const writeTeam = (v: TeamView): unknown[] => [v.foods.map((f) => [f.id, pack(f.food)]), bits(v.plates), v.gates.map(pack), bits(v.broken), bits(v.keys), bits(v.pearls), bits(v.shrinkers), v.open ? 1 : 0, v.inside, v.giant && [pack(v.giant.x), pack(v.giant.y), pack(v.giant.vx), pack(v.giant.vy), v.giant.dir, v.giant.facing, pack(v.giant.want), v.giant.after ?? -1], v.skills.map((s) => [s.id, SKILLS.findIndex((o) => o.id === s.skill)]), bits(v.gifts), v.loads.map((l) => [l.by ?? -1, pack(l.x), pack(l.y)]), v.puzzles.map((p) => [pack(p.at), ...p.order]), v.fry.map((f) => [pack(f.x), pack(f.y), pack(f.vx), pack(f.vy), Number(f.home)]), v.boss && [BOSS_MOODS.indexOf(v.boss.mood), v.boss.round, pack(v.boss.lit), Math.ceil(Math.max(0, v.boss.left)), v.boss.tries, v.boss.hits], v.seeds.map((s) => [pack(s.x), pack(s.y), s.hands]), bits(v.blows), v.eels.map((m) => EEL_MOODS.indexOf(m)), v.huddle && v.huddle.mates.map((m) => [m.id, pack(m.chill), Number(m.close)]), v.hunt && v.hunt.map((b) => [b.left > 0 ? Math.max(1, pack(b.left)) : 0, Number(b.soft), b.after ?? -1]), v.quarry && [v.quarry.all.map((q) => [pack(q.x), pack(q.y), pack(q.vx), pack(q.vy), QUARRY_MOODS.indexOf(q.mood), pack(q.share)]), v.quarry.flowers.map((m) => FLOWER_MOODS.indexOf(m))]];
+function readQuarry(v: unknown): TeamView['quarry'] | undefined {
+  if (v === null) return null;
+  if (!Array.isArray(v) || v.length !== 2) return undefined;
+  const all = rows(v[0], MOST_THINGS, 6, ([x, y, vx, vy, mood, share]) => (near(x!, y!, vx!, vy!) && QUARRY_MOODS[mood!] && whole(share, 0, 100) ? { x: x! / 100, y: y! / 100, vx: vx! / 100, vy: vy! / 100, mood: QUARRY_MOODS[mood!]!, share: share / 100 } : undefined));
+  const flowers = rows((Array.isArray(v[1]) ? v[1] : [null]).map((n: unknown) => [n]), MOST_THINGS, 1, ([mood]) => (FLOWER_MOODS[mood!] ? { mood: FLOWER_MOODS[mood!]! } : undefined));
+  return all && flowers && { all, flowers: flowers.map((o) => o.mood) };
+}
+function readHuddle(v: unknown): TeamView['huddle'] | undefined {
+  if (v === null) return null;
+  const mates = rows(v, MAX_PLAYERS, 3, ([id, chill, close]) => (isId(id) && whole(chill, 0, 100) ? { id, chill: chill / 100, close: close === 1 } : undefined));
+  return mates && { mates };
+}
+function readHunt(v: unknown): TeamView['hunt'] | undefined {
+  return v === null ? null : rows(v, MAX_HUNTERS + 1, 3, ([left, soft, after]) => (whole(left, 0, 100) ? { left: left / 100, soft: soft === 1, after: after! < 0 ? null : after! } : undefined));
+}
 function readTeam(v: unknown): TeamView | undefined {
-  if (!Array.isArray(v) || v.length !== 19) return undefined;
+  if (!Array.isArray(v) || v.length !== 22) return undefined;
   const few = (l: unknown, most: number): l is number[] => Array.isArray(l) && l.length <= MOST_THINGS && l.every((n) => whole(n, 0, most));
-  const [food, plates, gates, broken, keys, pearls, shrinkers, open, inside, g, has, gifts, moved, done, little, b, heavy, blows, eels] = v as unknown[];
-  if (!whole(food, 0, 1e5) || !few(plates, 1) || !few(gates, 100) || !few(broken, 1) || !few(keys, 1) || !few(pearls, 1) || !few(shrinkers, 1) || !few(gifts, 1) || !few(blows, 1) || !few(eels, EEL_MOODS.length - 1) || !whole(inside, 0, MAX_PLAYERS)) return undefined;
+  const [eaten, plates, gates, broken, keys, pearls, shrinkers, open, inside, g, has, gifts, moved, done, little, b, heavy, blows, eels, warm, beasts, game] = v as unknown[];
+  if (!few(plates, 1) || !few(gates, 100) || !few(broken, 1) || !few(keys, 1) || !few(pearls, 1) || !few(shrinkers, 1) || !few(gifts, 1) || !few(blows, 1) || !few(eels, EEL_MOODS.length - 1) || !whole(inside, 0, MAX_PLAYERS)) return undefined;
+  const foods = rows(eaten, MAX_PLAYERS, 2, ([id, food]) => (isId(id) && whole(food, 0, 1e5) ? { id, food: food / 100 } : undefined));
   const skills = rows(has, MAX_PLAYERS, 2, ([id, i]) => (isId(id) && SKILLS[i!] ? { id, skill: SKILLS[i!]!.id } : undefined));
   const loads = rows(moved, MOST_THINGS, 3, ([by, x, y]) => (near(x!, y!) ? { by: by! < 0 ? null : by!, x: x! / 100, y: y! / 100 } : undefined));
   const fry = rows(little, MOST_THINGS, 5, ([x, y, vx, vy, home]) => (near(x!, y!, vx!, vy!) ? { x: x! / 100, y: y! / 100, vx: vx! / 100, vy: vy! / 100, home: home === 1 } : undefined));
   const seeds = rows(heavy, MOST_THINGS, 3, ([x, y, hands]) => (near(x!, y!) && whole(hands, 0, MAX_PLAYERS) ? { x: x! / 100, y: y! / 100, hands: hands! } : undefined));
-  if (!skills || !loads || !fry || !seeds || !Array.isArray(done) || done.length > MOST_THINGS || !done.every((p) => few(p, BIG) && p.length > 0)) return undefined;
+  if (!foods || !skills || !loads || !fry || !seeds || !Array.isArray(done) || done.length > MOST_THINGS || !done.every((p) => few(p, BIG) && p.length > 0)) return undefined;
   const puzzles = (done as number[][]).map(([at, ...order]) => ({ at: at! / 100, order }));
   if (puzzles.some((p) => p.order.some((i) => i >= TONES.length))) return undefined;
   const on = (l: readonly number[]): boolean[] => l.map((n) => n === 1);
@@ -193,7 +215,11 @@ function readTeam(v: unknown): TeamView | undefined {
   const o = b === null ? null : row(b, 6);
   if (o === undefined || (o && (!BOSS_MOODS[o[0]!] || !whole(o[1], 0, ROUNDS) || !whole(o[2], 0, 100) || !whole(o[3], 0, MOST_SECONDS) || !isId(o[4]) || !whole(o[5], 0, 9)))) return undefined;
   const boss: BossAt | null = o && { mood: BOSS_MOODS[o[0]!]!, round: o[1]!, lit: o[2]! / 100, left: o[3]!, tries: o[4]!, hits: o[5]! };
-  return { food: food / 100, plates: on(plates), gates: gates.map((n) => n / 100), broken: on(broken), keys: on(keys), loads, puzzles, fry, seeds, blows: on(blows), eels: eels.map((i) => EEL_MOODS[i]!), pearls: on(pearls), shrinkers: on(shrinkers), skills, gifts: on(gifts), open: open === 1, inside, giant, boss };
+  const huddle = readHuddle(warm);
+  const hunt = readHunt(beasts);
+  const quarry = readQuarry(game);
+  if (huddle === undefined || hunt === undefined || quarry === undefined) return undefined;
+  return { huddle, hunt, quarry, foods, plates: on(plates), gates: gates.map((n) => n / 100), broken: on(broken), keys: on(keys), loads, puzzles, fry, seeds, blows: on(blows), eels: eels.map((i) => EEL_MOODS[i]!), pearls: on(pearls), shrinkers: on(shrinkers), skills, gifts: on(gifts), open: open === 1, inside, giant, boss };
 }
 function readEnd(v: unknown): TeamEnd | null | undefined {
   if (v === null) return null;
@@ -225,22 +251,22 @@ function readSea(d: Record<string, unknown>): ToPlayer | undefined {
 }
 const isName = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && [...v].length <= NAME_LONG && cleanName(v) === v;
 function readRoom(d: Record<string, unknown>): ToPlayer | undefined {
-  const { you, phase, map, mode, players, round, result } = d;
+  const { you, phase, map, next, mode, players, round, result } = d;
   const end = readEnd(d['end']);
   if (end === undefined) return undefined;
-  if (!isId(you) || !isId(round) || (phase !== 'lobby' && phase !== 'play' && phase !== 'end') || typeof map !== 'string' || !mapOf(map) || !isMode(mode)) return undefined;
+  if (!isId(you) || !isId(round) || (phase !== 'lobby' && phase !== 'play' && phase !== 'end') || typeof map !== 'string' || !mapOf(map) || typeof next !== 'string' || !mapOf(next) || !isMode(mode)) return undefined;
   if (!Array.isArray(players) || players.length > MAX_PLAYERS || !Array.isArray(result) || result.length > MAX_PLAYERS) return undefined;
   const cards: PlayerCard[] = [];
   for (const p of players as (Record<string, unknown> | null)[]) {
     if (!p || !isId(p['id']) || !isName(p['name']) || !isFish(p['fish']) || !isPaint(p['color']) || typeof p['mic'] !== 'boolean' || typeof p['full'] !== 'boolean' || !whole(p['coop'], 0, MOST_LEVELS)) return undefined;
-    cards.push({ id: p['id'], name: p['name'], fish: p['fish'], color: p['color'], mic: p['mic'], full: p['full'], coop: p['coop'], ...(p['away'] === true ? { away: true } : {}) });
+    cards.push({ id: p['id'], name: p['name'], fish: p['fish'], color: p['color'], mic: p['mic'], full: p['full'], coop: p['coop'], ...(p['away'] === true ? { away: true } : {}), ...(p['ready'] === true ? { ready: true } : {}) });
   }
   const scores: { id: number; name: string; points: number; place: number }[] = [];
   for (const r of result as (Record<string, unknown> | null)[]) {
     if (!r || !isId(r['id']) || !isName(r['name']) || !isId(r['points']) || !whole(r['place'], 1, MAX_PLAYERS)) return undefined;
     scores.push({ id: r['id'], name: r['name'], points: r['points'], place: r['place'] });
   }
-  return { k: 'room', you, phase, map, mode, players: cards, round, result: scores, end };
+  return { k: 'room', you, phase, map, next, mode, players: cards, round, result: scores, end };
 }
 export function readToPlayer(raw: unknown): ToPlayer | undefined {
   const d = parse(raw, MAX_TO_PLAYER);
@@ -267,12 +293,14 @@ export function readToPlayer(raw: unknown): ToPlayer | undefined {
       const { id, by, x, y, life, lives } = d;
       return isId(id) && whole(by, -2, BIG) && isId(life) && whole(lives, 0, MOST_LIVES) && typeof x === 'number' && typeof y === 'number' && near(x * 100, y * 100) ? { k: 'bitten', id, by, x, y, life, lives } : undefined;
     }
-    case 'trap': {
+    case 'trap':
+    case 'back': {
       const { id, x, y, life } = d;
-      return isId(id) && isId(life) && isSpot(x, y) ? { k: 'trap', id, x: x as number, y: y as number, life } : undefined;
+      return isId(id) && isId(life) && isSpot(x, y) ? { k: d['k'], id, x: x as number, y: y as number, life } : undefined;
     }
     case 'free': return isId(d['id']) && (d['by'] === null || isId(d['by'])) ? { k: 'free', id: d['id'], by: d['by'] } : undefined;
     case 'tiny': return isId(d['id']) && typeof d['on'] === 'boolean' ? { k: 'tiny', id: d['id'], on: d['on'] } : undefined;
+    case 'gulp': return isId(d['id']) && isId(d['i']) && isId(d['turn']) ? { k: 'gulp', id: d['id'], i: d['i'], turn: d['turn'] } : undefined;
     case 'pinch': return isId(d['id']) && isId(d['i']) ? { k: 'pinch', id: d['id'], i: d['i'] } : undefined;
     case 'talk': {
       const { ids } = d;

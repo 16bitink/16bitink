@@ -114,7 +114,7 @@ export const FRIENDS_PAGE: FriendsPage = {
     {
       heading: 'Which game fits your group?',
       paragraphs: [
-        'Count your friends first. For two, Lichess or the Together levels in InkFish 2, which need at least two players. For three to six, InkFish 2 or skribbl.io. For seven or eight, Smash Karts or Bonk.io. For more than that, Gartic Phone, or PopSauce on JKLM.FUN, which takes up to 100.',
+        'Count your friends first. For two, Lichess, or the hunts and puzzle levels in InkFish 2, which are made for teams of two or more. For three to six, InkFish 2 or skribbl.io. For seven or eight, Smash Karts or Bonk.io. For more than that, Gartic Phone, or PopSauce on JKLM.FUN, which takes up to 100.',
         'Then think about who is playing. Drawing games are the easiest for people who never play games: there are no controls to learn, and bad drawings are half the fun. Codenames is best when everyone is on a call and likes to talk.',
       ],
     },
@@ -137,11 +137,11 @@ export const FRIENDS_PAGE: FriendsPage = {
     },
     {
       q: 'Are there co-op browser games, where friends play together and not against each other?',
-      a: 'Yes. Together, in InkFish 2, is a set of 20 puzzle levels for two to six friends: you hold doors for each other and use different skills to get everyone through. The first three are free. Its other two modes, Hunger Games and Feast, are against each other.',
+      a: 'Yes. InkFish 2 has two co-op modes for two to six friends. In Hunt you bring down predators and fast prey as a team: while one of you is chased, the others bite. In Puzzles you hold doors for each other and use different skills to get everyone through. The first three levels of each are free. Its other two modes, Hunger Games and Feast, are against each other.',
     },
     {
       q: 'What can two people play together in a browser?',
-      a: 'Lichess for chess, BombParty on JKLM.FUN for typing, skribbl.io for drawing, or InkFish 2 for action and co-op puzzles. Each starts with a link you send.',
+      a: 'Lichess for chess, BombParty on JKLM.FUN for typing, skribbl.io for drawing, or InkFish 2 for hunting as a team and co-op puzzles. Each starts with a link you send.',
     },
     {
       q: 'Can I play with friends on a phone?',

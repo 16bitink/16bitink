@@ -4,7 +4,7 @@ import { sound } from '../audio/sound';
 import { pose, type Fish } from '../engine/fish';
 import type { Lamp } from '../engine/glow';
 import { makePlate, type Plate } from '../engine/stone';
-import { makeBubble, makeGate, makePearl } from '../engine/things';
+import { makeBubble, makeSeep, makePearl } from '../engine/things';
 import type { Point } from '../levels/types';
 import { iconPicture, makeIconBubble } from '../party/iconBubble';
 import { makeTrack } from '../party/motion';
@@ -19,6 +19,12 @@ import { makeDuskScene } from './duskScene';
 import { makeBudScene } from './budScene';
 import { makeEelScene } from './eelScene';
 import { makeForestScene } from './forestScene';
+import { HELP_AFTER, helpFor, progressOf } from './help';
+import { makeHuddleScene } from './huddleScene';
+import { makeHuntScene } from './huntScene';
+import { makeQuarryScene } from './quarryScene';
+import { bossLeft } from './bossHealth';
+import type { Hurt } from '../play/health';
 import type { CoopGate, CoopLevel } from './levels';
 import { makePuzzleScene } from './puzzleScene';
 import { skillOf, type SkillId } from './skills';
@@ -50,10 +56,10 @@ const NEAR = 16;
 const PEARL = 0.62;
 /** You are told why a pearl does not come loose from this near. */
 const AT_IT = 2.2;
+/** Seconds a beaten giant can still be seen. */
+const FLEES_FOR = 3;
 const TELL_AGAIN = 5;
 const GROWL_EVERY = 6;
-/** Seconds a team tries a door with light by itself before signs come up. */
-const HELP_AFTER = 40;
 
 export interface Mark { readonly at: Point; readonly color: string }
 export interface Held { readonly fish: Fish; /** Seconds until the bubble pops by itself. */ readonly left: number }
@@ -67,11 +73,15 @@ export interface TeamScene {
   step(dt: number, t: number, show: number, held: readonly Held[]): void;
   /** The skill this friend has found. */
   skillOf(id: number): SkillId | null;
+  /** How a friend is doing, when that matters more than their skill. */
+  noteOf(id: number): string;
   dispose(): void;
   /** What still has to be done, for so many players. */
   goals(players: number): readonly string[];
   /** Where somebody should be now, for the signs in the sea. */
   hints(): readonly TeamHint[];
+  /** Who shows how much health is left. */
+  hurt(): readonly Hurt[];
   /** Places worth swimming to, for the small map. */
   marks(): readonly Mark[];
 }
@@ -79,7 +89,7 @@ const skillIn = (v: TeamView, id: number): SkillId | null => v.skills.find((s) =
 interface Thing { readonly x: number; readonly y: number; readonly mesh: THREE.Mesh; readonly lamp: Lamp }
 
 /** `me` is your own number; `nameOf` tells the others apart. */
-export function makeTeamScene(w: World, level: CoopLevel, me: number, nameOf: (id: number) => string, others: () => ReadonlyMap<number, { readonly fish: Fish; readonly trap: number }>): TeamScene {
+export function makeTeamScene(w: World, level: CoopLevel, me: number, nameOf: (id: number) => string, others: () => ReadonlyMap<number, { readonly fish: Fish; readonly trap: number }>, ui: HTMLElement, prey: () => readonly { readonly fish: Fish }[]): TeamScene {
   const { place, you } = w;
   const { group } = place;
   const thing = (x: number, y: number, mesh: THREE.Mesh, color: string, power: number, halo: number): Thing => ({ x, y, mesh, lamp: place.lamp(x, y, 0.8, color, power, halo, { shine: 0.6, behind: 1.4 }) });
@@ -92,6 +102,7 @@ export function makeTeamScene(w: World, level: CoopLevel, me: number, nameOf: (i
   const buds = makeBudScene(w, level);
   const eels = makeEelScene(w);
   const puzzles = makePuzzleScene(w, level);
+  const huddle = makeHuddleScene(w, level, me, ui, nameOf);
   /** Those the way out waits for, and those of doors. `to` is where one has to be carried. */
   const pearlOf = ([x, y]: Point, color: string, door: number, to: Point | undefined) => {
     const { mesh, lit } = makePearl(group, x, y, PEARL, color);
@@ -99,7 +110,7 @@ export function makeTeamScene(w: World, level: CoopLevel, me: number, nameOf: (i
   };
   const own = level.keys ?? [];
   const keys = [...own.map((k) => pearlOf(k, GOLD, -1, level.shell)), ...(level.gates ?? []).flatMap((g, i) => (g.key ? [pearlOf(g.key, AQUA, i, [g.x, g.y])] : []))];
-  const shell = level.shell && { ring: makeGate(group, ...level.shell, SHELL_WIDE, AQUA), lamp: place.lamp(...level.shell, 0.6, AQUA, 2, 3, { shine: 0.5 }), at: level.shell };
+  const shell = level.shell && { ring: makeSeep(group, ...level.shell, SHELL_WIDE, AQUA), lamp: place.lamp(...level.shell, 0.6, AQUA, 2, 3, { shine: 0.5 }), at: level.shell };
   if (shell) shell.ring.open.value = 0.3;
   const pearls = level.pearls.map(([x, y]) => thing(x, y, makePearl(group, x, y, 0.34).mesh, '#fff0c8', 2.6, 2.4));
   const shrinkers = (level.shrinkers ?? []).map(([x, y]) => thing(x, y, makeBubble(group, 1, PINK, 1), PINK, 2.6, 2.8));
@@ -109,9 +120,13 @@ export function makeTeamScene(w: World, level: CoopLevel, me: number, nameOf: (i
     return { ...thing(x, y, makeIconBubble(group, icon, color), color, 2.4, 2.6), id, icon };
   });
   const [ex, ey] = level.exit;
-  const exit = makeGate(group, ex, ey, EXIT_WIDE, GOLD);
+  const exit = makeSeep(group, ex, ey, EXIT_WIDE, GOLD);
   const exitLamp = place.lamp(ex, ey, 0.6, GOLD, 1.2, 3, { shine: 0.4 });
+  // Around the light of a hunt a closed gate would look like the warm circle.
+  exit.mesh.visible = !level.hunt;
   const beast = level.giant && makeBeast(place, GIANT_SIZE, ...level.giant.nest, level.boss && (level.boss.name === 'Duskmane' ? 'duskmane' : 'moonback'));
+  const hunt = makeHuntScene(w, level, me, prey, beast, (id) => (id === me ? you : others().get(id)?.fish));
+  const quarry = level.quarry && makeQuarryScene(w, level.quarry, me);
   const boss = beast && level.boss && (level.boss.name === 'Duskmane' ? makeDuskScene(w, beast) : makeBossScene(w, level, level.boss.lamps, beast));
   const track = makeTrack();
   const bubbles: THREE.Mesh[] = [];
@@ -165,6 +180,7 @@ export function makeTeamScene(w: World, level: CoopLevel, me: number, nameOf: (i
         dizzy = DIZZY;
         w.kick = Math.max(w.kick, 0.4);
       }
+      if (level.hunt) return w.say('Crash! It sees stars. Bite its tail, all of you!', 3.5);
       if (!boss) w.say(c.need > GIANT_ONLY ? (own.some(([x, y]) => Math.hypot(x - c.x, y - c.y) < 1) ? 'Crash! The giant sees stars. Quick, take the pearl!' : 'Crash! The lid is broken, and light comes out of the deep.') : c.pair ? 'Both at once! The great crystal breaks.' : 'A friend broke a crystal!', 3);
     });
     v.gates.forEach((k, i) => {
@@ -240,6 +256,9 @@ export function makeTeamScene(w: World, level: CoopLevel, me: number, nameOf: (i
     forest.hear(v, was);
     buds.hear(v, was);
     eels.hear(v, was);
+    huddle.hear(v, was);
+    hunt.hear(v, was);
+    quarry?.hear(v, was, t);
     boss?.hear(v, was);
     v.gifts.forEach((on, i) => {
       const g = gifts[i];
@@ -256,17 +275,13 @@ export function makeTeamScene(w: World, level: CoopLevel, me: number, nameOf: (i
         w.say(skillOf(skill).text, 3.5);
       }
     }
-    const step = stepFor(v.food);
-    if (was && step > stepFor(was.food)) {
-      sound.play('grow');
-      w.say(step >= level.full ? 'Full size! The whole team is as big as it needs to be.' : `The team grew to size ${step}!`, 3);
-    }
     if (v.open && was && !was.open) {
       place.ring(ex, ey, GOLD, 6);
       sound.play('win');
-      w.say(boss ? `The ${level.boss!.name} is free! It opens the way. Swim into the light, all of you.` : 'The light is open! Swim in, all of you.', 5);
+      w.say(boss ? `The ${level.boss!.name} is free! It opens the way out. Swim to the bubbles, all of you.` : 'The way out is open! Swim to the bubbles, all of you.', 5);
     }
     exit.open.value = v.open ? 0.42 : 0.12;
+    exit.mesh.visible = v.open || !level.hunt;
     setLamp(exitLamp, v.open ? 2 : 1, v.open ? 3.4 : 2.4);
   }
   /** A plate glows while its springs blow, and says so to whoever stays there. */
@@ -289,34 +304,48 @@ export function makeTeamScene(w: World, level: CoopLevel, me: number, nameOf: (i
     k.lamp.p.set(k.mesh.position.x, k.mesh.position.y, 1.2);
     k.lamp.power = 3.4;
   }
-  /** Signs in the sea. A door with light only gets them after a while: finding out is the fun of it. */
+  /** Signs in the sea. The doors only get them once the team gets nowhere. */
   let hints: readonly TeamHint[] = [];
-  let lightFor = 0;
-  let lightLeft = 0;
+  let stuckFor = 0;
+  let progress = '';
   function doorHints(dt: number): readonly Hint[] {
-    const i = (level.gates ?? []).findIndex((_, k) => !gates[k]?.broken);
-    const stand = level.gates?.[i]?.light?.stand;
-    if (!now || !stand) return [];
-    // The light that gets through is getting somewhere.
-    const lit = now.puzzles[i]?.at ?? 0;
-    lightFor = lit > lightLeft ? Math.min(lightFor, HELP_AFTER) : lightFor + dt;
-    lightLeft = lit;
-    if (lightFor < HELP_AFTER) return [];
-    const mirror = level.gifts.find((g) => g.id === 'mirror');
-    if (mirror && !now.skills.some((s) => s.skill === 'mirror')) return [{ x: mirror.at[0], y: mirror.at[1], text: 'Take the Mirror scales' }];
-    return stand.map(([x, y]) => ({ x, y, text: 'Stand here' }));
+    if (!now) return [];
+    const shut = (level.gates ?? []).some((g, i) => !g.hold && now!.gates[i]! < PASS);
+    const pair = level.crystals.some((c, i) => c.pair && !now!.broken[i]);
+    if (now.open && !shut && !pair) return [{ x: ex, y: ey, text: 'This way out' }];
+    const at = progressOf(now);
+    stuckFor = at === progress ? stuckFor + dt : 0;
+    progress = at;
+    return stuckFor < HELP_AFTER ? [] : helpFor(level, now);
   }
   function tendHints(dt: number, crew: readonly { readonly id: number; readonly fish: Fish }[]): void {
+    if (level.hunt) {
+      const warm = huddle.hints(now, crew);
+      return void (hints = you.root.visible ? (warm.length ? warm : [...hunt.hints(now), ...(quarry?.hints() ?? [])].slice(0, 1)) : []);
+    }
     const door = (level.gates ?? []).findIndex((_, k) => !gates[k]?.broken);
-    const atBoss = door < 0 || level.gates![door]!.boss === true;
-    const all = atBoss ? (boss?.hints?.(now) ?? []) : doorHints(dt);
+    const all = door >= 0 && level.gates![door]!.boss ? (boss?.hints?.(now) ?? []) : doorHints(dt);
     hints = all.map((h) => {
       const there = crew.filter(({ fish: { root: { position: p }, size } }) => Math.hypot(p.x - h.x, p.y - h.y) < HINT_WIDE + size);
       return { ...h, taken: there.length > 0, yours: there.some((c) => c.id === me) };
     });
   }
+  /** A giant that lost its hunt swims off into the deep, and is gone. */
+  let gone = 0;
+  function flee(beast: Fish, dt: number): void {
+    gone += dt;
+    beast.root.visible = gone < FLEES_FOR;
+    if (!beast.root.visible) return void (beast.lamp && setLamp(beast.lamp, 0, 0), beast.root.position.set(0, 999, 0));
+    beast.v.set(beast.dir * 16, -2);
+    beast.root.position.x += beast.v.x * dt;
+    beast.root.position.y += beast.v.y * dt;
+    beast.root.position.z -= dt * 4;
+    beast.want = 0;
+    pose(beast, dt);
+  }
   function stepGiant(dt: number, show: number): void {
     const at = track.at(show);
+    if (beast && level.hunt && now && !now.giant) return flee(beast, dt);
     if (!beast || !at || !now?.giant) return;
     const { dir, facing, want, after } = now.giant;
     beast.root.position.set(at.x, at.y, 0);
@@ -345,6 +374,9 @@ export function makeTeamScene(w: World, level: CoopLevel, me: number, nameOf: (i
       forest.step(dt, t, shiners, now);
       eels.step(dt, crew.map(({ id, fish: { root } }) => ({ x: root.position.x, y: root.position.y, mine: id === me, sweet: now !== null && skillIn(now, id) === 'lure' })), now);
       buds.step(dt, t, crew.map(({ id, fish: { root } }) => ({ x: root.position.x, y: root.position.y, mine: id === me, lantern: now !== null && skillIn(now, id) === 'lantern' })), now);
+      huddle.step(dt, t, crew, now);
+      hunt.step(dt);
+      quarry?.step(dt, t, show, crew);
       for (const b of wakers) tendWaker(b, dt);
       boss?.step(dt, t, shiners, now);
       tendHints(dt, crew);
@@ -386,13 +418,21 @@ export function makeTeamScene(w: World, level: CoopLevel, me: number, nameOf: (i
       }
     },
     hints: () => hints,
+    hurt: () => (beast && level.boss && now?.boss ? [{ fish: beast, left: bossLeft(now.boss, level.boss.name) }] : hunt.hurt(now)),
     skillOf: (id) => (now ? skillIn(now, id) : null),
-    dispose: () => gifts.forEach((g) => g.icon.dispose()),
+    noteOf: (id) => huddle.noteOf(now, id),
+    dispose() {
+      huddle.dispose();
+      gifts.forEach((g) => g.icon.dispose());
+    },
     goals: (players) => (now ? goalLines(level, now, players) : []),
     marks: () => [
       ...plates.flatMap((b, i): Mark[] => (gates[b.gate]?.broken && !level.gates![b.gate]!.hold ? [] : [{ at: [b.x, b.y], color: now?.plates[i] ? GOLD : AQUA }])),
       ...puzzles.marks(now),
       ...forest.marks(now),
+      ...huddle.marks(),
+      ...hunt.marks(now),
+      ...(quarry?.marks() ?? []),
       ...buds.marks(now),
       ...wakers.map((b): Mark => ({ at: [b.x, b.y], color: b.held ? GOLD : AQUA })),
       ...(boss?.marks(now) ?? []),

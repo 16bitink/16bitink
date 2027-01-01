@@ -1,7 +1,9 @@
 /** Leads from the map for friends into the rounds and back. A room opens by itself once you invite somebody. */
 import { INVITE_PARAM, inviteIn, newInvite, type GameEvent } from '@16bitink/game-sdk';
 import { sound } from '../audio/sound';
-import { COOP_LEVELS, coopOf, coopOpen } from '../coop/levels';
+import { HUNTS } from '../coop/hunts';
+import { QUARRY_PICTURES } from '../coop/quarryScene';
+import { COOP_LEVELS, coopOf, titleOf } from '../coop/levels';
 import { showTeamResult } from '../coop/panels';
 import { BOSS_PICTURES } from '../coop/bossScene';
 import { DUSK_PICTURES } from '../coop/duskScene';
@@ -19,11 +21,13 @@ import { FIRST_MAP, mapOf } from './maps';
 import { modeOf, type ModeId } from './modes';
 import { createMatch, type Match } from './match';
 import type { PlayerCard, ToPlayer } from './messages';
-import { deviceName, keepLink, myLink, remember, remembered, type Me } from './mine';
+import { deviceName, keepLink, myLink, remember, remembered } from './mine';
+import { decide, give, type Me } from './me';
 import { showMenu, showResult } from './panels';
+import { makeReadyRow, type ReadyRow } from './ready';
 import { makeRoomBar } from './roomBar';
 import { makeVoice, type Voice } from './voice';
-import { cleanName, fishOf, FISHES, isCode, NAMES, paintOf, PAINTS, teamFishes, VERSION, type PartyFish } from './rules';
+import { cleanName, fishOf, FISHES, isCode, NAMES, paintOf, PAINTS, VERSION, type PartyFish } from './rules';
 
 const MAX_EARLY = 200;
 /** Keeps what matters while the pictures load: who was put where and who ate what, and only the newest look at the sea. */
@@ -64,13 +68,15 @@ const NOBODY = -1;
 export interface PartyHost {
   readonly stage: Stage;
   readonly host: HTMLElement;
-  /** The fishes this player has opened. */
-  openFishes(): readonly FishId[];
+  /** The fishes this player has won, for every mode. */
+  fishes(): readonly FishId[];
   /** This player has the full game. */
   readonly owner: boolean;
   /** Shows what the full game costs. Left out where it cannot be bought. */
   readonly offer?: () => void;
   save(): SaveData;
+  /** Your name, fish or colour is another one, and the account should know. */
+  changed(): void;
   /** Puts this on the screen instead of what is there. */
   show(make: () => Match | CrewMap): void;
   /** Goes to the levels for you alone. The room stays open. */
@@ -89,7 +95,7 @@ export interface PartyHost {
 }
 export interface Party { /** Shows the map for friends. With `code`, somebody invited you to that room. */ open(code?: string): void; /** A screen for you alone is up. While you are in a room, `spot` gets the way back to it. */ beside(spot: Element, inLevel: boolean): void; /** Whether you may go: with friends in the room it warns you once. */ mayExit(): boolean; /** The game closes. */ quit(): void; readonly match: Match | undefined; readonly link: Link | undefined; readonly voice: Voice }
 
-export function createParty({ stage, host, owner, offer, openFishes, save, show, alone, held, stay, exit, track, coop, finished }: PartyHost): Party {
+export function createParty({ stage, host, owner, offer, fishes, save, changed, show, alone, held, stay, exit, track, coop, finished }: PartyHost): Party {
   let link: Link | undefined;
   let match: Match | undefined;
   let map: CrewMap | undefined;
@@ -98,13 +104,18 @@ export function createParty({ stage, host, owner, offer, openFishes, save, show,
   /** The last word on who is here and what goes on. */
   let room: Extract<ToPlayer, { k: 'room' }> | undefined;
   let round = 0;
+  /** The Ready button on the result screen. */
+  let again: ReadyRow | undefined;
   /** You closed the link for good while in the room. */
   let ended = false;
   /** News that came while the pictures for a round were still loading. */
   let early: ToPlayer[] = [];
   /** What you want to play, also before there is a room. */
-  let mode: ModeId = 'together';
+  let mode: ModeId = 'hunt';
   let level = COOP_LEVELS[0]!.id;
+  let hunt = HUNTS[0]!.id;
+  /** What is picked in this mode. */
+  const pickedIn = (m: ModeId): string => (modeOf(m).hunts ? hunt : modeOf(m).team ? level : sea);
   let sea = FIRST_MAP.id;
   /** A locked pearl you only look at. */
   let peek: string | undefined;
@@ -124,8 +135,11 @@ export function createParty({ stage, host, owner, offer, openFishes, save, show,
   let inLevel = false;
   /** The room knows that you do not take part. */
   let away = false;
-  const placeholder = NAMES[Math.floor(Math.random() * NAMES.length)]!;
-  const anyPaint = Math.floor(Math.random() * PAINTS.length);
+  const anyOf = (n: number): number => Math.floor(Math.random() * n);
+  // Kept, so somebody who never chooses is the same fish every time.
+  remember(give(remembered(), { name: NAMES[anyOf(NAMES.length)]!, color: anyOf(PAINTS.length) }));
+  /** Where the device keeps nothing. */
+  const spare = { name: NAMES[anyOf(NAMES.length)]!, color: anyOf(PAINTS.length) };
   const voice = makeVoice((text) => {
     if (match) return match.world.say(text, 5);
     if (aside) return bar.tell(text, true);
@@ -186,28 +200,26 @@ export function createParty({ stage, host, owner, offer, openFishes, save, show,
     close();
     close = next;
   };
-  const inTeam = (): boolean => modeOf(room?.mode ?? mode).team === true;
-  const fishesNow = (): readonly FishId[] => (inTeam() ? teamFishes(coop(), openFishes()) : openFishes());
-  /** The fish you want in this mode. A team starts with the last one you won. */
+  /** The fish you want. Without a choice it is the last one you won. */
   function fishNow(): FishId {
-    const had = remembered();
-    const fishes = fishesNow();
-    return fishes.find((f) => f === (inTeam() ? had.mate : had.fish)) ?? (inTeam() ? fishes.at(-1)! : fishes[0]!);
+    const had = remembered().me;
+    const won = fishes();
+    return won.find((f) => f === had.fish) ?? won.at(-1)!;
   }
-  /** Each mode has its own fishes, so the room hears when yours changes with it. */
+  /** The room hears when your fish is another one. */
   function dress(): void {
     const mine = room?.players.find((p) => p.id === room!.you);
     if (mine && room!.phase !== 'play' && mine.fish !== fishNow()) link?.say({ k: 'fish', fish: fishNow() });
   }
   /** You, as the room will see you. */
   function card(): PlayerCard {
-    const had = remembered();
-    return { id: NOBODY, name: had.name || placeholder, fish: fishNow(), color: had.color ?? anyPaint, mic: false, full: owner, coop: coop() };
+    const had = { ...spare, ...remembered().me };
+    return { id: NOBODY, name: had.name, fish: fishNow(), color: had.color, mic: false, full: owner, coop: coop() };
   }
   function view(): CrewView {
     const players = room?.players ?? [card()];
     const now = room?.mode ?? mode;
-    const chosen = room?.map ?? (modeOf(mode).team ? level : sea);
+    const chosen = (room?.phase === 'play' ? room.map : room?.next) ?? pickedIn(mode);
     const round = room?.phase === 'play';
     // What is played cannot change while a round is on.
     const leads = !round && (!room || link?.keeper !== undefined);
@@ -215,7 +227,7 @@ export function createParty({ stage, host, owner, offer, openFishes, save, show,
     const waiting: CrewView['note'] = room && players.length < 2 ? { text: own ? 'Waiting for the first friend…' : link?.told ? 'We are telling the host that you are here.' : 'You are the first one here. The next ones come to you.' } : undefined;
     const said = note ?? waiting;
     return {
-      mode: now, chosen: peek ?? chosen, stops: stopsFor(now, players, save(), fishesNow()), you: room?.you ?? NOBODY, players, leads, fishes: fishesNow(), owner, sells: offer !== undefined,
+      mode: now, chosen: peek ?? chosen, stops: stopsFor(now, players, save(), fishes()), you: room?.you ?? NOBODY, players, leads, fishes: fishes(), owner, sells: offer !== undefined,
       ...(link && room ? { code: link.code } : {}), ...(invited ? { invited } : {}), ...(busy ? { busy } : {}), ...(round ? { round, ends: link?.keeper !== undefined } : {}), ...(said ? { note: said } : {}),
       ...(own && !ended ? { own: { bell: own.bell ? bellState() : 'no' as const, rings: own.rings } } : {}),
     };
@@ -243,7 +255,7 @@ export function createParty({ stage, host, owner, offer, openFishes, save, show,
           note = peek = undefined;
           mode = id;
           link?.keeper?.choose(id);
-          link?.keeper?.goTo(modeOf(id).team ? level : sea);
+          link?.keeper?.goTo(pickedIn(id));
           refresh();
         },
         join: (code) => void connect(code),
@@ -319,16 +331,22 @@ export function createParty({ stage, host, owner, offer, openFishes, save, show,
       return refresh();
     }
     peek = undefined;
-    if (modeOf(now.mode).team) level = id;
+    if (modeOf(now.mode).hunts) hunt = id;
+    else if (modeOf(now.mode).team) level = id;
     else sea = id;
     link?.keeper?.goTo(id);
     refresh();
   }
-  function me(change: Partial<Me>): void {
-    const { fish, ...rest } = change;
-    const wish = { ...remembered(), ...rest, ...(fish ? (inTeam() ? { mate: fish } : { fish }) : {}) };
-    remember({ ...wish, name: cleanName(wish.name) });
-    if (change.name !== undefined) link?.say({ k: 'name', name: cleanName(change.name) || placeholder });
+  /** Keeps a choice on this device and in the account. */
+  function wear(change: Parameters<typeof decide>[1]): void {
+    remember(decide(remembered(), change, Date.now()));
+    changed();
+  }
+  function me(change: Me): void {
+    // An empty name keeps the one you had.
+    const name = cleanName(change.name ?? '') || card().name;
+    wear({ ...change, ...(change.name === undefined ? {} : { name }) });
+    if (change.name !== undefined) link?.say({ k: 'name', name });
     dress();
     if (change.color !== undefined) link?.say({ k: 'color', color: change.color });
     refresh();
@@ -340,10 +358,12 @@ export function createParty({ stage, host, owner, offer, openFishes, save, show,
     if (what === 'join') return void connect(invited);
     if (what === 'back') return back();
     if (what === 'stop') return link?.keeper?.lobby();
+    if (what === 'ready' || what === 'unready') return sayReady(what === 'ready');
     if (link) return what === 'invite' ? share() : link.keeper?.start();
     then = what === 'invite' ? 'share' : 'start';
     void connect();
   }
+  const sayReady = (on: boolean): void => link?.say({ k: 'ready', on, map: room!.next });
   /** Phones open their own list of apps to send the link with. Elsewhere it is copied. */
   function share(): void {
     const { code } = link!;
@@ -401,7 +421,7 @@ export function createParty({ stage, host, owner, offer, openFishes, save, show,
     const where = mapOf(m.map)!;
     // The map and the friends may come from chapters whose pictures are not here yet.
     const team = modeOf(m.mode).team === true;
-    Promise.all([...[...new Set([where.biome ?? 'reef', ...present(m.players, m.you).map((p) => fishOf(p.fish).biome)])].map(loadBiome), ...(team ? [loadPictures([...STONE, ...picturesFor(coopOf(where.id)?.boss?.name)])] : [])]).then(() => {
+    Promise.all([...[...new Set([where.biome ?? 'reef', ...present(m.players, m.you).map((p) => fishOf(p.fish).biome)])].map(loadBiome), ...(team ? [loadPictures([...STONE, ...picturesFor(coopOf(where.id)?.boss?.name), ...QUARRY_PICTURES[coopOf(where.id)?.quarry?.kind ?? 'bird']])] : [])]).then(() => {
       if (!room || room.phase !== 'play' || room.round !== m.round) return;
       const me = room.players.find((p) => p.id === m.you);
       if (!me) return;
@@ -431,23 +451,24 @@ export function createParty({ stage, host, owner, offer, openFishes, save, show,
       if (match) match.covered = false;
     };
     const level = coopOf(room?.map ?? '');
-    const where = level ? `Level ${level.number} · ${level.name}` : `${modeOf(room?.mode ?? mode).name} · ${mapOf(room?.map ?? '')?.name ?? 'Your sea'}`;
+    const where = level ? `${titleOf(level)} · ${level.name}` : `${modeOf(room?.mode ?? mode).name} · ${mapOf(room?.map ?? '')?.name ?? 'Your sea'}`;
     put(showMenu(match.ui, where, link?.keeper !== undefined, (room?.players ?? []).filter((p) => p.id !== room?.you), voice, { resume, leave: leaveRound, ...(link?.keeper ? { other: { text: otherOf(room?.mode ?? mode), go: () => link?.keeper?.lobby() } } : {}), remove: (id) => link?.keeper?.remove(id) }));
   }
-  /** Whether the level after this one is open to the room. */
-  const goesOn = (done: number): boolean => {
-    const next = COOP_LEVELS[done];
-    return next !== undefined && coopOpen(next, done, room?.players.some((p) => p.full) ?? false);
+  /** What the button says you get ready for. */
+  const readyText = (m: NonNullable<typeof room>): string => {
+    const [now, next] = [coopOf(m.map), coopOf(m.next)];
+    if (now && next && now !== next) return `Ready for ${titleOf(next)}`;
+    return now && m.end?.won === false ? 'Ready to try again' : 'Ready to play again';
   };
+  const askAgain = (m: NonNullable<typeof room>): void => again?.update(m.players, m.you, readyText(m));
   function finish(m: NonNullable<typeof room>): void {
     const level = coopOf(m.map);
-    const had = teamFishes(coop(), openFishes());
+    const had = fishes();
     if (m.end?.won && level) finished(level.id, m.end.pearls);
-    const prize: PartyFish | undefined = FISHES.find((f) => f.together <= coop() && !had.includes(f.id));
+    const prize: PartyFish | undefined = FISHES.find((f) => fishes().includes(f.id) && !had.includes(f.id));
     if (prize) {
       // As in the levels alone, you go on with the new one.
-      const { mate: _old, ...rest } = remembered();
-      remember(rest);
+      wear({ fish: prize.id });
       dress();
     }
     if (!match) return toMap();
@@ -456,17 +477,25 @@ export function createParty({ stage, host, owner, offer, openFishes, save, show,
     match.covered = true;
     sound.hush(false);
     sound.play(m.end?.won === false ? 'hurt' : 'win');
-    if (m.end && level) return put(showTeamResult(match.ui, level, m.end, link?.keeper !== undefined, prize, voice.row, { ...(goesOn(level.number) ? { next: () => play(COOP_LEVELS[level.number]!.id) } : {}), again: () => play(level.id), room: toRoom }));
+    const row = makeReadyRow(sayReady, link?.keeper && !level ? { text: 'Play again', go: () => link?.keeper?.start() } : undefined);
+    again = row;
+    askAgain(m);
+    if (m.end && level) {
+      const goesOn = m.next !== m.map;
+      if (goesOn && link?.keeper) setPick(m.next);
+      return put(showTeamResult(match.ui, level, m.end, link?.keeper !== undefined, prize, voice.row, goesOn, row, { other: (on) => choose(on ? m.next : m.map), room: toRoom }));
+    }
     const color = (id: number): string => match!.friends.get(id)?.color ?? (id === m.you ? match!.color : paintOf(0));
-    put(showResult(match.ui, m.mode, m.result.map((r) => ({ name: r.name, points: r.points, place: r.place, you: r.id === m.you, color: color(r.id) })), link?.keeper !== undefined, voice.row, { again: () => link?.keeper?.start(), room: toRoom }));
+    put(showResult(match.ui, m.mode, m.result.map((r) => ({ name: r.name, points: r.points, place: r.place, you: r.id === m.you, color: color(r.id) })), link?.keeper !== undefined, voice.row, row, { room: toRoom }));
   }
-  /** The host starts a level for the team. With nobody left to play it with, the room waits for somebody. */
-  function play(next: string): void {
-    const keeper = link?.keeper;
-    level = next;
-    keeper?.goTo(next);
-    if (present(room?.players ?? [], NOBODY).length < 2) keeper?.lobby();
-    else keeper?.start();
+  function setPick(id: string): void {
+    if (coopOf(id)?.hunt) hunt = id;
+    else level = id;
+  }
+  /** The host picks what the team gets ready for. */
+  function choose(id: string): void {
+    setPick(id);
+    link?.keeper?.goTo(id);
   }
   function hear(m: ToPlayer): void {
     if (m.k === 'talk') return voice.talk(m.ids);
@@ -502,7 +531,10 @@ export function createParty({ stage, host, owner, offer, openFishes, save, show,
       // Whoever comes in now has not played this round: it is not theirs to keep.
       if (before?.phase === 'play') finish(m);
       else if (!before) toMap();
-      else refresh();
+      else {
+        if (match) askAgain(m);
+        refresh();
+      }
     } else if (m.round !== round) begin(m);
     else if (match) join(m.players);
     else refresh();
@@ -512,7 +544,7 @@ export function createParty({ stage, host, owner, offer, openFishes, save, show,
     const next = then;
     then = undefined;
     keeper.choose(mode);
-    keeper.goTo(modeOf(mode).team ? level : sea);
+    keeper.goTo(pickedIn(mode));
     toMap();
     if (next === 'share') share();
     if (next === 'start') keeper.start();

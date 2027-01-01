@@ -13,6 +13,7 @@ import { showCards } from '../ui/cards';
 import { makeChart } from '../ui/chart';
 import { button, el, isTouch } from '../ui/dom';
 import { makeGuide } from '../ui/guide';
+import { makeHealthBars } from './health';
 import { makeHud } from '../ui/hud';
 import { showLost, showPause } from '../ui/panels';
 import { keepApart } from './apart';
@@ -111,6 +112,7 @@ export function createSession(stage: Stage, host: HTMLElement, def: LevelDef, ha
   const crabs = level.crabs && makeCrabs(world, level.crabs);
   const stingers = level.stingers && makeStingers(world, level.stingers);
   const cold = level.cold === undefined ? undefined : makeCold(world, ui, level.cold);
+  const health = makeHealthBars(ui);
   const helper = makeHelper(world, goal, makeGuide(ui));
   if (level.fromCave) place.lamp(level.start[0], level.start[1], 0.3, EXIT_COLOR, 2.6, 3.4, { shine: 0.4, behind: 1.5 });
   const passBy = goal.giant || level.surface > level.world.top ? undefined : makePasserBy(place);
@@ -356,6 +358,7 @@ export function createSession(stage: Stage, host: HTMLElement, def: LevelDef, ha
     if (dt) helper.step(dt, !won);
     look(real, t);
     helper.draw(stage.camera, real);
+    health.pin(stage.camera, goal.giant && level.goal.kind === 'giant' ? [{ fish: goal.giant.fish, left: 1 - goal.giant.hits / level.goal.hits }] : []);
     listen();
     place.update(dt, t, you.root.position.x, you.root.position.y);
     hud.tick(real, canDash(world) && !session.paused, dashCharge(world));

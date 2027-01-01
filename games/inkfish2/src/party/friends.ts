@@ -29,7 +29,7 @@ export interface Friends {
   pin(camera: THREE.Camera, you: Fish | undefined, now: { readonly crown: number | null; readonly dark: boolean; /** Nobody here eats anybody. */ readonly team: boolean }): void;
 }
 
-export function makeFriends(place: Place, ui: HTMLElement): Friends {
+export function makeFriends(place: Place, ui: HTMLElement, /** Whoever is caught is gone for a while, and not in a bubble. */ eaten = false): Friends {
   const all = new Map<number, Friend>();
   const v = new THREE.Vector3();
   /** Lamps cannot be taken out of a place again, so one whose friend left waits here for the next. */
@@ -73,6 +73,12 @@ export function makeFriends(place: Place, ui: HTMLElement): Friends {
       if (!f) return;
       f.lives = s.lives;
       if (s.lives <= 0) {
+        f.track.clear();
+        if (!f.taken) f.fish.root.visible = false;
+        return;
+      }
+      if (eaten && s.trap > 0) {
+        f.trap = s.trap;
         f.track.clear();
         if (!f.taken) f.fish.root.visible = false;
         return;

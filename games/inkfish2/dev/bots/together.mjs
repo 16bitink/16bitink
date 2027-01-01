@@ -137,6 +137,8 @@ await ana.waitForTimeout(1500);
 await shot(ana, 'map');
 check('no window covers the sea', (await ana.$$('.panel')).length === 0);
 const page = IDS.slice(Math.floor(skipped / 10) * 10, Math.floor(skipped / 10) * 10 + 10).length;
+await choose(ana, 'Puzzles');
+await ana.waitForTimeout(600);
 check('the map for friends has its own levels', (await ana.$$('.node.pair')).length === page);
 check('only what you reached is open', (await ana.$$('.node.shut')).length === page - 1 - (skipped % 10), await ana.textContent('.about'));
 await ana.click('.seat.you');
@@ -150,7 +152,7 @@ await dressAs(ana, 'Ana');
 await choose(ana, 'Hunger Games');
 await ana.waitForTimeout(900);
 await shot(ana, 'hunger');
-await choose(ana, 'Together');
+await choose(ana, 'Puzzles');
 if (ONLY) await ana.waitForTimeout(600);
 await ana.click('.stoprow >> text="Invite friends"');
 const code = await codeOf(ana);
@@ -970,8 +972,19 @@ const PLAYS = {
     await full(ana);
     await go(ana, [-66, -8]);
     check('one breaks stone', await has(ana, 'ram'));
-    await both(go(ana, [-52, -27.4]), go(ben, [-55, -4]));
+    // Nobody looks at the picture: after a while a sign stands there, and it goes once somebody does.
+    await both(go(ana, [-58, -8]), go(ben, [-55, -4]));
+    const sign = (page, text) => page.evaluate((t) => inkfish2.party.match.team.hints().some((h) => h.text === t), text);
+    check('no sign says to leave while the doors are shut', !await sign(ana, 'Swim into the light'));
+    check('a sign helps whoever is stuck', await seen(ana, () => inkfish2.party.match.team.hints().some((h) => h.text === 'Look at this picture'), null, 32000));
+    await ana.waitForTimeout(300);
+    await shot(ana, '6-sign');
+    await go(ana, [-52, -27.4]);
     await ana.waitForTimeout(700);
+    check('the sign goes', !await sign(ana, 'Look at this picture'));
+    const first = (await now(ana)).puzzles[0].order[0];
+    await go(ben, [[-56, 1], [-48, -7], [-43, 1]][first]);
+    await shot(ben, '6-glow');
     await both(shot(ana, '6-wall'), shot(ben, '6-shells'));
     check('the colours open the first door', await sing(ana, ben, 0, [[-59, 3], [-45, -8], [-40, 2]]));
     await go(ben, [10, -12]);
@@ -1201,7 +1214,7 @@ const carry = (keys, shell, cave, who = ben) => who.evaluate(([all, home, hide, 
 }, [keys, shell, cave, all.indexOf(who)]);
 const rest = () => Promise.all(all.map((p) => p.evaluate(() => { window.lures = window.takes = false; })));
 for (const n of ONLY ? [ONLY] : IDS.map((_, i) => i + 1)) {
-  await ana.click(n === (ONLY || 1) ? '.stoprow >> text="Start"' : 'button:has-text("Next level")');
+  for (const p of [ana, ben]) await p.click(n === (ONLY || 1) ? '.stoprow >> text="Ready"' : '.result .ready');
   for (const p of all) await p.waitForFunction((k) => inkfish2.party.match?.world.level.number === k && inkfish2.party.match.team.now && !document.querySelector('.result'), n, { timeout: 20000 });
   await ana.waitForTimeout(1500);
   await both(shot(ana, `${n}-start`), shot(ben, `${n}-start-guest`));
@@ -1242,7 +1255,7 @@ for (const n of ONLY ? [ONLY] : IDS.map((_, i) => i + 1)) {
     console.log('     everybody was caught, try', turn + 1);
     await shot(ana, `${n}-lost`);
     await both(...all.map((p) => p.evaluate(() => { clearInterval(window.swimmer); clearInterval(window.meet); })));
-    await ana.click('text=Try again');
+    for (const p of [ana, ben]) await p.click('.result .ready');
     for (const p of all) await p.waitForFunction(() => inkfish2.party.match?.team.now && !document.querySelector('.result'), null, { timeout: 20000 });
     await ana.waitForTimeout(4000);
   }

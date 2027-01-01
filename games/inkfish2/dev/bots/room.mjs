@@ -37,8 +37,8 @@ export async function joinRoom(page, name, look) {
   await page.click('.stoprow >> text="Join"');
   await page.waitForSelector('.codechip', { timeout: 30000 });
 }
-/** Starts, and waits until everybody is in the water. */
+/** Everybody gets ready, and is soon in the water. */
 export async function start(host, pages = [host]) {
-  await host.click('.stoprow >> text="Start"');
+  for (const p of new Set([host, ...pages])) await p.click('.stoprow >> text="Ready"');
   for (const p of pages) await p.waitForFunction(() => inkfish2.party.match && !document.querySelector('.crewmap'), null, { timeout: 30000 });
 }

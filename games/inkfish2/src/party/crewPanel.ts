@@ -7,10 +7,11 @@ import { showCode } from './codeBox';
 import { choices, type Act, type CrewView, type Stop } from './crewView';
 import { linkRow, type LinkEvents } from './linkRow';
 import { fishRow, paintRow } from './looks';
-import type { Me } from './mine';
+import type { Me } from './me';
 import { mapPictureOf } from './mapPicture';
 import { MODES, modeOf, type ModeId } from './modes';
 import { removeRow } from './panels';
+import { readyLine } from './ready';
 import { fishOf, NAME_LONG, paintOf, skinOf, type PartyFish } from './rules';
 import { speechSign } from './voice';
 
@@ -19,7 +20,7 @@ export interface CrewPanelEvents extends LinkEvents {
   mode(id: ModeId): void;
   /** You go to the room with this code. */
   join(code: string): void;
-  me(change: Partial<Me>): void;
+  me(change: Me): void;
   leave(): void;
   remove(id: number): void;
 }
@@ -66,9 +67,10 @@ export function makeCrewPanel(windows: HTMLElement, on: CrewPanelEvents): CrewPa
   modes.setAttribute('role', 'group');
   modes.setAttribute('aria-label', 'What to play');
   // Playing together comes first: it is the way through the levels.
-  const tabs = [...MODES].sort((a, b) => Number(b.team ?? false) - Number(a.team ?? false)).map((m) => [m.id, button('', m.name, () => on.mode(m.id))] as const);
+  const tabs = [...MODES].sort((a, b) => Number(b.team ?? false) - Number(a.team ?? false) || Number(b.hunts ?? false) - Number(a.hunts ?? false)).map((m) => [m.id, button('', m.name, () => on.mode(m.id))] as const);
   modes.append(...tabs.map(([, b]) => b));
   const words = el('div', 'words');
+  words.setAttribute('aria-live', 'polite');
   const actions = el('div', 'actions');
   const picture = el('div', 'stoppic');
   const stop = el('div', 'stoprow');
@@ -88,14 +90,13 @@ export function makeCrewPanel(windows: HTMLElement, on: CrewPanelEvents): CrewPa
   name.addEventListener('change', () => on.me({ name: name.value }));
   name.addEventListener('keydown', (e) => e.key === 'Enter' && name.blur());
   let fishes: ReturnType<typeof fishRow> | undefined;
-  /** Which fishes the row was made for. They differ between the modes. */
+  /** Which fishes the row was made for. You may win one. */
   let shownFishes = '';
-  const fishKey = (v: CrewView): string => JSON.stringify([modeOf(v.mode).team, v.fishes]);
+  const fishKey = (v: CrewView): string => JSON.stringify(v.fishes);
   /** Without a boss for friends yet, a fish can only be won alone. */
   const whyShut = (f: PartyFish): string => {
-    const team = modeOf(view.mode).team;
-    if (team && f.together <= COOP_LEVELS.length) return `Beat the boss of level ${f.together}`;
-    return !view.owner ? 'In the full game' : `Finish level ${f.after}${team ? ' alone' : ''}`;
+    if (f.together <= COOP_LEVELS.length) return `Beat the boss of level ${f.together}`;
+    return view.owner ? `Finish level ${f.after} alone` : 'In the full game';
   };
   const paints = paintRow((color) => on.me({ color }));
   const done = (): HTMLElement => {
@@ -145,7 +146,9 @@ export function makeCrewPanel(windows: HTMLElement, on: CrewPanelEvents): CrewPa
       const who = el('span', '', p.name);
       seat.append(img, who);
       if (p.away) seat.append(el('small', '', v.round ? 'not playing' : 'in a level'));
+      else if (p.ready) seat.append(el('small', '', 'ready'));
       seat.classList.toggle('away', p.away === true);
+      seat.classList.toggle('isready', p.ready === true);
       if (p.mic) seat.append(speechSign('on'));
       if (mine) seat.setAttribute('aria-label', `${p.name}, you. Change your fish`);
       li.append(seat);
@@ -153,7 +156,7 @@ export function makeCrewPanel(windows: HTMLElement, on: CrewPanelEvents): CrewPa
     }));
   }
   /** What there is to win: the fish, and hidden pearls. */
-  function extra(s: Stop): HTMLElement {
+  function extra(s: Stop, ready: string): HTMLElement {
     const row = el('div', 'wins');
     if (s.prize) {
       const { name: called, shape } = fishOf(s.prize);
@@ -164,16 +167,19 @@ export function makeCrewPanel(windows: HTMLElement, on: CrewPanelEvents): CrewPa
       prize.append(img, `Win the ${called}`);
       row.append(prize);
     }
-    row.append(pearlRow(s.pearls!.found, s.pearls!.of));
+    if (s.pearls) row.append(pearlRow(s.pearls.found, s.pearls.of));
+    if (ready) row.append(el('span', 'whoready', ready));
     return row;
   }
   function paintStop(v: CrewView): void {
     const s = v.stops.find((o) => o.id === v.chosen);
+    const ready = v.code && !v.round && !v.busy ? readyLine(v.players, v.you) : '';
     if (v.invited) words.replaceChildren(el('p', 'sub', 'You are invited'), el('h2', '', `Room ${v.invited}`), el('p', 'brief', 'Tap your fish to change its name and look, then jump in.'));
-    else if (s) words.replaceChildren(el('p', 'sub', s.sub), el('h2', '', s.name), el('p', 'brief', s.brief), ...(s.pearls ? [extra(s)] : []));
+    else if (s) words.replaceChildren(el('p', 'sub', s.sub), el('h2', '', s.name), el('p', 'brief', s.brief), ...(s.pearls || ready ? [extra(s, ready)] : []));
     picture.replaceChildren(...(s && !v.invited ? [mapPictureOf(s.id)] : []));
     actions.replaceChildren(...choices(v).map(({ act, text }, i) => {
-      const b = button(i === 0 ? 'main' : '', text, () => act && on.act(act));
+      const b = button(i === 0 ? `main${act === 'unready' ? ' ready on' : ''}` : '', text, () => act && on.act(act));
+      if (act === 'ready' || act === 'unready') b.setAttribute('aria-pressed', String(act === 'unready'));
       b.disabled = act === null;
       return b;
     }));
@@ -182,6 +188,7 @@ export function makeCrewPanel(windows: HTMLElement, on: CrewPanelEvents): CrewPa
     view = v;
     // The board over the panel shows the picked map already, so small screens leave it out here.
     root.toggleAttribute('data-maps', !modeOf(v.mode).team && !v.invited);
+    root.toggleAttribute('data-hunts', modeOf(v.mode).hunts === true && !v.invited);
     // The room is gone while you looked at it.
     if (side === 'room' && !v.code) return turn('play');
     if (side === 'you' && fishKey(v) !== shownFishes) return turn('you');

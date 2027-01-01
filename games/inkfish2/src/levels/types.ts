@@ -103,7 +103,7 @@ export interface Current {
   readonly need: number;
 }
 
-export interface Predator {
+export interface Predator { /** On a hunt: it comes to help the giant once that has no more than this left, 0 to 1. */ readonly joins?: number; /** On a hunt: how much it can take. A fish of size 3 takes 3 off with a bite. */ readonly health?: number;
   readonly x: number;
   readonly y: number;
   readonly size: number;

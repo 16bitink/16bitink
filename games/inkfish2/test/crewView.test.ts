@@ -4,6 +4,7 @@ import { COOP_LEVELS } from '../src/coop/levels';
 import { EMPTY, finish } from '../src/logic/save';
 import { choices, stopsFor, type CrewView } from '../src/party/crewView';
 import { FIRST_MAP, MAPS } from '../src/party/maps';
+import { readyLine } from '../src/party/ready';
 import type { PlayerCard } from '../src/party/messages';
 
 const card = (id: number, more: Partial<PlayerCard> = {}): PlayerCard => ({ id, name: `Fish ${id}`, fish: 'ribbonfin', color: id, mic: false, full: false, coop: 0, ...more });
@@ -36,6 +37,17 @@ describe('what the pearls show', () => {
     expect(open([card(0), card(1, { full: true })])).toBe(MAPS.length);
   });
 });
+describe('who is ready', () => {
+  it('says whom you wait for, or who waits for you', () => {
+    const ready = { ready: true };
+    expect(readyLine([card(0)], 0)).toBe('');
+    expect(readyLine([card(0), card(1)], 0)).toBe('It starts when everybody is ready.');
+    expect(readyLine([card(0, ready), card(1)], 0)).toBe('Waiting for Fish 1…');
+    expect(readyLine([card(0), card(1, ready)], 0)).toBe('Fish 1 is ready and waiting for you.');
+    expect(readyLine([card(0), card(1, ready), card(2)], 0)).toBe('1 of 3 are ready.');
+    expect(readyLine([card(0, ready), card(1, { away: true })], 0)).toBe('');
+  });
+});
 describe('the way back to the room', () => {
   const bar = (players: PlayerCard[], more = {}) => barText({ code: 'ABCDE', you: 0, players, round: false, inLevel: false, ...more });
   it('says who is there', () => {
@@ -52,15 +64,15 @@ describe('what the big button does', () => {
     expect(acts(view())).toEqual(['invite']);
     expect(acts(view({ mode: 'hunger' }))).toEqual(['invite', 'alone']);
   });
-  it('starts with friends, and still invites until the room is full', () => {
-    expect(acts(view({ players: [card(0), card(1)] }))).toEqual(['start', 'invite']);
-    expect(acts(view({ players: [0, 1, 2, 3, 4, 5].map((n) => card(n)) }))).toEqual(['start']);
+  it('gets you ready with friends, and still invites until the room is full', () => {
+    expect(acts(view({ players: [card(0), card(1)] }))).toEqual(['ready', 'invite']);
+    expect(acts(view({ players: [0, 1, 2, 3, 4, 5].map((n) => card(n)) }))).toEqual(['ready']);
   });
   it('waits for friends who are in a level of their own', () => {
     const players = [card(0), card(1, { away: true })];
     expect(acts(view({ players }))).toEqual([null, 'invite']);
     expect(acts(view({ players, mode: 'hunger' }))).toEqual(['alone', 'invite']);
-    expect(acts(view({ players: [...players, card(2)] }))).toEqual(['start', 'invite']);
+    expect(acts(view({ players: [...players, card(2)] }))).toEqual(['ready', 'invite']);
   });
   it('leads back into a round that goes on, for the host too', () => {
     expect(acts(view({ players: [card(0, { away: true }), card(1)], round: true }))).toEqual(['back']);
@@ -73,7 +85,9 @@ describe('what the big button does', () => {
   });
   it('says what is wanted of a guest', () => {
     expect(acts(view({ invited: 'ABCDE' }))).toEqual(['join']);
-    expect(choices(view({ players: [card(0), card(1)], you: 1, leads: false }))).toEqual([{ act: null, text: 'Waiting for Fish 0…' }]);
+    expect(acts(view({ players: [card(0), card(1)], you: 1, leads: false }))).toEqual(['ready']);
+    expect(acts(view({ players: [card(0), card(1, { ready: true })], you: 1, leads: false }))).toEqual(['unready']);
+    expect(choices(view({ players: [card(0, { away: true }), card(1)], you: 1, leads: false }))).toEqual([{ act: null, text: 'Waiting for Fish 0…' }]);
     expect(choices(view({ busy: 'Going to the room…' }))).toEqual([{ act: null, text: 'Going to the room…' }]);
   });
   it('sells a locked map or a level of the full game, but never one that only waits for its turn', () => {

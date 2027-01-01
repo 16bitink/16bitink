@@ -116,17 +116,22 @@ export function makePearl(parent: THREE.Object3D, x: number, y: number, r: numbe
   return { mesh: m, lit };
 }
 
-/** A ring of light to swim into. `open` 0 is faint, 1 is bright. */
-export function makeGate(parent: THREE.Object3D, x: number, y: number, r: number, color: string): { open: { value: number }; mesh: THREE.Mesh } {
+/** Air that seeps out of the seabed in small bubbles: it marks a place to swim to, as in a real sea. `open` 0 is a few faint ones, 1 is many. */
+export function makeSeep(parent: THREE.Object3D, x: number, y: number, r: number, color: string): { open: { value: number }; mesh: THREE.Mesh } {
   const open = { value: 0.2 };
   const m = new THREE.Mesh(
     new THREE.PlaneGeometry(r * 3, r * 3),
     new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { ...shared, uC: { value: new THREE.Color(color) }, uOpen: open },
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { ...shared, uC: { value: new THREE.Color(color) }, uOpen: open, uR: { value: r } },
       vertexShader: 'varying vec2 vU; void main(){ vU=(uv-.5)*3.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-      fragmentShader: `uniform float uTime,uOpen; uniform vec3 uC; varying vec2 vU; void main(){ float l=length(vU), a=atan(vU.y,vU.x);
-        float ring=exp(-pow((l-1.-.04*sin(a*7.+uTime*1.7))*9.,2.)); float swirl=pow(.5+.5*sin(a*3.+l*7.-uTime*2.4),3.)*smoothstep(1.05,.2,l);
-        vec3 c=uC*(ring*1.3+swirl*.55*uOpen)+vec3(1.)*exp(-l*l*6.)*.8*uOpen; gl_FragColor=vec4(c*mix(.3,1.,uOpen)*smoothstep(1.5,1.2,l),1.);${OUT}}`,
+      fragmentShader: `uniform float uTime,uOpen,uR; uniform vec3 uC; varying vec2 vU;
+        float hash(vec2 p){ return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5); }
+        // One layer of bubbles: each square of the grid holds at most one, rising and swaying on its own.
+        float bubbles(vec2 p,float size,float speed,float few){ p.x+=.06*sin(p.y*2.+uTime); p.y-=uTime*speed; vec2 c=floor(p/size), f=fract(p/size)-.5; float h=hash(c); if(h<few) return 0.;
+          f.x+=.2*sin(uTime*2.+h*40.); float r=.07+.17*hash(c+7.), d=length(f); return smoothstep(r,r-.05,d)*(.2+.9*smoothstep(r*.5,r,d))+.9*smoothstep(.06,.0,length(f-vec2(-r,r)*.4)); }
+        void main(){ vec2 p=vU*uR; float few=mix(.74,.42,uOpen), side=smoothstep(1.,.35,abs(vU.x)), up=smoothstep(-1.15,-.8,vU.y)*smoothstep(1.4,.3,vU.y);
+          float b=bubbles(p,.44,.9,few)+bubbles(p+3.7,.27,1.3,few)*.8+bubbles(p+9.1,.66,.7,few+.12)*.8;
+          gl_FragColor=vec4(mix(vec3(.85,.97,1.),uC,.55)*b*side*up*mix(.55,1.1,uOpen),1.);${OUT}}`,
     }),
   );
   m.position.set(x, y, -0.6);

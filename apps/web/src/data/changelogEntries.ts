@@ -523,6 +523,29 @@ export const GAME_ENTRIES: Readonly<Record<string, readonly ChangelogEntry[]>> =
   ],
   inkfish2: [
     {
+      date: "2027-01-01",
+      title: "Hunt together",
+      changes: [
+        "Added Hunt, a new way to play with friends: 10 hunts, the first 3 free. The rest open when anyone in the room has the full game. You don't need a microphone to win.",
+        "Predators attack whoever comes near, but only one of you at a time. While one friend is chased, the others bite its tail.",
+        "Some hunts are for food: corner darts from two sides, lure flying animals down to the water, drive a shoal up to the surface, or chase thornfish into a snap flower. The tenth hunt ends with the Warden.",
+        "Together is now called Puzzles. When your team gets stuck, signs show where to go.",
+        "Everybody in a room needs this version. If a friend can't join, reload the page.",
+      ],
+    },
+    {
+      date: "2027-01-01",
+      title: "Ready buttons, health bars and your own fish everywhere",
+      changes: [
+        "Everybody presses Ready, and the round starts when the last one has. The host no longer starts it alone.",
+        "In team levels, each fish now grows only from what it eats itself.",
+        "Predators and giants show a health bar when they are hurt, and no longer shrink from a bite.",
+        "When you are signed in, your name, fish and colour come with you to every device.",
+        "A fish you have won can be used in every mode with friends.",
+        "Rising air bubbles now mark the ways out, instead of rings of light.",
+      ],
+    },
+    {
       date: "2026-12-29",
       title: "Clearer sound, and a new Moonback",
       changes: [

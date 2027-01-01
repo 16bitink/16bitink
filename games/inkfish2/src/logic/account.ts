@@ -1,5 +1,5 @@
 import type { ProgressStore } from '@16bitink/game-sdk';
-import { mergeSaves, readSave, type SaveData } from './save';
+import { mergeSaves, readSave, writeSave, type SaveData } from './save';
 
 /** How long the game waits for the account's save before it starts without it, and how long a new save waits for the next one. */
 export const PULL_WAIT = 4000;
@@ -9,7 +9,7 @@ export interface SaveBox { current(): SaveData; adopt(save: SaveData): void }
 export interface Account { pull(): Promise<void>; /** Something new is worth saving. */ changed(): void; /** Saves at once what still waits. */ flush(): void }
 
 const same = (a: SaveData, b: SaveData): boolean => {
-  const flat = (s: SaveData): string => JSON.stringify([Object.entries(s.levels).sort(([x], [y]) => (x < y ? -1 : 1)), s.sea]);
+  const flat = (s: SaveData): string => JSON.stringify([Object.entries(s.levels).sort(([x], [y]) => (x < y ? -1 : 1)), s.sea, s.who]);
   return flat(a) === flat(b);
 };
 const within = <T>(work: Promise<T>, ms: number): Promise<T> => new Promise((yes, no) => {
@@ -41,10 +41,10 @@ export function makeAccount(store: ProgressStore | undefined, box: SaveBox): Acc
   function push(): void {
     if (!store) return;
     if (!known) return void pull();
-    store.save(box.current(), (theirs) => {
+    store.save(writeSave(box.current()), (theirs) => {
       const both = mergeSaves(box.current(), readSave(theirs));
       box.adopt(both);
-      return both;
+      return writeSave(both);
     }).catch(warn);
   }
   function flush(): void {

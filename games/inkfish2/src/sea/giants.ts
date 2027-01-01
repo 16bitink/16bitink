@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { sound } from '../audio/sound';
 import type { Lamp } from '../engine/glow';
 import { disposeGroup, type Place } from '../engine/place';
-import { makeGate } from '../engine/things';
+import { makeSeep } from '../engine/things';
 import type { LevelDef } from '../levels/types';
 import { makeDoors } from '../play/doors';
 import { makeBoss, type Giant } from '../play/giant';
@@ -45,7 +45,7 @@ const inLair = (w: World, level: LevelDef, place: Place): World => new Proxy(w, 
 });
 
 export function makeGiants(w: World, doors: Door[], beaten: ReadonlySet<BossId>, on: { won(lair: Lair): void }): Giants {
-  const lights = new Map<BossId, { readonly gate: ReturnType<typeof makeGate>; readonly lamp: Lamp }>();
+  const lights = new Map<BossId, { readonly gate: ReturnType<typeof makeSeep>; readonly lamp: Lamp }>();
   let stayed = 0;
   let told: BossId | undefined;
   let running: Running | undefined;
@@ -102,7 +102,7 @@ export function makeGiants(w: World, doors: Door[], beaten: ReadonlySet<BossId>,
     const [x, y] = lair.wake;
     let l = lights.get(lair.id);
     if (!l) {
-      l = { gate: makeGate(w.place.group, x, y, RING, GOLD), lamp: w.place.lamp(x, y, 0.4, GOLD, 0, 0, { shine: 0.6 }) };
+      l = { gate: makeSeep(w.place.group, x, y, RING, GOLD), lamp: w.place.lamp(x, y, 0.4, GOLD, 0, 0, { shine: 0.6 }) };
       lights.set(lair.id, l);
     }
     const shows = !running && !beaten.has(lair.id);
@@ -117,7 +117,7 @@ export function makeGiants(w: World, doors: Door[], beaten: ReadonlySet<BossId>,
     l.gate.open.value = !strong ? 0.15 : 0.4 + 0.15 * Math.sin(t * 2) + (inside ? (stayed / STAY) * 0.8 : 0);
     setLamp(l.lamp, shows ? 1 + l.gate.open.value * 3 : 0, shows ? 1.6 + l.gate.open.value * 2 : 0);
     if (!inside) return;
-    if (told !== lair.id) w.say(strong ? `Stay in the light to wake ${lair.the}!` : `${lair.name} sleeps here. Come back at size ${lair.need}.`, 3.5);
+    if (told !== lair.id) w.say(strong ? `Stay here to wake ${lair.the}!` : `${lair.name} sleeps here. Come back at size ${lair.need}.`, 3.5);
     told = lair.id;
     if (stayed < STAY) return;
     stayed = 0;

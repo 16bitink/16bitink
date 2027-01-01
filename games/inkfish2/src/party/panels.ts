@@ -3,6 +3,7 @@ import { button, el } from '../ui/dom';
 import { soundRows } from '../ui/soundPanel';
 import type { PlayerCard } from './messages';
 import { modeOf, type ModeId } from './modes';
+import type { ReadyRow } from './ready';
 import type { Voice } from './voice';
 
 export function panel(host: HTMLElement, kind: string, label: string): { root: HTMLElement; box: HTMLElement; close(): void } {
@@ -49,7 +50,7 @@ export function showMenu(host: HTMLElement, where: string, isHost: boolean, othe
 
 const ORDER = ['1st', '2nd', '3rd', '4th', '5th', '6th'] as const;
 export interface Place { readonly name: string; readonly points: number; readonly place: number; readonly color: string; readonly you: boolean }
-export function showResult(host: HTMLElement, mode: ModeId, places: readonly Place[], isHost: boolean, voices: HTMLElement, on: { again(): void; /** To the map, still in the room. */ room(): void }): () => void {
+export function showResult(host: HTMLElement, mode: ModeId, places: readonly Place[], isHost: boolean, voices: HTMLElement, ready: ReadyRow, on: { /** To the map, still in the room. */ room(): void }): () => void {
   const { box, close } = panel(host, 'result', 'Round over');
   const winners = places.filter((p) => p.place === 1);
   const last = modeOf(mode).lives > 0;
@@ -63,9 +64,7 @@ export function showResult(host: HTMLElement, mode: ModeId, places: readonly Pla
   }));
   const actions = el('div', 'actions');
   // Nothing here leads out of the room: that is on the map, where it says so.
-  if (isHost) actions.append(button('main', 'Play again', on.again), button('', 'Choose another map', on.room));
-  else actions.append(button('main', 'Back to the map', on.room));
-  box.append(el('p', 'sub', last ? 'Last fish swimming' : 'Round over'), el('h2', '', places.length === 1 ? 'Nice swim!' : winners.length > 1 ? 'A tie at the top!' : winners[0]?.you ? 'You win!' : `${winners[0]?.name ?? 'Nobody'} wins!`), list, actions, voices);
-  if (!isHost) box.append(el('p', 'tip', 'You stay in the room. The host can start another round.'));
+  actions.append(ready.button, button('', isHost ? 'Choose another map' : 'Back to the map', on.room));
+  box.append(el('p', 'sub', last ? 'Last fish swimming' : 'Round over'), el('h2', '', places.length === 1 ? 'Nice swim!' : winners.length > 1 ? 'A tie at the top!' : winners[0]?.you ? 'You win!' : `${winners[0]?.name ?? 'Nobody'} wins!`), list, actions, ready.line, voices);
   return close;
 }

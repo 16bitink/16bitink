@@ -12,14 +12,13 @@ const far = (a: Swims, b: Swims): boolean => Math.abs(a.x - b.x) > CLEAR || Math
 
 export interface Crowd {
   readonly prey: readonly (Swims & { readonly size: number })[];
-  readonly hunters: readonly Swims[];
-  readonly hunterSize: number;
+  readonly hunters: readonly (Swims & { readonly size: number })[];
   /** Those that others bump into. They are not moved here. */
   readonly players: readonly (Swims & { readonly size: number })[];
   /** Puts a fish that was pushed back into open water. */
   settle(f: Swims, size: number): void;
 }
-export function spread({ prey, hunters, hunterSize, players, settle }: Crowd): void {
+export function spread({ prey, hunters, players, settle }: Crowd): void {
   const move = (f: Swims, by: { x: number; y: number }, share: number): void => {
     f.x += by.x * share;
     f.y += by.y * share;
@@ -34,21 +33,21 @@ export function spread({ prey, hunters, hunterSize, players, settle }: Crowd): v
       if (other) move(other, by, share - 1);
     };
     for (let k = i + 1; k < prey.length; k++) if (!far(f, prey[k]!)) from(body(prey[k]!, prey[k]!.size), yields(f.size, prey[k]!.size), prey[k]);
-    for (const h of hunters) if (!far(f, h)) from(body(h, hunterSize, JAWS), 1);
+    for (const h of hunters) if (!far(f, h)) from(body(h, h.size, JAWS), 1);
     for (const p of players) if (!far(f, p)) from(body(p, p.size), 1);
     if (touched) settle(f, f.size);
   });
   hunters.forEach((h, i) => {
     let touched = false;
     const from = (b: Body, share: number, other?: Swims): void => {
-      const by = apart(body(h, hunterSize, JAWS), b);
+      const by = apart(body(h, h.size, JAWS), b);
       if (!by) return;
       touched = true;
       move(h, by, share);
       if (other) move(other, by, share - 1);
     };
-    for (let k = i + 1; k < hunters.length; k++) from(body(hunters[k]!, hunterSize), 0.5, hunters[k]);
-    for (const p of players) from(body(p, p.size), yields(hunterSize, p.size));
-    if (touched) settle(h, hunterSize);
+    for (let k = i + 1; k < hunters.length; k++) from(body(hunters[k]!, hunters[k]!.size), yields(h.size, hunters[k]!.size), hunters[k]);
+    for (const p of players) from(body(p, p.size), yields(h.size, p.size));
+    if (touched) settle(h, h.size);
   });
 }

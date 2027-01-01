@@ -6,6 +6,9 @@ import type { Gate, Point } from '../levels/types';
 import type { BreathDef } from './breath';
 import { DROWNED_FOREST } from './chapter2';
 import type { HerdDef } from './herd';
+import type { HeartDef } from './huddle';
+import { HUNTS } from './hunts';
+import type { QuarryDef } from './quarry';
 import type { SeedDef, StopperDef } from './seed';
 import type { WallDef } from './wall';
 import type { Gift } from './skills';
@@ -50,9 +53,15 @@ export interface CoopLevel extends PartyMap {
   /** The skills that float here. Each unlocks something in this level. */
   readonly gifts: readonly Gift[];
   /** Guards the shining pearls, and never leaves the water between `left` and `right`. */
-  readonly giant?: { readonly nest: Point; readonly left: number; readonly right: number };
+  readonly giant?: { readonly nest: Point; readonly left: number; readonly right: number; /** On a hunt, as with the predators. */ readonly health?: number; /** Its hide is too hard to bite, except while it sees stars after running into a crystal. */ readonly tough?: true };
   /** The giant is the boss. `back`: where everybody goes when all were caught. */
   readonly boss?: BossDef;
+  /** Warm water round an ember, in a cold sea. */
+  readonly heart?: HeartDef;
+  /** One of the hunts, which have no order. See hunts.ts. */
+  readonly hunt?: true;
+  /** What the team hunts for here. Without it a hunt is about its predators. */
+  readonly quarry?: QuarryDef;
   /** The light everybody swims into at the end. */
   readonly exit: Point;
   /** So many of the other hunters are there for two or three players. The rest come with the fourth. */
@@ -151,7 +160,7 @@ export const COOP_LEVELS: readonly CoopLevel[] = [
   },
   {
     ...COMMON, id: 't-the-painted-wall', number: 6, name: 'The Painted Wall', paid: true, begin: 3, full: 5, few: 2,
-    brief: 'A painted wall shows an order of colours. One of you looks at it and tells the others, who touch the shells in that order.', tip: 'The picture changes when nobody looks. Tell your friend the colours!',
+    brief: 'A painted wall shows an order of colours. While one of you looks at it, the next shell glows for the others.', tip: 'One looks at the picture, the other touches the glowing shell!',
     world: { left: -84, right: 132, bottom: -38, top: 9 }, weather: 'morning', start: [-72, 0],
     ground: [[-84, -7], [-70, -13], [-54, -16], [-37, -13], [-32, -12], [-27, 21], [-17, 21], [-12, -13], [2, -17], [20, -17], [34, -13], [39, 21], [49, 21], [54, -13], [68, -17], [80, -13], [85, 21], [95, 21], [100, -13], [114, -16], [132, -7]],
     masses: [[-52, 0.6, 4.4, 1.9], [12, 0, 5.4, 2], [68, 0.4, 4.8, 1.8]],
@@ -251,9 +260,12 @@ export const COOP_LEVELS: readonly CoopLevel[] = [
 ];
 /** Levels in each chapter, and what the chapters are called. */
 export const TEAM_CHAPTER = 10;
-export const TEAM_CHAPTERS: readonly { readonly name: string; readonly biome: BiomeName }[] = [{ name: 'The Lagoon', biome: 'reef' }, { name: 'The Drowned Forest', biome: 'forest' }];
+export interface TeamChapter { readonly name: string; readonly biome: BiomeName }
+export const TEAM_CHAPTERS: readonly TeamChapter[] = [{ name: 'The Lagoon', biome: 'reef' }, { name: 'The Drowned Forest', biome: 'forest' }];
 export const teamChapterOf = (level: number): number => Math.ceil(level / TEAM_CHAPTER);
-export const coopOf = (id: string): CoopLevel | undefined => COOP_LEVELS.find((l) => l.id === id);
+/** A level with puzzles or a hunt. */
+export const coopOf = (id: string): CoopLevel | undefined => [...HUNTS, ...COOP_LEVELS].find((l) => l.id === id);
+export const titleOf = (level: Pick<CoopLevel, 'hunt' | 'number'>): string => `${level.hunt ? 'Hunt' : 'Level'} ${level.number}`;
 /** Whether somebody in the room has to have the full game for it. */
 export const needsFull = (level: CoopLevel, full: boolean): boolean => level.paid === true && !full;
 /** Levels open one after another. `done` is the highest one that anybody in the room has finished, `full` whether anybody there has the full game. */

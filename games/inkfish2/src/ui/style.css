@@ -304,4 +304,9 @@ button:disabled { cursor: default; }
 .ending .credits p { margin: 0 0 4px; font-size: clamp(15px, 1.8vw, 19px); }
 .ending .credits button { margin-top: 12px; min-height: 48px; }
 .veil.gold { background: radial-gradient(circle at 50% 45%, #fff3cf, #ffb45a 45%, #7a2a1c 100%); transition-duration: 1.2s; }
+/* Health over a predator or a boss that has been hurt. The pale part is what the last bite took. */
+.health { position: fixed; left: 0; top: 0; width: clamp(84px, 11vw, 140px); height: 12px; border-radius: 8px; border: 2px solid #05042e; background: #05042ecc; box-shadow: 0 0 0 1.5px #ffffff8c; overflow: hidden; pointer-events: none; }
+.health i { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; border-radius: 6px; transition: width 0.15s; }
+.health .was { background: #fff4d8; transition: width 0.5s; }
+.health[hidden] { display: none; }
 }

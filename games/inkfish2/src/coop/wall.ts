@@ -8,7 +8,7 @@ export interface WallDef { readonly at: Point; /** One for each colour, in the o
 /** You look at it from this near. */
 export const LOOKS = 2.6;
 const TOUCHES = 0.9;
-/** Seconds nobody looks before the picture changes. */
+/** Seconds nobody looks before the shells stop listening. What was sung stays. */
 const FORGETS = 2.5;
 /** The same with two pictures: whoever has read theirs may leave it, talk, and dive for the shells on their side. */
 const REMEMBERS = 30;
@@ -28,8 +28,7 @@ const near = (p: Mate, [x, y]: Point, r: number): boolean => Math.hypot(p.x - x,
 export function makeWall({ at, shells, also }: WallDef, random: () => number): Wall {
   const pictures = also ? [at, also] : [at];
   const patience = also ? REMEMBERS : FORGETS;
-  const shuffled = (): number[] => shells.map((_, i) => ({ i, k: random() })).sort((a, b) => a.k - b.k).map(({ i }) => i);
-  let order = shuffled();
+  const order: readonly number[] = shells.map((_, i) => ({ i, k: random() })).sort((a, b) => a.k - b.k).map(({ i }) => i);
   let sung = 0;
   let seen = false;
   let unseen = 0;
@@ -52,10 +51,6 @@ export function makeWall({ at, shells, also }: WallDef, random: () => number): W
       unseen = looks ? 0 : unseen + dt;
       // Alone you may look, remember, and swim over.
       seen = looks || (alone && seen) || (seen && unseen < patience);
-      if (!seen && unseen >= patience && unseen - dt < patience) {
-        order = shuffled();
-        sung = 0;
-      }
       const now = new Set<string>();
       for (const p of all) {
         if (!free(p)) continue;
@@ -63,7 +58,8 @@ export function makeWall({ at, shells, also }: WallDef, random: () => number): W
           if (!near(p, s, TOUCHES)) continue;
           now.add(`${p.id} ${i}`);
           if (!seen || touched.has(`${p.id} ${i}`) || order.indexOf(i) < sung) continue;
-          sung = order[sung] === i ? sung + 1 : 0;
+          // Another shell on the way costs nothing: in a wide sea everybody brushes one.
+          if (order[sung] === i) sung++;
         }
       }
       touched = now;

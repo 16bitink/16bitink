@@ -86,7 +86,7 @@ await host.click('.corner .mic');
 await host.waitForTimeout(900);
 e = await heard(all);
 check('both hear the host', e[1] > LOUD && e[2] > LOUD, JSON.stringify(e));
-await start(host);
+await start(host, all);
 for (const p of all) await p.waitForFunction(() => inkfish2.party.match, null, { timeout: 20000 });
 const seen = await cy.waitForSelector('.ranks .speech.talks', { timeout: 6000 }).then(() => true, () => false);
 check('the ranking shows who talks', seen);

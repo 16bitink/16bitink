@@ -1,8 +1,9 @@
 /** What this device remembers about playing with friends: who you are, and the link that is yours. */
 import { browserStore } from '../logic/save';
 import type { Mine } from '../net/room';
-import { isDevice, isPaint } from './messages';
-import { cleanName, isCode } from './rules';
+import { readIdentity, writeIdentity, type Identity } from './me';
+import { isDevice } from './messages';
+import { isCode } from './rules';
 
 export const PARTY_KEY = 'inkfish2:party';
 export const LINK_KEY = 'inkfish2:link';
@@ -24,12 +25,8 @@ function write(key: string, value: unknown): void {
   }
 }
 
-export interface Me { readonly name: string; /** Against each other. */ readonly fish: string; /** In a team. Left out: the last one you won. */ readonly mate?: string; readonly color?: number }
-export function remembered(): Me {
-  const d = read(PARTY_KEY);
-  return { name: typeof d['name'] === 'string' ? cleanName(d['name']) : '', fish: typeof d['fish'] === 'string' ? d['fish'] : '', ...(typeof d['mate'] === 'string' ? { mate: d['mate'] } : {}), ...(isPaint(d['color']) ? { color: d['color'] } : {}) };
-}
-export const remember = (me: Me): void => write(PARTY_KEY, me);
+export const remembered = (): Identity => readIdentity(read(PARTY_KEY));
+export const remember = (who: Identity): void => write(PARTY_KEY, writeIdentity(who));
 
 export function myLink(): Mine | undefined {
   const { code, owner } = read(LINK_KEY);

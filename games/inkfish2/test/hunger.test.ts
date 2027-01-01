@@ -315,7 +315,7 @@ describe('the room and the mode', () => {
     const text = writeToPlayer(view);
     expect(readToPlayer(text.replace('"o":null', '"o":2'))).toBeUndefined();
     expect(readToPlayer(text.replace('"o":null', '"o":"x"'))).toBeUndefined();
-    const room = '{"k":"room","you":0,"phase":"lobby","map":"p-coral-bowl","mode":"hunger","players":[],"round":0,"result":[],"end":null}';
+    const room = '{"k":"room","you":0,"phase":"lobby","map":"p-coral-bowl","next":"p-coral-bowl","mode":"hunger","players":[],"round":0,"result":[],"end":null}';
     expect(readToPlayer(room)).toBeTruthy();
     expect(readToPlayer(room.replace('hunger', '__proto__'))).toBeUndefined();
   });

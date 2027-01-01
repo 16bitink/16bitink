@@ -1,5 +1,5 @@
 /** The ancient gates of the open sea and the rune stones that wake them. */
-import { makeGate } from '../engine/things';
+import { makeSeep } from '../engine/things';
 import type { World } from '../play/world';
 import { makeFloating } from './floating';
 import { makeLandmark } from './landmark';
@@ -30,7 +30,7 @@ export function makeGates(w: World, found: Set<number>, on: GateEvents): Gates {
   const { place, you } = w;
   const stands = GATES.map((g, i) => {
     const middle = gateMiddle(place.field, i);
-    const swirl = makeGate(place.group, ...middle, g.tall * RING.half, g.light);
+    const swirl = makeSeep(place.group, ...middle, g.tall * RING.half, g.light);
     swirl.mesh.position.z = -1.6;
     return { middle, swirl, open: isAwake(i, found) ? 1 : 0, view: makeLandmark(place, g, () => (isAwake(i, found) ? 1.15 : ASLEEP + PER_RUNE * runesOf(i, found))) };
   });

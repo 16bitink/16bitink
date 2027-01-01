@@ -1,3 +1,4 @@
+import { mergeIdentity, readIdentity, writeIdentity, type Identity } from '../party/me';
 import { mergeSea, readSea, type SeaSave } from '../sea/seaSave';
 
 /** Progress: which levels are finished, and which pearls were found in each. It only ever grows. */
@@ -6,6 +7,8 @@ export interface SaveData {
   readonly levels: Readonly<Record<string, { readonly pearls: readonly number[] }>>;
   /** The fish of the open sea. It travels with the account; on the device it has its own place. */
   readonly sea?: SeaSave;
+  /** Your name, fish and colour with friends. The same. */
+  readonly who?: Identity;
 }
 export interface Store {
   getItem(key: string): string | null;
@@ -31,13 +34,13 @@ export function parseSave(raw: string | null): SaveData {
 /** The same for a save that came from the player's account. */
 export function readSave(from: unknown): SaveData {
   try {
-    const data = from as { levels?: unknown; sea?: unknown } | null | undefined;
+    const data = from as { levels?: unknown; sea?: unknown; who?: unknown } | null | undefined;
     if (typeof data?.levels !== 'object' || data.levels === null) return EMPTY;
     const levels = Object.entries(data.levels as Record<string, unknown>).flatMap(([id, rec]) => {
       const pearls = (rec as { pearls?: unknown } | null)?.pearls;
       return Array.isArray(pearls) ? [[id, { pearls: [...new Set(pearls.filter(isPearl))].sort() }] as const] : [];
     });
-    return { version: 1, levels: Object.fromEntries(levels), ...(data.sea ? { sea: readSea(JSON.stringify(data.sea)) } : {}) };
+    return { version: 1, levels: Object.fromEntries(levels), ...(data.sea ? { sea: readSea(JSON.stringify(data.sea)) } : {}), ...(data.who ? { who: readIdentity(data.who) } : {}) };
   } catch {
     return EMPTY;
   }
@@ -52,11 +55,15 @@ export function finish(save: SaveData, id: string, pearls: readonly number[]): S
   return { ...save, levels: { ...save.levels, [id]: { pearls: all } } };
 }
 
-/** Two saves of one player: every level and pearl of both. */
+/** The save as the account keeps it. */
+export const writeSave = ({ who, ...rest }: SaveData): unknown => ({ ...rest, ...(who ? { who: writeIdentity(who) } : {}) });
+
+/** Two saves of one player: every level and pearl of both, and the last name and look. `b` is the account's. */
 export function mergeSaves(a: SaveData, b: SaveData): SaveData {
   const both = Object.entries(b.levels).reduce((all, [id, { pearls }]) => finish(all, id, pearls), a);
   const sea = a.sea && b.sea ? mergeSea(a.sea, b.sea) : (a.sea ?? b.sea);
-  return sea ? { ...both, sea } : both;
+  const who = a.who && b.who ? mergeIdentity(a.who, b.who) : (a.who ?? b.who);
+  return { ...both, ...(sea ? { sea } : {}), ...(who ? { who } : {}) };
 }
 
 /** Levels open one after another. */
@@ -88,7 +95,7 @@ export function loadSave(store: Store | undefined): SaveData {
 }
 export function storeSave(store: Store | undefined, save: SaveData): void {
   try {
-    const { sea: _, ...levels } = save;
+    const { sea: _, who: _who, ...levels } = save;
     store?.setItem(SAVE_KEY, JSON.stringify(levels));
   } catch (err) {
     console.warn('[inkfish2] could not save progress', err);

@@ -261,7 +261,7 @@ describe('messages', () => {
     expect(back.swimmers[0]!.x).toBeCloseTo(view.swimmers[0]!.x, 1);
     const me = { k: 'me', n: 3, life: 1, x: 1.25, y: -2.5, vx: 0.5, vy: 0, dir: -1, seen: 0 } as const;
     expect(readToHost(writeToHost(me))).toEqual(me);
-    const room: ToPlayer = { k: 'room', you: 0, phase: 'lobby', map: MAP.id, mode: 'hunger', players: [{ id: 0, name: 'Coral', fish: 'skipper', color: 6, mic: true, full: true, coop: 0 }], round: 0, result: [], end: null };
+    const room: ToPlayer = { k: 'room', next: MAP.id, you: 0, phase: 'lobby', map: MAP.id, mode: 'hunger', players: [{ id: 0, name: 'Coral', fish: 'skipper', color: 6, mic: true, full: true, coop: 0 }], round: 0, result: [], end: null };
     expect(readToPlayer(writeToPlayer(room))).toEqual(room);
   });
   it('are dropped when anything in them is wrong', () => {

@@ -2,7 +2,7 @@
 import { sound } from '../audio/sound';
 import type { Spot } from './light';
 import { floorBelow } from '../levels/field';
-import { makeGate, makeKnot, makeSpring } from '../engine/things';
+import { makeSeep, makeKnot, makeSpring } from '../engine/things';
 import type { Point } from '../levels/types';
 import { setLamp, type World } from '../play/world';
 import { isLaid } from './goalLines';
@@ -53,7 +53,7 @@ export function makeForestScene(w: World, level: CoopLevel, me: number): ForestS
     const { mesh } = makeKnot(group, { x, y, r: SEED * 1.1, need: 0 }, 'bark', LEAF, () => (n = (n * 16807) % 2147483647) / 2147483647);
     return {
       door: seed.door, floats: seed.floats === true, nest: [nx, ny] as Point, loose: !seed.nest, mesh, tied: 0, ties: Array.from({ length: TIES }, () => makeBeam(group)),
-      ring: seed.nest && makeGate(group, nx, ny, NEST_WIDE, LEAF), lamp: place.lamp(x, y, 1.2, LEAF, 3, 3.4, { shine: 0.6 }), bed: place.lamp(nx, ny, 0.6, LEAF, 1.6, 2.6, { shine: 0.5 }),
+      ring: seed.nest && makeSeep(group, nx, ny, NEST_WIDE, LEAF), lamp: place.lamp(x, y, 1.2, LEAF, 3, 3.4, { shine: 0.6 }), bed: place.lamp(nx, ny, 0.6, LEAF, 1.6, 2.6, { shine: 0.5 }),
     };
   });
   const isHome = (o: (typeof seeds)[number], i: number, v: TeamView): boolean => (o.loose ? v.boss?.mood === 'free' : o.door >= 0 ? v.puzzles[o.door]!.at >= 1 : isLaid(v.seeds[i], ...o.nest));

@@ -3,6 +3,7 @@
  * The camera stands far away, so nothing leans, and the picture is made of small pieces: rock is lit by the eight nearest lamps and by a sun that covers only what is near.
  */
 import * as THREE from 'three';
+import { HUNTS } from '../../src/coop/hunts';
 import { COOP_LEVELS } from '../../src/coop/levels';
 import { loadAssets, loadBiome } from '../../src/engine/assets';
 import { createPlace } from '../../src/engine/place';
@@ -62,6 +63,6 @@ function shoot(map: PartyMap): string {
   g.putImageData(picture, 0, 0);
   return out.toDataURL('image/png');
 }
-const ALL: readonly PartyMap[] = [...MAPS, ...COOP_LEVELS];
-const ready = loadAssets().then(() => Promise.all((['forest', 'ice'] as const).map(loadBiome)));
+const ALL: readonly PartyMap[] = [...MAPS, ...HUNTS, ...COOP_LEVELS];
+const ready = loadAssets().then(() => Promise.all((['forest', 'ice', 'city'] as const).map(loadBiome)));
 Object.assign(window, { mapPictures: { ready, ids: ALL.map((m) => m.id), shoot: (id: string) => shoot(ALL.find((m) => m.id === id)!) } });

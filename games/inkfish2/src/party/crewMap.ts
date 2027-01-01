@@ -1,5 +1,6 @@
-/** The map for friends. In the levels for a team the crew swims from pearl to pearl. The maps for a round have no order, so they lie side by side on a board and the crew waits under it. */
+/** The map for friends. In the hunts and the puzzles the crew swims from pearl to pearl. The maps for a round have no order, so they lie side by side on a board and the crew waits under it. */
 import * as THREE from 'three';
+import { HUNTS } from '../coop/hunts';
 import { TEAM_CHAPTER, TEAM_CHAPTERS, teamChapterOf } from '../coop/levels';
 import { dyed, hasBiome, loadBiome } from '../engine/assets';
 import { makeFish } from '../engine/fish';
@@ -18,7 +19,7 @@ import { makeCrewPanel, type CrewPanelEvents } from './crewPanel';
 import type { CrewView } from './crewView';
 import { makeMapBoard } from './mapBoard';
 import type { PlayerCard } from './messages';
-import { modeOf } from './modes';
+import { modeOf, type ModeId } from './modes';
 import { fishOf, paintOf, skinOf } from './rules';
 
 export interface CrewMap { update(v: CrewView): void; frame(real: number, t: number): void; dispose(): void }
@@ -32,13 +33,19 @@ const ROW: readonly Point[] = [[0, 0], [2.4, 0.4], [-2.4, 0.4], [4.8, -0.1], [-4
 const SIZE = 0.58;
 /** A level for friends is a pair of pearls, one for each of two: nothing in the levels alone looks like it. */
 const TWINS = [{ x: -0.62, color: '#46ffe8' }, { x: 0.62, color: '#ff7fd0' }] as const;
-const LONG = TEAM_CHAPTER;
+/** Hunts and puzzles are pearls along a way. Maps lie on a board. */
+const trailIn = (mode: ModeId): boolean => modeOf(mode).team === true;
+const huntsIn = (mode: ModeId): boolean => modeOf(mode).hunts === true;
+/** The page of the hunts. The puzzles have one for each chapter, from 1. */
+const HUNT_PAGE = 0;
 interface Crew { readonly look: string; readonly by: Swimmer; readonly tag: HTMLElement }
 
-/** One chapter of it. `turn` goes to another one. */
+/** One chapter of it, or the hunts. `turn` goes to another one. */
 function createPage(stage: Stage, host: HTMLElement, first: CrewView, voice: Pick<Voice, 'key' | 'mutes'>, on: CrewMapEvents, chapter: number, turn: (chapter: number) => void): CrewMap {
-  const atlas = teamAtlasOf(chapter, LONG);
-  const stopsOf = (v: CrewView): CrewView['stops'] => (modeOf(v.mode).team ? v.stops.filter((s) => teamChapterOf(s.number ?? 1) === chapter) : v.stops);
+  const hunts = chapter === HUNT_PAGE;
+  const LONG = hunts ? HUNTS.length : TEAM_CHAPTER;
+  const atlas = teamAtlasOf(Math.max(1, chapter), LONG);
+  const stopsOf = (v: CrewView): CrewView['stops'] => (trailIn(v.mode) && !hunts ? v.stops.filter((s) => teamChapterOf(s.number ?? 1) === chapter) : v.stops);
   const ui = el('div', 'map crewmap');
   host.append(ui);
   const head = el('div', 'maphead');
@@ -61,17 +68,17 @@ function createPage(stage: Stage, host: HTMLElement, first: CrewView, voice: Pic
   const indexOf = (v: CrewView): number => stopsOf(v).findIndex((s) => s.id === v.chosen);
   /** The crew waits at the way to the chapter it has chosen. */
   const placeOf = (v: CrewView): Point => atlas.nodes[indexOf(v)] ?? (teamChapterOf(v.stops.find((s) => s.id === v.chosen)?.number ?? 1) < chapter ? atlas.nodes[0]! : atlas.nodes[LONG - 1]!);
-  const sea = makeSeaMap(stage, atlas, 12, modeOf(first.mode).team ? placeOf(first) : atlas.nodes[0]!, [head, side]);
+  const sea = makeSeaMap(stage, atlas, 12, trailIn(first.mode) ? placeOf(first) : atlas.nodes[0]!, [head, side]);
   const { place } = sea;
   const pearls = atlas.nodes.map(([x, y]) => ({ twins: TWINS.map((o) => makePearl(place.group, x + o.x, y, 0.74, o.color)), lamp: place.lamp(x, y, 0.6, COLORS.open, 0, 0, { behind: 1.4, shine: 0.6 }) }));
   const beads = new THREE.Group();
-  const long = modeOf(first.mode).team ? stopsOf(first).length : LONG;
+  const long = trailIn(first.mode) ? stopsOf(first).length : LONG;
   trail(beads, atlas.nodes.slice(0, long), long);
   place.group.add(beads);
-  const next = TEAM_CHAPTERS[chapter];
-  const more = next ? button('door go', `Chapter ${chapter + 1}: ${next.name}`, () => turn(chapter + 1)) : el('div', 'door', long < LONG ? 'More levels are coming' : 'More chapters are coming');
+  const next = hunts ? undefined : TEAM_CHAPTERS[chapter];
+  const more = next ? button('door go', `Chapter ${chapter + 1}: ${next.name}`, () => turn(chapter + 1)) : el('div', 'door', hunts ? 'More hunts are coming' : long < LONG ? 'More levels are coming' : 'More chapters are coming');
   labels.append(more);
-  const back = atlas.back && button('door go', `Chapter ${chapter - 1}: ${TEAM_CHAPTERS[chapter - 2]!.name}`, () => turn(chapter - 1));
+  const back = !hunts && atlas.back && button('door go', `Chapter ${chapter - 1}: ${TEAM_CHAPTERS[chapter - 2]!.name}`, () => turn(chapter - 1));
   if (back) labels.append(back);
 
   let view = first;
@@ -112,7 +119,7 @@ function createPage(stage: Stage, host: HTMLElement, first: CrewView, voice: Pic
     labels.append(tag);
     crew.set(p.id, { look, by, tag });
   }
-  const isTeam = (): boolean => modeOf(view.mode).team === true;
+  const isTeam = (): boolean => trailIn(view.mode);
   /** The middle of the lagoon, where the camera rests while there is a board. */
   const rest = atlas.nodes[Math.floor(LONG / 2)]![0];
   /** Where the crew is now. */
@@ -151,7 +158,7 @@ function createPage(stage: Stage, host: HTMLElement, first: CrewView, voice: Pic
   function paintStops(): void {
     const team = isTeam();
     board.update(team ? undefined : view);
-    about.textContent = team ? `Together, chapter ${chapter}: ${TEAM_CHAPTERS[chapter - 1]!.name}` : 'Friends against each other';
+    about.textContent = hunts ? 'Hunt together' : team ? `Puzzles, chapter ${chapter}: ${TEAM_CHAPTERS[chapter - 1]!.name}` : 'Friends against each other';
     beads.visible = team;
     more.hidden = !team;
     if (back) back.hidden = !team;
@@ -163,7 +170,7 @@ function createPage(stage: Stage, host: HTMLElement, first: CrewView, voice: Pic
       tags = (team ? stops : []).map((s) => {
         const b = button(`node ${s.state} pair`, String(s.number), () => on.pick(s.id));
         b.append(el('b', '', s.name));
-        b.setAttribute('aria-label', `Level ${s.number}, ${s.name}${s.state === 'shut' ? ', locked' : ''}`);
+        b.setAttribute('aria-label', `${hunts ? 'Hunt' : 'Level'} ${s.number}, ${s.name}${s.state === 'shut' ? ', locked' : ''}`);
         // The host picks; the others only look.
         b.disabled = !view.leads;
         labels.append(b);
@@ -228,33 +235,39 @@ function createPage(stage: Stage, host: HTMLElement, first: CrewView, voice: Pic
 
 /** The map for friends, a page for each chapter. It opens at the chosen level and follows it. */
 export function createCrewMap(stage: Stage, host: HTMLElement, first: CrewView, voice: Pick<Voice, 'key' | 'mutes'>, on: CrewMapEvents): CrewMap {
-  const chapterIn = (v: CrewView): number => (modeOf(v.mode).team ? teamChapterOf(v.stops.find((s) => s.id === v.chosen)?.number ?? 1) : 1);
+  const pageOf = (v: CrewView): number => (huntsIn(v.mode) ? HUNT_PAGE : trailIn(v.mode) ? teamChapterOf(v.stops.find((s) => s.id === v.chosen)?.number ?? 1) : 1);
+  const biomeOf = (n: number) => TEAM_CHAPTERS[Math.max(1, n) - 1]!.biome;
   let view = first;
-  let wanted = chapterIn(first);
-  let chapter = hasBiome(TEAM_CHAPTERS[wanted - 1]!.biome) ? wanted : 1;
+  let wanted = pageOf(first);
+  let shown = wanted === HUNT_PAGE || hasBiome(biomeOf(wanted)) ? wanted : 1;
   let gone = false;
-  let page = createPage(stage, host, first, voice, on, chapter, turn);
+  let page = createPage(stage, host, first, voice, on, shown, turn);
+  function open(to: number): void {
+    page.dispose();
+    shown = to;
+    page = createPage(stage, host, view, voice, on, to, turn);
+  }
   function turn(to: number): void {
     wanted = to;
-    if (to === chapter) return;
-    const { biome } = TEAM_CHAPTERS[to - 1]!;
-    loadBiome(biome).then(() => {
-      if (gone || wanted !== to || chapter === to) return;
-      page.dispose();
-      chapter = to;
-      page = createPage(stage, host, view, voice, on, chapter, turn);
+    if (to === shown) return;
+    if (hasBiome(biomeOf(to))) return open(to);
+    loadBiome(biomeOf(to)).then(() => {
+      if (!gone && wanted === to && shown !== to) open(to);
     }).catch((err: unknown) => {
-      wanted = chapter;
+      wanted = shown;
       console.warn('[inkfish2] a chapter for friends cannot be shown', err);
     });
   }
-  if (wanted !== chapter) turn(wanted);
+  if (wanted !== shown) turn(wanted);
   return {
     update(v) {
-      const moved = modeOf(v.mode).team && (v.chosen !== view.chosen || v.mode !== view.mode);
+      const other = v.mode !== view.mode;
+      const moved = other || (trailIn(v.mode) && v.chosen !== view.chosen);
       view = v;
+      // The page of the hunts shows no puzzle, not even while the right chapter still loads.
+      if (other && shown === HUNT_PAGE && !hasBiome(biomeOf(pageOf(v)))) open(1);
+      if (moved) turn(pageOf(v));
       page.update(v);
-      if (moved) turn(chapterIn(v));
     },
     frame: (real, t) => page.frame(real, t),
     dispose() {

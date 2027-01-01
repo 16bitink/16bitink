@@ -1,3 +1,4 @@
+import type { Mate } from '../src/coop/team';
 import { describe, expect, it } from 'vitest';
 import { COOP_LEVELS, type CoopLevel } from '../src/coop/levels';
 import { lightWay, twinWays, type Shiner } from '../src/coop/light';
@@ -164,7 +165,7 @@ describe('the painted wall', () => {
     c.run(0.2);
     return c;
   };
-  it('shows its colours only while somebody looks, and then others', () => {
+  it('shows its colours only while somebody looks', () => {
     const c = start();
     expect(c.view().puzzles[0]!.order.length).toBe(shells.length);
     c.put(0, FAR);
@@ -174,7 +175,7 @@ describe('the painted wall', () => {
     c.run(0.3);
     expect(c.view().puzzles[0]!.at).toBe(0);
   });
-  it('opens when a friend touches the shells in that order, and begins again after a wrong one', () => {
+  it('opens when a friend touches the shells in that order; another shell costs nothing, nor does looking away', () => {
     const c = start();
     const { order } = c.view().puzzles[0]!;
     const touch = (i: number): void => {
@@ -186,8 +187,16 @@ describe('the painted wall', () => {
     touch(order[0]!);
     expect(c.view().puzzles[0]!.at).toBe(1);
     touch(order[2]!);
-    expect(c.view().puzzles[0]!.at).toBe(0);
-    order.forEach(touch);
+    expect(c.view().puzzles[0]!.at).toBe(1);
+    // Nobody looks for a while: the shells stop listening, but the song goes on where it was.
+    c.put(0, FAR);
+    c.run(4);
+    touch(order[1]!);
+    expect(c.view().puzzles[0]!.at).toBe(1);
+    c.put(0, at as At);
+    c.run(0.2);
+    expect(c.view().puzzles[0]!.order).toEqual(order);
+    order.slice(1).forEach(touch);
     c.run(3);
     expect(c.view().gates[0]).toBe(1);
   });
@@ -353,18 +362,36 @@ describe('a caught friend', () => {
   });
 });
 
-describe('growing as a team', () => {
-  it('makes everybody bigger from what one eats, and never past the size of the level', () => {
-    const { sea, of, run } = crew(quiet(PLATES));
-    sea.give(0, 200);
-    run(0.2);
-    expect([of(0).points, of(1).points]).toEqual([GROW_AT[4], GROW_AT[4]]);
-    expect(stepFor(of(1).points)).toBe(PLATES.full);
+describe('growing in a team', () => {
+  const food = (c: ReturnType<typeof crew>, id: number): number => c.view().foods.find((f) => f.id === id)!.food;
+  const feed = (c: ReturnType<typeof crew>, id: number, worth: number): void => c.sea.team!.eat({ id } as Mate, worth);
+  it('makes only the one who eats bigger, and never past the size of the level', () => {
+    const c = crew(quiet(PLATES));
+    c.run(0.2);
+    feed(c, 0, 500);
+    c.run(0.2);
+    expect([c.of(0).points, c.of(1).points]).toEqual([GROW_AT[4], 0]);
   });
-  it('asks more food of more players', () => {
+  it('counts a meal the same, however many friends there are', () => {
     const [two, six] = [crew(quiet(PLATES)), crew(quiet(PLATES), 6)];
-    for (const c of [two, six]) c.sea.team!.eat(5);
-    expect(two.view().food).toBeCloseTo(six.view().food * 3);
+    for (const c of [two, six]) feed(c, 0, 5);
+    expect(food(two, 0)).toBe(food(six, 0));
+  });
+  it('opens the way out only once everybody is full size', () => {
+    const c = crew({ ...quiet(PLATES), gates: [] });
+    c.run(0.2);
+    feed(c, 0, 500);
+    expect(c.view().open).toBe(false);
+    feed(c, 1, 500);
+    expect(c.view().open).toBe(true);
+  });
+  it('starts somebody who comes later as big as the smallest friend', () => {
+    const c = crew(quiet(PLATES));
+    c.run(0.2);
+    feed(c, 0, 500);
+    feed(c, 1, 10);
+    c.sea.join(2);
+    expect(food(c, 2)).toBe(food(c, 1));
   });
   it('nobody bites a friend', () => {
     const { sea, of, run, put } = crew(quiet(SMALL));

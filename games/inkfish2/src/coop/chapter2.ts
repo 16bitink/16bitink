@@ -123,7 +123,7 @@ export const DROWNED_FOREST: readonly CoopLevel[] = [
   {
     // Each of two pictures shows half of the order, so both have to tell the other. The second time the shells are on both sides of the root too.
     ...COMMON, id: 't-the-tall-trunk', number: 16, name: 'The Tall Trunk', begin: 3, few: 1,
-    brief: 'The picture of the shells is broken in two, and one half is behind the tall root. Each of you sees every other colour. Tell each other!', tip: 'First and third here, second and fourth there. Talk!',
+    brief: 'The picture of the shells is broken in two, and one half is behind the tall root. Once you have seen your half, its shells glow for everybody.', tip: 'Look at both halves, then touch the glowing shells!',
     world: { left: -90, right: 156, bottom: -44, top: 9 }, weather: 'moon', start: [-78, 0],
     ground: [[-90, -7], [-74, -13], [-58, -16], [-42, -12], [-28, -12], [-14, -15], [2, -13], [8, -12], [13, 21], [23, 21], [28, -12], [44, -15], [58, -14], [72, -12], [86, -15], [100, -12], [105, 21], [115, 21], [120, -13], [136, -15], [156, -6]],
     masses: [[-12, -5.4, 4.6, 1.7], [48, 1.4, 4.8, 1.9]],

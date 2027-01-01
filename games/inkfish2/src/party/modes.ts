@@ -1,7 +1,7 @@
 /** The ways to play a round with friends. Plain data and small rules, shared by the host's sea and every screen. */
 import { bites } from './rules';
 
-export type ModeId = 'hunger' | 'feast' | 'together';
+export type ModeId = 'hunger' | 'feast' | 'hunt' | 'together';
 export interface Mode {
   readonly id: ModeId;
   readonly name: string;
@@ -16,11 +16,14 @@ export interface Mode {
   readonly worth: number;
   /** Everybody helps each other through a level. Nobody bites a friend. */
   readonly team?: true;
+  /** A team with one thing to hunt, in no order. */
+  readonly hunts?: true;
 }
 export const MODES: readonly Mode[] = [
   { id: 'hunger', name: 'Hunger Games', brief: 'The last fish wins. Three lives each. Bigger eats smaller; same size, bite from behind.', hint: 'Same size? Bite from behind!', lives: 3, behind: true, worth: 8 },
   { id: 'feast', name: 'Feast', brief: 'Most points after 4 minutes wins. Bitten? You come back a size smaller.', hint: 'Eat fish smaller than you!', lives: 0, behind: false, worth: 4 },
-  { id: 'together', name: 'Together', brief: 'Help each other through a level.', hint: 'Stay close and help each other!', lives: 0, behind: false, worth: 0, team: true },
+  { id: 'hunt', name: 'Hunt', brief: 'Hunt together, or be hunted.', hint: 'Bite them in the tail!', lives: 0, behind: false, worth: 0, team: true, hunts: true },
+  { id: 'together', name: 'Puzzles', brief: 'Help each other through a level.', hint: 'Stay close and help each other!', lives: 0, behind: false, worth: 0, team: true },
 ];
 /** What a new room starts with. */
 export const DEFAULT_MODE: ModeId = 'hunger';

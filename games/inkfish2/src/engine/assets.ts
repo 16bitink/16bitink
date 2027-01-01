@@ -46,7 +46,7 @@ async function loadShape(name: string, url: string): Promise<void> {
 /** Pictures that wait until the game runs, with the skies that belong to them. */
 const LATER: Readonly<Partial<Record<BiomeName, readonly string[]>>> = { forest: [...picturesOf('forest'), 'sky_canopy', 'sky_fireflies', 'sky_rain', 'sky_moon'], ice: [...picturesOf('ice'), 'sky_aurora', 'sky_halo', 'sky_comet', 'sky_snowstorm'], city: [...picturesOf('city'), 'door', 'door_n', 'crown', 'cup', 'sundisc', 'idol', 'sky_ringed', 'sky_galaxy', 'sky_twinsuns', 'sky_meteors'], heart: picturesOf('heart') };
 /** Pictures that only one level needs. It asks for them itself. */
-const ON_CALL = ['moonback', 'moonback_n', 'duskmane', 'duskmane_n'] as const;
+const ON_CALL = ['moonback', 'moonback_n', 'duskmane', 'duskmane_n', 'snapopen', 'snapopen_n', 'snapshut', 'snapshut_n'] as const;
 const loads = new Map<BiomeName, Promise<void>>();
 const ready = new Set<BiomeName>(['reef']);
 export const hasBiome = (name: BiomeName): boolean => ready.has(name);

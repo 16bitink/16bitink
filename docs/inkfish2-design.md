@@ -470,13 +470,13 @@ They lie in `coop/` and cannot be passed alone. Released as v1.2.0 on 2026-12-27
 | 9 The Great Crash | Make the giant charge into crystals nobody can break | Sweet scent, waiting behind a crystal |
 | 10 The Great Light | Light door, herding, then the boss | Sweet scent makes the boss crash, Mirror scales carry the light farther |
 
-- **Full size everywhere (owner, 2026-12-27, v1.2.1):** besides its puzzle, every level needs the team to grow to size 5. A normal hunter (0.95) cannot bite size 4 or 5, so the guards of a den are bigger (`GUARD_SIZE` 1.5). Levels with guards have no other hunters.
+- **Full size everywhere (owner, 2026-12-27, v1.2.1):** besides its puzzle, every level needs the team to grow to size 5 (from version 19 on, each friend by themselves). A normal hunter (0.95) cannot bite size 4 or 5, so the guards of a den are bigger (`GUARD_SIZE` 1.5). Levels with guards have no other hunters.
 - **Sweet scent:** guards on a scent bite only the sweet fish, hunt together and follow the trail up to 56 units from home. They swim 4.3 a second, a player 6.6. In a den or tunnel they count as slimmer, or they would get stuck.
 - **Own look:** a level for friends is a pair of pearls in two colours, with its name under it. The map for one player shows the next one with its picture and the fish it wins, as a reason to invite somebody.
 - **Skills, not roles (owner):** no role is picked in a menu. Skills float in bubbles in the level. Each fish has one at a time, and a skill somebody has is gone for the others (with five or six players two may share it). To swap, stay at another one for 1.2 seconds; the old one goes back to where it was found.
 - **Forgiving:** the giant sees stars for 8 seconds after a crash. The little ones flee together and slide along rock and the surface, so they cannot be scattered or pinned. A held door never shuts on a bubbled friend. Whoever is left alone gets easier doors.
 - **Fishes by progress (owner):** the colour is free to choose. As in the levels alone, the boss of each chapter opens the next fish (2026-12-27): Skipper with level 10, Icebreaker with 20, Gildfin with 30. They count for each player alone. A fish won in the levels alone is open in Together too (2026-12-27); one won in Together opens only there.
-- The team grows together. A caught fish waits in a bubble until a friend pops it; the level is lost only when all are caught at once.
+- **Each fish grows by itself (owner, released 2027-01-01 in v1.11.0):** only what you eat makes you bigger; the goal is what the team shares. Until version 18 the whole team grew with every bite. Somebody who joins late starts at the size of the smallest friend. A caught fish waits in a bubble until a friend pops it; the level is lost only when all are caught at once.
 - The code: `locks.ts` (doors and crystals), `light.ts`, `wall.ts`, `herd.ts`, `carry.ts` (pearls), `scent.ts` (hunters that follow), `giant.ts`, `puzzleScene.ts` (what you see of them).
 - **A boss ends every chapter for friends (owner, 2026-12-27).** Chapter 1: the **Moonback** in level 10 (`boss.ts` the rules, `bossScene.ts` what you see), a pale gentle giant under a crust of dark crystal. It is set free, not beaten. Three rounds, each trickier than the last (`TRIALS`; the owner found three equal rounds too easy, 2026-12-27): it charges into a crystal, light goes to the crack, two push the loose piece off. **Made new on 2026-12-29:** the owner failed with two different friends and did not see what to do. The old rounds needed a chain of two friends within 20 seconds, an unseen reach of 13, and lamps that could be far away. Now:
   - Round 1: one crash, then two push. Round 2: one crash, one lamp, one friend stands between it and the Moonback, then two push. Round 3: one crash, two lamps with a friend for each, then a push from both sides.
@@ -511,6 +511,95 @@ Pools between roots so tall that no plain leap clears them. Friends get each oth
 - **Tall roots** end between what a full-grown fish can leap and what a spring throws (tests check it). High leap for friends is worth three High leap cards.
 - The code: `coop/chapter2.ts` (levels), `breath.ts` (springs), `seed.ts`, `buds.ts` + `budScene.ts`, `rootEels.ts` + `eelScene.ts` (numbers shared with the levels alone in `logic/eel.ts`), `forestScene.ts` (what you see). The map for friends has a page for each chapter, joined by a door. v1.5.0 has rooms version 15; levels 14 and up need 16, levels 16 and up need 17. `wall.ts` (`also`), `seed.ts` (stoppers), `herd.ts` (`follows`), `dusk.ts` + `duskScene.ts` are the second half. The Duskmane's picture, stations and Sculta file lie in `dev/art/coop`.
 - Checks: `test/coopForest.test.ts`, `test/coopForestEnd.test.ts` and `dev/bots/many.sh 11 12`, two levels at a time (more browsers stall at the start). `ROOTS=1` also tries plain leaps at every tall root.
+
+### Hunt: the first thing friends play (owner, released 2027-01-01 in v1.11.0)
+
+The owner played with friends on several calls: the game was too much about puzzles, and could not be finished without a microphone. People talked about other things, and the game stood still. So:
+
+- **Hunt** is a mode of its own, the first one and the one chosen at the start. What was called Together is now called **Puzzles**. No doors, skills or order, and nothing that has to be said.
+- **The point:** predators keep the small fish of the sea for themselves. Each has a feeding ground. Drive one off, and its fish are yours to eat. The hunt is won when all are gone. Each fish grows only from what it eats itself.
+
+The owner did not understand the first version (2027-01-01): hunters fled from two friends, and small fish ate bigger ones. The rules now follow the real world:
+
+- **Predators always attack**, whoever comes near and is smaller, one friend at a time. **Bigger eats smaller, without exceptions.** They see only what is before them.
+- **Hunting together:** it chases one of you, and the other bites its tail. Then it turns on the one who bit. A bigger fish bites harder, so it pays to eat in between. For 2 seconds after a bite it thrashes, and nobody gets at the tail.
+- **Health:** nothing shrinks from a bite. Whatever is hurt shows a bar over its head (`play/health.ts`). The same for every boss: for friends, in the levels alone and in the open sea. With nothing left it gives up and swims off; no blood, no body.
+- **Eaten is eaten, no bubble:** you watch a friend for 8 seconds, and come back at the start as small as you began. If everybody is eaten before the first is back, the hunt is lost. Freezing counts the same. The puzzles keep the bubble, because their doors need everybody.
+
+| Hunt | What is there | |
+|---|---|---|
+| 1 The Hungry Reef | Four predators, each bigger than the last | free |
+| 2 The Last Ember | The same in freezing water: near a friend or the ember you stay warm | free |
+| 3 Faster Than You | Catch 4 darts; one predator is about | free |
+| 4 The Giant's Tail | One giant | full game |
+| 5 The Coldest Night | A giant and two predators in freezing water | full game |
+| 6 Bait for the Sky | Catch 3 flying animals; one predator is about | full game |
+| 7 The Snap Flowers | Catch 4 thornfish | full game |
+| 8 The Bait Ball | Eat 3 shoals; one predator is about | full game |
+| 9 Two Ways Out | Catch 4 spongefish; one predator is about | full game |
+| 10 The Warden | The boss of the chapter; it calls two predators for help | full game |
+
+**Hunts for food (the owner's three ideas, 2027-01-01).** One idea for each hunt, and the goal is a number of catches. Everybody near a catch eats.
+
+- **Darts** are faster than anybody, and slip past the mouth of a friend alone. With friends on two sides of it a dart does not know where to go: it slows down and can be bitten. Somebody who plays alone can tire one out.
+- **Flying animals** circle low over the water and dive for small fish near the surface. Small fish swim from friends, so come from below to drive them up. It sits on the water for 3.4 seconds to eat and sees only ahead: get it from behind or below. It climbs out of reach when a friend waits right under it.
+- **Thornfish** are too spiny to bite. A snap flower does not mind: drive one in, then eat it out within 14 seconds. An empty flower takes a friend just as well, and that counts as being eaten.
+- **Shoals** (hunt 8) are hunted as dolphins do it. A shoal flees from friends and dives when it can. Driven up from below it is packed under the surface. It stays there while somebody is below it, and the others eat. After a bite your mouth is full for 4.5 seconds, so friends take turns. Six bites finish a shoal.
+- **Spongefish** (hunt 9) are hunted as a grouper and a moray eel do it. Each has two sponges. Come to the one it hides in, and it bolts to the other. With a friend at both it has nowhere to go. Somebody who plays alone can tire it out in three bolts.
+- **The Warden** (hunt 10) has armour that no tooth gets through. Lead it into a crystal, and everybody can bite while it is dazed. At two thirds and at one third of its health a predator comes to help it. The bots needed about a minute and a half.
+- The code: `coop/quarry.ts` (all rules), `shoal.ts`, `hiders.ts`, `quarryScene.ts`, `shoalScene.ts`, `test/quarry.test.ts`, `test/chapterEnd.test.ts`, `dev/bots/quarry.mjs 3`, `6`, `7`, `8`, `9` or `10`. The Warden is `giant.tough` in `hunts.ts`. The flower: `dev/art/hunt/` (one generated photo with both states, `prep.py`).
+- Hunts 3, 6, 8 and 9 have one predator each (the owner asked for it in 3 and 6). It is a danger, not the goal: the hunt is won with the catches, and it can be driven off for peace.
+
+Three hunts are free (owner), and they come first. The first chapter of ten is complete.
+
+**Predators eat small fish too (owner).** With no friend to chase, a predator goes for a small fish about every 9 seconds. The fish flee, a little slower than it swims. While it swallows (3 seconds) it cannot bite, and its tail is open. A friend it can see always comes first, eating does not heal it, and a new small fish appears elsewhere. Giants leave small fish alone. The code: `SNACKS` in `coop/pack.ts`, `SCATTER` in `party/sea.ts`.
+
+- **Map:** pairs of pearls along a way, like the puzzles (owner). They do not have to be played in order.
+- **No light in the middle (owner):** the pearl that grew brighter with each catch is gone. Only the ember stays, because it warms.
+- **No light portals (owner):** nothing in the game is magic. Ways out, nests and gates are air bubbles rising from the seabed now (`makeSeep` in `engine/things.ts`), in every mode.
+- **Cold:** within 5 of a friend (it holds up to 6.5) both are warm. Alone in deep water you freeze in 14 seconds.
+- The code: `coop/hunts.ts` (the levels), `pack.ts` (predators and their grounds), `wounds.ts` (tails and health), `giant.ts` (how they chase), `huddle.ts` (warmth), `huntScene.ts`, `huddleScene.ts`, `ember.ts`. Rooms version 19.
+- Checks: `test/hunts.test.ts` and `node dev/bots/hunts.mjs 1`, `2`, `4` or `5` (`EATEN=1`: one is eaten first). In a simulation with 2, 3 and 5 friends one of the first hunts took about 2 to 3 minutes, and crews that ate in between were faster.
+- **Known:** who is eaten can leave the round and join again to skip the pause, and then comes back at the size of the smallest friend. Found in review, left as it is.
+- Hunts and puzzles are counted apart: winning a hunt opens no puzzle levels (`test/keeperWins.test.ts`).
+- **For the owner to judge:** is it clear what to do without a word? Is the pause of 8 seconds right? Is the giant fair? Only bots have played this so far, and only two at a time.
+
+**Your name and look travel with your account (owner, 2027-01-01).** Name, fish and colour were kept on the device only, so a new device gave a random name and colour. They are part of the account save now (`party/me.ts`). Each has the time it was chosen, and the last choice wins. The name and colour the game gives count as time 0, so they never replace a chosen one, and they are kept, so a guest stays the same fish. Checks: `test/me.test.ts`, `dev/bots/identity.mjs`.
+
+**One rule for fishes in every mode with friends (owner, 2027-01-01).** A fish is won from the boss of its chapter, alone (full game) or in Puzzles, and is then yours in Hunt, Puzzles, Feast and Hunger Games alike. You have one chosen fish for all of them. Before, Feast and Hunger Games knew only the fishes won alone. The test switch that opens all levels (`DEV_ALL_LEVELS`, `?all`) opens no fish any more. Check: `dev/bots/fishes.mjs`.
+
+**Ready instead of Start (owner, 2027-01-01, all modes with friends)**
+
+- Everybody presses Ready, the host too, and the round starts with the last one. The host only picks what is played. Pressing again takes it back.
+- When something else is picked, everybody is asked again. Friends in a level of their own are not waited for. Who is still missing stands under the buttons.
+- The same button is on the result screen. After a win it is for the next level or hunt; the host can pick the same one again.
+- The code: `party/ready.ts`, `party/keeper.ts`, `test/ready.test.ts`.
+
+**Puzzles without a microphone**
+
+- While a friend looks at a painted wall, the next shell glows. Another shell costs nothing, and what was touched stays when the friend looks away.
+- When a team gets nowhere for 25 seconds, signs show where somebody should be (`coop/help.ts`, `test/help.test.ts`). They go with the next bit of progress.
+- Open: the bot of level 6 sometimes failed at the second wall, in v1.10.0 too. The cause was not found.
+
+### Team-building activities as levels (researched 2026-12-31)
+
+Which activities from team-building days would work in Together. **Owner's direction (2026-12-31): one goal the whole team wants, and hunting and surviving together, rather than puzzles for their own sake.** So an activity is only a way of needing each other; the goal is always something the team hunts, saves or brings home.
+
+Start with activities for two. Two is the only number of players tried by people so far, and what works for two can be widened to six.
+
+| Activity | In the sea | Works for two | State |
+|---|---|---|---|
+| Huddle for warmth | Alone you freeze, together you are warm | yes | built, hunts 2 and 5 |
+| Bull ring (carry a ball on strings) | Two fish carry a great egg home on two strands while hunters want it | yes | idea; needs rope physics |
+| Minefield (guide a blindfolded friend) | One sees the hunters in the dark, the other has to get past them | yes | idea; needs a "look here" sign, because microphones start off |
+| Pipeline (pass a ball along) | A pearl rolls home over shells that the friends hold in turn | yes | idea; needs rolling physics |
+| Electric maze | Find the safe way through stinging jellyfish and remember it for each other | yes | idea |
+| Human knot, Keypunch | | better with four or more | later |
+
+- **We have some already:** blind drawing (levels 6 and 16), guiding somebody who cannot see (12), crossing a canyon with too little (11 and 13), herding (5).
+- **Left out:** Helium Stick and skipping ropes (timing), trust falls (one only waits), Two Truths and a Lie, towers of marshmallows.
+- **What studies say:** in co-op games played by 60 children, shared goals and shared puzzles made up about 61% of the moments when players worked out a plan together, characters and animations got the most laughs, and waiting or being in each other's way was what they disliked ([El-Nasr and others, 2010](https://attachments.are.na/9765135/43d45685fb1bc5e05790c0df61c17d73.pdf?1607072821)). Teams that played a video game together did about 20% better at their next task than teams in a goal-setting workshop ([Keith and others, 2018](https://scholarsarchive.byu.edu/facpub/9346/); only the abstract was read). Neither tested InkFish 2.
+- **A session of 30 minutes for a team:** join, Together 1 to 3 (free), talk about it, play one again for a better time, a round of Feast, the funniest moment. The last screen could add friendly facts about the team and "faster than last time". A page about team building can come later; a price or a dashboard for companies only when somebody asks. First try it with three to six people.
 
 ### Links that stay open (owner's idea, 2026-12-24)
 
@@ -584,17 +673,17 @@ One fish that is kept for good, on one long map without levels. The owner asked 
 
 ## Known gaps
 
-- Playing with friends was only tried between browsers on one computer, not yet between two homes.
-- Never tried on a real phone.
+- Playing with friends works on real phones and between two countries (owner, 2026-12-30), but was only tried with two players, not yet with three to six.
 - Prey have no opening mouth.
 - Three of the small fish are recoloured copies of the player's photo.
 - The skin stretches for a moment as a fish turns.
 
 ## Next
 
-1. Owner plays levels 14 to 20 (are the eels fair, and is the Old Eel clear without help?) and 21 to 30 (is luring under an icicle clear, does sliding feel good, is the freezing water fair, is it clear how to beat the Hailback?).
-2. Try it on a mid-range Android phone and an iPhone.
-3. Chapter 5, with its own biome, skills and fishes.
+1. Owner plays the ten hunts with a friend, without talking, and one puzzle level (6 or 16). v1.11.0 was released before people had tried them: only bots have.
+2. Owner plays levels 14 to 20 (are the eels fair, and is the Old Eel clear without help?) and 21 to 30 (is luring under an icicle clear, does sliding feel good, is the freezing water fair, is it clear how to beat the Hailback?).
+3. Try it on a mid-range Android phone and an iPhone.
+4. Chapter 5, with its own biome, skills and fishes.
 
 ## Open decisions
 

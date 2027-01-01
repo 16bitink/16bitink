@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { makeFish } from '../engine/fish';
 import type { Lamp } from '../engine/glow';
 import type { Stage } from '../engine/stage';
-import { makeGate, makePearl } from '../engine/things';
+import { makeSeep, makePearl } from '../engine/things';
 import { CHAPTERS, LEVELS, type Chapter } from '../levels/chapters';
 import type { LevelDef, Point } from '../levels/types';
 import { isDone, isOpen, nextLevel, pearlsOf, type SaveData } from '../logic/save';
@@ -91,7 +91,7 @@ export function createLevelMap(stage: Stage, host: HTMLElement, chapter: Chapter
   /** A gate of light with a label. It leads to another chapter once that one is open. */
   function gate([x, y]: Point, go: (() => void) | undefined, open: boolean, text: string): (() => void) {
     const color = open ? '#ffd98a' : '#a58bff';
-    makeGate(place.group, x, y, 2.6, color).open.value = open ? 0.5 : 0.25;
+    makeSeep(place.group, x, y, 2.6, color).open.value = open ? 0.5 : 0.25;
     place.lamp(x, y, 0.5, color, open ? 3 : 1.6, 4, { shine: 0.35 });
     const tag = go ? button('door go', text, go) : el('div', 'door', text);
     ui.append(tag);

@@ -1,15 +1,17 @@
 /** What the screen for friends shows, as plain data: who is here, what can be played, and what the big button does. */
-import { COOP_LEVELS, coopOf, coopOpen, needsFull, type CoopLevel } from '../coop/levels';
+import { HUNTS } from '../coop/hunts';
+import { COOP_LEVELS, coopOf, coopOpen, needsFull, titleOf, type CoopLevel } from '../coop/levels';
 import type { FishId } from '../logic/evolve';
 import { isDone, pearlsOf, type SaveData } from '../logic/save';
 import type { LinkView } from './linkRow';
 import { isOpen, MAPS, SIZES } from './maps';
 import type { PlayerCard } from './messages';
 import { modeOf, type ModeId } from './modes';
+import { presentOf } from './ready';
 import { FISHES, MAX_PLAYERS } from './rules';
 
 export interface Stop { readonly id: string; readonly name: string; readonly sub: string; readonly brief: string; readonly state: 'done' | 'next' | 'open' | 'shut'; /** Only levels have a number and pearls. */ readonly number?: number; /** The fish you win here, until you have it. */ readonly prize?: FishId; readonly pearls?: { readonly found: readonly number[]; readonly of: number } }
-export type Act = 'start' | 'alone' | 'invite' | 'offer' | 'join' | 'back' | 'stop';
+export type Act = 'ready' | 'unready' | 'alone' | 'invite' | 'offer' | 'join' | 'back' | 'stop';
 export interface Choice { readonly act: Act | null; readonly text: string }
 export interface CrewView {
   readonly mode: ModeId;
@@ -40,6 +42,14 @@ export interface CrewView {
 
 /** `had`: the fishes you have already, so nothing you own is offered as a prize. */
 export function stopsFor(mode: ModeId, players: readonly PlayerCard[], save: SaveData, had: readonly FishId[] = []): readonly Stop[] {
+  if (modeOf(mode).hunts) {
+    const has = players.some((p) => p.full);
+    const next = HUNTS.find((l) => !needsFull(l, has) && !isDone(save, l.id));
+    return HUNTS.map((l): Stop => {
+      const open = !needsFull(l, has);
+      return { id: l.id, name: l.name, number: l.number, sub: `${titleOf(l)} · 2 to 6 friends`, pearls: { found: pearlsOf(save, l.id), of: l.pearls.length }, brief: open ? l.brief : 'In the full game. It opens for everybody when anyone here has it.', state: !open ? 'shut' : isDone(save, l.id) ? 'done' : l === next ? 'next' : 'open' };
+    });
+  }
   if (modeOf(mode).team) {
     // Whoever got furthest opens the levels for the whole room.
     const best = Math.max(0, ...players.map((p) => p.coop));
@@ -72,19 +82,23 @@ function sold({ chosen, players }: CrewView): boolean {
 }
 
 /** What ends a round for everybody, so the host can pick something else. */
-export const otherOf = (mode: ModeId): string => (modeOf(mode).team ? 'Choose another level' : 'Choose another map');
+export const otherOf = (mode: ModeId): string => (modeOf(mode).hunts ? 'Choose another hunt' : modeOf(mode).team ? 'Choose another level' : 'Choose another map');
 
 /** What the buttons of the panel do. The first one is the main one. */
 export function choices(v: CrewView): readonly Choice[] {
   if (v.busy) return [{ act: null, text: v.busy }];
   if (v.invited) return [{ act: 'join', text: 'Join' }];
   if (v.round) return [{ act: 'back', text: 'Join the round' }, ...(v.ends ? [{ act: 'stop', text: otherOf(v.mode) } as const] : [])];
+  const many = presentOf(v.players).length > 1;
+  // Everybody has the same button, the host too.
+  const ready: Choice = v.players.some((p) => p.id === v.you && p.ready) ? { act: 'unready', text: 'You are ready' } : { act: 'ready', text: 'Ready' };
+  if (!v.leads && many) return [ready];
   if (!v.leads) return [{ act: null, text: `Waiting for ${v.players[0]?.name ?? 'the host'}…` }];
   if (v.stops.find((s) => s.id === v.chosen)?.state === 'shut') return [sold(v) && v.sells ? { act: 'offer', text: 'See the full game' } : { act: null, text: 'Locked' }];
   if (v.players.length > 1) {
     const more: readonly Choice[] = v.players.length < MAX_PLAYERS ? [{ act: 'invite', text: 'Invite' }] : [];
     // A round goes on without those who are in a level of their own.
-    if (v.players.filter((p) => !p.away).length > 1) return [{ act: 'start', text: 'Start' }, ...more];
+    if (many) return [ready, ...more];
     return [modeOf(v.mode).team ? { act: null, text: 'Waiting for friends…' } : { act: 'alone', text: 'Swim while you wait' }, ...more];
   }
   return [{ act: 'invite', text: 'Invite friends' }, ...(modeOf(v.mode).team ? [] : [{ act: 'alone', text: 'Swim while you wait' } as const])];

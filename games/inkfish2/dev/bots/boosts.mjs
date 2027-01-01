@@ -45,7 +45,7 @@ for (const name of ['Ben', 'Cy']) {
 }
 const [ben, cy] = guests;
 const all = [host, ben, cy];
-await start(host);
+await start(host, all);
 await host.waitForFunction(() => inkfish2.party.match);
 await host.evaluate(() => { window.pick = 2.5 / 5; });
 for (const p of all) {

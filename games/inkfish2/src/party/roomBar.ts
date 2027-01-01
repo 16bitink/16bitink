@@ -29,6 +29,8 @@ export function barText({ players, you, round, inLevel }: BarView): string {
   if (round && others.some((p) => !p.away)) return 'Your friends are playing. Join them';
   if (!others.length) return 'Waiting for a friend';
   const who = others.length === 1 ? `${others[0]!.name} is` : `${others.length} friends are`;
+  const here = others.filter((p) => !p.away);
+  if (here.length && here.every((p) => p.ready)) return `${who} ready. Join them`;
   return `${who} ${inLevel ? 'in the room' : 'here'}. Go back`;
 }
 

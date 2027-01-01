@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { coopOf } from '../coop/levels';
 import { ownOf, skillOf } from '../coop/skills';
 import { makeSigns } from '../coop/signs';
+import { PAUSE } from '../coop/team';
+import { makeHealthBars } from '../play/health';
 import { doorHint, makeTeamScene, type Held, type TeamScene } from '../coop/scene';
 import { sound } from '../audio/sound';
 import { dyed } from '../engine/assets';
@@ -75,6 +77,8 @@ const LAST_SIGHT = 1.1;
 const SILENCE = 2500;
 /** The camera comes this much nearer to what got you. */
 const CLOSER = 0.72;
+/** How far the camera looks up on a hunt for flying animals, when you are not deep down. */
+const SKYWARD = 3.4;
 /** How much of the daylight goes in "Lights out", and how fast. */
 const DARK = 0.85;
 const DUSK = 1.2;
@@ -104,7 +108,7 @@ export function createMatch(stage: Stage, host: HTMLElement, map: PartyMap, play
   const hud = makePartyHud(ui, chart, { dash: () => press(), menu: on.menu, mic: on.voice.key, mutes: on.voice.mutes }, level?.full);
   const small = makeSmallFish(place, preySizes(map.size));
   const hunters = makeHunters(place, map.predators.map((q) => q.size));
-  const friends = makeFriends(place, ui);
+  const friends = makeFriends(place, ui, mode.hunts === true);
   friends.seat(players, me.id, colors);
   const world: World = {
     level: map, springs: [], eels: [], rising: 0, place, you, yourLamp: place.lamp(0, 0, 0, mine, 2, 2, { always: true, shine: 0.45, behind: 2.3 }),
@@ -115,10 +119,13 @@ export function createMatch(stage: Stage, host: HTMLElement, map: PartyMap, play
   you.root.position.set(map.start[0], map.start[1], 0);
 
   const critters = makeCritters(world, map);
-  const team = level && makeTeamScene(world, level, me.id, (id) => nameOf(id), () => friends.all);
+  const team = level && makeTeamScene(world, level, me.id, (id) => nameOf(id), () => friends.all, ui, () => hunters.things);
   const signs = team && makeSigns(place.group, ui);
+  const health = makeHealthBars(ui);
   /** Seconds until your bubble pops by itself, while you are in one. */
   let trap = 0;
+  /** On a hunt whoever is caught is eaten, and comes back later. */
+  const hunts = mode.hunts === true;
   const extras = makeExtras(place, ui);
   const nameOf = (id: number): string => names.get(id) ?? 'A friend';
   let boost: BoostId | null = null;
@@ -207,14 +214,17 @@ export function createMatch(stage: Stage, host: HTMLElement, map: PartyMap, play
   let sentIn = 0;
   let n = 0;
 
+  /** The biggest you have been in this level. */
+  let grown = stepFor(begin);
   function grow(points: number): void {
     const step = stepFor(points);
     const bigger = step > world.step;
-    // A team grows together, and the team scene says so.
-    if (bigger && !team) {
+    // Coming out of a tiny bubble is not growing.
+    if (bigger && (!team || step > grown)) {
       sound.play('grow');
-      hud.say(step === FULL ? 'Full size! Now you can eat the hunters.' : `You grew to size ${step}!`);
+      hud.say(team ? (step >= FULL ? 'You are full size!' : `You grew to size ${step}!`) : step === FULL ? 'Full size! Now you can eat the hunters.' : `You grew to size ${step}!`);
     }
+    grown = Math.max(grown, step);
     world.points = points;
     world.step = step;
     you.size = partySize(points);
@@ -224,9 +234,10 @@ export function createMatch(stage: Stage, host: HTMLElement, map: PartyMap, play
     const skill = team?.skillOf(id);
     return skill ? skillOf(skill).name : '';
   };
+  const trapOf = (id: number): number => (id === me.id ? trap : friends.all.get(id)?.trap ?? 0);
   function rank(): void {
     const all = [{ id: me.id, points: world.points, lives }, ...[...friends.all.values()].map((f) => ({ id: f.card.id, points: f.points, lives: f.lives }))];
-    hud.show(all.sort((a, b) => (team ? a.id - b.id : 0) || (mode.lives ? b.lives - a.lives : 0) || b.points - a.points || a.id - b.id).map(({ id, points, lives: left }) => ({ id, points, crown: id === crown, ...(mode.lives ? { lives: left } : {}), ...(team ? { note: (id === me.id ? trap : friends.all.get(id)?.trap ?? 0) > 0 ? 'Caught!' : skillName(id) } : {}), name: names.get(id)!, color: colors.get(id)!, you: id === me.id, speech: on.voice.of(id) })), left, team?.now ? { food: team.now.food, goals: team.goals(friends.all.size + 1) } : undefined);
+    hud.show(all.sort((a, b) => (team ? a.id - b.id : 0) || (mode.lives ? b.lives - a.lives : 0) || b.points - a.points || a.id - b.id).map(({ id, points, lives: left }) => ({ id, points, crown: id === crown, ...(mode.lives ? { lives: left } : {}), ...(team ? { note: trapOf(id) > 0 ? (hunts ? `Back in ${Math.ceil(trapOf(id))}` : 'Caught!') : team.noteOf(id) || skillName(id) || `Size ${stepFor(points)}` } : {}), name: names.get(id)!, color: colors.get(id)!, you: id === me.id, speech: on.voice.of(id) })), left, team?.now ? { food: team.now.foods.find((f) => f.id === me.id)?.food ?? 0, goals: team.goals(friends.all.size + 1) } : undefined);
     for (const f of friends.all.values()) f.tag.dataset['speech'] = on.voice.of(f.card.id);
   }
   function bitten({ id, by, x, y, life: next, lives: rest }: Extract<ToPlayer, { k: 'bitten' }>): void {
@@ -257,7 +268,7 @@ export function createMatch(stage: Stage, host: HTMLElement, map: PartyMap, play
       const who = by === BY_HUNTER ? 'A hunter' : names.get(by) ?? 'A friend';
       const then = !mode.lives || by === BY_HUNTER ? (world.step > 1 ? 'You start again a size smaller.' : 'Try again!') : rest > 1 ? `${rest} lives left.` : 'Last life!';
       hud.say(by === BY_NOBODY ? 'You were away for too long. You are out.' : `${who} got you! ${rest > 0 ? then : 'You are out.'}`, 3.5);
-    } else rest > 0 ? hud.say(mode.hint, 3) : hud.say('This round is already on. Watch, and play the next one!', 5);
+    } else rest > 0 ? hud.say(level?.quarry || level?.giant?.tough ? level.tip : mode.hint, 3) : hud.say('This round is already on. Watch, and play the next one!', 5);
     const back = (): void => arrive(next, rest, x, y);
     if (placed) return back();
     const eater = by === BY_NOBODY ? undefined : by === BY_HUNTER ? hunterAt(p) : fishById(by);
@@ -280,12 +291,13 @@ export function createMatch(stage: Stage, host: HTMLElement, map: PartyMap, play
     const p = (id === me.id ? you : f?.fish)?.root.position;
     if (!p) return;
     const biter = [...hunters.things, ...(team?.giant ?? [])].map((h) => h.fish).filter((h) => h.root.visible && h.root.position.distanceTo(p) < h.size * 4 + 2)[0];
+    if (hunts) return eaten(id, next, biter);
     if (biter) biter.chomp = biter.flash = 1;
     place.burst(p.x, p.y, '#a9f1ff', 80, 7, 1.3);
     if (f) {
       f.life = next;
       f.track.clear();
-      return hud.say(`${f.card.name} is caught! Swim there to pop the bubble.`, 3.5);
+      return hud.say(!biter && level && level.cold !== undefined ? `${f.card.name} is frozen! Swim there to thaw them.` : `${f.card.name} is caught! Swim there to pop the bubble.`, 3.5);
     }
     life = next;
     trap = 1;
@@ -295,7 +307,51 @@ export function createMatch(stage: Stage, host: HTMLElement, map: PartyMap, play
     world.steering = false;
     world.kick = 0.25;
     sound.play('hurt');
-    hud.say('Caught! A friend can pop your bubble.', 4);
+    const frozen = !biter && level && level.cold !== undefined;
+    hud.say(frozen ? 'Frozen stiff! A friend can thaw you.' : 'Caught! A friend can pop your bubble.', 4);
+  }
+  const colds = level?.cold !== undefined;
+  /** Without a biter it was the cold, or a snap flower. */
+  function eaten(id: number, next: number, biter: Fish | undefined): void {
+    const f = friends.all.get(id);
+    if (f) {
+      if (biter) friends.take(f, biter);
+      else place.burst(f.fish.root.position.x, f.fish.root.position.y, '#a9f1ff', 80, 7, 1.3);
+      f.life = next;
+      f.trap = PAUSE;
+      f.track.clear();
+      return hud.say(`${f.card.name} ${biter ? 'was eaten' : colds ? 'froze' : 'swam into a snap flower'}! Stay alive until they are back.`, 4);
+    }
+    if (caught) land();
+    life = next;
+    trap = PAUSE;
+    world.steering = false;
+    world.kick = 0.25;
+    world.air = world.flop = world.hopping = world.dash = you.stun = 0;
+    you.v.set(0, 0);
+    sound.play('hurt');
+    hud.say(`${biter ? 'You were eaten' : colds ? 'You froze' : 'The snap flower got you'}! You will be back soon.`, 3.5);
+    caught = { by: biter, left: biter ? LAST_SIGHT : 0.6, back: () => void setLamp(world.yourLamp, 0, 0) };
+    if (!biter) return place.burst(you.root.position.x, you.root.position.y, '#a9f1ff', 90, 7, 1.4);
+    you.caught = 0;
+    you.from.copy(you.root.position);
+  }
+  function cameBack({ id, x, y, life: next }: Extract<ToPlayer, { k: 'back' }>): void {
+    place.burst(x, y, '#a9f1ff', 70, 6, 1.2);
+    const f = friends.all.get(id);
+    if (f) {
+      f.life = next;
+      f.trap = 0;
+      f.track.clear();
+      return hud.say(`${f.card.name} is back!`, 2.5);
+    }
+    if (id !== me.id) return;
+    if (caught) land();
+    trap = 0;
+    grown = stepFor(begin);
+    arrive(next, lives, x, y);
+    sound.play('leap');
+    hud.say('You are back, as small as you began. Eat and grow!', 3.5);
   }
   function freed({ id, by }: Extract<ToPlayer, { k: 'free' }>): void {
     const f = fishById(id);
@@ -323,7 +379,7 @@ export function createMatch(stage: Stage, host: HTMLElement, map: PartyMap, play
     you.root.position.y += Math.cos(t * 1.7) * 0.12 * dt;
     pose(you, dt);
   }
-  const held = (): Held[] => [...(trap > 0 ? [{ fish: you, left: trap }] : []), ...[...friends.all.values()].filter((f) => f.trap > 0 && f.fish.root.visible).map((f) => ({ fish: f.fish, left: f.trap }))];
+  const held = (): Held[] => hunts ? [] : [...(trap > 0 ? [{ fish: you, left: trap }] : []), ...[...friends.all.values()].filter((f) => f.trap > 0 && f.fish.root.visible).map((f) => ({ fish: f.fish, left: f.trap }))];
   /** What got you, and what happens after you have seen it. */
   let caught: { by: Fish | undefined; left: number; readonly back: () => void } | undefined;
   /** The hunter whose mouth is nearest. */
@@ -378,6 +434,12 @@ export function createMatch(stage: Stage, host: HTMLElement, map: PartyMap, play
     } else if (by === me.id || !eater) return;
     else if (what === 'crab' || what === 'flyer') critters.taken(what, i, turn, eater);
     else (what === 'prey' ? small : hunters).taken(i, turn, eater);
+  }
+
+  /** A predator eats too. */
+  function gulped({ id, i, turn }: Extract<ToPlayer, { k: 'gulp' }>): void {
+    const by = hunters.things[id]?.fish;
+    if (by?.root.visible) small.taken(i, turn, by);
   }
 
   const swimming = (): Friend[] => [...friends.all.values()].filter((f) => f.lives > 0 && f.track.at(Infinity));
@@ -463,9 +525,11 @@ export function createMatch(stage: Stage, host: HTMLElement, map: PartyMap, play
     const { clamp } = THREE.MathUtils;
     const { innerWidth: w, innerHeight: h } = window;
     const { side, floor, up } = margins(eye.z, w, h);
-    const high = map.surface + (world.air > 0 ? Math.max(2.5, p.y - map.surface - 2.5) : -2.7);
+    // Where flying animals are hunted, you see what goes on above you.
+    const lift = level?.quarry?.kind === 'bird' || level?.quarry?.kind === 'shoal' ? SKYWARD : 0;
+    const high = map.surface + lift + (world.air > 0 ? Math.max(2.5, p.y - map.surface - 2.5) : -2.7);
     eye.x += (clamp(p.x + you.v.x * 0.25, west + side, right - side) - eye.x) * k;
-    eye.y += (clamp(p.y + you.v.y * 0.2 + 0.7, bottom + floor, high + up) - eye.y) * k;
+    eye.y += (clamp(p.y + you.v.y * 0.2 + 0.7 + lift * Math.max(0, Math.min(1, (p.y + 8) / 8)), bottom + floor, high + up) - eye.y) * k;
     // A little farther away than alone, so you see your friends come.
     eye.z += (standAt((18 + you.size * 6.5) * (caught ? CLOSER : 1), w, h) - eye.z) * k;
     stage.look(eye.x, eye.y, eye.z, Math.min(1, place.field.daylight(eye.x, Math.min(eye.y, 2)) + 0.1) * (1 - night * DARK), CALM ? 0 : world.kick, t);
@@ -500,7 +564,7 @@ export function createMatch(stage: Stage, host: HTMLElement, map: PartyMap, play
     const out = mode.lives > 0 && lives <= 0;
     if (caught) beEaten(real);
     else if (out) follow();
-    else if (trap > 0) wait(real, t);
+    else if (trap > 0) hunts ? follow() : wait(real, t);
     else swimYou(world, dt);
     mouthAt(you, world.lips);
     const show = clock.show(now);
@@ -520,9 +584,9 @@ export function createMatch(stage: Stage, host: HTMLElement, map: PartyMap, play
       for (const f of friends.all.values()) bite(f);
       keepSolid(world, friends.all.values(), team ? [...hunters.things, ...team.giant] : hunters.things, small.things);
     }
-    if (!caught) you.root.visible = !out && (world.safe <= 0 || trap > 0 || Math.sin(t * 28) > -0.5);
+    if (!caught) you.root.visible = !out && !(hunts && trap > 0) && (world.safe <= 0 || trap > 0 || Math.sin(t * 28) > -0.5);
     extras.step(real, t);
-    if (!out && !caught) shine(dt);
+    if (!out && !caught && !(hunts && trap > 0)) shine(dt);
     if ((sentIn -= real) <= 0 && life >= 0 && !out && !caught) {
       sentIn = TELL;
       const p = you.root.position;
@@ -533,7 +597,10 @@ export function createMatch(stage: Stage, host: HTMLElement, map: PartyMap, play
     sound.surface(world.air > 0);
     place.update(real, t, you.root.position.x, you.root.position.y);
     friends.pin(stage.camera, out ? undefined : you, { crown, dark: event === 'dark', team: team !== undefined });
-    if (team) signs?.pin(stage.camera, team.hints());
+    if (team) {
+      signs?.pin(stage.camera, team.hints());
+      health.pin(stage.camera, team.hurt());
+    }
     extras.crown(stage.camera, crown === me.id && !out && !caught ? you : undefined);
     hud.tick(real, (out || (canDash(world) && you.stun <= 0 && trap <= 0)) && !match.covered, dashCharge(world));
     hud.stick(controls.knob());
@@ -565,8 +632,10 @@ export function createMatch(stage: Stage, host: HTMLElement, map: PartyMap, play
       if (m.k === 'zap') return zapped(m);
       if (m.k === 'nip') return nipped(m);
       if (m.k === 'pinch') return pinched(m);
+      if (m.k === 'gulp') return gulped(m);
       if (m.k === 'trap') return trapped(m);
       if (m.k === 'free') return freed(m);
+      if (m.k === 'back') return cameBack(m);
       if (m.k === 'tiny') return shrunk(m);
       // Quick messages may overtake each other.
       if (m.k !== 'sea' || m.t <= newest) return;

@@ -1,6 +1,7 @@
 /** Runs a room on the host's device: who is in it, when a round starts and ends, and the shared sea. Knows nothing about WebRTC. */
 import { readToHost, writeToPlayer, type TeamEnd, type Phase, type PlayerCard, type ToHost, type ToPlayer } from './messages';
-import { COOP_LEVELS, coopOf, coopOpen } from '../coop/levels';
+import { HUNTS } from '../coop/hunts';
+import { COOP_LEVELS, coopOf, coopOpen, needsFull, type CoopLevel } from '../coop/levels';
 import { FIRST_MAP, isOpen, mapOf, MAPS, type PartyMap } from './maps';
 import { ALONE_MODE, DEFAULT_MODE, modeOf, type ModeId } from './modes';
 import { cleanName, freePaint, MAX_PLAYERS, VERSION } from './rules';
@@ -18,6 +19,7 @@ export interface Keeper {
   readonly full: boolean;
   readonly phase: Phase;
   readonly count: number;
+  /** Starts right away. Friends start a round by all being ready; this is for one alone. */
   start(): void;
   /** Picks what to play. Not during a round. */
   choose(mode: ModeId): void;
@@ -58,6 +60,8 @@ export function makeKeeper(mapId = FIRST_MAP.id, random: () => number = Math.ran
   let wish = MAPS.find((m) => m.id === mapId) ?? FIRST_MAP;
   /** The level for friends the host picked. */
   let level = COOP_LEVELS[0]!;
+  /** And the hunt. */
+  let hunt = HUNTS[0]!;
   let end: TeamEnd | null = null;
   /** Where this round is. It stays, also when the one with the full game leaves. */
   let here = wish;
@@ -84,15 +88,42 @@ export function makeKeeper(mapId = FIRST_MAP.id, random: () => number = Math.ran
   const present = (): Seat[] => seated().filter((s) => !s.card!.away);
   const cards = (): PlayerCard[] => seated().map((s) => s.card!);
   /** The map the host picked, while somebody here has the full game or it is a free one. */
-  const chosen = (): PartyMap => (modeOf(mode).team ? (isOpenTogether(level.number) ? level : COOP_LEVELS[0]!) : isOpen(wish, cards().some((c) => c.full)) ? wish : FIRST_MAP);
+  const chosen = (): PartyMap => (modeOf(mode).hunts ? (canHunt(hunt) ? hunt : HUNTS[0]!) : modeOf(mode).team ? (isOpenTogether(level.number) ? level : COOP_LEVELS[0]!) : isOpen(wish, cards().some((c) => c.full)) ? wish : FIRST_MAP);
+  const canHunt = (l: CoopLevel): boolean => !needsFull(l, cards().some((c) => c.full));
   /** Whoever got furthest opens the levels for everybody in the room. */
   const isOpenTogether = (n: number): boolean => coopOpen(COOP_LEVELS[n - 1]!, Math.max(0, ...cards().map((c) => c.coop)), cards().some((c) => c.full));
   function tellAll(m: ToPlayer, sure: boolean, to = seated()): void {
     const text = writeToPlayer(m);
     for (const s of to) s.wire.send(text, sure);
   }
+  /** What they are ready for. Something else, and everybody is asked again. */
+  let plan = '';
+  const unready = (): void => {
+    for (const s of seated()) if (s.card!.ready) s.card = { ...s.card!, ready: false };
+  };
   function tellRoom(): void {
-    for (const s of seated()) s.wire.send(writeToPlayer({ k: 'room', you: s.card!.id, phase, map: (phase === 'lobby' ? chosen() : here).id, mode: phase === 'lobby' ? mode : kind, players: cards(), round, result, end }), true);
+    if (plan !== (plan = `${mode} ${chosen().id}`)) unready();
+    for (const s of seated()) s.wire.send(writeToPlayer({ k: 'room', you: s.card!.id, phase, map: (phase === 'lobby' ? chosen() : here).id, next: chosen().id, mode: phase === 'lobby' ? mode : kind, players: cards(), round, result, end }), true);
+  }
+  /** The last one is ready, or the one they waited for has gone. */
+  function startIfReady(): void {
+    const here = present();
+    if (phase !== 'play' && here.length > 1 && here.every((s) => s.card!.ready)) start();
+  }
+  function start(): void {
+    const alone = present().length < 2;
+    if (phase === 'play' || (alone && modeOf(mode).team)) return;
+    round++;
+    kind = alone ? ALONE_MODE : mode;
+    left.clear();
+    here = chosen();
+    sea = makeSea(here, random, round * LIVES, modeOf(kind));
+    for (const s of present()) sea.join(s.card!.id);
+    result = [];
+    end = null;
+    phase = 'play';
+    unready();
+    tellRoom();
   }
   function turnAway(s: Seat, why: 'full' | 'version' | 'removed'): void {
     s.wire.send(writeToPlayer({ k: 'bye', why }), true);
@@ -116,6 +147,7 @@ export function makeKeeper(mapId = FIRST_MAP.id, random: () => number = Math.ran
     outOfSea(s);
     endEmpty();
     tellRoom();
+    startIfReady();
   }
   /** Two friends may type the same name. */
   function ownName(name: string): string {
@@ -165,12 +197,19 @@ export function makeKeeper(mapId = FIRST_MAP.id, random: () => number = Math.ran
       tellRoom();
     } else if (m.k === 'away') {
       if ((s.card.away ?? false) === m.on) return;
-      s.card = { ...s.card, away: m.on };
+      s.card = { ...s.card, away: m.on, ready: false };
       if (m.on) {
         outOfSea(s);
         endEmpty();
       } else if (phase === 'play') sea?.join(id, left.get(keyOf(s)));
       tellRoom();
+      startIfReady();
+    } else if (m.k === 'ready') {
+      // It may have looked at a map the host has just left.
+      if (phase === 'play' || s.card.away || (s.card.ready ?? false) === m.on || (m.on && m.map !== chosen().id)) return;
+      s.card = { ...s.card, ready: m.on };
+      tellRoom();
+      startIfReady();
     } else if (m.k === 'mic') {
       s.mic = m.on;
       if (clock - s.turned > TURNS_IN) [s.turned, s.turns] = [clock, 0];
@@ -189,10 +228,17 @@ export function makeKeeper(mapId = FIRST_MAP.id, random: () => number = Math.ran
     phase = 'end';
     const { team, time } = sea!;
     end = team ? { won: team.result === 'won', seconds: Math.round(time), pearls: team.view.pearls.flatMap((on, i) => (on ? [i] : [])) } : null;
-    // Everybody who was there has finished it, not only the host.
-    if (end?.won) for (const s of present()) s.card = { ...s.card!, coop: Math.max(s.card!.coop, here.number) };
+    // Everybody who was there has finished it, not only the host. Hunts have numbers of their own and open no puzzles.
+    if (end?.won && !coopOf(here.id)?.hunt) for (const s of present()) s.card = { ...s.card!, coop: Math.max(s.card!.coop, here.number) };
+    if (end?.won) goOn();
     sea = undefined;
     tellRoom();
+  }
+  /** What comes after a level or a hunt they have won, if it is open to them. */
+  function goOn(): void {
+    const after = (here as CoopLevel).number;
+    if (coopOf(here.id)?.hunt) hunt = HUNTS[after] && canHunt(HUNTS[after]) ? HUNTS[after] : hunt;
+    else if (COOP_LEVELS[after] && isOpenTogether(after + 1)) level = COOP_LEVELS[after];
   }
 
   return {
@@ -225,20 +271,7 @@ export function makeKeeper(mapId = FIRST_MAP.id, random: () => number = Math.ran
     get count() {
       return seated().length;
     },
-    start() {
-      const alone = present().length < 2;
-      if (phase === 'play' || (alone && modeOf(mode).team)) return;
-      round++;
-      kind = alone ? ALONE_MODE : mode;
-      left.clear();
-      here = chosen();
-      sea = makeSea(here, random, round * LIVES, modeOf(kind));
-      for (const s of present()) sea.join(s.card!.id);
-      result = [];
-      end = null;
-      phase = 'play';
-      tellRoom();
-    },
+    start,
     choose(next) {
       if (phase === 'play' || next === mode) return;
       mode = next;
@@ -246,6 +279,11 @@ export function makeKeeper(mapId = FIRST_MAP.id, random: () => number = Math.ran
     },
     goTo(id) {
       const to = coopOf(id);
+      if (to?.hunt) {
+        if (phase === 'play' || to === hunt || !canHunt(to)) return;
+        hunt = to;
+        return tellRoom();
+      }
       if (to) {
         if (phase === 'play' || to === level || !isOpenTogether(to.number)) return;
         level = to;
@@ -278,6 +316,7 @@ export function makeKeeper(mapId = FIRST_MAP.id, random: () => number = Math.ran
       if (phase === 'lobby') return;
       sea = undefined;
       phase = 'lobby';
+      unready();
       tellRoom();
     },
     hurry: (seconds) => sea?.hurry(seconds),

@@ -152,8 +152,8 @@ if (process.env.MODE === 'hunger') {
   await friends[0].waitForFunction(() => document.querySelector('.stoprow .sub').textContent.startsWith('Feast'));
   check('friends see the mode', true);
 }
-await host.click('.stoprow >> text="Start"');
 const all = [host, ...friends];
+for (const p of all) await p.click('.stoprow >> text="Ready"');
 for (const p of all) await p.waitForFunction(() => inkfish2.party.match, null, { timeout: 20000 });
 // Everybody side by side, to compare their colours.
 await host.waitForTimeout(4300); // past the first safe seconds, when fishes blink
@@ -199,7 +199,7 @@ if (process.env.MODE === 'hunger') {
   await shot(host, 'last');
   const places = await host.$$eval('.places li', (l) => l.map((x) => x.textContent));
   check('there is a winner', places[0].includes('1st'), places.join(', '));
-  await host.click('text=Play again');
+  for (const p of all) await p.click('.result >> text=Ready to play again');
   await friends[0].waitForFunction(() => inkfish2.party.match && !document.querySelector('.result') && !document.querySelector('.watching'), null, { timeout: 15000 });
   check('everybody is back for the next round', true);
   await finish();
@@ -253,7 +253,7 @@ await host.waitForSelector('.result');
 await friends[0].waitForSelector('.result');
 await shot(host, 'result');
 await shot(friends[0], 'result-guest');
-await host.click('text=Play again');
+for (const p of all) await p.click('.result >> text=Ready to play again');
 await friends[0].waitForFunction(() => inkfish2.party.match && !inkfish2.party.match.covered && !document.querySelector('.result'), null, { timeout: 15000 });
 check('another round starts', true);
 await host.evaluate(() => inkfish2.party.link.keeper.hurry(1));

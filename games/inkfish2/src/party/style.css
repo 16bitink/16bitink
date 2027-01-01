@@ -176,6 +176,7 @@
 .stoprow h2 { font-size: 22px; line-height: 1.2; }
 .stoprow .actions { flex-direction: column; align-items: stretch; }
 .stoprow .actions .main { font-size: 18px; }
+.whoready { color: var(--gold); font-size: 16px; font-weight: 700; }
 .wins { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-top: 4px; }
 .prize { display: inline-flex; align-items: center; gap: 6px; color: var(--gold); font-weight: 700; }
 .prize img { width: 44px; aspect-ratio: 16 / 9; object-fit: contain; }
@@ -266,4 +267,9 @@
   .seacard small { display: none; }
   .ranks li { font-size: 14px; }
 }
+/* You are ready: pressed in, and it still can be taken back. */
+button.main.ready.on { background: #0d3b3f; color: #8dffd0; border-color: #46ffb0; box-shadow: inset 0 0 18px #46ffb055; }
+button.main.ready.on::before { content: '✓ '; }
+.seat.isready small { color: #8dffd0; }
+.seat.isready small::before { content: '✓ '; }
 }

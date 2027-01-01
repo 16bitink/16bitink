@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { sound } from '../audio/sound';
 import type { Fish } from '../engine/fish';
 import type { Lamp } from '../engine/glow';
-import { makeCrystalStar, makeGate, makePearl } from '../engine/things';
+import { makeCrystalStar, makeSeep, makePearl } from '../engine/things';
 import type { Point } from '../levels/types';
 import { setLamp, type World } from '../play/world';
 import { atBody, bossLight, lampsFor, ROUNDS, trialOf } from './boss';
@@ -46,7 +46,7 @@ export function makeBossScene(w: World, level: CoopLevel, at: readonly Point[], 
     mesh.scale.setScalar(r / 0.95);
     return { mesh, hit, color };
   });
-  const lamps = at.map(([x, y]) => ({ at: [x, y] as const, ring: makeGate(group, x, y, 0.95, SUN), orb: makePearl(group, x, y, 0.5, SUN), lamp: place.lamp(x, y, 0.8, SUN, 1, 1.6, { shine: 0.6, behind: 1.5 }) as Lamp }));
+  const lamps = at.map(([x, y]) => ({ at: [x, y] as const, ring: makeSeep(group, x, y, 0.95, SUN), orb: makePearl(group, x, y, 0.5, SUN), lamp: place.lamp(x, y, 0.8, SUN, 1, 1.6, { shine: 0.6, behind: 1.5 }) as Lamp }));
   const beams = Array.from({ length: BEAMS + 1 }, () => makeBeam(group));
   let links = 0;
   let toldIn = 0;
@@ -90,7 +90,7 @@ export function makeBossScene(w: World, level: CoopLevel, at: readonly Point[], 
     const to = beast.root.position;
     const wet = crew.filter((c) => c.y < level.surface);
     const way: LightWay = boss.mood === 'cracked' ? bossLight(solid, at, boss.round, { x: to.x, y: to.y }, wet, crew.length < 2) : { links: [], ids: [], done: false };
-    const pushing = boss.mood === 'loose' ? wet.filter((c) => atBody(to, c, partySize(now.food))).length : 0;
+    const pushing = boss.mood === 'loose' ? wet.filter((c) => atBody(to, c, partySize(now.foods.find((f) => f.id === c.id)?.food ?? 0))).length : 0;
     advice = pushing === 1 ? 'Stay there and push! Now your friend has to push too.'
       : pushing > 1 && trialOf(boss.round).sides ? 'You are all on one side. Somebody has to push from the other one!'
       : boss.mood !== 'cracked' || way.done ? ''

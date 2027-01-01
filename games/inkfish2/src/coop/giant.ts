@@ -17,10 +17,15 @@ const FORGETS = 1.2;
 /** Units a second: after somebody, on the way home, and around its nest. You swim 6.6. */
 const HUNTS = 4.5;
 const HOME = 3.4;
+/** How fast a beaten one leaves, and how near the ends of the sea it turns the other way. */
+const LEAVING = 8;
+const OFF = 4;
 const IDLES = 1.4;
 const RISES = 3;
-/** After a bite: long enough for a friend to come and pop the bubble. */
+/** After a bite: long enough for a friend to come and pop the bubble, in the puzzles. */
 const RESTS = 4.5;
+/** On a hunt it only has to swallow. Meanwhile its tail is open. */
+const SWALLOWS = 3;
 /** A boss that gets up again gives you this many seconds to swim away. */
 export const SETTLES = 4.5;
 const UNDER_SKIN = 2.4;
@@ -46,10 +51,13 @@ export interface CoopGiant {
   /** Somebody took a pearl: it goes after them. */
   anger(id: number): void;
   step(dt: number, time: number, seen: readonly Prize[]): void;
+  /** It has had enough, and swims off: away from whoever is at `from`. */
+  leave(dt: number, from: number, world: { readonly left: number; readonly right: number }): void;
 }
 
 /** `through`: rock and doors without the crystals, for it sees through those and runs right into them. */
-export function makeCoopGiant(level: CoopLevel, field: Pick<Field, 'solid' | 'buried'>, through: Field['solid'] = field.solid): CoopGiant {
+export function makeCoopGiant(level: Pick<CoopLevel, 'giant' | 'surface' | 'hunt'>, field: Pick<Field, 'solid' | 'buried'>, through: Field['solid'] = field.solid, { size = GIANT_SIZE, sees = SEES }: { readonly size?: number; readonly sees?: number } = {}): CoopGiant {
+  const skin = Math.min(UNDER_SKIN, size + 0.3);
   const { nest: [nx, ny], left, right } = level.giant!;
   let at: GiantAt = { x: nx, y: ny, vx: 0, vy: 0, dir: 1, facing: 1, want: 0, after: null };
   let run = SETTING_OUT;
@@ -59,7 +67,11 @@ export function makeCoopGiant(level: CoopLevel, field: Pick<Field, 'solid' | 'bu
   let stunned = 0;
   let fast = 1;
   let tossed = false;
+  /** Which way it leaves. */
+  let off: 1 | -1 | 0 = 0;
   const gap = (p: Prize): number => Math.hypot(p.x - at.x, p.y - at.y);
+  /** On a hunt it sees only what is before it, so a friend can come up from behind. */
+  const ahead = (p: Prize): boolean => !level.hunt || p.id === at.after || (p.x - at.x) * at.dir > -size * 0.5;
   const clear = (p: Prize): boolean => {
     if (field.buried(p.x, p.y) || p.x < left - 4 || p.x > right + 4) return false;
     for (let i = 1; i < 8; i++) if (through(at.x + ((p.x - at.x) * i) / 8, at.y + ((p.y - at.y) * i) / 8) < 0.1) return false;
@@ -73,7 +85,7 @@ export function makeCoopGiant(level: CoopLevel, field: Pick<Field, 'solid' | 'bu
     stuck = Math.max(0, stuck - dt);
     if (now) missed = 0;
     else if (at.after !== null && (missed += dt) < FORGETS) return undefined;
-    const near = seen.filter((p) => gap(p) < SEES).sort((a, b) => gap(a) - gap(b))[0];
+    const near = seen.filter((p) => gap(p) < sees && ahead(p)).sort((a, b) => gap(a) - gap(b))[0];
     const next = sweet ?? (now && (stuck > 0 || !near || gap(near) > gap(now) * 0.5) ? now : near);
     if (next?.id !== at.after) {
       at = { ...at, after: next?.id ?? null };
@@ -90,7 +102,7 @@ export function makeCoopGiant(level: CoopLevel, field: Pick<Field, 'solid' | 'bu
       return Math.max(rests, stunned);
     },
     get charge() {
-      return at.after !== null && rests <= 0 && stunned <= 0 && run.turning <= 0 ? { x: at.x + at.dir * GIANT_SIZE * 1.35, y: at.y, r: GIANT_SIZE * 0.4 + 0.5 } : undefined;
+      return at.after !== null && rests <= 0 && stunned <= 0 && run.turning <= 0 ? { x: at.x + at.dir * size * 1.35, y: at.y, r: size * 0.4 + 0.5 } : undefined;
     },
     stun(seconds) {
       stunned = seconds;
@@ -101,7 +113,7 @@ export function makeCoopGiant(level: CoopLevel, field: Pick<Field, 'solid' | 'bu
       tossed = true;
     },
     hurry: (times) => void (fast = times),
-    fed: () => void (rests = RESTS),
+    fed: () => void (rests = level.hunt ? SWALLOWS : RESTS),
     anger(id) {
       at = { ...at, after: id };
       stuck = STICKS;
@@ -111,7 +123,7 @@ export function makeCoopGiant(level: CoopLevel, field: Pick<Field, 'solid' | 'bu
       rests = Math.max(0, rests - dt);
       stunned = Math.max(0, stunned - dt);
       if (stunned > 0) {
-        const y = tossed ? Math.min(level.surface - UNDER_SKIN, at.y + TOSSED * dt) : at.y;
+        const y = tossed ? Math.min(level.surface - skin, at.y + TOSSED * dt) : at.y;
         return void (at = { ...at, y, vx: 0, vy: (y - at.y) / dt, want: 0 });
       }
       const prey = choose(dt, all);
@@ -122,13 +134,19 @@ export function makeCoopGiant(level: CoopLevel, field: Pick<Field, 'solid' | 'bu
       const pace = rests > 0 ? 0.5 : prey ? HUNTS * fast : far ? HOME : IDLES;
       run = steer(run, dt, dx, Math.min(pace, prey ? pace : Math.abs(dx) + 0.4));
       // Over or under its body it cannot bite you: it moves off, so nobody is held against the rock.
-      const beside = prey !== undefined && Math.abs(dx) < GIANT_SIZE * 1.5 && Math.abs(prey.y - at.y) < GIANT_SIZE * 1.2;
+      const beside = prey !== undefined && Math.abs(dx) < size * 1.5 && Math.abs(prey.y - at.y) < size * 1.2;
       const rise = Math.max(-RISES, Math.min(RISES, (goal.y - at.y) * 0.8)) * (rests > 0 ? 0.2 : 1);
-      const vy = beside ? -Math.sign(prey.y - at.y) * 1.6 : at.vy + (rise - at.vy) * Math.min(1, dt * 3);
-      const p = { x: Math.max(left, Math.min(right, at.x + run.vx * dt)), y: Math.min(level.surface - UNDER_SKIN, at.y + vy * dt) };
-      pushFishOut(field.solid, p, run.dir, lean({ vx: run.vx, vy }), GIANT_SIZE);
+      const vy = beside ? -Math.sign(prey!.y - at.y) * 1.6 : at.vy + (rise - at.vy) * Math.min(1, dt * 3);
+      const p = { x: Math.max(left, Math.min(right, at.x + run.vx * dt)), y: Math.min(level.surface - skin, at.y + vy * dt) };
+      pushFishOut(field.solid, p, run.dir, lean({ vx: run.vx, vy }), size);
       const open = prey && rests <= 0 && run.turning <= 0 ? Math.max(0, Math.min(1, (GAPES + 3 - gap(prey)) / 5)) : 0;
       at = { ...at, ...p, vx: run.vx, vy, dir: run.dir, facing: run.facing, want: open };
+    },
+    leave(dt, from, world) {
+      if (!off) off = at.x < world.left + OFF * 2 ? 1 : at.x > world.right - OFF * 2 ? -1 : at.x < from ? -1 : 1;
+      const p = { x: Math.max(world.left + OFF, Math.min(world.right - OFF, at.x + off * LEAVING * dt)), y: at.y };
+      pushFishOut(field.solid, p, off, 0, size);
+      at = { ...at, ...p, vx: off * LEAVING, vy: 0, dir: off, facing: off, want: 0, after: null };
     },
   };
 }

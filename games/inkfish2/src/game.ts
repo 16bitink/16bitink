@@ -12,6 +12,7 @@ import type { SeaDoor } from './map/seaCard';
 import { createLevelMap, type LevelMap, type Teaser } from './map/levelMap';
 import type { CrewMap } from './party/crewMap';
 import type { Match } from './party/match';
+import { remember, remembered } from './party/mine';
 import { createParty, invitedTo, type Party } from './party/party';
 import { mapPictureOf } from './party/mapPicture';
 import type { FishId } from './logic/evolve';
@@ -93,12 +94,13 @@ async function run(root: HTMLElement, host: GameHost, over: () => boolean, onEnd
   const account = makeAccount(host.progress, {
     current() {
       const sea = keptSea(store);
-      return sea ? { ...save, sea } : save;
+      return { ...save, ...(sea ? { sea } : {}), who: remembered() };
     },
-    adopt({ sea, ...levels }) {
+    adopt({ sea, who, ...levels }) {
       save = levels;
       storeSave(store, save);
       if (sea) storeSea(store, sea);
+      if (who) remember(who);
     },
   });
   /** The open sea is saved here every moment, and to the account now and then. */
@@ -212,12 +214,16 @@ async function run(root: HTMLElement, host: GameHost, over: () => boolean, onEnd
     });
   };
   const coopDone = (): number => (allOpen ? COOP_LEVELS.length : Math.max(0, ...COOP_LEVELS.filter((l) => isDone(save, l.id)).map((l) => l.number)));
-  const fishesAlone = (): FishId[] => openFishes((n) => allOpen || (LEVELS[n - 1] !== undefined && isDone(save, LEVELS[n - 1]!.id)), host.unlocked);
+  /** The fishes you have with friends, the same in every mode. Opening all levels for a test opens no fish: each must be won. */
+  const fishesWon = (): FishId[] => teamFishes(
+    Math.max(0, ...COOP_LEVELS.filter((l) => isDone(save, l.id)).map((l) => l.number)),
+    openFishes((n) => LEVELS[n - 1] !== undefined && isDone(save, LEVELS[n - 1]!.id), host.unlocked),
+  );
   /** The next level for friends, shown beside the levels alone. */
   const teaser = (): Teaser | undefined => {
     const level = COOP_LEVELS[coopDone()];
     // The boss at the end of the chapter has the next fish.
-    const fish = level && FISHES.find((f) => f.together >= level.number && f.together <= COOP_LEVELS.length && !teamFishes(coopDone(), fishesAlone()).includes(f.id));
+    const fish = level && FISHES.find((f) => f.together >= level.number && f.together <= COOP_LEVELS.length && !fishesWon().includes(f.id));
     const prize = fish && (fish.together === level.number ? `Win the ${fish.name}` : `The ${fish.name} waits at level ${fish.together}`);
     return level && { name: level.name, picture: mapPictureOf(level.id), ...(prize ? { prize } : {}) };
   };
@@ -297,6 +303,7 @@ async function run(root: HTMLElement, host: GameHost, over: () => boolean, onEnd
   const party = createParty({
     stage, host: root,
     save: () => save,
+    changed: account.changed,
     alone: homeMap,
     held: () => offering,
     stay: () => stopWaiting?.(),
@@ -314,7 +321,7 @@ async function run(root: HTMLElement, host: GameHost, over: () => boolean, onEnd
     },
     owner: host.unlocked || allOpen,
     ...(canBuy ? { offer: () => offer('map') } : {}),
-    openFishes: fishesAlone,
+    fishes: fishesWon,
     show(make) {
       stopWaiting?.();
       swap(make);

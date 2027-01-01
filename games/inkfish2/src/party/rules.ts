@@ -5,7 +5,7 @@ import type { FishId } from '../logic/evolve';
 import { sizeOf } from '../logic/growth';
 
 /** Goes up when an older game can no longer play with a newer one. */
-export const VERSION = 18;
+export const VERSION = 19;
 export const MAX_PLAYERS = 6;
 /** Seconds of one round. */
 export const ROUND = 240;
@@ -66,10 +66,10 @@ export const fishOf = (id: FishId): PartyFish => FISHES.find((f) => f.id === id)
 
 /** A room code: no letters or digits that look alike. */
 export const isCode = (code: string): boolean => /^[A-Z2-9]{5}$/.test(code);
-/** The fishes you may be: the first, and those you met alone. Later chapters are for owners, so their fishes are too. */
+/** The fishes won in the levels alone, and the first. Later chapters are for owners, so their fishes are too. */
 export const openFishes = (done: (level: number) => boolean, owner: boolean): FishId[] => FISHES.filter((f) => f.after === undefined || (owner && done(f.after))).map((f) => f.id);
 
-/** In the levels for friends you have the fishes you met alone, and win one from the boss of each chapter there, whether you have the full game or not. `done` is the last level for friends you finished. */
+/** The fishes you have with friends, the same in every mode: those you won alone, and one from the boss of each chapter of Puzzles, whether you have the full game or not. `done` is the last level for friends you finished. */
 export const teamFishes = (done: number, alone: readonly FishId[]): FishId[] => FISHES.filter((f) => f.together <= done || alone.includes(f.id)).map((f) => f.id);
 
 export const NAME_LONG = 14;

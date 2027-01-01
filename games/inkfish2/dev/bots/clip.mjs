@@ -90,7 +90,7 @@ async function party() {
   if (MAP) await choose(host, undefined, MAP);
   await host.waitForTimeout(500);
   await host.screenshot({ path: path.join(OUT, 'room.png') });
-  await start(host);
+  await start(host, all);
   for (const p of all) await p.waitForFunction(() => inkfish2.party.match, null, { timeout: 20000 });
   await host.waitForTimeout(4300);
   await Promise.all(all.map((p, i) => p.evaluate((k) => {

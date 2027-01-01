@@ -2,8 +2,8 @@
 import type { Spot } from './light';
 
 export interface Hint extends Spot { readonly text: string; }
-export interface TeamHint extends Hint { /** Somebody is there, and whether that is you. */ readonly taken: boolean; readonly yours: boolean }
-/** Radius of a sign's ring. */
+export interface TeamHint extends Hint { /** Somebody is there, and whether that is you. */ readonly taken: boolean; readonly yours: boolean; /** Words only: what it points at swims about. */ readonly bare?: boolean }
+/** Radius of a sign's bubbles. */
 export const HINT_WIDE = 1.5;
 /** So far from the sides of the screen, and from its top and bottom, where the buttons are. */
 const [SIDE, ENDS] = [96, 120];
